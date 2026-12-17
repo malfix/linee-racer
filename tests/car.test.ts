@@ -55,7 +55,32 @@ describe('car physics', () => {
     console.log(`steady corner: ${car.speed.toFixed(1)} m/s, ay ${(ay / 9.81).toFixed(2)} g`);
     expect(Number.isFinite(car.x)).toBe(true);
     expect(car.yawRate).toBeGreaterThan(0); // steer left → turn left
-    expect(Math.abs(ay)).toBeLessThan(1.15 * 9.81);
+    expect(Math.abs(ay)).toBeLessThan(car.p.mu * 1.08 * 9.81);
+  });
+
+  it('steering assist: full keyboard lock at speed keeps tyres at peak, no spin', () => {
+    const hold = (assist: boolean) => {
+      const car = new Car();
+      car.vx = 30;
+      car.gear = 4;
+      let maxBeta = 0;
+      for (let i = 0; i < 4000; i++) {
+        const thr = Math.max(0, Math.min(1, (30 - car.vx) * 0.5));
+        const steer = assist ? car.assistSteer(1) : 1;
+        car.step(DT, { throttle: thr, brake: 0, steer, handbrake: 0 });
+        maxBeta = Math.max(maxBeta, Math.abs(Math.atan2(car.vy, car.vx)));
+      }
+      return { car, maxBeta, ay: Math.abs(car.yawRate * car.speed) / 9.81 };
+    };
+    const on = hold(true);
+    const off = hold(false);
+    console.log(
+      `assist ON: alphaF ${(on.car.tel.alphaF * 57.3).toFixed(1)}° ay ${on.ay.toFixed(2)} g beta ${(on.maxBeta * 57.3).toFixed(1)}° | ` +
+        `OFF: alphaF ${(off.car.tel.alphaF * 57.3).toFixed(1)}° ay ${off.ay.toFixed(2)} g beta ${(off.maxBeta * 57.3).toFixed(1)}°`,
+    );
+    expect(Math.abs(on.car.tel.alphaF)).toBeLessThan(on.car.alphaPeak * 1.05);
+    expect(on.maxBeta).toBeLessThan(0.15);
+    expect(on.ay).toBeGreaterThan(0.9); // near max grip, not timid
   });
 
   it('stays still when idle', () => {

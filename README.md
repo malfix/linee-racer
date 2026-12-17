@@ -27,6 +27,7 @@ Parametri URL utili:
 | C | Y | cambia camera |
 | T | Back | telemetria |
 | B | | glow on/off |
+| G | | gomme: strada / sportiva / semi-slick |
 | 1 / 2 / 3 | | TC / ABS / sterzo assistito |
 
 Volante: il browser lo vede come gamepad. Lo sterzo di solito funziona (asse 0);
@@ -50,7 +51,8 @@ La fisica non dipende da Three.js: si testa da sola (`npm test`).
 
 ## Fisica (tappa 2)
 
-- Gomme: Magic Formula di Pacejka, rigidezza posteriore maggiore (auto stabile).
+- Gomme: Magic Formula di Pacejka, 3 mescole (tasto G), rigidezza posteriore maggiore.
+- Sterzo assistito: tiene le gomme anteriori al picco di slip (massimo grip, controsterzo ok).
 - Cerchio d'aderenza: freno/gas tolgono grip laterale.
 - Trasferimento di carico longitudinale e laterale + sensibilità al carico
   → sottosterzo al limite, sovrasterzo in rilascio/frenata in curva.
@@ -58,7 +60,7 @@ La fisica non dipende da Three.js: si testa da sola (`npm test`).
 - Aerodinamica, resistenza al rotolamento, erba (meno grip, più attrito).
 - Timestep fisso 1000 Hz.
 
-Numeri attuali (dai test): 0-100 km/h 5,3 s · vel. max 256 km/h · 100-0 in 37 m · ~1 g laterale.
+Numeri attuali (dai test): 0-100 km/h 5,0 s · vel. max 256 km/h · 100-0 in 34 m · ~1,05 g laterale (gomme sportive).
 
 ## Roadmap
 

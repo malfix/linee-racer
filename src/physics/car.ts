@@ -81,9 +81,9 @@ export const DEFAULT_CAR: CarParams = {
   wheelRadius: 0.32,
   trackWidth: 1.8,
 
-  mu: 1.1,
-  tyreB: 12,
-  tyreC: 1.45,
+  mu: 1.2,
+  tyreB: 13,
+  tyreC: 1.4,
   tyreE: 0,
   rearStiffness: 1.3,
   rearGrip: 1.05,
@@ -120,6 +120,23 @@ export const DEFAULT_CAR: CarParams = {
 
   chassisTau: 0.08,
 };
+
+/**
+ * Tyre compounds. mu = peak grip; B = stiffness (higher → peak at smaller
+ * slip angle, sharper response); C = shape (lower → more grip kept when sliding).
+ */
+export interface TyrePreset {
+  name: string;
+  mu: number;
+  B: number;
+  C: number;
+}
+
+export const TYRES: TyrePreset[] = [
+  { name: 'strada', mu: 1.0, B: 11, C: 1.5 },
+  { name: 'sportiva', mu: 1.2, B: 13, C: 1.4 },
+  { name: 'semi-slick', mu: 1.4, B: 15, C: 1.35 },
+];
 
 export interface CarInput {
   /** 0..1 */
@@ -218,6 +235,34 @@ export class Car {
 
   get speed(): number {
     return Math.hypot(this.vx, this.vy);
+  }
+
+  setTyres(t: TyrePreset): void {
+    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C };
+  }
+
+  /** front slip angle (rad) at which the tyre gives peak lateral force */
+  get alphaPeak(): number {
+    return Math.tan(Math.PI / (2 * this.p.tyreC)) / this.p.tyreB;
+  }
+
+  /**
+   * Steering assist (slip-angle limiter): maps the raw -1..1 input onto the
+   * range of road-wheel angles that keeps the front tyres at or below their
+   * peak slip angle. Full input = maximum grip, never "past the limit".
+   * The window is centred on the front axle's velocity direction, so
+   * counter-steering in a slide still works.
+   */
+  assistSteer(raw: number): number {
+    const p = this.p;
+    if (this.vx < 2) return raw;
+    // road-wheel angle at which front slip is zero
+    const kin = Math.atan2(this.vy + p.a * this.yawRate, this.vx);
+    const lim = this.alphaPeak * 0.9;
+    const limited = Math.max(kin - lim, Math.min(kin + lim, raw * p.maxSteer)) / p.maxSteer;
+    // blend in between 2 and 8 m/s so parking manoeuvres keep full lock
+    const w = Math.min(1, (this.vx - 2) / 6);
+    return raw + (limited - raw) * w;
   }
 
   /** world-space velocity (x, z) */

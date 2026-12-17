@@ -3,7 +3,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Car, type CarInput } from './physics/car';
+import { Car, TYRES, type CarInput } from './physics/car';
 import { Track, TRACK_ANELLO } from './track/track';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
@@ -55,6 +55,8 @@ const input = new Input();
 const hud = new Hud();
 
 let steerAssist = true;
+let tyreIndex = 1; // sportiva
+car.setTyres(TYRES[tyreIndex]);
 let trackHint = -1;
 const params = new URLSearchParams(location.search);
 // ?demo → the car drives itself; ?tele → telemetry open; ?cam=N → camera preset
@@ -114,6 +116,11 @@ function frame(now: number): void {
   if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
   if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
   if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
+  if (input.consume('KeyG')) {
+    tyreIndex = (tyreIndex + 1) % TYRES.length;
+    car.setTyres(TYRES[tyreIndex]);
+    hud.flash(`gomme ${TYRES[tyreIndex].name}`);
+  }
   if (input.consume('Digit3')) { steerAssist = !steerAssist; hud.flash(`sterzo assistito ${steerAssist ? 'on' : 'off'}`); }
 
   const drv = input.read(dt);
@@ -122,14 +129,13 @@ function frame(now: number): void {
   const q = track.closest(car.x, car.z, trackHint);
   trackHint = q.index;
 
-  // steering assist: less lock at speed (keyboard/gamepad can't do fine corrections)
-  const steerScale = steerAssist ? 1 / (1 + car.speed / 22) : 1;
+  // steering assist: keeps the front tyres at peak slip (keyboard/gamepad can't do fine corrections)
   const ctl: CarInput = autopilot
     ? autopilot.drive(car, trackHint, dt)
     : {
         throttle: drv.throttle,
         brake: drv.brake,
-        steer: drv.steer * steerScale,
+        steer: steerAssist ? car.assistSteer(drv.steer) : drv.steer,
         handbrake: drv.handbrake,
       };
   const onGrass = Math.abs(q.lateral) > track.width / 2 + 0.5;
@@ -173,6 +179,7 @@ function frame(now: number): void {
     bestLap,
     onGrass,
     steerAssist,
+    tyres: TYRES[tyreIndex].name,
     camera: CAMERA_PRESETS[chase.preset].name,
   });
 

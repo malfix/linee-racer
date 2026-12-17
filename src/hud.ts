@@ -8,6 +8,7 @@ export interface HudState {
   bestLap: number | null;
   onGrass: boolean;
   steerAssist: boolean;
+  tyres: string;
   camera: string;
 }
 
@@ -60,6 +61,7 @@ export class Hud {
       `GIRO       ${fmt(s.lapTime)}\n` +
       `ULTIMO     ${fmt(s.lastLap)}\n` +
       `MIGLIORE   ${fmt(s.bestLap)}\n` +
+      `GOMME      ${s.tyres.toUpperCase()}\n` +
       `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`;
 
     if (!this.showTele) return;
