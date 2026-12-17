@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Linee Racer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      #app canvas { display: block; }
+      .hud {
+        position: fixed; top: 24px; margin: 0;
+        color: #fff; font: 15px/1.5 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.12em; white-space: pre; pointer-events: none;
+        text-shadow: 0 0 6px rgba(255,255,255,0.6);
+      }
+      #hud-left { left: 32px; }
+      #hud-right { right: 32px; }
+      #flash {
+        position: fixed; top: 38%; width: 100%; text-align: center;
+        color: #fff; font: 20px ui-monospace, Menlo, monospace; letter-spacing: 0.2em;
+        opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        text-shadow: 0 0 8px rgba(255,255,255,0.7);
+      }
+      #telemetry {
+        display: none; position: fixed; left: 32px; bottom: 56px;
+        border: 1px solid #fff; padding: 10px 14px; background: #000;
+      }
+      #tele-text { position: static; font-size: 12px; }
+      #help {
+        position: fixed; bottom: 16px; width: 100%; text-align: center;
+        color: #fff; font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em;
+        opacity: 0.7; pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <pre id="hud-left" class="hud"></pre>
+    <pre id="hud-right" class="hud"></pre>
+    <div id="flash"></div>
+    <div id="telemetry">
+      <pre id="tele-text" class="hud"></pre>
+      <canvas id="tele-canvas" width="260" height="130"></canvas>
+    </div>
+    <div id="help">
+      FRECCE/WASD GUIDA · SPAZIO FRENO A MANO · R RESET · C CAMERA · T TELEMETRIA · B GLOW · 1 TC · 2 ABS · 3 STERZO ASSISTITO
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

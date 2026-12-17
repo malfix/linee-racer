@@ -1,0 +1,102 @@
+/**
+ * Keyboard + Gamepad input.
+ *
+ * Keyboard is digital, so it is smoothed into analog ramps (realistic physics
+ * is undrivable with instant full lock). Gamepad (and most wheels, which the
+ * browser also exposes as gamepads) is read as-is.
+ */
+export interface DriverInput {
+  throttle: number;
+  brake: number;
+  /** -1..1, positive = left */
+  steer: number;
+  handbrake: number;
+  source: 'tastiera' | 'gamepad';
+}
+
+function approach(cur: number, target: number, rate: number, dt: number): number {
+  const d = target - cur;
+  const step = rate * dt;
+  return Math.abs(d) <= step ? target : cur + Math.sign(d) * step;
+}
+
+function deadzone(v: number, dz = 0.08): number {
+  if (Math.abs(v) < dz) return 0;
+  return Math.sign(v) * (Math.abs(v) - dz) / (1 - dz);
+}
+
+export class Input {
+  private keys = new Set<string>();
+  private pressed = new Set<string>();
+  private kbSteer = 0;
+  private kbThrottle = 0;
+  private kbBrake = 0;
+  private padPrev: boolean[] = [];
+
+  constructor() {
+    addEventListener('keydown', (e) => {
+      if (!this.keys.has(e.code)) this.pressed.add(e.code);
+      this.keys.add(e.code);
+      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+    });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
+    addEventListener('blur', () => this.keys.clear());
+  }
+
+  /** true once per key press (edge) */
+  consume(code: string): boolean {
+    const had = this.pressed.has(code);
+    this.pressed.delete(code);
+    return had;
+  }
+
+  private down(...codes: string[]): boolean {
+    return codes.some((c) => this.keys.has(c));
+  }
+
+  read(dt: number): DriverInput {
+    // ---- keyboard ----
+    const up = this.down('ArrowUp', 'KeyW');
+    const dn = this.down('ArrowDown', 'KeyS');
+    const left = this.down('ArrowLeft', 'KeyA');
+    const right = this.down('ArrowRight', 'KeyD');
+    this.kbThrottle = approach(this.kbThrottle, up ? 1 : 0, up ? 5 : 10, dt);
+    this.kbBrake = approach(this.kbBrake, dn ? 1 : 0, dn ? 6 : 12, dt);
+    const target = (left ? 1 : 0) - (right ? 1 : 0);
+    const reversing = target !== 0 && Math.sign(target) !== Math.sign(this.kbSteer) && this.kbSteer !== 0;
+    const rate = target === 0 ? 5 : reversing ? 8 : 2.2;
+    this.kbSteer = approach(this.kbSteer, target, rate, dt);
+
+    const out: DriverInput = {
+      throttle: this.kbThrottle,
+      brake: this.kbBrake,
+      steer: this.kbSteer,
+      handbrake: this.down('Space') ? 1 : 0,
+      source: 'tastiera',
+    };
+
+    // ---- gamepad (standard mapping) ----
+    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    if (pad) {
+      const steer = -deadzone(pad.axes[0] ?? 0);
+      const thr = pad.buttons[7]?.value ?? 0;
+      const brk = pad.buttons[6]?.value ?? 0;
+      const hb = pad.buttons[0]?.pressed ? 1 : 0;
+      if (Math.abs(steer) > 0 || thr > 0.02 || brk > 0.02 || hb) {
+        out.source = 'gamepad';
+        if (Math.abs(steer) > Math.abs(out.steer)) out.steer = steer;
+        out.throttle = Math.max(out.throttle, thr);
+        out.brake = Math.max(out.brake, brk);
+        out.handbrake = Math.max(out.handbrake, hb);
+      }
+      // gamepad buttons → virtual keys (edge-triggered)
+      const map: [number, string][] = [[9, 'KeyR'], [3, 'KeyC'], [8, 'KeyT']];
+      for (const [b, code] of map) {
+        const now = !!pad.buttons[b]?.pressed;
+        if (now && !this.padPrev[b]) this.pressed.add(code);
+        this.padPrev[b] = now;
+      }
+    }
+    return out;
+  }
+}
