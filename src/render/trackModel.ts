@@ -40,6 +40,7 @@ export function buildTrackModel(track: Track): THREE.Group {
   }
   g.add(segments(edges), segments(dashes), segments(kerbs));
   if (posts.length) g.add(segments(posts));
+  g.add(buildRoadSurface(track));
 
   if (track.hasWalls) g.add(buildBarriers(track, at));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
@@ -92,6 +93,30 @@ export function buildTrackModel(track: Track): THREE.Group {
   g.add(segments(ridge));
 
   return g;
+}
+
+/**
+ * Opaque black asphalt: a filled strip under the whole carriageway (out to the
+ * barriers on street circuits, past the kerbs on open tracks). It writes depth,
+ * so nothing below or behind the road shows through; lines and skid marks are
+ * drawn on top of it (the fill is pushed back with polygon offset).
+ */
+function buildRoadSurface(track: Track): THREE.Mesh {
+  const S = track.samples;
+  const n = S.length;
+  const half = track.hasWalls ? track.wallOffset : track.width / 2 + 1.5;
+  const pos: number[] = [];
+  const edge = (i: number, lat: number): V3 => {
+    const s = S[i % n];
+    return [s.x + s.nx * lat, s.y, s.z + s.nz * lat];
+  };
+  for (let i = 0; i < n; i++) {
+    const aL = edge(i, half), aR = edge(i, -half), bL = edge(i + 1, half), bR = edge(i + 1, -half);
+    pos.push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  return new THREE.Mesh(geom, FILL);
 }
 
 /** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
