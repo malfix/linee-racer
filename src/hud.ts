@@ -80,6 +80,9 @@ export class Hud {
       `ACC LAT    ${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
       `IMBARDATA  ${deg(c.yawRate)} DEG/S\n` +
       `DERIVA     ${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
+      `BECCHEGGIO ${deg(c.bodyPitch)} DEG\n` +
+      `ROLLIO     ${deg(c.bodyRoll)} DEG\n` +
+      `QUOTA      ${c.bodyY.toFixed(1).padStart(6)} M\n` +
       `SLIP RL/RR ${c.wheels[2].kappa.toFixed(2).padStart(6)} ${c.wheels[3].kappa.toFixed(2).padStart(6)}\n` +
       `TC TAGLIO  ${Math.round((1 - t.tc) * 100).toString().padStart(5)} %\n` +
       `DIFF       ${s.diff.toUpperCase()}\n` +

@@ -4,7 +4,9 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
-import { Track, TRACK_ANELLO } from './track/track';
+import { Track, TRACK_ANELLO, type TrackData } from './track/track';
+import { TRACK_MONACO } from './track/monaco';
+import { Sim } from './sim';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
@@ -13,8 +15,6 @@ import { Hud } from './hud';
 import { Autopilot } from './ai/autopilot';
 
 const PHYSICS_DT = 1 / 1000;
-const GRASS_MU = 0.6;
-const GRASS_ROLL = 0.06;
 
 // ---------- three.js setup ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -41,12 +41,16 @@ addEventListener('resize', () => {
 });
 
 // ---------- world ----------
-const track = new Track(TRACK_ANELLO);
+const params = new URLSearchParams(location.search);
+const TRACKS: Record<string, TrackData> = { anello: TRACK_ANELLO, monaco: TRACK_MONACO };
+const trackKey = params.get('pista') ?? 'anello';
+const track = new Track(TRACKS[trackKey] ?? TRACK_ANELLO);
 scene.add(buildTrackModel(track));
 const skids = new SkidMarks();
 scene.add(skids.object);
 
 const car = new Car();
+const sim = new Sim(car, track);
 const carModel = new CarModel(car);
 scene.add(carModel.root);
 
@@ -58,8 +62,7 @@ let steerAssist = true;
 let tyreIndex = 1; // sportiva
 car.setTyres(TYRES[tyreIndex]);
 let trackHint = -1;
-const params = new URLSearchParams(location.search);
-// ?demo → the car drives itself; ?tele → telemetry open; ?cam=N → camera preset
+// ?pista=monaco → track; ?demo → the car drives itself; ?tele → telemetry open; ?cam=N → camera preset
 const autopilot = params.has('demo') ? new Autopilot(track) : null;
 if (params.has('tele')) hud.toggleTelemetry();
 if (params.has('cam')) chase.preset = Number(params.get('cam')) % CAMERA_PRESETS.length;
@@ -71,7 +74,15 @@ function placeOnTrack(s: number): void {
   trackHint = i;
   chase.snap(car);
 }
-placeOnTrack(track.length - 40);
+// ?mappa → top-down debug view of the whole track
+const aerial = params.has('mappa')
+  ? (() => {
+      const xs = track.samples.map((s) => s.x), zs = track.samples.map((s) => s.z);
+      return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+    })()
+  : null;
+// ?s=metres → start anywhere on the lap (debug/screenshots)
+placeOnTrack(params.has('s') ? Number(params.get('s')) : track.length - 40);
 
 // ---------- lap timing ----------
 let simTime = 0;
@@ -111,6 +122,12 @@ function frame(now: number): void {
 
   // toggles
   if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; }
+  if (input.consume('KeyN')) {
+    // next track: reload with the other ?pista
+    const keys = Object.keys(TRACKS);
+    params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
+    location.search = params.toString();
+  }
   if (input.consume('KeyC')) hud.flash(`camera: ${chase.cycle()}`);
   if (input.consume('KeyT')) hud.toggleTelemetry();
   if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
@@ -136,9 +153,10 @@ function frame(now: number): void {
 
   const drv = input.read(dt);
 
-  // surface under the car (whole car for now; per-wheel in tappa 3)
-  const q = track.closest(car.x, car.z, trackHint);
-  trackHint = q.index;
+  // surface under the car (grass on open tracks)
+  sim.updateSurface();
+  trackHint = sim.trackIndex;
+  const onGrass = sim.onGrass;
 
   // steering assist: keeps the front tyres at peak slip (keyboard/gamepad can't do fine corrections)
   const ctl: CarInput = autopilot
@@ -149,14 +167,11 @@ function frame(now: number): void {
         steer: steerAssist ? car.assistSteer(drv.steer) : drv.steer,
         handbrake: drv.handbrake,
       };
-  const onGrass = Math.abs(q.lateral) > track.width / 2 + 0.5;
-  car.surfaceMu = onGrass ? GRASS_MU : 1;
-  car.surfaceRoll = onGrass ? GRASS_ROLL : 0;
 
-  // fixed-step physics
+  // fixed-step physics (car + ground + walls)
   acc += dt;
   while (acc >= PHYSICS_DT) {
-    car.step(PHYSICS_DT, ctl);
+    sim.step(PHYSICS_DT, ctl);
     simTime += PHYSICS_DT;
     acc -= PHYSICS_DT;
   }
@@ -171,12 +186,21 @@ function frame(now: number): void {
       const wx = car.x + s * w.x + c * w.y;
       const wz = car.z + c * w.x - s * w.y;
       const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
-      skids.update(i, wx, wz, w.sliding && !onGrass && (car.speed > 3 || spinning));
+      skids.update(i, wx, w.ground, wz, w.sliding && !onGrass && w.Fz > 0 && (car.speed > 3 || spinning));
     });
   }
 
   carModel.update(car);
-  chase.update(car, dt);
+  // in tunnels the camera drops below the ceiling (6.2 m) — checked a bit behind the car too
+  const sNow = track.samples[trackHint].s;
+  chase.ceiling = track.inTunnel(sNow) || track.inTunnel(sNow - 10) ? 3.6 : Infinity;
+  if (aerial) {
+    camera.position.set(aerial.x, 1600, aerial.z);
+    camera.up.set(0, 0, 1);
+    camera.lookAt(aerial.x, 0, aerial.z);
+  } else {
+    chase.update(car, dt);
+  }
 
   hud.update({
     car,

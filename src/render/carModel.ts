@@ -54,10 +54,14 @@ export class CarModel {
   update(car: Car): void {
     this.root.position.set(car.x, 0, car.z);
     this.root.rotation.y = car.heading;
-    // visual pitch (nose dives under braking) and roll (leans out of the corner)
-    this.body.rotation.x = THREE.MathUtils.clamp(-car.ax * 0.005, -0.08, 0.08);
-    this.body.rotation.z = THREE.MathUtils.clamp(car.ay * 0.005, -0.08, 0.08);
+    // body: real heave/pitch/roll from the suspension; the dynamic part
+    // (relative to the ground) is exaggerated ×1.5 so it reads on screen
+    const VIS = 1.5;
+    this.body.position.y = car.bodyY;
+    this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch); // + pitch = nose up
+    this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll; // + roll = left side up
     car.wheels.forEach((w, i) => {
+      this.pivots[i].position.y = w.ground + car.p.wheelRadius;
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });

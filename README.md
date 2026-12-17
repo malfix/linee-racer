@@ -7,13 +7,30 @@ Gioco di guida nel browser: grafica vettoriale bianco su nero, fisica realistica
 ```bash
 npm install
 npm run dev        # apri l'URL che stampa (di solito http://localhost:5173)
-npm test           # test della fisica (0-100, frenata, curva, giro IA)
+npm test           # test della fisica (0-100, frenata, sospensioni, giri IA)
 ```
 
 Parametri URL utili:
+- `?pista=monaco` — pista di Monaco (default: `anello`); in gioco il tasto N cambia pista
 - `?demo` — l'auto guida da sola (autopilota)
 - `?tele` — telemetria aperta
 - `?cam=1` — preset camera (0 alta 40°, 1 bassa, 2 cofano)
+- `?s=1500` — parti a 1500 m dal via (debug)
+- `?mappa` — vista dall'alto di tutta la pista (debug)
+
+## Piste
+
+| Pista | Lunghezza | Dislivello | Note |
+|---|---|---|---|
+| Anello | 1,8 km | piatta | erba ai lati, paletti |
+| Monaco | 3,3 km | ~41 m | tracciato reale da OpenStreetMap, muri, galleria, porto, casinò, piscina |
+
+Monaco: centerline dalla relazione OSM "Circuit de Monaco" (senso di gara),
+altimetria da quote note (traguardo 7 m → Casinò 44 m → piscina 3 m), perché il
+modello del terreno (DEM 90 m) in città non è affidabile. Rigenerabile con
+`tools/osm_to_track.py` + `tools/build_monaco.py`.
+
+Dati mappa © OpenStreetMap contributors, licenza ODbL.
 
 ## Comandi
 
@@ -24,6 +41,7 @@ Parametri URL utili:
 | ← → / A D | stick sx | sterzo |
 | Spazio | A | freno a mano |
 | R | Start | rimetti in pista |
+| N | | cambia pista |
 | C | Y | cambia camera |
 | T | Back | telemetria |
 | B | | glow on/off |
@@ -40,40 +58,47 @@ Force feedback: non disponibile nel browser.
 
 ```
 src/
-  physics/tyre.ts     Pacejka + cerchio d'aderenza
-  physics/car.ts      modello a bicicletta, motore, cambio, carichi, TC/ABS
-  track/track.ts      formato pista (spline + larghezza), ricerca punto più vicino
-  ai/autopilot.ts     pilota automatico (demo, base per avversari)
-  render/             stile vettoriale, auto, pista, camera
+  physics/tyre.ts       Pacejka con slip combinato
+  physics/car.ts        4 ruote, sospensioni, motore, cambio, differenziale, TC/ABS
+  sim.ts                auto + pista: quota del suolo, erba, muri
+  track/track.ts        formato pista (spline + larghezza + quota, muri, gallerie)
+  track/monaco.ts       Monaco (generato da tools/build_monaco.py)
+  ai/autopilot.ts       pilota automatico (demo, base per avversari)
+  render/               stile vettoriale, auto, pista, galleria, scenario Monaco, camera
   input.ts hud.ts main.ts
-tests/car.test.ts     test di realismo
+tests/                  test di realismo (fisica, sospensioni, giro di Monaco)
+tools/                  script OSM → pista
 ```
 
 La fisica non dipende da Three.js: si testa da sola (`npm test`).
 
-## Fisica (tappa 3)
+## Fisica
 
 - 4 ruote indipendenti: ogni ruota ha rotazione propria, carico, slip ratio e slip angle.
 - Gomme: Magic Formula di Pacejka con slip combinato, 3 mescole (tasto G).
+- **Sospensioni**: molla + ammortizzatore per ruota, barre antirollio, cassa con
+  altezza/beccheggio/rollio dinamici. Il carico di ogni ruota viene dalla molla:
+  affondata in frenata, accosciata in accelerazione, rollio in curva, alleggerimento
+  sui dossi e in cresta, compressione negli avvallamenti.
+- **Dislivelli**: gravità lungo la pendenza (salite rallentano, discese spingono).
 - Differenziale aperto / autobloccante / bloccato; inerzia motore riportata alle ruote.
 - TC e ABS veri: agiscono sullo slip ratio della ruota (taglio coppia, modulazione freno).
 - Sterzo assistito: tiene le gomme anteriori al picco di slip (massimo grip, controsterzo ok).
 - Ackermann sullo sterzo; cerchio d'aderenza per ruota in telemetria (dimensione = carico).
-- Trasferimento di carico longitudinale e laterale + sensibilità al carico
-  → sottosterzo al limite, sovrasterzo in rilascio/frenata in curva.
+- Muri (Monaco): urto con poco rimbalzo + strisciata.
 - Motore con curva di coppia, cambio automatico 6 marce, retromarcia, freno motore.
 - Aerodinamica, resistenza al rotolamento, erba (meno grip, più attrito).
 - Timestep fisso 1000 Hz.
 
-Numeri attuali (dai test): 0-100 km/h 5,8 s · vel. max 255 km/h · 100-0 in 36 m (40 m senza ABS) · ~1 g laterale (gomme sportive).
+Numeri attuali (dai test): 0-100 km/h 5,8 s · vel. max 255 km/h · 100-0 in 36 m
+(40 m senza ABS) · ~1 g laterale · beccheggio in frenata ~2° · rollio a 1 g ~1,7°.
 
 ## Roadmap
 
 1. ✅ Scena vettoriale, camera inseguimento
 2. ✅ Modello a bicicletta, Pacejka, carichi, aiuti
 3. ✅ 4 ruote indipendenti + differenziale, TC/ABS su slip ratio
-4. Sospensioni (molle/smorzatori), trasferimento di carico dinamico
-5. Più piste, ghost del giro migliore
+4. ✅ Sospensioni (molle/smorzatori/antirollio), dislivelli, Monaco
+5. Ghost del giro migliore, avversari IA
 6. Tuning, mappatura volante
-7. Dislivelli (fisica già 3D-ready)
-8. Import pista da foto del foglio
+7. Import pista da foto del foglio

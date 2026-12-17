@@ -22,10 +22,10 @@
         text-shadow: 0 0 8px rgba(255,255,255,0.7);
       }
       #telemetry {
-        display: none; position: fixed; left: 32px; bottom: 56px;
+        display: none; position: fixed; left: 32px; top: 112px;
         border: 1px solid #fff; padding: 10px 14px; background: #000;
       }
-      #tele-text { position: static; font-size: 12px; }
+      #tele-text { position: static; font-size: 11px; line-height: 1.35; }
       #help {
         position: fixed; bottom: 16px; width: 100%; text-align: center;
         color: #fff; font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em;
@@ -43,7 +43,7 @@
       <canvas id="tele-canvas" width="260" height="240"></canvas>
     </div>
     <div id="help">
-      WASD GUIDA · SPAZIO FRENO MANO · R RESET · C CAM · T TELEM · B GLOW · G GOMME · L DIFF · K STICK · 1 TC · 2 ABS · 3 STERZO
+      WASD GUIDA · SPAZIO FRENO MANO · N PISTA · R RESET · C CAM · T TELEM · B GLOW · G GOMME · L DIFF · K STICK · 1 TC · 2 ABS · 3 STERZO
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

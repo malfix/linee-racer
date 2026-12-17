@@ -45,6 +45,9 @@ export class ChaseCamera {
     this.update(car, 0);
   }
 
+  /** max camera height above the car (e.g. tunnel ceiling); Infinity = free */
+  ceiling = Infinity;
+
   update(car: Car, dt: number): void {
     const p = CAMERA_PRESETS[this.preset];
     const hood = p.dist < 0;
@@ -61,13 +64,18 @@ export class ChaseCamera {
 
     const yaw = hood ? car.heading : this.yaw;
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
-    const desired = new THREE.Vector3(car.x - fx * p.dist, p.height, car.z - fz * p.dist);
+    // follow the road up and down: base height = body height, look along the slope
+    const baseY = car.bodyY;
+    const slope = car.pitch - car.bodyPitch; // ground slope only, not the dive/squat
+    const height = Math.min(p.height, this.ceiling);
+    const desired = new THREE.Vector3(car.x - fx * p.dist, baseY - slope * p.dist + height, car.z - fz * p.dist);
     if (!this.init || hood) this.pos.copy(desired);
     else this.pos.lerp(desired, 1 - Math.exp(-dt * 12));
     this.init = true;
 
     this.camera.position.copy(this.pos);
-    this.camera.lookAt(car.x + fx * p.lookAhead, hood ? 1.0 : 0.6, car.z + fz * p.lookAhead);
+    const lookY = baseY + slope * p.lookAhead + (hood ? 1.0 : 0.6);
+    this.camera.lookAt(car.x + fx * p.lookAhead, lookY, car.z + fz * p.lookAhead);
 
     // widen FOV with speed
     const fov = 60 + Math.min(car.speed * 0.25, 18);

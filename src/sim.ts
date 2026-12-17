@@ -1,0 +1,73 @@
+import type { Car, CarInput } from './physics/car';
+import type { Track } from './track/track';
+
+const GRASS_MU = 0.6;
+const GRASS_ROLL = 0.06;
+
+/**
+ * Car + track: ground height under the wheels, surface grip, wall collisions.
+ * Shared by the game loop and the tests.
+ */
+export class Sim {
+  /** closest-sample hints (kept between calls → cheap local searches) */
+  private groundHint = [-1];
+  private wallHint = [-1];
+  trackIndex = -1;
+  onGrass = false;
+  /** impact speed of the last wall hit (m/s), for HUD/effects */
+  lastImpact = 0;
+
+  constructor(readonly car: Car, readonly track: Track) {
+    car.ground = (x, z) => track.heightAt(x, z, this.groundHint);
+  }
+
+  /** call once per rendered frame: surface under the car */
+  updateSurface(): void {
+    const q = this.track.closest(this.car.x, this.car.z, this.trackIndex);
+    this.trackIndex = q.index;
+    this.onGrass = !this.track.hasWalls && Math.abs(q.lateral) > this.track.width / 2 + 0.5;
+    this.car.surfaceMu = this.onGrass ? GRASS_MU : 1;
+    this.car.surfaceRoll = this.onGrass ? GRASS_ROLL : 0;
+  }
+
+  step(dt: number, input: CarInput): void {
+    this.car.step(dt, input);
+    if (this.track.hasWalls) this.collideWalls();
+  }
+
+  /**
+   * Barriers as a continuous wall at a fixed offset from the centerline.
+   * Impact: push the car back, low restitution on the normal velocity,
+   * friction scrub on the tangential one, kill some yaw.
+   */
+  private collideWalls(): void {
+    const car = this.car;
+    const q = this.track.closest(car.x, car.z, this.wallHint[0], 6);
+    this.wallHint[0] = q.index;
+    const halfWidth = 0.95;
+    const over = Math.abs(q.lateral) - (this.track.wallOffset - halfWidth);
+    if (over <= 0) return;
+
+    const smp = this.track.samples[q.index];
+    const side = Math.sign(q.lateral);
+    const nx = smp.nx * side, nz = smp.nz * side; // outward (towards the wall)
+    car.x -= nx * over;
+    car.z -= nz * over;
+
+    const [vx, vz] = car.velocityWorld();
+    const vn = vx * nx + vz * nz;
+    if (vn <= 0) return;
+    const e = 0.25; // restitution
+    const mu = 0.45; // scrub friction against the barrier
+    let nvx = vx - (1 + e) * vn * nx;
+    let nvz = vz - (1 + e) * vn * nz;
+    const tx = -nz, tz = nx;
+    const vt = nvx * tx + nvz * tz;
+    const dvt = Math.sign(vt) * Math.min(Math.abs(vt), mu * (1 + e) * vn);
+    nvx -= dvt * tx;
+    nvz -= dvt * tz;
+    car.setVelocityWorld(nvx, nvz);
+    car.yawRate *= 0.6;
+    this.lastImpact = vn;
+  }
+}

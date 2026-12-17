@@ -45,8 +45,20 @@ export interface CarParams {
   rearStiffness: number;
   rearGrip: number;
   loadSensitivity: number;
-  rollStiffnessFront: number;
   lowSpeed: number;
+
+  /** spring rate at the wheel (N/m) */
+  springFront: number;
+  springRear: number;
+  /** damper rate at the wheel (N s/m) */
+  damperFront: number;
+  damperRear: number;
+  /** anti-roll bar rate (N/m of left-right travel difference) */
+  arbFront: number;
+  arbRear: number;
+  /** pitch and roll inertia of the sprung mass (kg m²) */
+  Iy: number;
+  Ix: number;
 
   dragCoef: number;
   rollingCoef: number;
@@ -98,8 +110,17 @@ export const DEFAULT_CAR: CarParams = {
   rearStiffness: 1.3,
   rearGrip: 1.05,
   loadSensitivity: 0.2,
-  rollStiffnessFront: 0.65,
   lowSpeed: 2,
+
+  // ~1.5 Hz ride, ~30% critical damping, front-biased roll stiffness (≈ 65% front)
+  springFront: 28000,
+  springRear: 26000,
+  damperFront: 2000,
+  damperRear: 1900,
+  arbFront: 24000,
+  arbRear: 6000,
+  Iy: 1900,
+  Ix: 500,
 
   dragCoef: 0.42,
   rollingCoef: 0.015,
@@ -193,6 +214,11 @@ export interface Wheel {
   sliding: boolean;
   /** ABS pressure modulation 0..1 */
   abs: number;
+  /** ground height under the wheel (m) and its previous value */
+  ground: number;
+  groundPrev: number;
+  /** suspension compression from static (m, + = compressed) */
+  comp: number;
 }
 
 export interface Telemetry {
@@ -227,6 +253,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
     fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, abs: 1,
+    ground: 0, groundPrev: 0, comp: 0,
   };
 }
 
@@ -246,8 +273,23 @@ export class Car {
   private reverseTimer = 0;
   private tcCut = 1;
 
+  /** filtered body accelerations (for display) */
   ax = 0;
   ay = 0;
+  /** last-step accelerations (drive the body's pitch/roll) */
+  private axRaw = 0;
+  private ayRaw = 0;
+
+  // sprung body: height of the reference plane at the CoG (m, world), pitch (+ nose up), roll (+ left side up)
+  bodyY = 0;
+  bodyVy = 0;
+  pitch = 0;
+  pitchRate = 0;
+  roll = 0;
+  rollRate = 0;
+
+  /** ground height function (world x, z) → y. Flat by default. */
+  ground: (x: number, z: number) => number = () => 0;
 
   surfaceMu = 1;
   surfaceRoll = 0;
@@ -271,6 +313,7 @@ export class Car {
       makeWheel('RL', -p.b, hw, false),
       makeWheel('RR', -p.b, -hw, false),
     ];
+    this.settle();
   }
 
   get speed(): number {
@@ -310,6 +353,12 @@ export class Car {
     return raw + (limited - raw) * w;
   }
 
+  setVelocityWorld(X: number, Z: number): void {
+    const s = Math.sin(this.heading), c = Math.cos(this.heading);
+    this.vx = s * X + c * Z;
+    this.vy = c * X - s * Z;
+  }
+
   velocityWorld(): [number, number] {
     const s = Math.sin(this.heading), c = Math.cos(this.heading);
     return [s * this.vx + c * this.vy, c * this.vx - s * this.vy];
@@ -322,6 +371,103 @@ export class Car {
     this.gear = 1; this.rpm = this.p.idleRpm;
     this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1;
     for (const w of this.wheels) { w.omega = 0; w.abs = 1; }
+    this.settle();
+  }
+
+  /** world (x, z) of a wheel's contact patch */
+  private wheelWorld(w: Wheel): [number, number] {
+    const s = Math.sin(this.heading), c = Math.cos(this.heading);
+    return [this.x + s * w.x + c * w.y, this.z + c * w.x - s * w.y];
+  }
+
+  /** place the body at rest on the ground under the wheels (spawn/reset) */
+  settle(): void {
+    for (const w of this.wheels) {
+      const [wx, wz] = this.wheelWorld(w);
+      w.ground = w.groundPrev = this.ground(wx, wz);
+    }
+    const [FL, FR, RL, RR] = this.wheels;
+    const L = this.p.a + this.p.b;
+    this.pitch = ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * L);
+    this.roll = ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * this.p.trackWidth);
+    // reference plane through the wheels at the CoG
+    this.bodyY = (this.p.b * (FL.ground + FR.ground) + this.p.a * (RL.ground + RR.ground)) / (2 * L);
+    this.bodyVy = this.pitchRate = this.rollRate = 0;
+    this.axRaw = this.ayRaw = 0;
+    for (const w of this.wheels) this.loadStatic(w);
+  }
+
+  private loadStatic(w: Wheel): number {
+    const p = this.p, L = p.a + p.b;
+    const Fs = (p.mass * G * (w.front ? p.b : p.a)) / (2 * L);
+    w.Fz = Fs; w.comp = 0;
+    return Fs;
+  }
+
+  /**
+   * Sprung body with heave, pitch and roll. Each corner: spring + damper
+   * between the body and the ground under the wheel, plus an anti-roll bar
+   * per axle. Wheel load = corner force (≥ 0: the wheel can lift).
+   * Inertial forces (from tyres/drag of the previous step) act at CoG height
+   * → dive under braking, squat on throttle, roll in corners — with real dynamics.
+   */
+  private suspension(dt: number): void {
+    const p = this.p;
+    const m = p.mass, L = p.a + p.b;
+    const ws = this.wheels;
+
+    for (const w of ws) {
+      const [wx, wz] = this.wheelWorld(w);
+      w.groundPrev = w.ground;
+      w.ground = this.ground(wx, wz);
+    }
+
+    const force: number[] = [];
+    const comp: number[] = [];
+    for (const w of ws) {
+      const bodyAt = this.bodyY + this.pitch * w.x + this.roll * w.y;
+      const bodyVel = this.bodyVy + this.pitchRate * w.x + this.rollRate * w.y;
+      const groundVel = (w.ground - w.groundPrev) / dt;
+      const c = w.ground - bodyAt; // + = compressed
+      const cRate = groundVel - bodyVel;
+      const k = w.front ? p.springFront : p.springRear;
+      const d = w.front ? p.damperFront : p.damperRear;
+      const Fs = (m * G * (w.front ? p.b : p.a)) / (2 * L);
+      comp.push(c);
+      force.push(Fs + k * c + d * cRate);
+    }
+    // anti-roll bars: resist left/right travel difference
+    const arbF = p.arbFront * (comp[0] - comp[1]);
+    const arbR = p.arbRear * (comp[2] - comp[3]);
+    force[0] += arbF; force[1] -= arbF;
+    force[2] += arbR; force[3] -= arbR;
+
+    let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
+    ws.forEach((w, i) => {
+      w.comp = comp[i];
+      w.Fz = Math.max(0, force[i]);
+      heave += w.Fz;
+      const Fs = (m * G * (w.front ? p.b : p.a)) / (2 * L);
+      pitchM += (w.Fz - Fs) * w.x;
+      rollM += (w.Fz - Fs) * w.y;
+    });
+
+    this.bodyVy += (heave / m) * dt;
+    this.pitchRate += (pitchM / p.Iy) * dt;
+    this.rollRate += (rollM / p.Ix) * dt;
+    this.bodyY += this.bodyVy * dt;
+    this.pitch += this.pitchRate * dt;
+    this.roll += this.rollRate * dt;
+  }
+
+  /** dynamic pitch/roll relative to the ground plane (rad), for display */
+  get bodyPitch(): number {
+    const [FL, FR, RL, RR] = this.wheels;
+    return this.pitch - ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * (this.p.a + this.p.b));
+  }
+  get bodyRoll(): number {
+    const [FL, FR, RL, RR] = this.wheels;
+    return this.roll - ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * this.p.trackWidth);
   }
 
   private ratio(): number {
@@ -389,18 +535,8 @@ export class Car {
       tRL += bias; tRR -= bias;
     }
 
-    // ---------- vertical loads ----------
-    const minFz = 0.05 * m * G;
-    const FzF = Math.max(minFz, (m * G * p.b) / L - (m * this.ax * p.h) / L);
-    const FzR = Math.max(minFz, (m * G * p.a) / L + (m * this.ax * p.h) / L);
-    // ay > 0 (turning left) moves load to the right wheels
-    const dLat = (m * this.ay * p.h) / p.trackWidth;
-    const split = (axle: number, d: number): [number, number] => {
-      const left = Math.max(0, Math.min(axle, axle / 2 - d));
-      return [left, axle - left];
-    };
-    [FL.Fz, FR.Fz] = split(FzF, dLat * p.rollStiffnessFront);
-    [RL.Fz, RR.Fz] = split(FzR, dLat * (1 - p.rollStiffnessFront));
+    // ---------- suspension: wheel loads come from springs, dampers, anti-roll bars ----------
+    this.suspension(dt);
 
     // ---------- steering (Ackermann: inner wheel turns more) ----------
     const d = (this.steerAngle = input.steer * p.maxSteer);
@@ -487,6 +623,12 @@ export class Car {
     Fx += -p.dragCoef * this.vx * speed - (p.rollingCoef + this.surfaceRoll) * m * G * Math.tanh(this.vx * 2);
     Fy += -p.dragCoef * this.vy * speed;
 
+    // ---------- gravity on slopes (ground plane under the four wheels) ----------
+    const slopeX = ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * L); // rise per m forward
+    const slopeY = ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * p.trackWidth); // rise per m left
+    Fx -= m * G * slopeX;
+    Fy -= m * G * slopeY;
+
     // ---------- integrate chassis ----------
     const r = this.yawRate;
     this.vx += (Fx / m + r * this.vy) * dt;
@@ -498,9 +640,12 @@ export class Car {
     this.x += (sh * this.vx + ch * this.vy) * dt;
     this.z += (ch * this.vx - sh * this.vy) * dt;
 
+    // inertial accelerations (exclude gravity on slopes: the body doesn't "feel" it as pitch/roll)
+    this.axRaw = Fx / m + G * slopeX;
+    this.ayRaw = Fy / m + G * slopeY;
     const kf = Math.min(1, dt / p.chassisTau);
-    this.ax += (Fx / m - this.ax) * kf;
-    this.ay += (Fy / m - this.ay) * kf;
+    this.ax += (this.axRaw - this.ax) * kf;
+    this.ay += (this.ayRaw - this.ay) * kf;
 
     // ---------- telemetry (axle aggregates) ----------
     const t = this.tel;

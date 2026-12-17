@@ -1,14 +1,21 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
-import { LINE, segments } from './vector';
+import { FILL, LINE, segments } from './vector';
+import { buildMonacoScenery } from './monacoScenery';
 
-/** Builds all static line geometry of a track. */
+type V3 = [number, number, number];
+
+/** Builds all static line geometry of a track (heights included). */
 export function buildTrackModel(track: Track): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const n = S.length;
   const hw = track.width / 2;
-  const y = 0.01;
+  const lift = 0.02;
+  const at = (i: number, lat: number, up = 0): V3 => {
+    const s = S[((i % n) + n) % n];
+    return [s.x + s.nx * lat, s.y + up + lift, s.z + s.nz * lat];
+  };
 
   const edges: number[] = [];
   const dashes: number[] = [];
@@ -16,36 +23,144 @@ export function buildTrackModel(track: Track): THREE.Group {
   const posts: number[] = [];
 
   for (let i = 0; i < n; i++) {
-    const a = S[i], b = S[(i + 1) % n];
-    // road edges
-    for (const side of [1, -1]) {
-      edges.push(a.x + a.nx * hw * side, y, a.z + a.nz * hw * side, b.x + b.nx * hw * side, y, b.z + b.nz * hw * side);
-    }
+    for (const side of [1, -1]) edges.push(...at(i, hw * side), ...at(i + 1, hw * side));
     // dashed centerline: 4 m on, 8 m off (samples every 2 m)
-    if (i % 6 < 2) dashes.push(a.x, y, a.z, b.x, y, b.z);
-
-    // kerbs on corners: zig-zag on both edges where curvature is high
-    if (Math.abs(a.k) > 1 / 90) {
+    if (i % 6 < 2) dashes.push(...at(i, 0), ...at(i + 1, 0));
+    // kerbs on corners
+    if (Math.abs(S[i].k) > 1 / 90) {
       for (const side of [1, -1]) {
-        const out = i % 2 === 0 ? 1.2 : 0;
-        kerbs.push(
-          a.x + a.nx * hw * side, y, a.z + a.nz * hw * side,
-          b.x + b.nx * (hw + out) * side, y, b.z + b.nz * (hw + out) * side,
-        );
+        const out = i % 2 === 0 ? (track.hasWalls ? 0.5 : 1.2) : 0;
+        kerbs.push(...at(i, hw * side), ...at(i + 1, (hw + out) * side));
       }
     }
-    // marker posts every 20 m on both sides — they sell the speed
-    if (i % 10 === 0) {
-      for (const side of [1, -1]) {
-        const px = a.x + a.nx * (hw + 5) * side, pz = a.z + a.nz * (hw + 5) * side;
-        posts.push(px, 0, pz, px, 1.2, pz);
-      }
+    // marker posts every 20 m (open tracks only — street circuits have barriers)
+    if (!track.hasWalls && i % 10 === 0) {
+      for (const side of [1, -1]) posts.push(...at(i, (hw + 5) * side, -lift), ...at(i, (hw + 5) * side, 1.2));
     }
   }
-  g.add(segments(edges), segments(dashes), segments(kerbs), segments(posts));
+  g.add(segments(edges), segments(dashes), segments(kerbs));
+  if (posts.length) g.add(segments(posts));
 
-  // start/finish: checker made of lines across the road at s = 0
+  if (track.hasWalls) g.add(buildBarriers(track, at));
+  for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
+
+  g.add(buildStartLine(track, at));
+
+  // bounds
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const s of S) {
+    minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x);
+    minZ = Math.min(minZ, s.z); maxZ = Math.max(maxZ, s.z);
+  }
+  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+
+  if (track.data.scenery === 'monaco') {
+    g.add(buildMonacoScenery(track, { minX, maxX, minZ, maxZ }));
+  } else {
+    // ground crosses on a grid, away from the road — parallax on the grass
+    const crosses: number[] = [];
+    const grid = 40;
+    for (let x = minX - 200; x <= maxX + 200; x += grid) {
+      for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
+        const q = track.closest(x, z);
+        if (Math.abs(q.lateral) < hw + 8) continue;
+        crosses.push(x - 0.6, 0, z, x + 0.6, 0, z, x, 0, z - 0.6, x, 0, z + 0.6);
+      }
+    }
+    g.add(segments(crosses));
+  }
+
+  // mountain range on the horizon; on Monaco the sea side (south-east) stays flat
+  const ridge: number[] = [];
+  const R = 3000;
+  const N = 240;
+  let prev: V3 | null = null;
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    let h = 60 + 90 * Math.abs(Math.sin(t * 3.0) * Math.cos(t * 7.0)) + 50 * Math.abs(Math.sin(t * 11.0 + 1.3)) * Math.sin(t * 2 + 0.5) ** 2;
+    if (track.data.scenery === 'monaco') {
+      // game coords: x = -east, z = north. The sea lies to the south-east.
+      const east = -Math.sin(t), north = Math.cos(t);
+      const seaward = (east - north) * Math.SQRT1_2; // > 0 towards the sea
+      h *= Math.max(0, Math.min(1, -seaward * 2)); // mountains fade into a flat sea horizon
+      h = Math.max(h, 2);
+    }
+    const p: V3 = [cx + Math.sin(t) * R, h, cz + Math.cos(t) * R];
+    if (prev) ridge.push(...prev, ...p);
+    prev = p;
+  }
+  g.add(segments(ridge));
+
+  return g;
+}
+
+/** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
+function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.Group {
+  const g = new THREE.Group();
+  const n = track.samples.length;
+  const wo = track.wallOffset;
+  const H = 1.0;
+  const rails: number[] = [];
+  const fill: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (track.inTunnel(track.samples[i].s)) continue;
+    for (const side of [1, -1]) {
+      const a0 = at(i, wo * side, -0.02), a1 = at(i, wo * side, H);
+      const b0 = at(i + 1, wo * side, -0.02), b1 = at(i + 1, wo * side, H);
+      rails.push(...a1, ...b1, ...at(i, wo * side, H * 0.5), ...at(i + 1, wo * side, H * 0.5));
+      if (i % 4 === 0) rails.push(...a0, ...a1);
+      fill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(fill, 3));
+  g.add(new THREE.Mesh(geom, FILL), segments(rails));
+  return g;
+}
+
+/**
+ * Tunnel: solid tube (black fill writes depth → from inside you only see the
+ * tunnel), longitudinal lines along the profile corners, rings every 20 m,
+ * ceiling lights.
+ */
+function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => V3, s0: number, s1: number): THREE.Group {
+  const g = new THREE.Group();
+  const wo = track.wallOffset + 0.5;
+  // cross-section (lateral, height), left → right
+  const prof: [number, number][] = [[wo, -0.05], [wo, 4.5], [wo - 1.8, 6.2], [-wo + 1.8, 6.2], [-wo, 4.5], [-wo, -0.05]];
+  const i0 = track.indexAtS(s0), i1 = track.indexAtS(s1);
+  const n = track.samples.length;
+  const count = ((i1 - i0 + n) % n) + 1;
+  const tris: number[] = [];
+  const lines: number[] = [];
+  for (let k = 0; k < count; k++) {
+    const i = i0 + k;
+    for (let p = 0; p < prof.length - 1; p++) {
+      const a = at(i, prof[p][0], prof[p][1]), b = at(i, prof[p + 1][0], prof[p + 1][1]);
+      if (k < count - 1) {
+        const c = at(i + 1, prof[p][0], prof[p][1]), d = at(i + 1, prof[p + 1][0], prof[p + 1][1]);
+        tris.push(...a, ...c, ...d, ...a, ...d, ...b);
+      }
+      // rings every 20 m and at both portals
+      if (k % 10 === 0 || k === count - 1) lines.push(...a, ...b);
+    }
+    if (k < count - 1) {
+      for (const [lat, up] of prof.slice(1, -1)) lines.push(...at(i, lat, up), ...at(i + 1, lat, up));
+      // ceiling lights: short dash every 6 m
+      if (k % 3 === 0) lines.push(...at(i, 0.8, 6.1), ...at(i, -0.8, 6.1));
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+  g.add(new THREE.Mesh(geom, FILL), segments(lines));
+  return g;
+}
+
+function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.LineSegments {
+  const S = track.samples;
   const s0 = S[0];
+  const hw = track.width / 2;
+  const y = s0.y + 0.02;
   const sf: number[] = [];
   for (const off of [-1.5, 0, 1.5]) {
     const cx = s0.x + s0.tx * off, cz = s0.z + s0.tz * off;
@@ -56,49 +171,13 @@ export function buildTrackModel(track: Track): THREE.Group {
     sf.push(cx - s0.tx * 1.5, y, cz - s0.tz * 1.5, cx + s0.tx * 1.5, y, cz + s0.tz * 1.5);
   }
   // gantry over the line
-  const gl = [s0.x + s0.nx * (hw + 2), s0.z + s0.nz * (hw + 2)];
-  const gr = [s0.x - s0.nx * (hw + 2), s0.z - s0.nz * (hw + 2)];
-  sf.push(gl[0], 0, gl[1], gl[0], 6, gl[1]);
-  sf.push(gr[0], 0, gr[1], gr[0], 6, gr[1]);
-  sf.push(gl[0], 6, gl[1], gr[0], 6, gr[1]);
-  sf.push(gl[0], 5, gl[1], gr[0], 5, gr[1]);
-  g.add(segments(sf));
-
-  // bounds
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const s of S) {
-    minX = Math.min(minX, s.x); maxX = Math.max(maxX, s.x);
-    minZ = Math.min(minZ, s.z); maxZ = Math.max(maxZ, s.z);
-  }
-  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
-
-  // ground crosses on a grid, away from the road — parallax on the grass
-  const crosses: number[] = [];
-  const grid = 40;
-  for (let x = minX - 200; x <= maxX + 200; x += grid) {
-    for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
-      const q = track.closest(x, z);
-      if (Math.abs(q.lateral) < hw + 8) continue;
-      crosses.push(x - 0.6, 0, z, x + 0.6, 0, z, x, 0, z - 0.6, x, 0, z + 0.6);
-    }
-  }
-  g.add(segments(crosses));
-
-  // mountain range on the horizon
-  const ridge: number[] = [];
-  const R = 3000;
-  const N = 240;
-  let prev: [number, number, number] | null = null;
-  for (let i = 0; i <= N; i++) {
-    const t = (i / N) * Math.PI * 2;
-    const h = 60 + 90 * Math.abs(Math.sin(t * 3.0) * Math.cos(t * 7.0)) + 50 * Math.abs(Math.sin(t * 11.0 + 1.3)) * Math.sin(t * 2 + 0.5) ** 2;
-    const p: [number, number, number] = [cx + Math.sin(t) * R, h, cz + Math.cos(t) * R];
-    if (prev) ridge.push(...prev, ...p);
-    prev = p;
-  }
-  g.add(segments(ridge));
-
-  return g;
+  const off = (track.hasWalls ? track.wallOffset : hw) + 1;
+  const gl = at(0, off), gr = at(0, -off);
+  sf.push(...gl, gl[0], gl[1] + 6, gl[2]);
+  sf.push(...gr, gr[0], gr[1] + 6, gr[2]);
+  sf.push(gl[0], gl[1] + 6, gl[2], gr[0], gr[1] + 6, gr[2]);
+  sf.push(gl[0], gl[1] + 5, gl[2], gr[0], gr[1] + 5, gr[2]);
+  return segments(sf);
 }
 
 /** Skid marks: ring buffer of white line segments, written while tyres slide. */
@@ -107,7 +186,7 @@ export class SkidMarks {
   private pos: Float32Array;
   private write = 0;
   private filled = 0;
-  private last: ([number, number] | null)[] = [null, null, null, null];
+  private last: ([number, number, number] | null)[] = [null, null, null, null];
 
   constructor(private capacity = 6000) {
     this.pos = new Float32Array(capacity * 6);
@@ -118,17 +197,17 @@ export class SkidMarks {
     this.object.frustumCulled = false;
   }
 
-  /** wheel: 0..3, sliding: whether to draw at this point */
-  update(wheel: number, x: number, z: number, sliding: boolean): void {
+  /** wheel: 0..3, (x, y, z) contact point, sliding: whether to draw */
+  update(wheel: number, x: number, y: number, z: number, sliding: boolean): void {
     const prev = this.last[wheel];
     if (!sliding) { this.last[wheel] = null; return; }
-    if (!prev) { this.last[wheel] = [x, z]; return; }
-    if ((x - prev[0]) ** 2 + (z - prev[1]) ** 2 < 0.25) return;
+    if (!prev) { this.last[wheel] = [x, y, z]; return; }
+    if ((x - prev[0]) ** 2 + (z - prev[2]) ** 2 < 0.25) return;
     const o = this.write * 6;
-    this.pos.set([prev[0], 0.02, prev[1], x, 0.02, z], o);
+    this.pos.set([prev[0], prev[1] + 0.03, prev[2], x, y + 0.03, z], o);
     this.write = (this.write + 1) % this.capacity;
     this.filled = Math.min(this.filled + 1, this.capacity);
-    this.last[wheel] = [x, z];
+    this.last[wheel] = [x, y, z];
     const geom = this.object.geometry;
     (geom.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     geom.setDrawRange(0, this.filled * 2);
