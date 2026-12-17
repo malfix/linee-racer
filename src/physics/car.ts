@@ -1,20 +1,24 @@
-import { combineAxle, magicFormula } from './tyre';
+import { alphaPeakOf, combinedSlip } from './tyre';
 
 /**
- * Car physics — "bicycle model" (tappa 2).
+ * Car physics — four independent wheels (tappa 3).
  *
- * Each axle is treated as one wheel. Includes:
- *  - Pacejka lateral tyre force per axle
- *  - friction circle (brake/throttle steal lateral grip)
- *  - longitudinal load transfer (braking loads the front)
- *  - engine torque curve + automatic gearbox + reverse
- *  - aero drag, rolling resistance, engine braking
- *  - TC / ABS assists
+ * Chassis: planar rigid body (x, z, heading) with 3 DOF.
+ * Each wheel: own spin (omega), load, slip ratio + slip angle, combined Pacejka.
+ * Driveline: engine torque curve → gearbox → differential (open / LSD / locked)
+ * → rear wheels. Engine inertia is reflected onto the driven wheels.
+ * Loads: static + longitudinal and lateral transfer (quasi-static, filtered),
+ * lateral split by roll stiffness, load-sensitive grip per wheel.
+ * Assists: TC (cuts torque on wheelspin), ABS (per-wheel brake modulation),
+ * both acting on slip ratio like real systems.
  *
  * Conventions (vehicle frame): x = forward, y = LEFT, yaw rate positive = turning left.
  * World: plane (x, z) of Three.js. heading h → forward = (sin h, cos h), left = (cos h, -sin h).
- * Units: SI (m, s, kg, N, rad).
+ * Units: SI.
  */
+
+export type DiffType = 'aperto' | 'autobloccante' | 'bloccato';
+export const DIFFS: DiffType[] = ['aperto', 'autobloccante', 'bloccato'];
 
 export interface CarParams {
   mass: number;
@@ -28,32 +32,32 @@ export interface CarParams {
   Iz: number;
   wheelRadius: number;
   trackWidth: number;
+  /** wheel + tyre + brake disc inertia (kg m²) */
+  wheelInertia: number;
+  /** engine flywheel + crank inertia (kg m²), reflected through the gear ratio */
+  engineInertia: number;
 
   mu: number;
   tyreB: number;
   tyreC: number;
-  tyreE: number;
-  /** rear tyre stiffness multiplier (wider rear tyres → stable car) */
+  /** slip ratio at peak longitudinal force */
+  kappaPeak: number;
   rearStiffness: number;
-  /** rear tyre grip multiplier */
   rearGrip: number;
-  /** tyre load sensitivity: grip coefficient drops as load rises above nominal */
   loadSensitivity: number;
-  /** fraction of roll stiffness at the front (anti-roll bars). >0.5 = more understeer */
   rollStiffnessFront: number;
-  /** below this speed slip angles use this as denominator (m/s) */
   lowSpeed: number;
 
-  /** 0.5 * rho * Cd * A */
   dragCoef: number;
   rollingCoef: number;
 
+  /** total brake force at the road (N) */
   brakeForce: number;
-  /** fraction of brake force on the front axle */
   brakeBias: number;
   handbrakeForce: number;
-  /** max road-wheel steering angle (rad) */
   maxSteer: number;
+  /** 0 = parallel steer, 1 = full Ackermann */
+  ackermann: number;
 
   torqueCurve: [rpm: number, nm: number][];
   idleRpm: number;
@@ -65,10 +69,14 @@ export interface CarParams {
   shiftUpRpm: number;
   shiftDownRpm: number;
   shiftTime: number;
-  /** engine braking torque at redline, throttle closed (Nm) */
   engineBrake: number;
 
-  /** time constant of chassis pitch/roll (s) — filters load transfer */
+  diff: DiffType;
+  /** LSD: locking torque always available (Nm) */
+  lsdPreload: number;
+  /** LSD: extra locking torque per Nm of drive torque */
+  lsdRamp: number;
+
   chassisTau: number;
 }
 
@@ -80,11 +88,13 @@ export const DEFAULT_CAR: CarParams = {
   Iz: 2100,
   wheelRadius: 0.32,
   trackWidth: 1.8,
+  wheelInertia: 1.2,
+  engineInertia: 0.2,
 
   mu: 1.2,
   tyreB: 13,
   tyreC: 1.4,
-  tyreE: 0,
+  kappaPeak: 0.1,
   rearStiffness: 1.3,
   rearGrip: 1.05,
   loadSensitivity: 0.2,
@@ -98,6 +108,7 @@ export const DEFAULT_CAR: CarParams = {
   brakeBias: 0.72,
   handbrakeForce: 9000,
   maxSteer: 0.55,
+  ackermann: 0.6,
 
   torqueCurve: [
     [1000, 180],
@@ -118,41 +129,70 @@ export const DEFAULT_CAR: CarParams = {
   shiftTime: 0.15,
   engineBrake: 60,
 
+  diff: 'autobloccante',
+  lsdPreload: 80,
+  lsdRamp: 0.35,
+
   chassisTau: 0.08,
 };
 
 /**
- * Tyre compounds. mu = peak grip; B = stiffness (higher → peak at smaller
- * slip angle, sharper response); C = shape (lower → more grip kept when sliding).
+ * Tyre compounds. mu = peak grip; B = cornering stiffness (higher → peak at
+ * smaller slip angle); C = shape (lower → more grip kept when sliding).
  */
 export interface TyrePreset {
   name: string;
   mu: number;
   B: number;
   C: number;
+  kappaPeak: number;
 }
 
 export const TYRES: TyrePreset[] = [
-  { name: 'strada', mu: 1.0, B: 11, C: 1.5 },
-  { name: 'sportiva', mu: 1.2, B: 13, C: 1.4 },
-  { name: 'semi-slick', mu: 1.4, B: 15, C: 1.35 },
+  { name: 'strada', mu: 1.0, B: 11, C: 1.5, kappaPeak: 0.12 },
+  { name: 'sportiva', mu: 1.2, B: 13, C: 1.4, kappaPeak: 0.1 },
+  { name: 'semi-slick', mu: 1.4, B: 15, C: 1.35, kappaPeak: 0.08 },
 ];
 
 export interface CarInput {
-  /** 0..1 */
   throttle: number;
-  /** 0..1 */
   brake: number;
-  /** -1..1, positive = left. Already scaled by steering assist. */
+  /** -1..1, positive = left */
   steer: number;
-  /** 0..1 */
   handbrake: number;
 }
 
 export interface Assists {
-  /** traction control */
   tc: boolean;
   abs: boolean;
+}
+
+export interface Wheel {
+  readonly name: string;
+  /** local position: forward (m) */
+  readonly x: number;
+  /** local position: left (m) */
+  readonly y: number;
+  readonly front: boolean;
+  readonly driven: boolean;
+  omega: number;
+  /** visual rotation (rad) */
+  angle: number;
+  /** road-wheel steer angle (rad) */
+  steer: number;
+  Fz: number;
+  kappa: number;
+  alpha: number;
+  /** wheel-frame forces (N) */
+  fx: number;
+  fy: number;
+  /** available grip (N) */
+  maxF: number;
+  /** 0..1 grip used (1 = at or past the peak) */
+  usage: number;
+  sliding: boolean;
+  /** ABS pressure modulation 0..1 */
+  abs: number;
 }
 
 export interface Telemetry {
@@ -160,15 +200,12 @@ export interface Telemetry {
   alphaR: number;
   FzF: number;
   FzR: number;
-  /** grip usage 0..1 */
   gripF: number;
   gripR: number;
   slideF: boolean;
   slideR: boolean;
-  /** body-frame forces for debug */
-  FyF: number;
-  FyR: number;
-  FxR: number;
+  /** TC torque cut factor (1 = no cut) */
+  tc: number;
 }
 
 const G = 9.81;
@@ -185,52 +222,55 @@ function interp(curve: [number, number][], x: number): number {
   return curve[curve.length - 1][1];
 }
 
-/** Total grip (N) of an axle: two wheels with Fz/2 ± dFz, load-sensitive mu. */
-function axleGrip(Fz: number, dFz: number, mu: number, ls: number, mass: number): number {
-  const Fz0 = (mass * G) / 4; // nominal wheel load
-  const inner = Math.max(0, Fz / 2 - dFz);
-  const outer = Fz - inner;
-  const w = (fz: number) => mu * Math.max(0.4, 1 - ls * (fz / Fz0 - 1)) * fz;
-  return w(inner) + w(outer);
+function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
+  return {
+    name, x, y, front, driven: !front,
+    omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
+    fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, abs: 1,
+  };
 }
 
 export class Car {
-  // state
   x = 0;
   z = 0;
   heading = 0;
-  /** body-frame velocity: forward */
   vx = 0;
-  /** body-frame velocity: left */
   vy = 0;
   yawRate = 0;
+  /** mean road-wheel steer angle (rad) */
   steerAngle = 0;
 
   gear = 1;
   rpm: number;
   private shiftTimer = 0;
   private reverseTimer = 0;
+  private tcCut = 1;
 
-  /** filtered body accelerations (m/s²), used for load transfer and visual pitch/roll */
   ax = 0;
   ay = 0;
 
-  /** visual wheel rotation (rad) */
-  wheelAngle = 0;
-
-  /** set by the track each frame: grip multiplier and extra rolling resistance */
   surfaceMu = 1;
   surfaceRoll = 0;
 
   assists: Assists = { tc: true, abs: true };
 
+  /** FL, FR, RL, RR */
+  readonly wheels: Wheel[];
+
   readonly tel: Telemetry = {
     alphaF: 0, alphaR: 0, FzF: 0, FzR: 0, gripF: 0, gripR: 0,
-    slideF: false, slideR: false, FyF: 0, FyR: 0, FxR: 0,
+    slideF: false, slideR: false, tc: 1,
   };
 
   constructor(public p: CarParams = DEFAULT_CAR) {
     this.rpm = p.idleRpm;
+    const hw = p.trackWidth / 2;
+    this.wheels = [
+      makeWheel('FL', p.a, hw, true),
+      makeWheel('FR', p.a, -hw, true),
+      makeWheel('RL', -p.b, hw, false),
+      makeWheel('RR', -p.b, -hw, false),
+    ];
   }
 
   get speed(): number {
@@ -238,37 +278,40 @@ export class Car {
   }
 
   setTyres(t: TyrePreset): void {
-    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C };
+    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C, kappaPeak: t.kappaPeak };
   }
 
-  /** front slip angle (rad) at which the tyre gives peak lateral force */
+  setDiff(d: DiffType): void {
+    this.p = { ...this.p, diff: d };
+  }
+
+  /** front slip angle (rad) at peak lateral force */
   get alphaPeak(): number {
-    return Math.tan(Math.PI / (2 * this.p.tyreC)) / this.p.tyreB;
+    return alphaPeakOf(this.p.tyreB, this.p.tyreC);
+  }
+
+  /** set forward speed with wheels rolling (no slip) — for tests/spawning */
+  setSpeed(v: number): void {
+    this.vx = v;
+    for (const w of this.wheels) w.omega = v / this.p.wheelRadius;
   }
 
   /**
-   * Steering assist (slip-angle limiter): maps the raw -1..1 input onto the
-   * range of road-wheel angles that keeps the front tyres at or below their
-   * peak slip angle. Full input = maximum grip, never "past the limit".
-   * The window is centred on the front axle's velocity direction, so
-   * counter-steering in a slide still works.
+   * Steering assist (slip-angle limiter): keeps the front tyres at or below
+   * peak slip. Window centred on the front axle velocity direction → counter-steer works.
    */
   assistSteer(raw: number): number {
     const p = this.p;
     if (this.vx < 2) return raw;
-    // road-wheel angle at which front slip is zero
     const kin = Math.atan2(this.vy + p.a * this.yawRate, this.vx);
     const lim = this.alphaPeak * 0.9;
     const limited = Math.max(kin - lim, Math.min(kin + lim, raw * p.maxSteer)) / p.maxSteer;
-    // blend in between 2 and 8 m/s so parking manoeuvres keep full lock
     const w = Math.min(1, (this.vx - 2) / 6);
     return raw + (limited - raw) * w;
   }
 
-  /** world-space velocity (x, z) */
   velocityWorld(): [number, number] {
     const s = Math.sin(this.heading), c = Math.cos(this.heading);
-    // forward (s, c) * vx + left (c, -s) * vy
     return [s * this.vx + c * this.vy, c * this.vx - s * this.vy];
   }
 
@@ -277,7 +320,8 @@ export class Car {
     this.vx = 0; this.vy = 0; this.yawRate = 0;
     this.ax = 0; this.ay = 0;
     this.gear = 1; this.rpm = this.p.idleRpm;
-    this.shiftTimer = 0; this.reverseTimer = 0;
+    this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1;
+    for (const w of this.wheels) { w.omega = 0; w.abs = 1; }
   }
 
   private ratio(): number {
@@ -289,27 +333,25 @@ export class Car {
     const p = this.p;
     const m = p.mass;
     const L = p.a + p.b;
+    const R = p.wheelRadius;
+    const [FL, FR, RL, RR] = this.wheels;
 
     // ---------- automatic gearbox incl. reverse ----------
     let throttle = input.throttle;
     let brake = input.brake;
     const stopped = Math.abs(this.vx) < 0.5;
-
     if (this.gear > 0) {
-      // hold brake while stopped → engage reverse
       if (stopped && brake > 0.1 && throttle < 0.05) this.reverseTimer += dt;
       else this.reverseTimer = 0;
       if (this.reverseTimer > 0.25) { this.gear = -1; this.reverseTimer = 0; }
     } else if (throttle > 0.1 && this.vx > -0.5) {
       this.gear = 1;
     }
-    if (this.gear < 0) {
-      // in reverse the pedals swap roles
-      const t = throttle; throttle = brake; brake = t;
-    }
+    if (this.gear < 0) { const t = throttle; throttle = brake; brake = t; }
 
     const ratio = this.ratio();
-    const wheelRpm = (Math.abs(this.vx) / p.wheelRadius) * ratio * 60 / (2 * Math.PI);
+    const drivenOmega = (RL.omega + RR.omega) / 2;
+    const wheelRpm = (Math.abs(drivenOmega) * ratio * 60) / (2 * Math.PI);
 
     if (this.shiftTimer > 0) {
       this.shiftTimer -= dt;
@@ -321,117 +363,155 @@ export class Car {
       }
     }
 
-    // clutch slips in first/reverse so the engine can rev at launch
     const launch = this.gear === 1 || this.gear === -1;
     const clutchRpm = launch ? p.idleRpm + throttle * 2500 : p.idleRpm;
     this.rpm = Math.max(wheelRpm, clutchRpm);
 
     let engineTorque = 0;
     if (this.shiftTimer <= 0) {
-      if (this.rpm < p.redlineRpm) engineTorque = interp(p.torqueCurve, this.rpm) * throttle;
+      if (this.rpm < p.redlineRpm) engineTorque = interp(p.torqueCurve, this.rpm) * throttle * this.tcCut;
       if (throttle < 0.05 && wheelRpm > p.idleRpm) engineTorque -= p.engineBrake * (wheelRpm / p.redlineRpm);
     }
     const dir = this.gear > 0 ? 1 : -1;
-    // engine braking always opposes motion; drive follows gear direction
-    let driveForce = (engineTorque * ratio * p.drivetrainEff) / p.wheelRadius * dir;
+    const axleTorque = engineTorque * ratio * p.drivetrainEff * dir;
 
-    // ---------- vertical loads (longitudinal load transfer) ----------
+    // ---------- differential ----------
+    let tRL = axleTorque / 2, tRR = axleTorque / 2;
+    if (p.diff !== 'aperto') {
+      // torque flows from the faster to the slower wheel
+      const locked = p.diff === 'bloccato';
+      const k = locked ? 800 : 400; // Nm per rad/s (stable at 1 kHz)
+      let bias = k * (RR.omega - RL.omega);
+      if (!locked) {
+        const cap = p.lsdPreload + p.lsdRamp * Math.abs(axleTorque);
+        bias = Math.max(-cap, Math.min(cap, bias));
+      }
+      tRL += bias; tRR -= bias;
+    }
+
+    // ---------- vertical loads ----------
     const minFz = 0.05 * m * G;
     const FzF = Math.max(minFz, (m * G * p.b) / L - (m * this.ax * p.h) / L);
     const FzR = Math.max(minFz, (m * G * p.a) / L + (m * this.ax * p.h) / L);
+    // ay > 0 (turning left) moves load to the right wheels
+    const dLat = (m * this.ay * p.h) / p.trackWidth;
+    const split = (axle: number, d: number): [number, number] => {
+      const left = Math.max(0, Math.min(axle, axle / 2 - d));
+      return [left, axle - left];
+    };
+    [FL.Fz, FR.Fz] = split(FzF, dLat * p.rollStiffnessFront);
+    [RL.Fz, RR.Fz] = split(FzR, dLat * (1 - p.rollStiffnessFront));
 
-    // ---------- kinematics at the contact patches ----------
+    // ---------- steering (Ackermann: inner wheel turns more) ----------
     const d = (this.steerAngle = input.steer * p.maxSteer);
-    const cd = Math.cos(d), sd = Math.sin(d);
-    const vyF = this.vy + p.a * this.yawRate;
-    const vyR = this.vy - p.b * this.yawRate;
-    // front wheel frame
-    const vlF = this.vx * cd + vyF * sd;
-    const vtF = -this.vx * sd + vyF * cd;
+    if (Math.abs(d) > 1e-6) {
+      const t = Math.tan(d), hw = p.trackWidth / 2;
+      const dL = Math.atan((L * t) / (L - hw * t));
+      const dR = Math.atan((L * t) / (L + hw * t));
+      FL.steer = d + (dL - d) * p.ackermann;
+      FR.steer = d + (dR - d) * p.ackermann;
+    } else {
+      FL.steer = FR.steer = 0;
+    }
 
-    const alphaF = Math.atan2(vtF, Math.max(Math.abs(vlF), p.lowSpeed));
-    const alphaR = Math.atan2(vyR, Math.max(Math.abs(this.vx), p.lowSpeed));
+    // ---------- brakes (torque per wheel) ----------
+    const bF = (brake * p.brakeForce * p.brakeBias * R) / 2;
+    const bR = (brake * p.brakeForce * (1 - p.brakeBias) * R) / 2;
+    const hb = (input.handbrake * p.handbrakeForce * R) / 2;
 
-    // Lateral load transfer split by roll stiffness, then each wheel gets a
-    // load-sensitive mu (grip grows less than load). The axle that takes more
-    // transfer loses more grip → front-biased roll stiffness = understeer.
-    const dFzTotal = (m * Math.abs(this.ay) * p.h) / p.trackWidth;
+    // ---------- per-wheel tyre forces + spin dynamics ----------
+    const Fz0 = (m * G) / 4;
     const mu = p.mu * this.surfaceMu;
-    const maxF = axleGrip(FzF, dFzTotal * p.rollStiffnessFront, mu, p.loadSensitivity, m);
-    const maxR = axleGrip(FzR, dFzTotal * (1 - p.rollStiffnessFront), mu * p.rearGrip, p.loadSensitivity, m);
+    const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
+    const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
+    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / 2;
+    const clutchIn = this.shiftTimer <= 0;
 
-    const fyPureF = -maxF * magicFormula(alphaF, p.tyreB, p.tyreC, p.tyreE);
-    const fyPureR = -maxR * magicFormula(alphaR, p.tyreB * p.rearStiffness, p.tyreC, p.tyreE);
+    let Fx = 0, Fy = 0, Mz = 0;
+    let maxDriveSlip = 0;
 
-    // ---------- longitudinal demands ----------
-    let brakeF = brake * p.brakeForce * p.brakeBias;
-    let brakeR = brake * p.brakeForce * (1 - p.brakeBias);
-    // ABS/TC keep the tyre below the peak of the *combined* friction circle:
-    // longitudinal force only gets what the lateral force leaves free.
-    // Past the slip-angle peak the pure lateral force *drops*, but the tyre is
-    // sliding: treat lateral grip as fully used, otherwise TC would allow more
-    // throttle the more the rear slides.
-    const peakX = Math.tan(Math.PI / (2 * p.tyreC));
-    const pastPeakF = Math.abs(alphaF) * p.tyreB > peakX;
-    const pastPeakR = Math.abs(alphaR) * p.tyreB * p.rearStiffness > peakX;
-    const freeF = pastPeakF ? 0 : Math.sqrt(Math.max(0, maxF * maxF - fyPureF * fyPureF));
-    const freeR = pastPeakR ? 0 : Math.sqrt(Math.max(0, maxR * maxR - fyPureR * fyPureR));
-    if (this.assists.abs) {
-      brakeF = Math.min(brakeF, 0.95 * Math.max(freeF, 0.3 * maxF));
-      brakeR = Math.min(brakeR, 0.95 * Math.max(freeR, 0.2 * maxR));
+    for (const w of this.wheels) {
+      // contact patch velocity (body frame) → wheel frame
+      const vxw = this.vx - this.yawRate * w.y;
+      const vyw = this.vy + this.yawRate * w.x;
+      const c = Math.cos(w.steer), s = Math.sin(w.steer);
+      const vl = vxw * c + vyw * s;
+      const vt = -vxw * s + vyw * c;
+      const denom = Math.max(Math.abs(vl), p.lowSpeed);
+
+      w.kappa = (w.omega * R - vl) / denom;
+      w.alpha = Math.atan2(vt, denom);
+
+      const muW = mu * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
+      w.maxF = muW * w.Fz;
+      const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
+      w.fx = tf.fx * w.maxF;
+      w.fy = tf.fy * w.maxF;
+      w.usage = tf.s >= 1 ? 1 : tf.F;
+      w.sliding = tf.s > 1.4;
+
+      // body-frame force and yaw moment
+      const bx = w.fx * c - w.fy * s;
+      const by = w.fx * s + w.fy * c;
+      Fx += bx; Fy += by;
+      Mz += w.x * by - w.y * bx;
+
+      // --- ABS: release brake pressure when this wheel starts to lock ---
+      const lockSlip = w.kappa * Math.sign(vl);
+      if (this.assists.abs && Math.abs(vl) > 1 && lockSlip < -p.kappaPeak * 1.2) w.abs = Math.max(0.1, w.abs - dt * 30);
+      else w.abs = Math.min(1, w.abs + dt * 10);
+
+      let tBrake = (w.front ? bF : bR) * w.abs;
+      if (!w.front) tBrake += hb;
+
+      // --- wheel spin: implicit in the tyre force (stiff at low speed) ---
+      const I = w.driven && clutchIn ? drivenInertia : p.wheelInertia;
+      const kOmega = ((w.maxF * tf.secant) / p.kappaPeak) * (R / denom); // dFx/dω
+      const Ieff = I + dt * R * kOmega;
+      const tDrive = w === RL ? tRL : w === RR ? tRR : 0;
+      let omega = w.omega + (dt * (tDrive - R * w.fx)) / Ieff;
+      const dBrake = (tBrake * dt) / Ieff;
+      omega = Math.abs(omega) <= dBrake ? 0 : omega - Math.sign(omega) * dBrake;
+      w.omega = omega;
+      w.angle += omega * dt;
+
+      if (w.driven) maxDriveSlip = Math.max(maxDriveSlip, w.kappa * dir);
     }
-    const handbrake = input.handbrake * p.handbrakeForce;
-    const tcLimit = 0.95 * Math.max(freeR, 0.1 * maxR);
-    if (this.assists.tc && driveForce * dir > 0 && Math.abs(driveForce) > tcLimit) {
-      driveForce = Math.sign(driveForce) * tcLimit;
-    }
 
-    // smooth sign → brakes don't jitter at standstill
-    const sgnF = Math.tanh(vlF * 4);
-    const sgnR = Math.tanh(this.vx * 4);
-
-    const front = combineAxle(-brakeF * sgnF, fyPureF, maxF, brakeF, vlF, vtF);
-    const rearBrake = brakeR + handbrake;
-    const rear = combineAxle(driveForce - rearBrake * sgnR, fyPureR, maxR, rearBrake, this.vx, vyR);
-
-    // front wheel forces → body frame
-    const FxF = front.fx * cd - front.fy * sd;
-    const FyF = front.fx * sd + front.fy * cd;
+    // --- TC: cut engine torque while a driven wheel spins past its peak ---
+    if (this.assists.tc && maxDriveSlip > p.kappaPeak * 1.2) this.tcCut = Math.max(0, this.tcCut - dt * 15);
+    else this.tcCut = Math.min(1, this.tcCut + dt * 4);
 
     // ---------- resistances ----------
     const speed = Math.hypot(this.vx, this.vy);
-    const dragX = -p.dragCoef * this.vx * speed;
-    const dragY = -p.dragCoef * this.vy * speed;
-    const roll = -(p.rollingCoef + this.surfaceRoll) * m * G * Math.tanh(this.vx * 2);
+    Fx += -p.dragCoef * this.vx * speed - (p.rollingCoef + this.surfaceRoll) * m * G * Math.tanh(this.vx * 2);
+    Fy += -p.dragCoef * this.vy * speed;
 
-    const Fx = FxF + rear.fx + dragX + roll;
-    const Fy = FyF + rear.fy + dragY;
-    const Mz = p.a * FyF - p.b * rear.fy;
-
-    // ---------- integrate (semi-implicit Euler, rotating frame) ----------
+    // ---------- integrate chassis ----------
     const r = this.yawRate;
     this.vx += (Fx / m + r * this.vy) * dt;
     this.vy += (Fy / m - r * this.vx) * dt;
     this.yawRate += (Mz / p.Iz) * dt;
     this.heading += this.yawRate * dt;
 
-    const s = Math.sin(this.heading), c = Math.cos(this.heading);
-    this.x += (s * this.vx + c * this.vy) * dt;
-    this.z += (c * this.vx - s * this.vy) * dt;
+    const sh = Math.sin(this.heading), ch = Math.cos(this.heading);
+    this.x += (sh * this.vx + ch * this.vy) * dt;
+    this.z += (ch * this.vx - sh * this.vy) * dt;
 
-    const k = Math.min(1, dt / p.chassisTau);
-    this.ax += (Fx / m - this.ax) * k;
-    this.ay += (Fy / m - this.ay) * k;
+    const kf = Math.min(1, dt / p.chassisTau);
+    this.ax += (Fx / m - this.ax) * kf;
+    this.ay += (Fy / m - this.ay) * kf;
 
-    this.wheelAngle += (this.vx / p.wheelRadius) * dt;
-
-    // ---------- telemetry ----------
+    // ---------- telemetry (axle aggregates) ----------
     const t = this.tel;
-    t.alphaF = alphaF; t.alphaR = alphaR;
-    t.FzF = FzF; t.FzR = FzR;
-    t.gripF = front.usage; t.gripR = rear.usage;
-    t.slideF = front.sliding || Math.abs(alphaF) > 0.2;
-    t.slideR = rear.sliding || Math.abs(alphaR) > 0.2;
-    t.FyF = FyF; t.FyR = rear.fy; t.FxR = rear.fx;
+    t.alphaF = (FL.alpha + FR.alpha) / 2;
+    t.alphaR = (RL.alpha + RR.alpha) / 2;
+    t.FzF = FL.Fz + FR.Fz;
+    t.FzR = RL.Fz + RR.Fz;
+    t.gripF = Math.max(FL.usage, FR.usage);
+    t.gripR = Math.max(RL.usage, RR.usage);
+    t.slideF = FL.sliding || FR.sliding;
+    t.slideR = RL.sliding || RR.sliding;
+    t.tc = this.tcCut;
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Car, type CarInput } from '../src/physics/car';
+import { Car, TYRES, type CarInput, type DiffType } from '../src/physics/car';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { Autopilot } from '../src/ai/autopilot';
 
@@ -36,7 +36,7 @@ describe('car physics', () => {
 
   it('brakes 100→0 in 30–50 m with ABS', () => {
     const car = new Car();
-    car.vx = 100 / 3.6;
+    car.setSpeed(100 / 3.6);
     car.gear = 3;
     const z0 = car.z;
     run(car, 10, { ...idle, brake: 1 }, (c) => c.vx < 0.1);
@@ -48,7 +48,7 @@ describe('car physics', () => {
 
   it('steady cornering: lateral accel bounded by grip, no NaN', () => {
     const car = new Car();
-    car.vx = 20;
+    car.setSpeed(20);
     car.gear = 3;
     run(car, 8, { ...idle, throttle: 0.3, steer: 0.3 });
     const ay = car.yawRate * car.speed;
@@ -61,7 +61,7 @@ describe('car physics', () => {
   it('steering assist: full keyboard lock at speed keeps tyres at peak, no spin', () => {
     const hold = (assist: boolean) => {
       const car = new Car();
-      car.vx = 30;
+      car.setSpeed(30);
       car.gear = 4;
       let maxBeta = 0;
       for (let i = 0; i < 4000; i++) {
@@ -98,12 +98,79 @@ describe('car physics', () => {
 
   it('lift-off/handbrake in a fast corner makes the rear step out', () => {
     const car = new Car();
-    car.vx = 25;
+    car.setSpeed(25);
     car.gear = 3;
     run(car, 1, { ...idle, throttle: 0.4, steer: 0.25 });
     run(car, 0.6, { ...idle, steer: 0.25, handbrake: 1 });
     // rear slip larger than front → oversteer
     expect(Math.abs(car.tel.alphaR)).toBeGreaterThan(Math.abs(car.tel.alphaF));
+  });
+});
+
+describe('four wheels: TC, ABS, differential', () => {
+  const peakSlip = new Car().p.kappaPeak;
+
+  it('launch: without TC the rears spin, with TC slip stays near the peak', () => {
+    const launch = (tc: boolean) => {
+      const car = new Car();
+      car.setTyres(TYRES[0]); // road tyres: 300 Nm is enough to break traction
+      car.assists.tc = tc;
+      let maxK = 0;
+      for (let i = 0; i < 1500; i++) {
+        car.step(DT, { ...idle, throttle: 1 });
+        if (i > 300) maxK = Math.max(maxK, car.wheels[2].kappa, car.wheels[3].kappa);
+      }
+      return maxK;
+    };
+    const off = launch(false), on = launch(true);
+    console.log(`launch slip ratio: TC off ${off.toFixed(2)}, TC on ${on.toFixed(2)} (peak ${peakSlip})`);
+    expect(off).toBeGreaterThan(peakSlip * 2);
+    expect(on).toBeLessThan(peakSlip * 2);
+  });
+
+  it('braking: without ABS wheels lock and the stop is longer', () => {
+    const stop = (abs: boolean) => {
+      const car = new Car();
+      car.assists.abs = abs;
+      car.setSpeed(100 / 3.6);
+      car.gear = 3;
+      let locked = false;
+      run(car, 10, { ...idle, brake: 1 }, (c) => {
+        if (c.wheels[0].omega === 0 && c.vx > 5) locked = true;
+        return c.vx < 0.1;
+      });
+      return { dist: car.z, locked };
+    };
+    const on = stop(true), off = stop(false);
+    console.log(`100-0: ABS on ${on.dist.toFixed(1)} m, ABS off ${off.dist.toFixed(1)} m (locked: ${off.locked})`);
+    expect(off.locked).toBe(true);
+    expect(on.locked).toBe(false);
+    expect(off.dist).toBeGreaterThan(on.dist);
+  });
+
+  it('corner exit: open diff is limited by the unloaded inside wheel, LSD/locked put down more drive', () => {
+    // An open diff sends equal torque to both wheels, so total drive is capped
+    // by the inside (unloaded) wheel. LSD/locked send more to the outside one.
+    const exit = (diff: DiffType) => {
+      const car = new Car();
+      car.setDiff(diff);
+      car.assists.tc = false;
+      car.setSpeed(16);
+      car.gear = 2;
+      run(car, 2, { ...idle, throttle: 0.15, steer: 0.35 });
+      let drive = 0;
+      let n = 0;
+      run(car, 0.8, { ...idle, throttle: 1, steer: 0.35 }, (c) => {
+        drive += c.wheels[2].fx + c.wheels[3].fx;
+        n++;
+        return false;
+      });
+      return drive / n;
+    };
+    const open = exit('aperto'), lsd = exit('autobloccante'), locked = exit('bloccato');
+    console.log(`corner-exit drive force: open ${open.toFixed(0)} N, LSD ${lsd.toFixed(0)} N, locked ${locked.toFixed(0)} N`);
+    expect(lsd).toBeGreaterThan(open);
+    expect(locked).toBeGreaterThan(open);
   });
 });
 

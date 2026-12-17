@@ -25,6 +25,19 @@ function deadzone(v: number, dz = 0.08): number {
   return Math.sign(v) * (Math.abs(v) - dz) / (1 - dz);
 }
 
+/**
+ * Stick response curve: |x|^exp. With exp > 1 the centre is less sensitive
+ * (fine corrections at speed) while full deflection still gives full lock.
+ * 1.0 = linear, 1.8 = typical console racing game.
+ */
+export let STICK_EXPONENT = 1.8;
+export function setStickExponent(e: number): void {
+  STICK_EXPONENT = e;
+}
+function stickCurve(v: number): number {
+  return Math.sign(v) * Math.abs(v) ** STICK_EXPONENT;
+}
+
 export class Input {
   private keys = new Set<string>();
   private pressed = new Set<string>();
@@ -78,7 +91,7 @@ export class Input {
     // ---- gamepad (standard mapping) ----
     const pad = navigator.getGamepads?.().find((p) => p && p.connected);
     if (pad) {
-      const steer = -deadzone(pad.axes[0] ?? 0);
+      const steer = -stickCurve(deadzone(pad.axes[0] ?? 0));
       const thr = pad.buttons[7]?.value ?? 0;
       const brk = pad.buttons[6]?.value ?? 0;
       const hb = pad.buttons[0]?.pressed ? 1 : 0;

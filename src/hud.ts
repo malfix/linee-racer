@@ -9,6 +9,8 @@ export interface HudState {
   onGrass: boolean;
   steerAssist: boolean;
   tyres: string;
+  diff: string;
+  stickExp: number;
   camera: string;
 }
 
@@ -77,9 +79,15 @@ export class Hud {
       `ACC LONG   ${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
       `ACC LAT    ${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
       `IMBARDATA  ${deg(c.yawRate)} DEG/S\n` +
-      `DERIVA     ${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG`;
+      `DERIVA     ${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
+      `SLIP RL/RR ${c.wheels[2].kappa.toFixed(2).padStart(6)} ${c.wheels[3].kappa.toFixed(2).padStart(6)}\n` +
+      `TC TAGLIO  ${Math.round((1 - t.tc) * 100).toString().padStart(5)} %\n` +
+      `DIFF       ${s.diff.toUpperCase()}\n` +
+      `STICK EXP  ${s.stickExp.toFixed(1)}`;
 
-    // friction circles: front (left) and rear (right)
+    // Four friction circles laid out like the car seen from above/behind.
+    // Circle size = grip available on that wheel (shows load transfer);
+    // the dot = force the tyre is producing. Dot on the rim = at the limit.
     const g = this.ctx;
     const W = this.canvas.width, H = this.canvas.height;
     g.clearRect(0, 0, W, H);
@@ -87,19 +95,21 @@ export class Hud {
     g.fillStyle = '#fff';
     g.lineWidth = 1;
     g.font = '11px monospace';
-    const R = H / 2 - 16;
-    const circle = (cx: number, label: string, fx: number, fy: number, fz: number) => {
-      const cy = H / 2 + 6;
+    const Rbase = 34;
+    const staticGrip = (c.p.mu * c.p.mass * 9.81) / 4;
+    const spots: [number, number][] = [[W * 0.27, 62], [W * 0.73, 62], [W * 0.27, 178], [W * 0.73, 178]];
+    c.wheels.forEach((w, i) => {
+      const [cx, cy] = spots[i];
+      const R = Math.max(4, Math.min(56, (Rbase * w.maxF) / staticGrip));
       g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.stroke();
-      g.beginPath(); g.moveTo(cx - R, cy); g.lineTo(cx + R, cy); g.moveTo(cx, cy - R); g.lineTo(cx, cy + R); g.stroke();
-      const max = c.p.mu * c.surfaceMu * fz || 1;
+      g.beginPath(); g.moveTo(cx - 4, cy); g.lineTo(cx + 4, cy); g.moveTo(cx, cy - 4); g.lineTo(cx, cy + 4); g.stroke();
+      const max = w.maxF || 1;
       // screen: up = forward force, left = left force
-      const px = cx - (fy / max) * R, py = cy - (fx / max) * R;
+      const px = cx - (w.fy / max) * R, py = cy - (w.fx / max) * R;
       g.beginPath(); g.moveTo(cx, cy); g.lineTo(px, py); g.stroke();
-      g.beginPath(); g.arc(px, py, 3, 0, Math.PI * 2); g.stroke();
-      g.fillText(label, cx - R, 12);
-    };
-    circle(W * 0.25, 'ANT', 0, t.FyF, t.FzF);
-    circle(W * 0.75, 'POST', t.FxR, t.FyR, t.FzR);
+      g.beginPath(); g.arc(px, py, w.sliding ? 5 : 3, 0, Math.PI * 2);
+      if (w.sliding) g.fill(); else g.stroke();
+      g.fillText(w.name, cx - 64 * (i % 2 === 0 ? 1 : -0.62), cy + 4);
+    });
   }
 }

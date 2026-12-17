@@ -9,7 +9,7 @@ import { vectorSolid } from './vector';
 export class CarModel {
   readonly root = new THREE.Group();
   private body = new THREE.Group();
-  private frontPivots: THREE.Object3D[] = [];
+  private pivots: THREE.Object3D[] = [];
   private spinners: THREE.Object3D[] = [];
 
   constructor(car: Car) {
@@ -38,19 +38,16 @@ export class CarModel {
     const r = p.wheelRadius;
     const wheelGeom = new THREE.CylinderGeometry(r, r, 0.24, 8);
     wheelGeom.rotateZ(Math.PI / 2);
-    const half = p.trackWidth / 2;
-    const spots: [number, number, boolean][] = [
-      [half, p.a, true], [-half, p.a, true], [half, -p.b, false], [-half, -p.b, false],
-    ];
-    for (const [x, z, front] of spots) {
+    // same order as car.wheels (FL, FR, RL, RR); model x = left = wheel.y, z = forward = wheel.x
+    for (const w of car.wheels) {
       const pivot = new THREE.Group();
-      pivot.position.set(x, r, z);
+      pivot.position.set(w.y, r, w.x);
       const spin = new THREE.Group();
       spin.add(vectorSolid(wheelGeom, 10));
       pivot.add(spin);
       this.root.add(pivot);
       this.spinners.push(spin);
-      if (front) this.frontPivots.push(pivot);
+      this.pivots.push(pivot);
     }
   }
 
@@ -60,7 +57,9 @@ export class CarModel {
     // visual pitch (nose dives under braking) and roll (leans out of the corner)
     this.body.rotation.x = THREE.MathUtils.clamp(-car.ax * 0.005, -0.08, 0.08);
     this.body.rotation.z = THREE.MathUtils.clamp(car.ay * 0.005, -0.08, 0.08);
-    for (const p of this.frontPivots) p.rotation.y = car.steerAngle;
-    for (const s of this.spinners) s.rotation.x = car.wheelAngle;
+    car.wheels.forEach((w, i) => {
+      this.pivots[i].rotation.y = w.steer;
+      this.spinners[i].rotation.x = w.angle;
+    });
   }
 }

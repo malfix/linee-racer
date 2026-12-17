@@ -3,12 +3,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { Car, TYRES, type CarInput } from './physics/car';
+import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track, TRACK_ANELLO } from './track/track';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
-import { Input } from './input';
+import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { Autopilot } from './ai/autopilot';
 
@@ -116,6 +116,17 @@ function frame(now: number): void {
   if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
   if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
   if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
+  if (input.consume('KeyL')) {
+    const next = DIFFS[(DIFFS.indexOf(car.p.diff) + 1) % DIFFS.length];
+    car.setDiff(next);
+    hud.flash(`differenziale ${next}`);
+  }
+  if (input.consume('KeyK')) {
+    const curves = [1.0, 1.4, 1.8, 2.2];
+    const next = curves[(curves.indexOf(STICK_EXPONENT) + 1) % curves.length];
+    setStickExponent(next);
+    hud.flash(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`);
+  }
   if (input.consume('KeyG')) {
     tyreIndex = (tyreIndex + 1) % TYRES.length;
     car.setTyres(TYRES[tyreIndex]);
@@ -152,19 +163,15 @@ function frame(now: number): void {
 
   updateLap(track.closest(car.x, car.z, trackHint).s);
 
-  // skid marks at the 4 contact patches
-  if (car.speed > 3) {
+  // skid marks: each wheel leaves a line when it slides (spin, lock or drift)
+  {
     const s = Math.sin(car.heading), c = Math.cos(car.heading);
-    const half = car.p.trackWidth / 2;
-    const wheels: [number, number, boolean][] = [
-      [half, car.p.a, car.tel.slideF], [-half, car.p.a, car.tel.slideF],
-      [half, -car.p.b, car.tel.slideR], [-half, -car.p.b, car.tel.slideR],
-    ];
-    wheels.forEach(([lx, lz, slide], i) => {
-      // local (x = left, z = forward) → world
-      const wx = car.x + s * lz + c * lx;
-      const wz = car.z + c * lz - s * lx;
-      skids.update(i, wx, wz, slide && !onGrass);
+    car.wheels.forEach((w, i) => {
+      // local (forward = w.x, left = w.y) → world
+      const wx = car.x + s * w.x + c * w.y;
+      const wz = car.z + c * w.x - s * w.y;
+      const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
+      skids.update(i, wx, wz, w.sliding && !onGrass && (car.speed > 3 || spinning));
     });
   }
 
@@ -180,6 +187,8 @@ function frame(now: number): void {
     onGrass,
     steerAssist,
     tyres: TYRES[tyreIndex].name,
+    diff: car.p.diff,
+    stickExp: STICK_EXPONENT,
     camera: CAMERA_PRESETS[chase.preset].name,
   });
 
