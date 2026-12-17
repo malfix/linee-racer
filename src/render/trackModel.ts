@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { FILL, LINE, segments } from './vector';
-import { buildMonacoScenery } from './monacoScenery';
+import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
+import { buildTerrain } from './terrain';
 
 type V3 = [number, number, number];
 
@@ -55,17 +56,27 @@ export function buildTrackModel(track: Track): THREE.Group {
   }
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
 
+  const bounds = { minX, maxX, minZ, maxZ };
   if (track.data.scenery === 'monaco') {
-    g.add(buildMonacoScenery(track, { minX, maxX, minZ, maxZ }));
+    // ground: shoulders under the road, hills rising inland, sea level on the sea side
+    g.add(buildTerrain(track, bounds, {
+      isSea: (q) => isMonacoSea(track, q, 10),
+      inlandRise: 0.2,
+      inlandMax: 80,
+      contourStep: 20,
+    }));
+    g.add(buildMonacoScenery(track, bounds));
   } else {
+    g.add(buildTerrain(track, bounds));
     // ground crosses on a grid, away from the road — parallax on the grass
     const crosses: number[] = [];
     const grid = 40;
     for (let x = minX - 200; x <= maxX + 200; x += grid) {
       for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
-        const q = track.closest(x, z);
+        const q = track.closestFar(x, z, track.lastFarDistance + 15);
         if (Math.abs(q.lateral) < hw + 8) continue;
-        crosses.push(x - 0.6, 0, z, x + 0.6, 0, z, x, 0, z - 0.6, x, 0, z + 0.6);
+        const y = 0.03;
+        crosses.push(x - 0.6, y, z, x + 0.6, y, z, x, y, z - 0.6, x, y, z + 0.6);
       }
     }
     g.add(segments(crosses));

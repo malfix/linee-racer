@@ -8,15 +8,20 @@ import { segments, vectorSolid } from './vector';
  * (casino, pool) or from the track itself (sea side = left of the track
  * from the tunnel to La Rascasse, in race direction).
  */
+const SEA_FROM = 1380; // Portier / tunnel entrance
+const SEA_TO = 2915; // La Rascasse
+
+/** Monaco sea: left of the track (race direction) from the tunnel to La Rascasse, off the quay. */
+export function isMonacoSea(track: Track, q: { index: number; lateral: number }, margin = 22): boolean {
+  const s = track.samples[q.index].s;
+  return q.lateral > track.width / 2 + margin && s >= SEA_FROM && s <= SEA_TO;
+}
+
 export function buildMonacoScenery(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
 ): THREE.Group {
   const g = new THREE.Group();
-  const hw = track.width / 2;
-  const SEA_FROM = 1380; // Portier / tunnel entrance
-  const SEA_TO = 2915; // La Rascasse
-
   // deterministic jitter
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -28,10 +33,8 @@ export function buildMonacoScenery(
     for (let z = b.minZ - 350; z <= b.maxZ + 350; z += grid) {
       const px = x + (rnd() - 0.5) * grid * 0.8;
       const pz = z + (rnd() - 0.5) * grid * 0.8;
-      const q = track.closest(px, pz);
-      const s = track.samples[q.index].s;
-      if (q.lateral < hw + 22) continue; // must be on the left (sea) side, off the quay
-      if (s < SEA_FROM || s > SEA_TO) continue;
+      const q = track.closestFar(px, pz, track.lastFarDistance + 30);
+      if (!isMonacoSea(track, q)) continue;
       // a small "~": three segments, roughly parallel to the shore
       const smp = track.samples[q.index];
       const len = 4 + rnd() * 4;
@@ -69,7 +72,7 @@ export function buildMonacoScenery(
 
   // ---- swimming pool (Stade nautique) ----
   if (lm.pool) {
-    const { x, z, y, heading } = placeAway(track, lm.pool.x, lm.pool.z, hw + 16);
+    const { x, z, y, heading } = placeAway(track, lm.pool.x, lm.pool.z, track.width / 2 + 16);
     const pool = buildPool();
     pool.position.set(x, y, z);
     pool.rotation.y = heading;

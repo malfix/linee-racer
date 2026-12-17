@@ -134,6 +134,66 @@ export class Track {
     this.length = total;
   }
 
+  // ---- spatial index (40 m cells) for fast nearest-sample queries over large areas ----
+  private static CELL = 40;
+  private buckets: Map<number, number[]> | null = null;
+  /** distance of the last closestFar result — a good radius hint for a neighbouring point */
+  lastFarDistance = 0;
+
+  private static key(i: number, j: number): number {
+    return (i + 50000) * 100000 + (j + 50000);
+  }
+
+  private index(): Map<number, number[]> {
+    if (this.buckets) return this.buckets;
+    const m = new Map<number, number[]>();
+    this.samples.forEach((s, i) => {
+      const k = Track.key(Math.floor(s.x / Track.CELL), Math.floor(s.z / Track.CELL));
+      (m.get(k) ?? m.set(k, []).get(k)!).push(i);
+    });
+    return (this.buckets = m);
+  }
+
+  /** call fn(sampleIndex) for samples in cells covering `radius` around (x, z) — no allocations */
+  forEachNear(x: number, z: number, radius: number, fn: (i: number) => void): void {
+    const m = this.index();
+    const C = Track.CELL;
+    const r = Math.ceil(radius / C);
+    const cx = Math.floor(x / C), cz = Math.floor(z / C);
+    for (let i = cx - r; i <= cx + r; i++) {
+      for (let j = cz - r; j <= cz + r; j++) {
+        const b = m.get(Track.key(i, j));
+        if (b) for (let k = 0; k < b.length; k++) fn(b[k]);
+      }
+    }
+  }
+
+  /**
+   * Nearest centerline point anywhere (spatial index). `radiusHint`: expected
+   * distance (e.g. the previous grid point's + grid step) → usually one pass.
+   */
+  closestFar(x: number, z: number, radiusHint = Track.CELL): TrackQuery {
+    let radius = Math.max(Track.CELL, radiusHint);
+    let best = -1, bestD = Infinity;
+    const visit = (i: number) => {
+      const s = this.samples[i];
+      const d = (s.x - x) ** 2 + (s.z - z) ** 2;
+      if (d < bestD) { bestD = d; best = i; }
+    };
+    // cells cover at least `radius` around the point → done once best is within it
+    for (;;) {
+      this.forEachNear(x, z, radius, visit);
+      if (best >= 0 && bestD <= radius * radius) break;
+      if (radius > 20000) break;
+      radius *= 2;
+    }
+    this.lastFarDistance = Math.sqrt(bestD);
+    const smp = this.samples[best];
+    const dx = x - smp.x, dz = z - smp.z;
+    const s = (smp.s + dx * smp.tx + dz * smp.tz + this.length) % this.length;
+    return { index: best, s, lateral: dx * smp.nx + dz * smp.nz };
+  }
+
   get hasWalls(): boolean {
     return !!this.data.walls;
   }

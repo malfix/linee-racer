@@ -32,6 +32,11 @@ modello del terreno (DEM 90 m) in città non è affidabile. Rigenerabile con
 
 Dati mappa © OpenStreetMap contributors, licenza ODbL.
 
+Grafica: tutto è nero pieno (asfalto, terreno, muri, edifici) e si vede solo
+tramite le linee bianche. Il terreno si raccorda alla strada (banchina appena
+sotto l'asfalto, poi sale o scende dolcemente); a Monaco colline con curve di
+livello ogni 20 m verso l'interno, mare a quota 0 dal lato del porto.
+
 ## Comandi
 
 | Tasto | Gamepad | Azione |
