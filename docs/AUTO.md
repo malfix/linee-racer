@@ -46,7 +46,7 @@ Rigenerare dopo ogni modifica a fisica, IA o auto:
 
 ```bash
 npm run cars:data     # misure, punteggi, giri → src/data/carData.json
-npm run cars:viewer   # galleria 3D → tools/car-viewer/ (index.html + cars.json)
+npm run cars:viewer   # galleria 3D con i 10 piloti → tools/car-viewer/ (in parallelo; su macOS: caffeinate -i npm run cars:viewer)
 ```
 
 `tests/realCars.test.ts` controlla tre cose: che i dati siano aggiornati, che ogni auto

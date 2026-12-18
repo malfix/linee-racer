@@ -1,25 +1,79 @@
 /**
  * Exports what tools/car-viewer/index.html needs to draw every car exactly as
  * the game does (side profile extruded across the width, parts, wings,
- * wheels at their real size and position) plus specs, ratings and AI laps.
+ * wheels at their real size and position) plus specs, ratings and AI laps,
+ * and the same measurements with each driver's bonus (54 cars × 10 drivers).
  *
- *   npm run cars:viewer     (after npm run cars:data)
+ *   npm run cars:viewer     (after npm run cars:data; runs the driver
+ *                            measurements in parallel, see tools/carViewer.mjs)
+ *
+ * DRIVER_SHARD=k/n only measures the drivers for every n-th car (from k) and
+ * writes tools/car-viewer/.drivers/k.json; the final run merges those files.
  */
 import { describe, it } from 'vitest';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { CARS } from '../src/cars';
 import { Car } from '../src/physics/car';
 import { allWings, bodyOffset } from '../src/render/carShape';
 import { carRecord } from '../src/carData';
 import { SCORE_NAMES } from '../src/carScores';
 import { TRACKS } from '../src/tracks';
+import { Track } from '../src/track/track';
+import { measureCar, type CarPerformance } from '../src/carStats';
+import { carScores } from '../src/carScores';
+import { aiLap } from '../src/lapSim';
+import { DRIVERS, withDriver } from '../src/drivers';
 import { BRAKE_NAMES, CATEGORIES, TYRE_CLASSES } from '../src/realCars/spec';
 
 const r3 = (x: number) => Math.round(x * 1000) / 1000;
+const simOf = (p: CarPerformance) => ({
+  cv: Math.round(p.powerKw * 1.36),
+  massKg: Math.round(p.massKg),
+  zeroTo100: r3(p.zeroTo100),
+  zeroTo200: isNaN(p.zeroTo200) ? null : r3(p.zeroTo200),
+  vmax: Math.round(p.topSpeed),
+  brake100: r3(p.brake100),
+  lateralG: r3(p.lateralG),
+  lateralFastG: r3(p.lateralFastG),
+});
 const pts = (p: [number, number][]) => p.map(([u, v]) => [r3(u), r3(v)]);
+
+const SHARDS = 'tools/car-viewer/.drivers';
+
+/** each driver's bonus on one car: measured, never estimated */
+function driverData(c: (typeof CARS)[number], tracks: { key: string; track: Track }[]) {
+  const base = carRecord(c).laps;
+  return Object.fromEntries(DRIVERS.map((d) => {
+    const params = withDriver(c.params, d);
+    const perf = measureCar(params);
+    const laps = Object.fromEntries(tracks.map(({ key, track }) => {
+      // a lap that takes three times the car's own is not coming: stop there
+      const limit = 3 * (base[key]?.lap ?? 200) + 60;
+      const l = aiLap(params, track, c.aiPace ?? 1, limit);
+      return [key, l.clean ? +l.lap.toFixed(2) : null];
+    }));
+    return [d.id, { sim: simOf(perf), scores: carScores(perf), laps }];
+  }));
+}
+
+describe.runIf(process.env.DRIVER_SHARD)('car viewer: drivers shard', () => {
+  it('measures the drivers on a share of the cars', () => {
+    const [k, n] = process.env.DRIVER_SHARD!.split('/').map(Number);
+    const tracks = TRACKS.map((t) => ({ key: t.key, track: new Track(t.data) }));
+    const out: Record<string, unknown> = {};
+    CARS.forEach((c, i) => { if (i % n === k) out[c.id] = driverData(c, tracks); });
+    mkdirSync(SHARDS, { recursive: true });
+    writeFileSync(`${SHARDS}/${k}.json`, JSON.stringify(out));
+  }, 3_600_000);
+});
 
 describe.runIf(process.env.GEN_VIEWER)('car viewer data', () => {
   it('exports every car', () => {
+    const tracks = TRACKS.map((t) => ({ key: t.key, track: new Track(t.data) }));
+    const skipDrivers = !!process.env.NO_DRIVERS;
+    // driver measurements made in parallel by the shards, if any
+    const sharded: Record<string, unknown> = {};
+    if (existsSync(SHARDS)) for (const f of readdirSync(SHARDS)) Object.assign(sharded, JSON.parse(readFileSync(`${SHARDS}/${f}`, 'utf8')));
     const cars = CARS.map((c) => {
       const car = new Car(c.params);
       const p = car.p;
@@ -67,27 +121,20 @@ describe.runIf(process.env.GEN_VIEWER)('car viewer data', () => {
           realVmax: r.real.vmax,
           notes: r.notes ?? '',
         },
-        sim: {
-          cv: Math.round(rec.perf.powerKw * 1.36),
-          massKg: Math.round(rec.perf.massKg),
-          zeroTo100: r3(rec.perf.zeroTo100),
-          zeroTo200: isNaN(rec.perf.zeroTo200) ? null : r3(rec.perf.zeroTo200),
-          vmax: Math.round(rec.perf.topSpeed),
-          brake100: r3(rec.perf.brake100),
-          lateralG: r3(rec.perf.lateralG),
-          lateralFastG: r3(rec.perf.lateralFastG),
-        },
+        sim: simOf(rec.perf),
         scores: rec.scores,
         laps: Object.fromEntries(Object.entries(rec.laps).map(([k, l]) => [k, l.lap])),
+        drivers: skipDrivers ? {} : sharded[c.id] ?? driverData(c, tracks),
       };
     });
     const out = {
       categories: CATEGORIES,
       scoreNames: SCORE_NAMES,
       tracks: TRACKS.map((t) => ({ key: t.key, name: t.name })),
+      drivers: DRIVERS.map((d) => ({ id: d.id, name: d.name, short: d.short, traits: d.traits, bonus: { label: d.bonus.label, amount: d.bonus.amount, desc: d.bonus.desc, bestOn: d.bonus.bestOn } })),
       cars,
     };
     mkdirSync('tools/car-viewer', { recursive: true });
     writeFileSync('tools/car-viewer/cars.json', JSON.stringify(out));
-  });
+  }, 3_600_000);
 });
