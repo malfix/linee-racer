@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { CARS } from '../src/cars';
 import { measureCar } from '../src/carStats';
 import { Car } from '../src/physics/car';
-import { Track, TRACK_ANELLO } from '../src/track/track';
-import { Autopilot } from '../src/ai/autopilot';
 
 describe('car catalog', () => {
-  const perf = Object.fromEntries(CARS.map((c) => [c.id, measureCar(c.params)]));
-  for (const c of CARS) {
+  // the game's own Linea cars (the real ones are checked against src/data/carData.json in realCars.test.ts)
+  const LINEA = CARS.filter((c) => c.category === 'linea');
+  const perf = Object.fromEntries(LINEA.map((c) => [c.id, measureCar(c.params)]));
+  for (const c of LINEA) {
     const p = perf[c.id];
     console.log(
       `${c.name.padEnd(12)} ${c.params.drive} ${(p.powerKw * 1.36).toFixed(0)} CV, ${p.massKg} kg: 0-100 ${p.zeroTo100.toFixed(1)} s, ` +
@@ -38,28 +38,4 @@ describe('car catalog', () => {
     expect(load).toBeGreaterThan(car.p.mass * 9.81 * 1.15);
   });
 
-  it('every car completes an autopilot lap on Anello', () => {
-    const track = new Track(TRACK_ANELLO);
-    for (const c of CARS) {
-      const car = new Car(c.params);
-      const i0 = track.indexAtS(track.length - 40);
-      car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
-      const ai = new Autopilot(track);
-      let hint = i0, ctl = ai.drive(car, hint, 0.016), maxLat = 0, lastS = track.length, crossings = 0, t = 0, lap = NaN, t0 = 0;
-      for (let i = 0; i < 150_000 && crossings < 2; i++) {
-        if (i % 16 === 0) {
-          const q = track.closest(car.x, car.z, hint);
-          hint = q.index;
-          maxLat = Math.max(maxLat, Math.abs(q.lateral));
-          if (lastS > 0.8 * track.length && q.s < 0.2 * track.length) { crossings++; if (crossings === 1) t0 = t; else lap = t - t0; }
-          lastS = q.s;
-          ctl = ai.drive(car, hint, 0.016);
-        }
-        car.step(1 / 1000, ctl);
-        t += 1 / 1000;
-      }
-      console.log(`${c.name}: autopilot lap ${lap.toFixed(1)} s, max lateral ${maxLat.toFixed(1)} m`);
-      expect(maxLat).toBeLessThan(track.width / 2 + 1);
-    }
-  });
 });

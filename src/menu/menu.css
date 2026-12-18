@@ -147,3 +147,20 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
   animation: speed 0.6s linear infinite; z-index: -1; opacity: 0.6;
 }
 @keyframes speed { from { background-position: 0 0; } to { background-position: -140px 0; } }
+
+/* --- categories, ratings, rankings --- */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 11px; }
+.tabs .tab { padding: 4px 9px; border: 1px solid rgba(255, 255, 255, 0.25); opacity: 0.6; cursor: pointer; }
+.tabs .tab.on { opacity: 1; border-color: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.4); }
+.tabs.small { font-size: 10px; }
+.card.car-card { width: min(860px, 82vw); box-sizing: border-box; }
+.car-card .car-draw { max-width: 440px; align-self: center; width: 100%; }
+.car-card .desc { max-width: none; }
+.car-cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px 26px; }
+.car-cols .col { display: flex; flex-direction: column; gap: 8px; }
+.decl { opacity: 0.55; }
+.bar { display: inline-block; width: 120px; height: 7px; border: 1px solid rgba(255, 255, 255, 0.6); vertical-align: middle; margin-right: 8px; }
+.bar > span { display: block; height: 100%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+.bar-v { display: inline-block; min-width: 3ch; text-align: right; }
+table.scores td:first-child { font-size: 11px; }
+.ranking { max-height: 52vh; overflow-y: auto; }

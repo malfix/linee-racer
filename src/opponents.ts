@@ -52,13 +52,16 @@ export class RaceField {
       halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset,
     });
     // AI cars: the other models of the catalogue, slightly different skill and lines
-    const pool = CARS.filter((c) => c.id !== player.entry.id).concat(CARS);
+    // same category first (an F1 against city cars is no race), then the rest
+    const others = CARS.filter((c) => c.id !== player.entry.id);
+    const same = others.filter((c) => c.category === player.entry.category);
+    const pool = same.concat(others.filter((c) => c.category !== player.entry.category), CARS);
     for (let k = 0; k < opponents; k++) {
       const entry = pool[k % pool.length];
       const car = new Car(entry.params);
       const sim = new Sim(car, track);
       const ai = new Autopilot(track);
-      ai.aggression = 0.6 + 0.07 * ((k * 7) % 3) / 2; // 0.60 … 0.67
+      ai.aggression = (0.6 + 0.07 * ((k * 7) % 3) / 2) * (entry.aiPace ?? 1); // 0.60 … 0.67
       this.racers.push(mk(NAMES[k % NAMES.length], entry, car, sim, ai, ((k % 3) - 1) * 1.2));
     }
     this.racers.push(mk('TU', player.entry, player.car, player.sim, null, 0));

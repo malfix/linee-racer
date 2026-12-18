@@ -1,5 +1,8 @@
 import { DEFAULT_CAR, type CarParams } from './physics/car';
 import { SHAPE_500, SHAPE_GT, SHAPE_HATCH, SHAPE_R4, type CarShape } from './render/carShape';
+import { REAL_CARS } from './realCars/data';
+import { buildParams, CATEGORIES, type Category, type RealCarSpec } from './realCars/spec';
+import { realShape } from './realCars/shapes';
 
 export interface CarEntry {
   id: string;
@@ -8,9 +11,39 @@ export interface CarEntry {
   layout: string;
   params: CarParams;
   shape: CarShape;
+  category: Category;
+  /** published specs (real cars only) */
+  real?: RealCarSpec;
+  /** factory driver aids: what "di serie" means in the setup */
+  aids: { abs: boolean; tc: boolean };
+  /** AI driver: share of its usual grip budget (careful on tricky cars) */
+  aiPace?: number;
 }
 
-/** All cars are invented. Specs in the menu are measured from the physics. */
+const LINEA = { category: 'linea' as const, aids: { abs: true, tc: true } };
+
+const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AWD: 'trazione integrale' } as const;
+
+function realEntry(s: RealCarSpec): CarEntry {
+  const drive = s.id === 'mercedes-g63-6x6' ? 'trazione 6x6' : LAYOUT_DRIVE[s.drive];
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    layout: `${s.year} · motore ${s.engine.position} · ${drive}`,
+    params: buildParams(s),
+    shape: realShape(s),
+    category: s.category,
+    real: s,
+    aids: s.aids,
+    aiPace: s.aiPace,
+  };
+}
+
+/**
+ * The catalogue: the four original Linea cars (invented) and 50 real cars
+ * built from their published specs. Specs in the menu are measured from the physics.
+ */
 export const CARS: CarEntry[] = [
   {
     id: 'linea-gt',
@@ -19,6 +52,7 @@ export const CARS: CarEntry[] = [
     layout: 'motore anteriore · trazione posteriore',
     params: DEFAULT_CAR,
     shape: SHAPE_GT,
+    ...LINEA,
   },
   {
     id: 'linea-hatch',
@@ -26,6 +60,7 @@ export const CARS: CarEntry[] = [
     description: 'Utilitaria sportiva a trazione anteriore: turbo piccolo, differenziale aperto, sottosterzo facile da gestire. Il posteriore gira se rilasci in curva.',
     layout: 'motore anteriore · trazione anteriore',
     shape: SHAPE_HATCH,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1100, a: 0.95, b: 1.55, h: 0.52, Iz: 1500, Iy: 1500, Ix: 400,
@@ -46,6 +81,7 @@ export const CARS: CarEntry[] = [
     description: 'Coupé da rally a trazione integrale: turbo da 400 Nm, ripartizione 40/60 con giunto centrale. Trazione enorme in uscita di curva.',
     layout: 'motore anteriore · trazione integrale',
     shape: SHAPE_R4,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1350, a: 1.28, b: 1.27, h: 0.5, Iz: 2200,
@@ -66,6 +102,7 @@ export const CARS: CarEntry[] = [
     description: 'Gran turismo da 500 CV a trazione posteriore, con deportanza: incollata in curva veloce, impegnativa in uscita dalle lente.',
     layout: 'motore anteriore-centrale · trazione posteriore',
     shape: SHAPE_500,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1450, a: 1.38, b: 1.32, h: 0.45, Iz: 2400, Iy: 2100,
@@ -80,7 +117,13 @@ export const CARS: CarEntry[] = [
       arbFront: 26000, arbRear: 9000,
     },
   },
+  ...REAL_CARS.map(realEntry),
 ];
+
+/** categories in menu order, each with its cars */
+export function carsByCategory(): { key: Category; name: string; cars: CarEntry[] }[] {
+  return CATEGORIES.map((c) => ({ ...c, cars: CARS.filter((e) => e.category === c.key) })).filter((c) => c.cars.length);
+}
 
 export function carById(id: string | null): CarEntry {
   return CARS.find((c) => c.id === id) ?? CARS[0];

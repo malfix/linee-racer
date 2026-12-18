@@ -41,10 +41,21 @@ describe('menu data', () => {
 
   it('setup changes the car', () => {
     const car = new Car(CARS[0].params);
-    applySetup(car, { ...DEFAULT_SETUP, tyres: 2, springs: 'rigide', balance: 2, brakeBias: 0.65 });
+    applySetup(car, { ...DEFAULT_SETUP, tyreChoice: 2, springs: 'rigide', balance: 2, brakeShift: -0.06, tcMode: 'off' });
     expect(car.p.mu).toBe(1.4);
     expect(car.p.springFront).toBeGreaterThan(CARS[0].params.springFront);
     expect(car.p.arbRear).toBeGreaterThan(CARS[0].params.arbRear);
-    expect(car.p.brakeBias).toBe(0.65);
+    expect(car.p.brakeBias).toBeCloseTo(CARS[0].params.brakeBias - 0.06, 6);
+    expect(car.assists.tc).toBe(false);
+  });
+
+  it('default setup keeps the real car as it left the factory', () => {
+    const f40 = CARS.find((c) => c.id === 'ferrari-f40')!;
+    const car = new Car(f40.params);
+    applySetup(car, DEFAULT_SETUP, f40.aids);
+    expect(car.p.mu).toBe(f40.params.mu);
+    expect(car.p.brakeBias).toBe(f40.params.brakeBias);
+    expect(car.assists.abs).toBe(false); // the F40 had no ABS nor traction control
+    expect(car.assists.tc).toBe(false);
   });
 });

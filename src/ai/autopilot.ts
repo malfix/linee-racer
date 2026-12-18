@@ -6,6 +6,8 @@ import type { Track } from '../track/track';
  * the curvature ahead (v = sqrt(mu*g / k)). Used for `?demo` and as the seed
  * of future AI opponents. It drives the same physics as the player.
  */
+const YAW_DAMP = 1.2;
+
 export class Autopilot {
   /** fraction of the theoretical grip used (lower = safer) */
   aggression = 0.68;
@@ -42,10 +44,19 @@ export class Autopilot {
     const want = this.target(car, trackIndex);
     const approach = (cur: number, tgt: number, rate: number) =>
       cur + Math.max(-rate * dt, Math.min(rate * dt, tgt - cur));
+    // oversteer: the rear slides more than the front → ease off the pedals
+    // and let the hands catch it quicker (counter-steer), like a driver would
+    const over = Math.abs(car.tel.alphaR) - Math.abs(car.tel.alphaF);
+    const slide = Math.max(0, Math.min(1, (over - car.alphaPeak * 0.3) / car.alphaPeak));
+    if (slide > 0) {
+      want.brake *= 1 - slide;
+      want.throttle *= 1 - 0.7 * slide;
+    }
     this.out.throttle = approach(this.out.throttle, want.throttle, 3);
-    this.out.brake = approach(this.out.brake, want.brake, 6);
-    this.out.steer = approach(this.out.steer, want.steer, 2.5);
-    return { ...this.out };
+    this.out.brake = approach(this.out.brake, want.brake, 6 + 20 * slide);
+    this.out.steer = approach(this.out.steer, want.steer, 2.5 + 5 * slide);
+    // a driver stops winding on lock at the front tyres' peak slip, like the player's steering assist
+    return { ...this.out, steer: car.assistSteer(this.out.steer) };
   }
 
   private target(car: Car, trackIndex: number): CarInput {
@@ -70,22 +81,35 @@ export class Autopilot {
     const here = S[trackIndex];
     const hereOff = Math.max(-here.hw + 1.4, Math.min(here.hw - 1.4, this.offset));
     const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz - hereOff; // + = left of the line
-    const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2);
+    // yaw damping: the arc to the target asks for a yaw rate; a driver counters
+    // any extra rotation at once (kills the slow weave under braking at speed)
+    const yawWanted = (car.speed * 2 * Math.sin(alpha)) / Math.max(ld, 1);
+    const damp = (YAW_DAMP * (car.yawRate - yawWanted) * L) / Math.max(car.speed, 5);
+    const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2) - damp;
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
     // target speed: the slowest corner within braking reach
     // Brake hard in a straight line, gently if the road to the corner already bends
     // (braking while cornering steals grip from the tyres → spins).
-    const reach = Math.round((40 + (car.speed * car.speed) / (2 * this.straightBrakingG * 9.81) * 1.3) / spacing);
-    let vTarget = 90;
+    // the car's own grip: tyre compound (relative to the sporty 1.2 the AI was tuned on)
+    // and downforce, which grows with speed² (a = mu·(g + dk·v²))
+    const gripScale = car.p.mu / 1.2;
+    const dk = Math.max(0, car.p.downforce) / car.p.mass;
+    const aeroNow = 1 + (0.6 * dk * car.speed * car.speed) / 9.81;
+    const straightG = this.straightBrakingG * gripScale * aeroNow;
+    const bendG = this.brakingG * gripScale * aeroNow;
+    const reach = Math.round((40 + (car.speed * car.speed) / (2 * straightG * 9.81) * 1.3) / spacing);
+    let vTarget = 200;
     let bendSoFar = 0;
+    const am = this.aggression * car.p.mu;
     for (let i = 0; i < reach; i++) {
       const k = this.kCorner[(trackIndex + i) % n];
       if (k > 1e-4) {
-        const vCorner = Math.sqrt((this.aggression * car.p.mu * 9.81) / k);
+        const den = k - am * dk;
+        const vCorner = den > 0 ? Math.sqrt((am * 9.81) / den) : 200;
         // allowed speed now so we can brake down to vCorner over distance d
         const d = i * spacing;
-        const decel = bendSoFar < 1 / 150 ? this.straightBrakingG : this.brakingG;
+        const decel = bendSoFar < 1 / 150 ? straightG : bendG;
         const vAllowed = Math.sqrt(vCorner * vCorner + 2 * decel * 9.81 * d);
         vTarget = Math.min(vTarget, vAllowed);
       }

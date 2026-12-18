@@ -23,6 +23,9 @@ export interface NavOptions {
   start?: number;
   /** called when the focused item changes */
   onFocus?: (index: number) => void;
+  /** horizontal menus: what up/down do (e.g. change category) */
+  up?: () => void;
+  down?: () => void;
 }
 
 export class Nav {
@@ -69,8 +72,8 @@ export class Nav {
     const it = this.items[this.idx];
     const h = this.opts.horizontal;
     switch (a) {
-      case 'up': if (!h) this.focus(this.idx - 1); break;
-      case 'down': if (!h) this.focus(this.idx + 1); break;
+      case 'up': if (!h) this.focus(this.idx - 1); else this.opts.up?.(); break;
+      case 'down': if (!h) this.focus(this.idx + 1); else this.opts.down?.(); break;
       case 'left': if (it.left) it.left(); else if (h) this.focus(this.idx - 1); break;
       case 'right': if (it.right) it.right(); else if (h) this.focus(this.idx + 1); break;
       case 'select': it.select?.(); break;

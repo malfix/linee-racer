@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type { Car } from '../physics/car';
 import { vectorSolid } from './vector';
-import { SHAPE_GT, bodyOffset, type CarShape } from './carShape';
+import { SHAPE_GT, allWings, bodyOffset, type CarShape } from './carShape';
 
 /**
- * Vector car: a side profile extruded across the width + 4 octagonal wheels.
+ * Vector car: a side profile extruded across the width (plus narrower parts:
+ * cabin, sidepods…) + octagonal wheels at their real size.
  * Model faces +z, origin = centre of mass on the ground.
  */
 export class CarModel {
@@ -12,42 +13,62 @@ export class CarModel {
   private body = new THREE.Group();
   private pivots: THREE.Object3D[] = [];
   private spinners: THREE.Object3D[] = [];
+  /** wheel radius of each pivot (front/rear can differ) */
+  private radii: number[] = [];
+  /** visual-only axles (6x6): pivots that follow the rear wheels */
+  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number }[] = [];
 
   constructor(car: Car, body: CarShape = SHAPE_GT) {
     const p = car.p;
-    const width = body.width;
-
-    // side profile (u = forward z, v = up y)
-    const shape = new THREE.Shape(body.profile.map(([u, v]) => new THREE.Vector2(u, v)));
-    const bodyGeom = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
-    // shape x → car z, extrusion z → car -x, then centre across width
-    bodyGeom.rotateY(-Math.PI / 2);
     const dz = bodyOffset(p.a, p.b);
-    bodyGeom.translate(width / 2, 0, dz);
-    this.body.add(vectorSolid(bodyGeom, 20));
+    const extrude = (profile: [number, number][], width: number) => {
+      // side profile (u = forward z, v = up y): shape x → car z, extrusion z → car -x, centred across width
+      const shape = new THREE.Shape(profile.map(([u, v]) => new THREE.Vector2(u, v)));
+      const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+      g.rotateY(-Math.PI / 2);
+      g.translate(width / 2, 0, dz);
+      this.body.add(vectorSolid(g, 20));
+    };
+    extrude(body.profile, body.width);
+    for (const part of body.parts ?? []) extrude(part.profile, part.width);
 
-    // rear wing
-    if (body.wing) {
-      const wingGeom = new THREE.BoxGeometry(body.wing.width, 0.04, body.wing.chord);
-      wingGeom.translate(0, body.wing.y, body.wing.z + dz);
+    for (const w of allWings(body)) {
+      const wingGeom = new THREE.BoxGeometry(w.width, 0.04, w.chord);
+      wingGeom.translate(0, w.y, w.z + dz);
       this.body.add(vectorSolid(wingGeom, 20));
     }
-
     this.root.add(this.body);
 
-    const r = p.wheelRadius;
-    const wheelGeom = new THREE.CylinderGeometry(r, r, 0.24, 8);
-    wheelGeom.rotateZ(Math.PI / 2);
+    const wheel = (r: number, width: number) => {
+      const g = new THREE.CylinderGeometry(r, r, width, 8);
+      g.rotateZ(Math.PI / 2);
+      return vectorSolid(g, 10);
+    };
+    const ws = body.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
     // same order as car.wheels (FL, FR, RL, RR); model x = left = wheel.y, z = forward = wheel.x
     for (const w of car.wheels) {
+      const r = w.front ? ws.rF : ws.rR;
       const pivot = new THREE.Group();
       pivot.position.set(w.y, r, w.x);
       const spin = new THREE.Group();
-      spin.add(vectorSolid(wheelGeom, 10));
+      spin.add(wheel(r, w.front ? ws.wF : ws.wR));
       pivot.add(spin);
+      pivot.visible = w.front || !body.hideRearAxle;
       this.root.add(pivot);
       this.spinners.push(spin);
       this.pivots.push(pivot);
+      this.radii.push(r);
+    }
+    for (const u of body.extraAxles ?? []) {
+      for (const side of [1, -1]) {
+        const pivot = new THREE.Group();
+        pivot.position.set((side * p.trackWidth) / 2, ws.rR, u + dz);
+        const spin = new THREE.Group();
+        spin.add(wheel(ws.rR, ws.wR));
+        pivot.add(spin);
+        this.root.add(pivot);
+        this.extra.push({ pivot, spin, r: ws.rR });
+      }
     }
   }
 
@@ -72,7 +93,7 @@ export class CarModel {
   /** place the model from a recorded pose (ghost playback) */
   updatePose(
     pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number },
-    wheelRadius: number,
+    _wheelRadius?: number,
   ): void {
     this.root.position.set(pose.x, 0, pose.z);
     this.root.rotation.y = pose.h;
@@ -80,10 +101,14 @@ export class CarModel {
     this.body.rotation.x = -pose.p;
     this.body.rotation.z = pose.r;
     this.pivots.forEach((pv, i) => {
-      pv.position.y = pose.y + wheelRadius;
+      pv.position.y = pose.y + this.radii[i];
       if (pose.steer !== undefined && i < 2) pv.rotation.y = pose.steer;
     });
-    if (pose.wheel !== undefined) for (const s of this.spinners) s.rotation.x = pose.wheel;
+    for (const e of this.extra) e.pivot.position.y = pose.y + e.r;
+    if (pose.wheel !== undefined) {
+      for (const s of this.spinners) s.rotation.x = pose.wheel;
+      for (const e of this.extra) e.spin.rotation.x = pose.wheel;
+    }
   }
 
   update(car: Car): void {
@@ -96,9 +121,17 @@ export class CarModel {
     this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch); // + pitch = nose up
     this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll; // + roll = left side up
     car.wheels.forEach((w, i) => {
-      this.pivots[i].position.y = w.ground + car.p.wheelRadius;
+      this.pivots[i].position.y = w.ground + this.radii[i];
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
+    if (this.extra.length) {
+      const [, , RL, RR] = car.wheels;
+      this.extra.forEach((e, k) => {
+        const w = k % 2 === 0 ? RL : RR;
+        e.pivot.position.y = w.ground + e.r;
+        e.spin.rotation.x = w.angle;
+      });
+    }
   }
 }

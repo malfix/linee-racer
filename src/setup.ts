@@ -5,19 +5,22 @@ import { setStickExponent } from './input';
  * Car setup chosen in the ASSETTO menu, saved in the browser.
  * Applied on top of the car's base parameters when a race starts.
  */
+export type AidMode = 'serie' | 'on' | 'off';
+
 export interface Setup {
-  /** index into TYRES */
-  tyres: number;
+  /** index into TYRES, -1 = the car's own tyres (di serie) */
+  tyreChoice: number;
   /** "serie" keeps the car's own differential */
   diff: DiffType | 'serie';
-  /** fraction of braking on the front axle (0.60–0.80) */
-  brakeBias: number;
+  /** shift of the brake balance from the car's own (−0.10…+0.10, + = more on the front) */
+  brakeShift: number;
   /** spring + damper stiffness */
   springs: 'morbide' | 'standard' | 'rigide';
   /** anti-roll bar balance: −2 (more understeer, stable) … +2 (more oversteer, agile) */
   balance: number;
-  tc: boolean;
-  abs: boolean;
+  /** traction control / ABS: as the car left the factory, or forced on/off */
+  tcMode: AidMode;
+  absMode: AidMode;
   steerAssist: boolean;
   /** gamepad stick response exponent */
   stickExp: number;
@@ -33,13 +36,13 @@ export interface Setup {
 }
 
 export const DEFAULT_SETUP: Setup = {
-  tyres: 1,
+  tyreChoice: -1,
   diff: 'serie',
-  brakeBias: 0.72,
+  brakeShift: 0,
   springs: 'standard',
   balance: 0,
-  tc: true,
-  abs: true,
+  tcMode: 'serie',
+  absMode: 'serie',
   steerAssist: true,
   stickExp: 1.8,
   camera: 0,
@@ -70,26 +73,43 @@ export function saveSetup(s: Setup): void {
 
 const SPRING_SCALE = { morbide: 0.75, standard: 1, rigide: 1.35 } as const;
 
-/** apply a setup to a car built from its base parameters */
-export function applySetup(car: Car, s: Setup): void {
-  const t = TYRES[Math.max(0, Math.min(TYRES.length - 1, s.tyres))];
-  car.setTyres(t);
+/** tyre name for a setup choice (-1 = the car's own) */
+export function tyreChoiceName(i: number): string {
+  return i < 0 ? 'di serie' : TYRES[i].name;
+}
+
+/**
+ * Apply a setup to a car built from its base parameters.
+ * `aids` = what the car had from the factory ("di serie").
+ */
+export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean } = { abs: true, tc: true }): void {
+  if (s.tyreChoice >= 0) car.setTyres(TYRES[Math.min(TYRES.length - 1, s.tyreChoice)]);
   if (s.diff !== 'serie') car.setDiff(s.diff);
   const k = SPRING_SCALE[s.springs];
   const p = car.p;
   car.p = {
     ...p,
-    brakeBias: s.brakeBias,
+    brakeBias: Math.max(0.45, Math.min(0.85, p.brakeBias + s.brakeShift)),
     springFront: p.springFront * k,
     springRear: p.springRear * k,
     // dampers scale with sqrt(k) to keep the damping ratio
     damperFront: p.damperFront * Math.sqrt(k),
     damperRear: p.damperRear * Math.sqrt(k),
-    // balance: stiffer front bar → understeer; stiffer rear bar → oversteer
-    arbFront: Math.max(2000, p.arbFront * (1 - 0.2 * s.balance)),
-    arbRear: Math.max(1000, p.arbRear + 3500 * s.balance),
+    // balance: stiffer front bar → understeer; stiffer rear bar → oversteer (scaled to the car's own bars)
+    arbFront: Math.max(Math.min(2000, p.arbFront), p.arbFront * (1 - 0.2 * s.balance)),
+    arbRear: Math.max(0.1 * p.arbRear, p.arbRear + 3500 * s.balance * (p.arbFront / 24000)),
   };
-  car.assists.tc = s.tc;
-  car.assists.abs = s.abs;
+  const mode = (m: AidMode, serie: boolean) => (m === 'serie' ? serie : m === 'on');
+  car.assists.tc = mode(s.tcMode, aids.tc);
+  car.assists.abs = mode(s.absMode, aids.abs);
   setStickExponent(s.stickExp);
+}
+
+const LAST_CAR = 'linee-racer:auto';
+/** the car last chosen in the menu (the setup screen measures that one) */
+export function lastCarId(): string | null {
+  try { return localStorage.getItem(LAST_CAR); } catch { return null; }
+}
+export function saveLastCarId(id: string): void {
+  try { localStorage.setItem(LAST_CAR, id); } catch { /* storage disabled */ }
 }
