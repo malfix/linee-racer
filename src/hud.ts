@@ -62,7 +62,7 @@ export class Hud {
     const gear = c.gear < 0 ? 'R' : String(c.gear);
     this.left.textContent =
       `VELOCITA   ${String(kmh).padStart(3)} KM/H\n` +
-      `MARCIA     ${gear}\n` +
+      `MARCIA     ${gear}${c.manual && c.gear > 0 && c.gear < c.p.gears.length && c.rpm > c.p.shiftUpRpm - 200 ? '  ▲ ▲ ▲' : c.manual ? '  M' : ''}\n` +
       `GIRI       ${String(Math.round(c.rpm / 10) * 10).padStart(4)}\n` +
       (s.onGrass ? `ERBA\n` : `\n`);
     this.right.textContent =

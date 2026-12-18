@@ -24,6 +24,7 @@ export interface Setup {
   camera: number;
   /** master volume 0..10 */
   volume: number;
+  gearbox: 'automatico' | 'manuale';
   /** gamepad vibration intensity 0..10 */
   rumble: number;
 }
@@ -40,6 +41,7 @@ export const DEFAULT_SETUP: Setup = {
   stickExp: 1.8,
   camera: 0,
   volume: 7,
+  gearbox: 'automatico',
   rumble: 6,
 };
 

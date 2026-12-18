@@ -490,9 +490,53 @@ export class Car {
     return this.roll - ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * this.p.trackWidth);
   }
 
-  private ratio(): number {
-    const g = this.gear > 0 ? this.p.gears[this.gear - 1] : this.p.reverseRatio;
+  private ratio(gear = this.gear): number {
+    const g = gear > 0 ? this.p.gears[gear - 1] : this.p.reverseRatio;
     return g * this.p.finalDrive;
+  }
+
+  /** average spin of the driven wheels (rad/s) */
+  private drivenOmega(): number {
+    const d = this.wheels.filter((w) => w.driven);
+    return d.reduce((a, w) => a + w.omega, 0) / d.length;
+  }
+
+  /** engine rpm the driven wheels would impose in `gear` */
+  wheelRpm(gear = this.gear): number {
+    return (Math.abs(this.drivenOmega()) * this.ratio(gear) * 60) / (2 * Math.PI);
+  }
+
+  /** manual gearbox (paddles). When false the gearbox is automatic. */
+  manual = false;
+
+  /** manual upshift; from reverse back to first only when (almost) stopped */
+  shiftUp(): boolean {
+    if (this.gear === -1) {
+      if (Math.abs(this.vx) > 1) return false;
+      this.gear = 1;
+      return true;
+    }
+    if (this.gear >= this.p.gears.length) return false;
+    this.gear++;
+    this.shiftTimer = this.p.shiftTime;
+    return true;
+  }
+
+  /**
+   * Manual downshift. Refused if the lower gear would over-rev the engine
+   * (money-shift protection). From first to reverse only when stopped.
+   */
+  shiftDown(): boolean {
+    if (this.gear === -1) return false;
+    if (this.gear === 1) {
+      if (Math.abs(this.vx) > 1) return false;
+      this.gear = -1;
+      return true;
+    }
+    if (this.wheelRpm(this.gear - 1) > this.p.redlineRpm + 200) return false;
+    this.gear--;
+    this.shiftTimer = this.p.shiftTime * 0.7; // downshifts with auto blip are quicker
+    return true;
   }
 
   step(dt: number, input: CarInput): void {
@@ -506,22 +550,24 @@ export class Car {
     let throttle = input.throttle;
     let brake = input.brake;
     const stopped = Math.abs(this.vx) < 0.5;
-    if (this.gear > 0) {
-      if (stopped && brake > 0.1 && throttle < 0.05) this.reverseTimer += dt;
-      else this.reverseTimer = 0;
-      if (this.reverseTimer > 0.25) { this.gear = -1; this.reverseTimer = 0; }
-    } else if (throttle > 0.1 && this.vx > -0.5) {
-      this.gear = 1;
+    if (!this.manual) {
+      // automatic: hold the brake at a standstill → reverse, and the pedals swap
+      if (this.gear > 0) {
+        if (stopped && brake > 0.1 && throttle < 0.05) this.reverseTimer += dt;
+        else this.reverseTimer = 0;
+        if (this.reverseTimer > 0.25) { this.gear = -1; this.reverseTimer = 0; }
+      } else if (throttle > 0.1 && this.vx > -0.5) {
+        this.gear = 1;
+      }
+      if (this.gear < 0) { const t = throttle; throttle = brake; brake = t; }
     }
-    if (this.gear < 0) { const t = throttle; throttle = brake; brake = t; }
 
     const ratio = this.ratio();
-    const drivenOmega = (RL.omega + RR.omega) / 2;
-    const wheelRpm = (Math.abs(drivenOmega) * ratio * 60) / (2 * Math.PI);
+    const wheelRpm = this.wheelRpm(this.gear);
 
     if (this.shiftTimer > 0) {
       this.shiftTimer -= dt;
-    } else if (this.gear > 0) {
+    } else if (this.gear > 0 && !this.manual) {
       if (wheelRpm > p.shiftUpRpm && this.gear < p.gears.length) {
         this.gear++; this.shiftTimer = p.shiftTime;
       } else if (this.gear > 1 && wheelRpm < p.shiftDownRpm) {

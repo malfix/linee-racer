@@ -65,6 +65,7 @@ export function startRace(params: URLSearchParams): void {
   const car = new Car(carEntry.params);
   const setup = loadSetup();
   applySetup(car, setup);
+  car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   const sim = new Sim(car, track);
   const carModel = new CarModel(car);
   scene.add(carModel.root);
@@ -289,6 +290,8 @@ export function startRace(params: URLSearchParams): void {
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
     if (input.consume('KeyM')) hud.flash(audio.toggleMute() ? 'audio muto' : 'audio on');
+    if (input.consume('KeyE') && car.manual && !car.shiftUp()) hud.flash('marcia massima');
+    if (input.consume('KeyQ') && car.manual && !car.shiftDown()) hud.flash(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata');
     if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
     if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
     if (input.consume('KeyL')) {

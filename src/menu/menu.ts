@@ -173,6 +173,9 @@ export function showMenu(root: HTMLElement): void {
       { label: 'GOMME', value: () => TYRES[s.tyres].name.toUpperCase(),
         step: (d) => (s.tyres = (s.tyres + d + TYRES.length) % TYRES.length),
         help: 'Più grip = curve più veloci e frenate più corte. Le semi-slick perdono meno aderenza quando scivolano.' },
+      { label: 'CAMBIO', value: () => s.gearbox.toUpperCase(),
+        step: () => (s.gearbox = s.gearbox === 'automatico' ? 'manuale' : 'automatico'),
+        help: 'Manuale: E/Q o RB/LB. Le scalate fuori giri vengono rifiutate; la retromarcia entra solo da fermi (scala dalla prima). Spia ▲▲▲ = cambia.' },
       { label: 'DIFFERENZIALE', value: () => s.diff.toUpperCase(), step: (d) => (s.diff = cycle(DIFFS, s.diff, d)),
         help: 'Aperto: la ruota interna pattina in uscita di curva. Autobloccante: più trazione. Bloccato: massima trazione ma sottosterzo in inserimento.' },
       { label: 'RIPARTIZIONE FRENATA', value: () => `${Math.round(s.brakeBias * 100)}% ANT`,
@@ -287,6 +290,7 @@ export function showMenu(root: HTMLElement): void {
         <tr><td>GHOST ON/OFF</td><td>F</td><td>X</td></tr>
         <tr><td>TELEMETRIA</td><td>T</td><td></td></tr>
         <tr><td>AUDIO MUTO</td><td>M</td><td></td></tr>
+        <tr><td>MARCIA SU / GIU (MANUALE)</td><td>E / Q</td><td>RB / LB</td></tr>
         <tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr>
       </table>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
