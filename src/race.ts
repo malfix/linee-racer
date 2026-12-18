@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track } from './track/track';
 import { TRACKS, trackByKey } from './tracks';
-import { carById } from './cars';
+import { carById, recordKey } from './cars';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
 import { loadStats, saveStats } from './stats';
@@ -62,13 +62,15 @@ export function startRace(params: URLSearchParams): void {
   scene.add(skids.object);
 
   const carEntry = carById(params.get('auto'));
+  /** records (ghost, sectors, stats) are per track and per car */
+  const recKey = recordKey(trackKey, carEntry.id);
   const car = new Car(carEntry.params);
   const setup = loadSetup();
   applySetup(car, setup);
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
   const sim = new Sim(car, track);
-  const carModel = new CarModel(car);
+  const carModel = new CarModel(car, carEntry.shape);
   scene.add(carModel.root);
 
   const chase = new ChaseCamera(camera);
@@ -116,22 +118,22 @@ export function startRace(params: URLSearchParams): void {
   let lapClean = false;
 
   // ---------- ghost + driving stats (saved per track in the browser) ----------
-  let ghost: Ghost | null = loadGhost(trackKey);
+  let ghost: Ghost | null = loadGhost(recKey);
   let bestLap: number | null = ghost?.lapTime ?? null;
   let ghostVisible = true;
   const recorder = new GhostRecorder();
-  const ghostModel = new CarModel(car).makeGhost();
+  const ghostModel = new CarModel(car, carEntry.shape).makeGhost();
   ghostModel.root.visible = false;
   scene.add(ghostModel.root);
 
-  const stats = loadStats(trackKey);
+  const stats = loadStats(recKey);
   let statsSavedAt = 0;
   let hitsCounted = 0;
   const persistStats = () => {
     stats.wallHits += sim.hits - hitsCounted;
     hitsCounted = sim.hits;
     if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
-    saveStats(trackKey, stats);
+    saveStats(recKey, stats);
   };
   addEventListener('pagehide', persistStats);
 
@@ -150,7 +152,7 @@ export function startRace(params: URLSearchParams): void {
   }
 
   // ---------- sectors ----------
-  const sectors = new SectorTimer(track.length, trackKey);
+  const sectors = new SectorTimer(track.length, recKey);
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
   function showSplit(ev: SectorEvent): void {
     const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
@@ -169,7 +171,7 @@ export function startRace(params: URLSearchParams): void {
           if (isBest) {
             bestLap = lastLap;
             ghost = new Ghost(recorder.frames, lastLap);
-            saveGhost(trackKey, ghost);
+            saveGhost(recKey, ghost);
             hud.flash(`giro migliore ${lastLap.toFixed(3)} s`);
           } else if (ev) {
             showSplit(ev);

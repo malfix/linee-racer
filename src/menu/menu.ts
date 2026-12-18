@@ -1,6 +1,6 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { Track } from '../track/track';
-import { CARS, type CarEntry } from '../cars';
+import { CARS, recordKey, type CarEntry } from '../cars';
 import { TRACKS } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import { trackStats, type TrackGeometryStats } from '../trackStats';
@@ -39,7 +39,7 @@ export function showMenu(root: HTMLElement): void {
   function title(start = 0): void {
     const el = screen(`
       <div class="logo">LINEE RACER</div>
-      <div class="car-hero">${carSideSvg(CARS[0].params)}<div class="speedlines"></div></div>
+      <div class="car-hero">${carSideSvg(CARS[0].params, CARS[0].shape)}<div class="speedlines"></div></div>
       <div class="list">
         <div class="item" data-item>GAREGGIA</div>
         <div class="item" data-item>ASSETTO</div>
@@ -58,7 +58,7 @@ export function showMenu(root: HTMLElement): void {
   }
 
   // ---------------- car selection ----------------
-  function carSelect(): void {
+  function carSelect(start = 0): void {
     const cards = CARS.map((c) => {
       const p = perf(c);
       const cv = p.powerKw * 1.36;
@@ -66,7 +66,7 @@ export function showMenu(root: HTMLElement): void {
         <div class="card car-card" data-item>
           <div class="card-title">${c.name}</div>
           <div class="sub">${c.layout}</div>
-          <div class="car-draw">${carSideSvg(c.params)}</div>
+          <div class="car-draw">${carSideSvg(c.params, c.shape)}</div>
           <div class="desc">${c.description}</div>
           <table class="specs">
             <tr><td>POTENZA</td><td>${p.powerKw.toFixed(0)} KW · ${cv.toFixed(0)} CV @ ${p.powerRpm}</td></tr>
@@ -81,13 +81,27 @@ export function showMenu(root: HTMLElement): void {
           <div class="note">dati misurati dalla simulazione, assetto di serie</div>
         </div>`;
     }).join('');
+    // carousel: one car at a time, ◀ ▶ (keys, d-pad or click) to browse
     const el = screen(`
-      <div class="heading">SCEGLI L'AUTO <span class="count">${CARS.length > 1 ? '' : '1 / 1'}</span></div>
-      <div class="row">${cards}</div>
+      <div class="heading">SCEGLI L'AUTO</div>
+      <div class="carousel">
+        <span class="arrow" data-dir="left">◀</span>
+        <div class="row single">${cards}</div>
+        <span class="arrow" data-dir="right">▶</span>
+      </div>
+      <div class="count" id="car-count"></div>
       <div class="hint">◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
+      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
+    );
     nav.set(
       items(el).map((card, i) => ({ el: card, select: () => trackSelect(CARS[i]) })),
-      { horizontal: true, back: () => title(0) },
+      {
+        horizontal: true,
+        back: () => title(0),
+        start: start,
+        onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${CARS.length}`; },
+      },
     );
   }
 
@@ -105,8 +119,9 @@ export function showMenu(root: HTMLElement): void {
       return `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
     };
     const cards = tracks.map(({ entry, track, geo }) => {
-      const st = loadStats(entry.key);
-      const best = loadGhost(entry.key)?.lapTime ?? st.bestLap;
+      const rk = recordKey(entry.key, car.id);
+      const st = loadStats(rk);
+      const best = loadGhost(rk)?.lapTime ?? st.bestLap;
       const g: TrackGeometryStats = geo;
       const width = g.minWidth === g.maxWidth ? `${g.minWidth.toFixed(0)} M` : `${g.minWidth.toFixed(1)}–${g.maxWidth.toFixed(1)} M`;
       return `
@@ -135,7 +150,7 @@ export function showMenu(root: HTMLElement): void {
             <div class="mine-title">I TUOI DATI</div>
             <table class="specs">
               <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap(best)}</td></tr>
-              <tr><td>GIRO IDEALE</td><td>${fmtLap(idealOf(entry.key))}</td></tr>
+              <tr><td>GIRO IDEALE</td><td>${fmtLap(idealOf(rk))}</td></tr>
               <tr><td>GIRI</td><td>${st.laps}</td></tr>
               <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
               <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
@@ -159,7 +174,7 @@ export function showMenu(root: HTMLElement): void {
           location.search = q.toString();
         },
       })),
-      { horizontal: true, back: () => carSelect(), start },
+      { horizontal: true, back: () => carSelect(CARS.indexOf(car)), start },
     );
   }
 
@@ -178,7 +193,7 @@ export function showMenu(root: HTMLElement): void {
       { label: 'CAMBIO', value: () => s.gearbox.toUpperCase(),
         step: () => (s.gearbox = s.gearbox === 'automatico' ? 'manuale' : 'automatico'),
         help: 'Manuale: E/Q o RB/LB. Le scalate fuori giri vengono rifiutate; la retromarcia entra solo da fermi (scala dalla prima). Spia ▲▲▲ = cambia.' },
-      { label: 'DIFFERENZIALE', value: () => s.diff.toUpperCase(), step: (d) => (s.diff = cycle(DIFFS, s.diff, d)),
+      { label: 'DIFFERENZIALE', value: () => (s.diff === 'serie' ? 'DI SERIE' : s.diff.toUpperCase()), step: (d) => (s.diff = cycle(['serie', ...DIFFS] as const, s.diff, d)),
         help: 'Aperto: la ruota interna pattina in uscita di curva. Autobloccante: più trazione. Bloccato: massima trazione ma sottosterzo in inserimento.' },
       { label: 'RIPARTIZIONE FRENATA', value: () => `${Math.round(s.brakeBias * 100)}% ANT`,
         step: (d) => (s.brakeBias = Math.max(0.6, Math.min(0.8, Math.round((s.brakeBias + d * 0.02) * 100) / 100))),
@@ -302,7 +317,7 @@ export function showMenu(root: HTMLElement): void {
 
   // ?schermata=auto|piste|assetto|comandi opens a screen directly (debug/screenshots)
   const direct = new URLSearchParams(location.search).get('schermata');
-  if (direct === 'auto') carSelect();
+  if (direct === 'auto') carSelect(Number(new URLSearchParams(location.search).get('i') ?? 0));
   else if (direct === 'piste') trackSelect(CARS[0], Number(new URLSearchParams(location.search).get('i') ?? 0));
   else if (direct === 'assetto') setupScreen();
   else if (direct === 'comandi') controlsScreen();

@@ -80,6 +80,14 @@ table.specs .big { font-size: 15px; }
 table.controls { width: auto; min-width: 560px; }
 table.controls td, table.controls th { padding: 4px 18px; text-align: left !important; }
 
+/* --- car carousel: one card at a time --- */
+.carousel { display: flex; align-items: center; gap: 28px; }
+.carousel .arrow { font-size: 28px; cursor: pointer; opacity: 0.6; padding: 12px; user-select: none; }
+.carousel .arrow:hover { opacity: 1; }
+.row.single .card:not(.focus) { display: none; }
+.row.single .card.focus { transform: none; }
+#car-count { font-size: 12px; opacity: 0.65; letter-spacing: 0.3em; }
+
 /* --- drawings --- */
 svg.draw { width: 100%; height: auto; fill: none; stroke: #fff; stroke-width: 0.02; stroke-linejoin: round;
   filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7)); overflow: visible; }

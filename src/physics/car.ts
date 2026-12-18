@@ -94,6 +94,13 @@ export interface CarParams {
   lsdPreload: number;
   /** LSD: extra locking torque per Nm of drive torque */
   lsdRamp: number;
+  /** driven wheels */
+  drive: 'RWD' | 'FWD' | 'AWD';
+  /** AWD: share of torque sent to the front axle */
+  awdFrontShare: number;
+  /** aero downforce coefficient (N per (m/s)²) and its front share */
+  downforce: number;
+  aeroFront: number;
 
   chassisTau: number;
 }
@@ -163,6 +170,10 @@ export const DEFAULT_CAR: CarParams = {
   diff: 'autobloccante',
   lsdPreload: 80,
   lsdRamp: 0.35,
+  drive: 'RWD',
+  awdFrontShare: 0.4,
+  downforce: 0,
+  aeroFront: 0.45,
 
   chassisTau: 0.08,
 };
@@ -208,7 +219,7 @@ export interface Wheel {
   /** local position: left (m) */
   readonly y: number;
   readonly front: boolean;
-  readonly driven: boolean;
+  driven: boolean;
   omega: number;
   /** visual rotation (rad) */
   angle: number;
@@ -340,7 +351,10 @@ export class Car {
       makeWheel('RL', -p.b, hw, false),
       makeWheel('RR', -p.b, -hw, false),
     ];
-    for (const w of this.wheels) w.temp = p.tyreTempLo;
+    for (const w of this.wheels) {
+      w.temp = p.tyreTempLo;
+      w.driven = p.drive === 'AWD' || (p.drive === 'FWD' ? w.front : !w.front);
+    }
     this.settle();
   }
 
@@ -479,6 +493,12 @@ export class Car {
     force[2] += arbR; force[3] -= arbR;
 
     let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
+    // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
+    if (p.downforce > 0) {
+      const D = p.downforce * this.vx * this.vx;
+      heave -= D;
+      pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
+    }
     ws.forEach((w, i) => {
       w.comp = comp[i];
       w.Fz = Math.max(0, force[i]);
@@ -606,19 +626,36 @@ export class Car {
     const dir = this.gear > 0 ? 1 : -1;
     const axleTorque = engineTorque * ratio * p.drivetrainEff * dir;
 
-    // ---------- differential ----------
-    let tRL = axleTorque / 2, tRR = axleTorque / 2;
-    if (p.diff !== 'aperto') {
-      // torque flows from the faster to the slower wheel
-      const locked = p.diff === 'bloccato';
-      const k = locked ? 800 : 400; // Nm per rad/s (stable at 1 kHz)
-      let bias = k * (RR.omega - RL.omega);
-      if (!locked) {
-        const cap = p.lsdPreload + p.lsdRamp * Math.abs(axleTorque);
-        bias = Math.max(-cap, Math.min(cap, bias));
-      }
-      tRL += bias; tRR -= bias;
+    // ---------- drivetrain: centre split (AWD) + axle differentials ----------
+    const [FLw, FRw] = this.wheels;
+    let tFront = 0, tRear = 0;
+    if (p.drive === 'FWD') tFront = axleTorque;
+    else if (p.drive === 'RWD') tRear = axleTorque;
+    else {
+      // AWD: fixed split + viscous centre coupling (torque to the slower axle)
+      tFront = axleTorque * p.awdFrontShare;
+      tRear = axleTorque - tFront;
+      const wF = (FLw.omega + FRw.omega) / 2, wR = (RL.omega + RR.omega) / 2;
+      const capC = 100 + 0.5 * Math.abs(axleTorque);
+      const tc = Math.max(-capC, Math.min(capC, 300 * (wR - wF)));
+      tFront += tc; tRear -= tc;
     }
+    const axleDiff = (t: number, wl: Wheel, wr: Wheel): [number, number] => {
+      let l = t / 2, r = t / 2;
+      if (p.diff !== 'aperto') {
+        // torque flows from the faster to the slower wheel
+        const locked = p.diff === 'bloccato';
+        const k = locked ? 800 : 400; // Nm per rad/s (stable at 1 kHz)
+        let bias = k * (wr.omega - wl.omega);
+        if (!locked) {
+          const cap = p.lsdPreload + p.lsdRamp * Math.abs(t);
+          bias = Math.max(-cap, Math.min(cap, bias));
+        }
+        l += bias; r -= bias;
+      }
+      return [l, r];
+    };
+    const driveTorque = [...axleDiff(tFront, FLw, FRw), ...axleDiff(tRear, RL, RR)];
 
     // ---------- suspension: wheel loads come from springs, dampers, anti-roll bars ----------
     this.suspension(dt);
@@ -645,7 +682,8 @@ export class Car {
     const mu = p.mu * this.surfaceMu;
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
     const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
-    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / 2;
+    const nDriven = this.wheels.filter((w) => w.driven).length;
+    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / nDriven;
     const clutchIn = this.shiftTimer <= 0;
 
     let Fx = 0, Fy = 0, Mz = 0;
@@ -698,7 +736,7 @@ export class Car {
       const I = w.driven && clutchIn ? drivenInertia : p.wheelInertia;
       const kOmega = ((w.maxF * tf.secant) / p.kappaPeak) * (R / denom); // dFx/dω
       const Ieff = I + dt * R * kOmega;
-      const tDrive = w === RL ? tRL : w === RR ? tRR : 0;
+      const tDrive = driveTorque[this.wheels.indexOf(w)];
       let omega = w.omega + (dt * (tDrive - R * w.fx)) / Ieff;
       const dBrake = (tBrake * dt) / Ieff;
       omega = Math.abs(omega) <= dBrake ? 0 : omega - Math.sign(omega) * dBrake;

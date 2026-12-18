@@ -1,4 +1,5 @@
 import { DEFAULT_CAR, type CarParams } from './physics/car';
+import { SHAPE_500, SHAPE_GT, SHAPE_HATCH, SHAPE_R4, type CarShape } from './render/carShape';
 
 export interface CarEntry {
   id: string;
@@ -6,8 +7,10 @@ export interface CarEntry {
   description: string;
   layout: string;
   params: CarParams;
+  shape: CarShape;
 }
 
+/** All cars are invented. Specs in the menu are measured from the physics. */
 export const CARS: CarEntry[] = [
   {
     id: 'linea-gt',
@@ -15,9 +18,78 @@ export const CARS: CarEntry[] = [
     description: 'Coupé sportiva leggera, motore anteriore aspirato, trazione posteriore con autobloccante.',
     layout: 'motore anteriore · trazione posteriore',
     params: DEFAULT_CAR,
+    shape: SHAPE_GT,
+  },
+  {
+    id: 'linea-hatch',
+    name: 'Linea Hatch',
+    description: 'Utilitaria sportiva a trazione anteriore: turbo piccolo, differenziale aperto, sottosterzo facile da gestire. Il posteriore gira se rilasci in curva.',
+    layout: 'motore anteriore · trazione anteriore',
+    shape: SHAPE_HATCH,
+    params: {
+      ...DEFAULT_CAR,
+      mass: 1100, a: 0.95, b: 1.55, h: 0.52, Iz: 1500, Iy: 1500, Ix: 400,
+      wheelRadius: 0.31, trackWidth: 1.55, wheelInertia: 1.0, engineInertia: 0.15,
+      dragCoef: 0.38, rollingCoef: 0.014,
+      brakeForce: 13500, brakeBias: 0.75, handbrakeForce: 8000, maxSteer: 0.6,
+      torqueCurve: [[900, 140], [1800, 200], [4500, 200], [6000, 170], [6600, 150], [6900, 0]],
+      idleRpm: 900, redlineRpm: 6600, gears: [3.5, 2.1, 1.45, 1.1, 0.87], reverseRatio: 3.3,
+      finalDrive: 4.1, drivetrainEff: 0.9, shiftUpRpm: 6300, shiftDownRpm: 2600, engineBrake: 50,
+      diff: 'aperto', drive: 'FWD',
+      springFront: 24000, springRear: 21000, damperFront: 1700, damperRear: 1500,
+      arbFront: 16000, arbRear: 9000,
+    },
+  },
+  {
+    id: 'linea-r4',
+    name: 'Linea R4',
+    description: 'Coupé da rally a trazione integrale: turbo da 400 Nm, ripartizione 40/60 con giunto centrale. Trazione enorme in uscita di curva.',
+    layout: 'motore anteriore · trazione integrale',
+    shape: SHAPE_R4,
+    params: {
+      ...DEFAULT_CAR,
+      mass: 1350, a: 1.28, b: 1.27, h: 0.5, Iz: 2200,
+      wheelRadius: 0.33, trackWidth: 1.75, engineInertia: 0.18,
+      dragCoef: 0.45,
+      brakeForce: 17000, brakeBias: 0.68,
+      torqueCurve: [[1000, 220], [2500, 400], [5000, 400], [6500, 340], [7000, 300], [7300, 0]],
+      redlineRpm: 7200, gears: [3.2, 2.2, 1.65, 1.3, 1.06, 0.88], finalDrive: 4.0,
+      shiftUpRpm: 6900, shiftDownRpm: 3200,
+      diff: 'autobloccante', drive: 'AWD', awdFrontShare: 0.4,
+      springFront: 30000, springRear: 30000, damperFront: 2200, damperRear: 2200,
+      arbFront: 20000, arbRear: 12000,
+    },
+  },
+  {
+    id: 'linea-500',
+    name: 'Linea 500',
+    description: 'Gran turismo da 500 CV a trazione posteriore, con deportanza: incollata in curva veloce, impegnativa in uscita dalle lente.',
+    layout: 'motore anteriore-centrale · trazione posteriore',
+    shape: SHAPE_500,
+    params: {
+      ...DEFAULT_CAR,
+      mass: 1450, a: 1.38, b: 1.32, h: 0.45, Iz: 2400, Iy: 2100,
+      wheelRadius: 0.34, trackWidth: 1.85, engineInertia: 0.22,
+      dragCoef: 0.36, downforce: 0.6, aeroFront: 0.42,
+      brakeForce: 21000, brakeBias: 0.66, maxSteer: 0.5,
+      torqueCurve: [[1000, 300], [3000, 500], [5500, 560], [7000, 520], [8000, 450], [8400, 0]],
+      redlineRpm: 8200, gears: [3.0, 2.15, 1.62, 1.3, 1.08, 0.9], finalDrive: 3.5,
+      shiftUpRpm: 7900, shiftDownRpm: 3600, engineBrake: 90,
+      diff: 'autobloccante', drive: 'RWD',
+      springFront: 36000, springRear: 38000, damperFront: 2500, damperRear: 2600,
+      arbFront: 26000, arbRear: 9000,
+    },
   },
 ];
 
 export function carById(id: string | null): CarEntry {
   return CARS.find((c) => c.id === id) ?? CARS[0];
+}
+
+/**
+ * Storage key for per-track records (ghost, sectors, stats) of a car.
+ * Linea GT keeps the plain track key so earlier records stay valid.
+ */
+export function recordKey(trackKey: string, carId: string): string {
+  return carId === CARS[0].id ? trackKey : `${trackKey}@${carId}`;
 }

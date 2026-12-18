@@ -8,7 +8,8 @@ import { setStickExponent } from './input';
 export interface Setup {
   /** index into TYRES */
   tyres: number;
-  diff: DiffType;
+  /** "serie" keeps the car's own differential */
+  diff: DiffType | 'serie';
   /** fraction of braking on the front axle (0.60–0.80) */
   brakeBias: number;
   /** spring + damper stiffness */
@@ -33,7 +34,7 @@ export interface Setup {
 
 export const DEFAULT_SETUP: Setup = {
   tyres: 1,
-  diff: 'autobloccante',
+  diff: 'serie',
   brakeBias: 0.72,
   springs: 'standard',
   balance: 0,
@@ -73,7 +74,7 @@ const SPRING_SCALE = { morbide: 0.75, standard: 1, rigide: 1.35 } as const;
 export function applySetup(car: Car, s: Setup): void {
   const t = TYRES[Math.max(0, Math.min(TYRES.length - 1, s.tyres))];
   car.setTyres(t);
-  car.setDiff(s.diff);
+  if (s.diff !== 'serie') car.setDiff(s.diff);
   const k = SPRING_SCALE[s.springs];
   const p = car.p;
   car.p = {

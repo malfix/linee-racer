@@ -1,14 +1,16 @@
 import type { CarParams } from '../physics/car';
 import type { Track } from '../track/track';
-import { CAR_PROFILE, CAR_WING } from '../render/carShape';
+import { SHAPE_GT, bodyOffset, type CarShape } from '../render/carShape';
 
 const NS = 'http://www.w3.org/2000/svg';
 const f = (v: number) => v.toFixed(2);
 
 /** Car side view: body profile, octagonal wheels, rear wing — same shape as in 3D. */
-export function carSideSvg(p: CarParams): string {
+export function carSideSvg(p: CarParams, shape: CarShape = SHAPE_GT): string {
   // u forward → screen x (nose on the right), v up → screen -y
-  const pts = CAR_PROFILE.map(([u, v]) => `${f(u)},${f(-v)}`).join(' ');
+  const off = bodyOffset(p.a, p.b);
+  const prof = shape.profile.map(([u, v]) => [u + off, v] as [number, number]);
+  const pts = prof.map(([u, v]) => `${f(u)},${f(-v)}`).join(' ');
   const r = p.wheelRadius;
   const octagon = (cx: number) => {
     const o: string[] = [];
@@ -21,16 +23,20 @@ export function carSideSvg(p: CarParams): string {
       return `${f(cx + (x - cx) * 0.55)},${f(-r + (y + r) * 0.55)}`;
     }).join(' ')}" />`;
   };
-  const w = CAR_WING;
-  return `<svg xmlns="${NS}" viewBox="-2.5 -1.6 5 1.8" class="draw">
+  const w = shape.wing ? { ...shape.wing, z: shape.wing.z + off } : null;
+  // B-pillar between the roof points, down to the bonnet line
+  const roofA = prof[4], roofB = prof[5], bonnet = prof[3];
+  const bx = (roofA[0] + roofB[0]) / 2;
+  const wing = w
+    ? `<line x1="${f(w.z - w.chord / 2)}" y1="${f(-w.y)}" x2="${f(w.z + w.chord / 2)}" y2="${f(-w.y)}" />
+       <line x1="${f(w.z)}" y1="${f(-w.y)}" x2="${f(w.z)}" y2="${f(-(prof[prof.length - 1][1] + 0.02))}" />`
+    : '';
+  return `<svg xmlns="${NS}" viewBox="-2.6 -1.6 5.2 1.8" class="draw">
     <polygon points="${pts}" fill="#000" />
-    <line x1="${f(0.35)}" y1="${f(-1.18)}" x2="${f(1.15)}" y2="${f(-0.72)}" />
-    <line x1="${f(-0.85)}" y1="${f(-1.18)}" x2="${f(-1.75)}" y2="${f(-0.86)}" />
-    <line x1="${f(-0.2)}" y1="-1.16" x2="${f(-0.2)}" y2="-0.74" />
-    <line x1="${f(w.z - w.chord / 2)}" y1="${f(-w.y)}" x2="${f(w.z + w.chord / 2)}" y2="${f(-w.y)}" />
-    <line x1="${f(w.z)}" y1="${f(-w.y)}" x2="${f(w.z)}" y2="${f(-0.84)}" />
+    <line x1="${f(bx)}" y1="${f(-(roofA[1] - 0.02))}" x2="${f(bx)}" y2="${f(-(bonnet[1] + 0.02))}" />
+    ${wing}
     ${octagon(p.a)}${octagon(-p.b)}
-    <line x1="-2.5" y1="0" x2="2.5" y2="0" class="ground" />
+    <line x1="-2.6" y1="0" x2="2.6" y2="0" class="ground" />
   </svg>`;
 }
 
