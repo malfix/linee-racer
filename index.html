@@ -32,6 +32,11 @@
         opacity: 0.7; pointer-events: none;
       }
       body.menu-mode .hud, body.menu-mode #flash, body.menu-mode #help, body.menu-mode #telemetry { display: none !important; }
+      #help { transition: opacity 1.5s; }
+      #help.faded { opacity: 0; }
+      .gauge { position: fixed; pointer-events: none; z-index: 2; }
+      #tach { right: 22px; bottom: 18px; }
+      #minimap { left: 22px; bottom: 22px; }
       body.race-mode #menu { display: none; }
     </style>
   </head>
@@ -45,7 +50,7 @@
       <canvas id="tele-canvas" width="260" height="240"></canvas>
     </div>
     <div id="help">
-      ESC PAUSA · M AUDIO · E/Q MARCE · WASD GUIDA · SPAZIO FRENO MANO · F GHOST · R RESET · C CAM · T TELEM · B GLOW · G GOMME · L DIFF · K STICK · 1 TC · 2 ABS · 3 STERZO
+      ESC / START PAUSA · TUTTI I COMANDI NEL MENU
     </div>
     <div id="pause" class="overlay"></div>
     <div id="menu"></div>

@@ -58,13 +58,8 @@ export class Hud {
 
   update(s: HudState): void {
     const c = s.car;
-    const kmh = Math.round(Math.abs(c.vx) * 3.6);
-    const gear = c.gear < 0 ? 'R' : String(c.gear);
-    this.left.textContent =
-      `VELOCITA   ${String(kmh).padStart(3)} KM/H\n` +
-      `MARCIA     ${gear}${c.manual && c.gear > 0 && c.gear < c.p.gears.length && c.rpm > c.p.shiftUpRpm - 200 ? '  ▲ ▲ ▲' : c.manual ? '  M' : ''}\n` +
-      `GIRI       ${String(Math.round(c.rpm / 10) * 10).padStart(4)}\n` +
-      (s.onGrass ? `ERBA\n` : `\n`);
+    // speed, gear and rpm live in the analog tachometer (gauges.ts)
+    this.left.textContent = `${c.manual ? 'CAMBIO MANUALE' : ''}\n${s.onGrass ? 'ERBA' : ''}`;
     this.right.textContent =
       `GIRO       ${fmt(s.lapTime)}\n` +
       `ULTIMO     ${fmt(s.lastLap)}\n` +

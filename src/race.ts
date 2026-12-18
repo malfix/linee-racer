@@ -16,6 +16,7 @@ import { CarModel } from './render/carModel';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
+import { Gauges } from './gauges';
 import { CarAudio } from './audio';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
@@ -153,6 +154,9 @@ export function startRace(params: URLSearchParams): void {
 
   // ---------- sectors ----------
   const sectors = new SectorTimer(track.length, recKey);
+  const gauges = new Gauges(track, sectors.bounds);
+  // the controls hint fades after a few seconds
+  setTimeout(() => document.getElementById('help')?.classList.add('faded'), 8000);
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
   function showSplit(ev: SectorEvent): void {
     const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
@@ -404,6 +408,7 @@ export function startRace(params: URLSearchParams): void {
       chase.update(car, dt);
     }
 
+    gauges.draw(car, ghostModel.root.visible && pose ? pose : null);
     hud.update({
       car,
       source: drv.source,
