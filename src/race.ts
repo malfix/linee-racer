@@ -16,6 +16,7 @@ import { CarModel } from './render/carModel';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
+import { CarAudio } from './audio';
 import { Autopilot } from './ai/autopilot';
 import { Nav, NavInput } from './menu/nav';
 
@@ -69,6 +70,9 @@ export function startRace(params: URLSearchParams): void {
   const chase = new ChaseCamera(camera);
   chase.preset = setup.camera % CAMERA_PRESETS.length;
   const input = new Input();
+  const audio = new CarAudio(setup.volume);
+  let soundHits = 0;
+  setTimeout(() => { if (!audio.started) hud.flash('premi un tasto per attivare l\u2019audio'); }, 600);
   const hud = new Hud();
 
   let steerAssist = setup.steerAssist;
@@ -187,6 +191,7 @@ export function startRace(params: URLSearchParams): void {
   let paused = false;
   const resume = () => {
     paused = false;
+    audio.suspend(false);
     pauseNav.active = false;
     pauseEl.style.display = 'none';
     input.drain();
@@ -197,6 +202,7 @@ export function startRace(params: URLSearchParams): void {
   };
   const pause = () => {
     paused = true;
+    audio.suspend(true);
     pauseEl.style.display = 'flex';
     pauseEl.innerHTML = `
       <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
@@ -257,6 +263,7 @@ export function startRace(params: URLSearchParams): void {
     if (input.consume('KeyC')) hud.flash(`camera: ${chase.cycle()}`);
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
+    if (input.consume('KeyM')) hud.flash(audio.toggleMute() ? 'audio muto' : 'audio on');
     if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
     if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
     if (input.consume('KeyL')) {
@@ -308,6 +315,14 @@ export function startRace(params: URLSearchParams): void {
     stats.minutes += dt / 60;
     stats.topSpeed = Math.max(stats.topSpeed, Math.abs(car.vx) * 3.6);
     if (simTime - statsSavedAt > 5) { statsSavedAt = simTime; persistStats(); }
+
+    // sound
+    const hitNow = sim.hits !== soundHits;
+    soundHits = sim.hits;
+    audio.update({
+      rpm: car.rpm, throttle: ctl.throttle, gear: car.gear, shifting: car.shifting, speed: car.speed,
+      slip: Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0))), impact: hitNow ? sim.lastImpact : 0,
+    });
 
     const sLap = track.closest(car.x, car.z, trackHint).s;
     updateLap(sLap);

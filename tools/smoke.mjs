@@ -1,0 +1,69 @@
+// Interactive smoke test in a real browser (headless Chromium).
+// Usage: node tools/smoke.mjs <baseUrl> <outDir>
+// Needs CHROME env pointing to a Chromium/Chrome executable.
+import { chromium } from 'playwright-core';
+
+const base = process.argv[2] ?? 'http://localhost:5199/';
+const out = process.argv[3] ?? '.';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME,
+  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
+});
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(`console: ${m.text()}`); });
+page.on('response', (r) => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push(`404: ${r.url()}`); });
+const human = () => page.waitForTimeout(350);
+
+const step = async (name, fn) => {
+  try { await fn(); console.log(`ok   ${name}`); }
+  catch (e) { errors.push(`${name}: ${e.message}`); console.log(`FAIL ${name}: ${e.message}`); }
+};
+
+await step('menu loads', async () => {
+  await page.goto(base);
+  await page.waitForSelector('.logo', { timeout: 10000 });
+});
+await step('menu → car → track', async () => {
+  await human();
+  await page.keyboard.press('Enter'); // GAREGGIA
+  await page.waitForSelector('.car-card', { timeout: 10000 });
+  await human();
+  await page.keyboard.press('Enter'); // car
+  await page.waitForSelector('.track-card', { timeout: 10000 });
+  await page.screenshot({ path: `${out}/smoke_tracks.png` });
+});
+await step('start race (Monaco)', async () => {
+  await human();
+  await page.keyboard.press('ArrowRight');
+  await human();
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  await page.waitForSelector('canvas', { timeout: 15000 });
+});
+await step('drive (throttle 2 s)', async () => {
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(2000);
+  await page.keyboard.up('ArrowUp');
+  await page.screenshot({ path: `${out}/smoke_drive.png` });
+});
+await step('audio running after a key', async () => {
+  const state = await page.evaluate(() => window.__lineeAudioState?.() ?? 'n/a');
+  console.log(`     audio state: ${state}`);
+  if (state !== 'running') throw new Error(`audio ${state}`);
+});
+await step('pause and resume', async () => {
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause .item.focus', { state: 'visible', timeout: 5000 });
+  await page.screenshot({ path: `${out}/smoke_pause.png` });
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
+});
+for (const extra of (process.env.SMOKE_EXTRA ?? '').split(',').filter(Boolean)) {
+  await step(`extra key ${extra}`, async () => { await page.keyboard.press(extra); await page.waitForTimeout(300); });
+}
+await page.screenshot({ path: `${out}/smoke_end.png` });
+await browser.close();
+console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
+process.exit(errors.length ? 1 : 0);

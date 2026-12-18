@@ -184,6 +184,9 @@ export function showMenu(root: HTMLElement): void {
       { label: 'CAMERA', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
         step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
         help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad).' },
+      { label: 'VOLUME', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
+        step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
+        help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
     ];
     const rowHtml = rows.map((r) => `
       <div class="item setup-row" data-item>
@@ -268,6 +271,7 @@ export function showMenu(root: HTMLElement): void {
         <tr><td>CAMERA</td><td>C</td><td>Y</td></tr>
         <tr><td>GHOST ON/OFF</td><td>F</td><td>X</td></tr>
         <tr><td>TELEMETRIA</td><td>T</td><td></td></tr>
+        <tr><td>AUDIO MUTO</td><td>M</td><td></td></tr>
         <tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr>
       </table>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>

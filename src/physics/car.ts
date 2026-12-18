@@ -212,6 +212,8 @@ export interface Wheel {
   /** 0..1 grip used (1 = at or past the peak) */
   usage: number;
   sliding: boolean;
+  /** combined normalized slip (1 = peak grip, >1 sliding) */
+  slip: number;
   /** ABS pressure modulation 0..1 */
   abs: number;
   /** ground height under the wheel (m) and its previous value */
@@ -252,7 +254,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
   return {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
-    fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, abs: 1,
+    fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, slip: 0, abs: 1,
     ground: 0, groundPrev: 0, comp: 0,
   };
 }
@@ -270,6 +272,10 @@ export class Car {
   gear = 1;
   rpm: number;
   private shiftTimer = 0;
+  /** true while a gear change cuts the drive (for sound / HUD) */
+  get shifting(): boolean {
+    return this.shiftTimer > 0;
+  }
   private reverseTimer = 0;
   private tcCut = 1;
 
@@ -585,6 +591,7 @@ export class Car {
       w.fy = tf.fy * w.maxF;
       w.usage = tf.s >= 1 ? 1 : tf.F;
       w.sliding = tf.s > 1.4;
+      w.slip = tf.s;
 
       // body-frame force and yaw moment
       const bx = w.fx * c - w.fy * s;

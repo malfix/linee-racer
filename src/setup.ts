@@ -22,6 +22,8 @@ export interface Setup {
   stickExp: number;
   /** default camera preset index */
   camera: number;
+  /** master volume 0..10 */
+  volume: number;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -35,6 +37,7 @@ export const DEFAULT_SETUP: Setup = {
   steerAssist: true,
   stickExp: 1.8,
   camera: 0,
+  volume: 7,
 };
 
 const KEY = 'linee-racer:setup';
