@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track } from './track/track';
-import { TRACKS, trackByKey } from './tracks';
+import { allTracks, trackByKey } from './tracks';
 import { carById, recordKey } from './cars';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
@@ -273,7 +273,7 @@ export function startRace(params: URLSearchParams): void {
           el: els[2],
           select: () => {
             persistStats();
-            const keys = TRACKS.map((t) => t.key);
+            const keys = allTracks().map((t) => t.key);
             params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
             location.search = params.toString();
           },
@@ -380,7 +380,7 @@ export function startRace(params: URLSearchParams): void {
     if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
     if (input.consume('KeyN')) {
       persistStats();
-      const keys = TRACKS.map((t) => t.key);
+      const keys = allTracks().map((t) => t.key);
       params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
       location.search = params.toString();
     }

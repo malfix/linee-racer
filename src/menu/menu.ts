@@ -1,7 +1,7 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { Track } from '../track/track';
 import { CARS, recordKey, type CarEntry } from '../cars';
-import { TRACKS } from '../tracks';
+import { allTracks, type TrackEntry } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import { trackStats, type TrackGeometryStats } from '../trackStats';
 import { loadStats } from '../stats';
@@ -11,6 +11,7 @@ import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFil
 import { applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { Nav, NavInput, type NavItem } from './nav';
+import { showEditor } from '../editor/editor';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
 
 /**
@@ -25,10 +26,22 @@ export function showMenu(root: HTMLElement): void {
     if (!perfCache.has(c.id)) perfCache.set(c.id, measureCar(c.params));
     return perfCache.get(c.id)!;
   };
-  const tracks = TRACKS.map((t) => {
-    const track = new Track(t.data);
-    return { entry: t, track, geo: trackStats(track) };
-  });
+  // built-in + custom tracks; rebuilt when the list may have changed (editor)
+  const trackCache = new Map<string, { entry: TrackEntry; track: Track; geo: TrackGeometryStats }>();
+  let tracks: { entry: TrackEntry; track: Track; geo: TrackGeometryStats }[] = [];
+  const refreshTracks = () => {
+    tracks = allTracks().map((t) => {
+      const cacheKey = `${t.key}:${JSON.stringify(t.data.points.length)}:${t.data.name}`;
+      let c = trackCache.get(cacheKey);
+      if (!c) {
+        const track = new Track(t.data);
+        c = { entry: t, track, geo: trackStats(track) };
+        trackCache.set(cacheKey, c);
+      }
+      return c;
+    });
+  };
+  refreshTracks();
 
   // messages live outside the screens so they survive a re-render
   const toastEl = document.createElement('div');
@@ -57,14 +70,16 @@ export function showMenu(root: HTMLElement): void {
       <div class="list">
         <div class="item" data-item>GAREGGIA</div>
         <div class="item" data-item>ASSETTO</div>
+        <div class="item" data-item>EDITOR PISTE</div>
         <div class="item" data-item>COMANDI</div>
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
-    const [race, setup, controls] = items(el);
+    const [race, setup, editor, controls] = items(el);
     nav.set(
       [
         { el: race, select: () => carSelect() },
         { el: setup, select: () => setupScreen() },
+        { el: editor, select: () => editorScreen() },
         { el: controls, select: () => controlsScreen() },
       ],
       { start },
@@ -127,6 +142,7 @@ export function showMenu(root: HTMLElement): void {
 
   // ---------------- track selection ----------------
   function trackSelect(car: CarEntry, start = 0): void {
+    refreshTracks();
     const fmtLap = (t: number | null) => {
       if (t === null) return '--:--.---';
       const m = Math.floor(t / 60);
@@ -334,6 +350,12 @@ export function showMenu(root: HTMLElement): void {
   }
 
   // ---------------- controls ----------------
+  // ---------------- track editor ----------------
+  function editorScreen(): void {
+    nav.active = false; // the editor has its own mouse/keyboard controls
+    showEditor(root, () => { nav.active = true; title(2); });
+  }
+
   function controlsScreen(): void {
     const el = screen(`
       <div class="heading">COMANDI</div>
@@ -353,7 +375,7 @@ export function showMenu(root: HTMLElement): void {
       </table>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
       <div class="hint">ESC / B INDIETRO</div>`);
-    nav.set([{ el: items(el)[0], select: () => title(2) }], { back: () => title(2) });
+    nav.set([{ el: items(el)[0], select: () => title(3) }], { back: () => title(3) });
   }
 
   // ?schermata=auto|piste|assetto|comandi opens a screen directly (debug/screenshots)
@@ -362,5 +384,6 @@ export function showMenu(root: HTMLElement): void {
   else if (direct === 'piste') trackSelect(CARS[0], Number(new URLSearchParams(location.search).get('i') ?? 0));
   else if (direct === 'assetto') setupScreen();
   else if (direct === 'comandi') controlsScreen();
+  else if (direct === 'editor') editorScreen();
   else title();
 }

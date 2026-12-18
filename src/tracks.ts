@@ -1,5 +1,6 @@
 import { TRACK_ANELLO, type TrackData } from './track/track';
 import { TRACK_MONACO } from './track/monaco';
+import { loadCustomTracks } from './customTracks';
 
 export interface TrackEntry {
   key: string;
@@ -7,6 +8,7 @@ export interface TrackEntry {
   place: string;
   description: string;
   data: TrackData;
+  custom?: boolean;
 }
 
 export const TRACKS: TrackEntry[] = [
@@ -26,6 +28,19 @@ export const TRACKS: TrackEntry[] = [
   },
 ];
 
+/** built-in tracks + the ones made in the editor / imported from photos */
+export function allTracks(): TrackEntry[] {
+  const custom = loadCustomTracks().map((c) => ({
+    key: c.key,
+    name: c.data.name,
+    place: c.origin === 'foto' ? 'disegnata su carta' : 'pista personale',
+    description: c.origin === 'foto' ? 'Importata da una foto del foglio.' : 'Creata con l’editor.',
+    data: c.data,
+    custom: true,
+  }));
+  return [...TRACKS, ...custom];
+}
+
 export function trackByKey(key: string | null): TrackEntry {
-  return TRACKS.find((t) => t.key === key) ?? TRACKS[0];
+  return allTracks().find((t) => t.key === key) ?? TRACKS[0];
 }

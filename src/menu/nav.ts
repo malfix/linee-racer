@@ -93,7 +93,10 @@ export class NavInput {
         Enter: 'select', Space: 'select', Escape: 'back', Backspace: 'back',
       };
       const a = map[e.code];
-      if (!a) return;
+      if (!a || !this.nav.active) return;
+      // typing in a text field (editor) is not menu navigation
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       e.preventDefault();
       this.nav.handle(a);
     });
