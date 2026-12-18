@@ -5,6 +5,7 @@ import { Track, TRACK_ANELLO } from '../src/track/track';
 import { CARS } from '../src/cars';
 import { collideCars, RaceField } from '../src/opponents';
 import { Autopilot } from '../src/ai/autopilot';
+import { driverById } from '../src/drivers';
 
 describe('opponents', () => {
   it('car contacts conserve momentum and separate the cars', () => {
@@ -19,11 +20,16 @@ describe('opponents', () => {
     expect(a.vx).toBeLessThan(20);
   });
 
-  it('a 5-lap... (short) race: grid, countdown, AI laps, positions', () => {
+  // fixed AI drivers: both line-ups once left an AI stuck after a spin (circling on
+  // the grass / driving away from the track) — the race must still be completed by all
+  it.each([
+    ['arost', 'soeb', 'lamilton'],
+    ['merstappen', 'sogier', 'settel'],
+  ])('a short race (AI drivers %s, %s, %s): grid, countdown, AI laps, positions', (...ids: string[]) => {
     const track = new Track(TRACK_ANELLO);
     const pCar = new Car(CARS[0].params);
     const pSim = new Sim(pCar, track);
-    const field = new RaceField(track, { car: pCar, sim: pSim, entry: CARS[0] }, 3, 2);
+    const field = new RaceField(track, { car: pCar, sim: pSim, entry: CARS[0] }, 3, 2, ids.map(driverById));
     expect(field.racers.length).toBe(4);
     expect(field.player.name).toBe('TU');
     // the player is driven by an autopilot here too, to finish the race

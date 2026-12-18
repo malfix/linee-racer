@@ -53,8 +53,12 @@ export class Autopilot {
     const n = S.length;
     const spacing = this.track.length / n;
 
+    const here = S[trackIndex];
+    // off the road (spin, contact): aim a bit further ahead, so the target is
+    // never inside the turning circle — otherwise the car circles on the grass
+    const offRoad = Math.max(0, Math.abs((car.x - here.x) * here.nx + (car.z - here.z) * here.nz) - here.hw);
     // pure pursuit: look ahead proportional to speed
-    const look = Math.round((8 + car.speed * 0.6) / spacing);
+    const look = Math.round((8 + car.speed * 0.6 + Math.min(25, 3 * offRoad)) / spacing);
     const tgt = S[(trackIndex + look) % n];
     // the line followed can be shifted sideways (racing variety, overtaking)
     const off = Math.max(-tgt.hw + 1.4, Math.min(tgt.hw - 1.4, this.offset));
@@ -67,10 +71,13 @@ export class Autopilot {
     const L = car.p.a + car.p.b;
     // pure pursuit is kinematic (ignores tyre slip angles): add a Stanley-style
     // cross-track term so the car is pulled back when it drifts off the line
-    const here = S[trackIndex];
     const hereOff = Math.max(-here.hw + 1.4, Math.min(here.hw - 1.4, this.offset));
     const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz - hereOff; // + = left of the line
-    const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2);
+    // off the road: just point at the target (the cross-track term alone would hold
+    // full lock and circle; pure pursuit steers too little when the road is far away)
+    const delta = offRoad > 0
+      ? alpha
+      : Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2);
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
     // target speed: the slowest corner within braking reach

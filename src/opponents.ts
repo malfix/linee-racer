@@ -47,6 +47,8 @@ export class RaceField {
     player: { car: Car; sim: Sim; entry: CarEntry; driver?: DriverEntry },
     opponents: number,
     readonly totalLaps: number,
+    /** AI drivers in grid order; default: random, all different from the player's */
+    aiDrivers?: DriverEntry[],
   ) {
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
@@ -56,7 +58,7 @@ export class RaceField {
     const pool = CARS.filter((c) => c.id !== player.entry.id).concat(CARS);
     // each AI gets a different driver (not the player's), with its car bonus
     const playerDriver = player.driver ?? DRIVERS[0];
-    const drivers = DRIVERS.filter((d) => d !== playerDriver)
+    const drivers = aiDrivers ?? DRIVERS.filter((d) => d !== playerDriver)
       .map((d) => ({ d, r: Math.random() }))
       .sort((a, b) => a.r - b.r)
       .map((x) => x.d);
