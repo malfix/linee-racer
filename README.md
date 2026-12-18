@@ -147,6 +147,17 @@ Numeri attuali (dai test): 0-100 km/h 5,8 s · vel. max 255 km/h · 100-0 in 36 
 3. ✅ 4 ruote indipendenti + differenziale, TC/ABS su slip ratio
 4. ✅ Sospensioni (molle/smorzatori/antirollio), dislivelli, Monaco
 5. ✅ Ghost del giro migliore, larghezza variabile (Monaco misurata)
-6. Avversari IA
-7. Tuning, mappatura volante
-8. Import pista da foto del foglio
+6. ✅ Avversari IA
+7. ✅ Scelta del pilota (bonus bilanciati sull'auto)
+8. ✅ Import pista da foto del foglio
+9. Tratti di carattere dei piloti in gara, mappatura volante
+
+## Licenza
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): puoi usare, copiare, modificare e
+condividere il gioco per qualsiasi scopo **non commerciale** (uso personale,
+studio, hobby, scuole, enti no-profit). L'uso commerciale richiede un accordo
+separato con l'autore.
+
+I dati delle piste ricavati da OpenStreetMap (Monaco, Monza, sopraelevata) sono
+© OpenStreetMap contributors, licenza [ODbL](https://www.openstreetmap.org/copyright).
