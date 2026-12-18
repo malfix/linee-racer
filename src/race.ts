@@ -66,6 +66,7 @@ export function startRace(params: URLSearchParams): void {
   const setup = loadSetup();
   applySetup(car, setup);
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
+  car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
   const sim = new Sim(car, track);
   const carModel = new CarModel(car);
   scene.add(carModel.root);

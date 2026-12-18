@@ -38,6 +38,16 @@ export function alphaPeakOf(B: number, C: number): number {
   return Math.tan(Math.PI / (2 * C)) / B;
 }
 
+/**
+ * Grip multiplier vs tyre temperature: 1 inside the working window [lo, hi],
+ * down to −12% when cold (40 °C below) and −15% when overheated (30 °C above).
+ */
+export function tyreTempFactor(t: number, lo: number, hi: number): number {
+  if (t < lo) return 1 - 0.12 * Math.min(1, ((lo - t) / 40) ** 2);
+  if (t > hi) return 1 - 0.15 * Math.min(1, ((t - hi) / 30) ** 2);
+  return 1;
+}
+
 export function combinedSlip(kappa: number, alpha: number, kappaPeak: number, alphaPeak: number, C: number): TyreForce {
   const sx = kappa / kappaPeak;
   const sy = alpha / alphaPeak;

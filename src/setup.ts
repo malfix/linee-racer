@@ -25,6 +25,8 @@ export interface Setup {
   /** master volume 0..10 */
   volume: number;
   gearbox: 'automatico' | 'manuale';
+  /** tyre warmers: start with tyres in the working window (otherwise cold) */
+  warmers: boolean;
   /** gamepad vibration intensity 0..10 */
   rumble: number;
 }
@@ -42,6 +44,7 @@ export const DEFAULT_SETUP: Setup = {
   camera: 0,
   volume: 7,
   gearbox: 'automatico',
+  warmers: true,
   rumble: 6,
 };
 

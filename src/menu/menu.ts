@@ -173,6 +173,8 @@ export function showMenu(root: HTMLElement): void {
       { label: 'GOMME', value: () => TYRES[s.tyres].name.toUpperCase(),
         step: (d) => (s.tyres = (s.tyres + d + TYRES.length) % TYRES.length),
         help: 'Più grip = curve più veloci e frenate più corte. Le semi-slick perdono meno aderenza quando scivolano.' },
+      { label: 'TERMOCOPERTE', value: () => (s.warmers ? 'ON' : 'OFF'), step: () => (s.warmers = !s.warmers),
+        help: 'Gomme scaldate prima del via. Spente: si parte a 20 °C con circa il 10% di grip in meno; le gomme si scaldano strisciando e flettendo. Ogni mescola ha la sua finestra di temperatura.' },
       { label: 'CAMBIO', value: () => s.gearbox.toUpperCase(),
         step: () => (s.gearbox = s.gearbox === 'automatico' ? 'manuale' : 'automatico'),
         help: 'Manuale: E/Q o RB/LB. Le scalate fuori giri vengono rifiutate; la retromarcia entra solo da fermi (scala dalla prima). Spia ▲▲▲ = cambia.' },

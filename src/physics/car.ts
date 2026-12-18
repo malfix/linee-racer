@@ -1,4 +1,4 @@
-import { alphaPeakOf, combinedSlip } from './tyre';
+import { alphaPeakOf, combinedSlip, tyreTempFactor } from './tyre';
 
 /**
  * Car physics — four independent wheels (tappa 3).
@@ -42,6 +42,12 @@ export interface CarParams {
   tyreC: number;
   /** slip ratio at peak longitudinal force */
   kappaPeak: number;
+  /** tyre working window (°C): full grip inside, less when cold or overheated */
+  tyreTempLo: number;
+  tyreTempHi: number;
+  /** heat capacity of the tyre surface layer (J/K) */
+  tyreHeatCapacity: number;
+  ambientTemp: number;
   rearStiffness: number;
   rearGrip: number;
   loadSensitivity: number;
@@ -107,6 +113,10 @@ export const DEFAULT_CAR: CarParams = {
   tyreB: 13,
   tyreC: 1.4,
   kappaPeak: 0.1,
+  tyreTempLo: 70,
+  tyreTempHi: 100,
+  tyreHeatCapacity: 3000,
+  ambientTemp: 20,
   rearStiffness: 1.3,
   rearGrip: 1.05,
   loadSensitivity: 0.2,
@@ -167,12 +177,15 @@ export interface TyrePreset {
   B: number;
   C: number;
   kappaPeak: number;
+  /** working temperature window (°C) */
+  tempLo: number;
+  tempHi: number;
 }
 
 export const TYRES: TyrePreset[] = [
-  { name: 'strada', mu: 1.0, B: 11, C: 1.5, kappaPeak: 0.12 },
-  { name: 'sportiva', mu: 1.2, B: 13, C: 1.4, kappaPeak: 0.1 },
-  { name: 'semi-slick', mu: 1.4, B: 15, C: 1.35, kappaPeak: 0.08 },
+  { name: 'strada', mu: 1.0, B: 11, C: 1.5, kappaPeak: 0.12, tempLo: 60, tempHi: 90 },
+  { name: 'sportiva', mu: 1.2, B: 13, C: 1.4, kappaPeak: 0.1, tempLo: 70, tempHi: 100 },
+  { name: 'semi-slick', mu: 1.4, B: 15, C: 1.35, kappaPeak: 0.08, tempLo: 85, tempHi: 110 },
 ];
 
 export interface CarInput {
@@ -222,6 +235,8 @@ export interface Wheel {
   surfMu: number;
   surfRoll: number;
   kerb: number;
+  /** tyre surface temperature (°C) */
+  temp: number;
   groundPrev: number;
   /** suspension compression from static (m, + = compressed) */
   comp: number;
@@ -259,7 +274,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
     fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, slip: 0, abs: 1,
-    ground: 0, groundPrev: 0, comp: 0, surfMu: 1, surfRoll: 0, kerb: 0,
+    ground: 0, groundPrev: 0, comp: 0, surfMu: 1, surfRoll: 0, kerb: 0, temp: 70,
   };
 }
 
@@ -325,6 +340,7 @@ export class Car {
       makeWheel('RL', -p.b, hw, false),
       makeWheel('RR', -p.b, -hw, false),
     ];
+    for (const w of this.wheels) w.temp = p.tyreTempLo;
     this.settle();
   }
 
@@ -333,7 +349,7 @@ export class Car {
   }
 
   setTyres(t: TyrePreset): void {
-    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C, kappaPeak: t.kappaPeak };
+    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C, kappaPeak: t.kappaPeak, tyreTempLo: t.tempLo, tyreTempHi: t.tempHi };
   }
 
   setDiff(d: DiffType): void {
@@ -382,7 +398,7 @@ export class Car {
     this.ax = 0; this.ay = 0;
     this.gear = 1; this.rpm = this.p.idleRpm;
     this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1;
-    for (const w of this.wheels) { w.omega = 0; w.abs = 1; }
+    for (const w of this.wheels) { w.omega = 0; w.abs = 1; w.temp = this.startTemp ?? this.p.tyreTempLo; }
     this.settle();
   }
 
@@ -508,6 +524,9 @@ export class Car {
 
   /** manual gearbox (paddles). When false the gearbox is automatic. */
   manual = false;
+
+  /** tyre temperature at spawn/reset (°C). null = warmed (bottom of the working window) */
+  startTemp: number | null = null;
 
   /** manual upshift; from reverse back to first only when (almost) stopped */
   shiftUp(): boolean {
@@ -644,7 +663,7 @@ export class Car {
       w.kappa = (w.omega * R - vl) / denom;
       w.alpha = Math.atan2(vt, denom);
 
-      const muW = mu * w.surfMu * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
+      const muW = mu * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
       w.maxF = muW * w.Fz;
       const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
       w.fx = tf.fx * w.maxF;
@@ -652,6 +671,14 @@ export class Car {
       w.usage = tf.s >= 1 ? 1 : tf.F;
       w.sliding = tf.s > 1.4;
       w.slip = tf.s;
+
+      // --- tyre temperature: sliding power heats the surface, air cools it (faster at speed) ---
+      // ~20% of the sliding work goes into the tyre surface (the rest: road, wear);
+      // carcass flexing turns the rolling-resistance power into heat
+      const slidePower = Math.abs(w.fx * (w.omega * R - vl)) + Math.abs(w.fy * vt);
+      const flex = p.rollingCoef * w.Fz * Math.abs(vl);
+      const cool = (10 + 1.5 * Math.abs(vl)) * (w.temp - p.ambientTemp);
+      w.temp += ((0.2 * slidePower + flex - cool) / p.tyreHeatCapacity) * dt;
 
       // body-frame force and yaw moment
       const bx = w.fx * c - w.fy * s;
