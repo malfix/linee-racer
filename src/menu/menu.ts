@@ -15,6 +15,7 @@ import { Nav, NavInput, type NavItem } from './nav';
 import { showEditor } from '../editor/editor';
 import { showPhotoImport } from '../photo/photoImport';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
+import { engineLabel } from '../engineSound';
 
 /**
  * Menus: title → GAREGGIA (car → driver → track → race) · ASSETTO · COMANDI.
@@ -102,6 +103,7 @@ export function showMenu(root: HTMLElement): void {
           <div class="car-draw">${carSideSvg(c.params, c.shape)}</div>
           <div class="desc">${c.description}</div>
           <table class="specs">
+            <tr><td>MOTORE</td><td>${engineLabel(c.engine).toUpperCase()}</td></tr>
             <tr><td>POTENZA</td><td>${p.powerKw.toFixed(0)} KW · ${cv.toFixed(0)} CV @ ${p.powerRpm}</td></tr>
             <tr><td>COPPIA</td><td>${p.torqueNm.toFixed(0)} NM @ ${p.torqueRpm}</td></tr>
             <tr><td>PESO</td><td>${p.massKg} KG · ${p.frontWeight.toFixed(0)}% ANTERIORE</td></tr>

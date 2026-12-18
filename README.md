@@ -45,6 +45,57 @@ Parametri URL utili:
 - `?mappa` — vista dall'alto di tutta la pista (debug)
 - `?ghostprova` — ghost sintetico davanti all'auto (debug)
 
+## Suono dei motori
+
+Niente campioni audio: ogni auto ha il suo motore sintetizzato (Web Audio), e il
+suono **si ricava da cosa è il motore**, non da regolazioni fatte a orecchio.
+Un'auto dichiara solo la sua scheda `engine` in `src/cars.ts`; `src/engineSound.ts`
+ne deriva tutto il resto, insieme a giri minimi, limitatore e curva di coppia della
+fisica.
+
+| Auto | Motore | Come suona |
+|---|---|---|
+| Linea GT | V8 3,0 l aspirato, albero a croce | borbottio irregolare, grave, scoppiettii in rilascio |
+| Linea Hatch | 4 cilindri in linea 1,4 l turbo | pulito e nasale, fischio del turbo, scarico tranquillo |
+| Linea R4 | 5 cilindri in linea 2,2 l turbo | ritmo «dispari» a 2,5 scoppi per giro, turbo, valvola, scoppi |
+| Linea 500 | V12 5,5 l aspirato | liscio e acuto, urla verso gli 8200 giri, risonanza grave |
+
+### Aggiungere il suono di un'auto nuova
+
+Aggiungi a `CarEntry` una scheda come questa:
+
+```ts
+engine: { cylinders: 6, layout: 'linea', aspiration: 'turbo', displacement: 3.0, exhaust: 0.5 },
+```
+
+Come scegliere i valori in base alle caratteristiche dell'auto:
+
+1. **`cylinders` + `layout`** (`'linea'`, `'V'`, `'boxer'`; `crossplane: true` solo
+   per un V8 «americano»). Decidono il ritmo: un motore a 4 tempi fa uno scoppio per
+   cilindro ogni due giri, quindi la nota è `giri × cilindri / 120` Hz (un 4 cilindri
+   a 3000 giri = 100 Hz, un V12 = 300 Hz). Più cilindri = più acuto e più liscio.
+   Scoppi regolari (in linea, V piatti, V12) = suono pulito; scarichi irregolari
+   (V8 a croce, boxer) = aggiungono le armoniche «di mezzo», cioè il borbottio.
+   Per un carattere da utilitaria: 3–4 cilindri. Per una sportiva: 6–8. Per una
+   supercar che urla: 10–12.
+2. **`aspiration`**: coerente con la descrizione dell'auto. `'turbo'` aggiunge il
+   fischio e il soffio della valvola quando si rilascia. Il turbo «entra» al regime in cui
+   la curva di coppia arriva al 95% del massimo: una curva che sale presto (turbo
+   piccolo) fischia da subito.
+3. **`displacement`** (litri): deve essere credibile per la coppia massima della
+   fisica: **80–120 Nm/l aspirato, 130–210 Nm/l turbo** (lo verifica
+   `tests/engineSound.test.ts`). Più cilindrata = risonanza dello scarico più grave.
+4. **`exhaust`** (0–1): quanto è libero lo scarico. Circa 0,2 per un'auto stradale tranquilla,
+   circa 0,6 per una sportiva, circa 0,8–1 per un'auto da corsa o da rally. Alza volume, ruvidità
+   e brillantezza. **Da 0,5 in su** l'auto scoppietta in rilascio agli alti giri.
+
+Il limitatore (sopra `redlineRpm` con il gas aperto) e l'irregolarità al minimo
+(più marcata con pochi cilindri o scoppi irregolari) vengono dalla fisica e dalla
+scheda: non vanno impostati. Il test «every car sounds different» fallisce se
+due auto finiscono con la stessa combinazione: in quel caso cambia cilindri,
+disposizione o cilindrata. Nel menu la riga MOTORE della scheda auto mostra la
+scheda (es. «V8 3,0 L ASPIRATO»).
+
 ## Ghost
 
 Il giro migliore viene registrato (20 Hz) e rigiocato come auto tratteggiata e

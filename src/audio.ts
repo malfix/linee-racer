@@ -1,8 +1,14 @@
+import {
+  boostTarget, engineTone, idleWobble, onLimiter, popsPerSecond, whistleHz, type EngineSound,
+} from './engineSound';
+
 /**
  * Synthesized car sound (Web Audio, no samples):
- *  - engine: sawtooth at the 4-cylinder firing frequency (rpm/30 Hz) + a
- *    sub-octave for body + an octave for bite, soft-clipped, through a
- *    low-pass that opens with throttle (full and raspy on power, dull on overrun)
+ *  - engine: one oscillator at the cycle frequency (rpm/120) whose waveform is
+ *    the car's own firing pulse train (see engineSound.ts), soft-clipped,
+ *    through the exhaust body and rasp resonances and a low-pass that opens
+ *    with throttle; turbo whistle + blow-off, overrun pops, limiter cut and
+ *    idle lumpiness when the engine has them
  *  - tyres: band-passed noise when a tyre goes past its grip peak
  *  - wind: low-passed noise rising with speed²
  *  - impacts: noise burst + low thump on wall hits
@@ -28,14 +34,6 @@ export interface SoundState {
   kerb: number;
 }
 
-/** Pure mapping engine state → tone parameters (testable). */
-export function engineTone(rpm: number, throttle: number): { freq: number; cutoff: number; gain: number } {
-  const freq = Math.max(20, rpm / 30); // 4-stroke 4-cylinder: 2 firings per rev
-  const cutoff = 250 + freq * 2.5 + throttle * 2600;
-  const gain = 0.14 + 0.2 * throttle + 0.06 * Math.min(1, rpm / 7000);
-  return { freq, cutoff, gain };
-}
-
 export function squealGain(slip: number, speed: number): number {
   return Math.max(0, Math.min(1, (slip - 0.95) * 2.2)) * Math.min(1, speed / 8) * 0.28;
 }
@@ -43,8 +41,14 @@ export function squealGain(slip: number, speed: number): number {
 export class CarAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
-  private oscs: OscillatorNode[] = [];
+  private engineOsc!: OscillatorNode;
   private engineGain!: GainNode;
+  private limiterDepth!: GainNode;
+  private whistle!: OscillatorNode;
+  private whistleGain!: GainNode;
+  private boost = 0;
+  private lastThrottle = 0;
+  private lastT = 0;
   private engineFilter!: BiquadFilterNode;
   private squeal!: GainNode;
   private squealFilter!: BiquadFilterNode;
@@ -55,7 +59,7 @@ export class CarAudio {
   private lastGear = 1;
   private muted = false;
 
-  constructor(private volume: number) {
+  constructor(private volume: number, private sound: EngineSound) {
     const start = () => this.init();
     addEventListener('keydown', start, { once: true });
     addEventListener('pointerdown', start, { once: true });
@@ -110,20 +114,11 @@ export class CarAudio {
       return s;
     };
 
-    // ---- engine ----
-    const mix = ctx.createGain();
-    const parts: [OscillatorType, number, number][] = [['sawtooth', 1, 0.5], ['square', 0.5, 0.35], ['sawtooth', 2.003, 0.18]];
-    for (const [type, mult, g] of parts) {
-      const o = ctx.createOscillator();
-      o.type = type;
-      o.frequency.value = 33 * mult;
-      (o as OscillatorNode & { mult?: number }).mult = mult;
-      const gn = ctx.createGain();
-      gn.gain.value = g;
-      o.connect(gn).connect(mix);
-      o.start();
-      this.oscs.push(o);
-    }
+    // ---- engine: the car's own firing pulse train ----
+    this.engineOsc = ctx.createOscillator();
+    this.engineOsc.setPeriodicWave(ctx.createPeriodicWave(this.sound.real, this.sound.imag));
+    this.engineOsc.frequency.value = this.sound.idleRpm / 120;
+    this.engineOsc.start();
     const shaper = ctx.createWaveShaper();
     const curve = new Float32Array(1024);
     for (let i = 0; i < curve.length; i++) {
@@ -131,12 +126,41 @@ export class CarAudio {
       curve[i] = Math.tanh(2.2 * x);
     }
     shaper.curve = curve;
+    const body = ctx.createBiquadFilter();
+    body.type = 'peaking';
+    body.frequency.value = this.sound.bodyHz;
+    body.Q.value = 1.1;
+    body.gain.value = this.sound.bodyDb;
+    const rasp = ctx.createBiquadFilter();
+    rasp.type = 'peaking';
+    rasp.frequency.value = this.sound.raspHz;
+    rasp.Q.value = 1.6;
+    rasp.gain.value = this.sound.raspDb;
     this.engineFilter = ctx.createBiquadFilter();
     this.engineFilter.type = 'lowpass';
     this.engineFilter.Q.value = 1.2;
+    // limiter: a square LFO chops the level while the ignition is being cut
+    const limiter = ctx.createGain();
+    const limiterLfo = ctx.createOscillator();
+    limiterLfo.type = 'square';
+    limiterLfo.frequency.value = 17;
+    this.limiterDepth = ctx.createGain();
+    this.limiterDepth.gain.value = 0;
+    limiterLfo.connect(this.limiterDepth).connect(limiter.gain);
+    limiterLfo.start();
     this.engineGain = ctx.createGain();
     this.engineGain.gain.value = 0;
-    mix.connect(shaper).connect(this.engineFilter).connect(this.engineGain).connect(this.master);
+    this.engineOsc.connect(shaper).connect(body).connect(rasp).connect(this.engineFilter)
+      .connect(limiter).connect(this.engineGain).connect(this.master);
+
+    // ---- turbo whistle (silent on aspirated engines) ----
+    this.whistle = ctx.createOscillator();
+    this.whistle.type = 'sine';
+    this.whistle.frequency.value = 2000;
+    this.whistleGain = ctx.createGain();
+    this.whistleGain.gain.value = 0;
+    this.whistle.connect(this.whistleGain).connect(this.master);
+    this.whistle.start();
 
     // ---- tyres ----
     this.squealFilter = ctx.createBiquadFilter();
@@ -195,16 +219,53 @@ export class CarAudio {
     thump.stop(t + 0.3);
   }
 
+  /** short filtered noise burst: turbo blow-off (high, hissy) or exhaust pop (low, punchy) */
+  private burst(gain: number, type: BiquadFilterType, freq: number, length: number): void {
+    const ctx = this.ctx!;
+    const t = ctx.currentTime;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + length);
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = type === 'bandpass' ? 1.5 : 0.8;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t, Math.random());
+    src.stop(t + length + 0.05);
+  }
+
   update(s: SoundState): void {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running') return;
     const t = ctx.currentTime;
-    const tone = engineTone(s.rpm, s.throttle);
-    for (const o of this.oscs) {
-      const mult = (o as OscillatorNode & { mult?: number }).mult ?? 1;
-      o.frequency.setTargetAtTime(tone.freq * mult, t, 0.015);
-    }
+    const dt = Math.min(0.1, Math.max(0, t - this.lastT));
+    this.lastT = t;
+    const snd = this.sound;
+    const tone = engineTone(snd, s.rpm, s.throttle);
+    const wobble = idleWobble(snd, s.rpm) * (Math.random() * 2 - 1);
+    this.engineOsc.frequency.setTargetAtTime(tone.cycleHz * (1 + wobble), t, 0.015);
     this.engineFilter.frequency.setTargetAtTime(tone.cutoff, t, 0.04);
+    this.limiterDepth.gain.setTargetAtTime(onLimiter(snd, s.rpm, s.throttle) ? 0.45 : 0, t, 0.01);
+
+    // turbo: spools up slowly, drops fast; lifting on boost dumps it through the blow-off valve
+    const target = boostTarget(snd, s.rpm, s.throttle);
+    const tau = target > this.boost ? 0.45 : 0.12;
+    const boostBefore = this.boost;
+    this.boost += (target - this.boost) * Math.min(1, dt / tau);
+    if (snd.turboSpoolRpm !== null && this.lastThrottle > 0.6 && s.throttle < 0.2 && boostBefore > 0.45) {
+      this.burst(0.22 * boostBefore, 'bandpass', 3200, 0.3);
+    }
+    this.whistle.frequency.setTargetAtTime(whistleHz(snd, s.rpm, this.boost), t, 0.05);
+    this.whistleGain.gain.setTargetAtTime(0.045 * this.boost ** 2, t, 0.05);
+    this.lastThrottle = s.throttle;
+
+    // overrun pops (random, Poisson-like)
+    if (Math.random() < popsPerSecond(snd, s.rpm, s.throttle) * dt) {
+      this.burst(0.3 + 0.3 * Math.random(), 'lowpass', 700 + Math.random() * 900, 0.09);
+    }
     // gear change: brief dip, the next gear comes in at lower revs
     const dip = s.shifting || s.gear !== this.lastGear ? 0.35 : 1;
     this.lastGear = s.gear;

@@ -1,4 +1,5 @@
 import { DEFAULT_CAR, type CarParams } from './physics/car';
+import type { EngineSpec } from './engineSound';
 import { SHAPE_500, SHAPE_GT, SHAPE_HATCH, SHAPE_R4, type CarShape } from './render/carShape';
 
 export interface CarEntry {
@@ -6,6 +7,8 @@ export interface CarEntry {
   name: string;
   description: string;
   layout: string;
+  /** what the engine is: the sound is derived from it (see engineSound.ts) */
+  engine: EngineSpec;
   params: CarParams;
   shape: CarShape;
 }
@@ -17,6 +20,7 @@ export const CARS: CarEntry[] = [
     name: 'Linea GT',
     description: 'Coupé sportiva leggera, motore anteriore aspirato, trazione posteriore con autobloccante.',
     layout: 'motore anteriore · trazione posteriore',
+    engine: { cylinders: 8, layout: 'V', crossplane: true, aspiration: 'aspirato', displacement: 3.0, exhaust: 0.6 },
     params: DEFAULT_CAR,
     shape: SHAPE_GT,
   },
@@ -25,6 +29,7 @@ export const CARS: CarEntry[] = [
     name: 'Linea Hatch',
     description: 'Utilitaria sportiva a trazione anteriore: turbo piccolo, differenziale aperto, sottosterzo facile da gestire. Il posteriore gira se rilasci in curva.',
     layout: 'motore anteriore · trazione anteriore',
+    engine: { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 1.4, exhaust: 0.25 },
     shape: SHAPE_HATCH,
     params: {
       ...DEFAULT_CAR,
@@ -45,6 +50,7 @@ export const CARS: CarEntry[] = [
     name: 'Linea R4',
     description: 'Coupé da rally a trazione integrale: turbo da 400 Nm, ripartizione 40/60 con giunto centrale. Trazione enorme in uscita di curva.',
     layout: 'motore anteriore · trazione integrale',
+    engine: { cylinders: 5, layout: 'linea', aspiration: 'turbo', displacement: 2.2, exhaust: 0.8 },
     shape: SHAPE_R4,
     params: {
       ...DEFAULT_CAR,
@@ -65,6 +71,7 @@ export const CARS: CarEntry[] = [
     name: 'Linea 500',
     description: 'Gran turismo da 500 CV a trazione posteriore, con deportanza: incollata in curva veloce, impegnativa in uscita dalle lente.',
     layout: 'motore anteriore-centrale · trazione posteriore',
+    engine: { cylinders: 12, layout: 'V', aspiration: 'aspirato', displacement: 5.5, exhaust: 0.7 },
     shape: SHAPE_500,
     params: {
       ...DEFAULT_CAR,

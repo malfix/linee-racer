@@ -22,6 +22,7 @@ import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
 import { CarAudio } from './audio';
+import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
@@ -88,7 +89,7 @@ export function startRace(params: URLSearchParams): void {
   const chase = new ChaseCamera(camera);
   chase.preset = setup.camera % CAMERA_PRESETS.length;
   const input = new Input();
-  const audio = new CarAudio(setup.volume);
+  const audio = new CarAudio(setup.volume, engineSound(carEntry.engine, carEntry.params));
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
