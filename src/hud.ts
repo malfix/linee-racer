@@ -8,6 +8,10 @@ export interface HudState {
   bestLap: number | null;
   /** seconds vs the ghost at the same point of the lap (+ = slower) */
   delta: number | null;
+  /** sector times of the current lap */
+  sectors: number[];
+  /** sum of best sectors */
+  ideal: number | null;
   onGrass: boolean;
   steerAssist: boolean;
   tyres: string;
@@ -66,6 +70,8 @@ export class Hud {
       `ULTIMO     ${fmt(s.lastLap)}\n` +
       `MIGLIORE   ${fmt(s.bestLap)}\n` +
       `DELTA      ${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
+      `SETTORI    ${[0, 1, 2].map((i) => (s.sectors[i] !== undefined ? s.sectors[i].toFixed(1).padStart(5) : ' --.-')).join(' ')}\n` +
+      `IDEALE     ${fmt(s.ideal)}\n` +
       `GOMME      ${s.tyres.toUpperCase()}\n` +
       `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`;
 

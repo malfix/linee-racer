@@ -1,3 +1,4 @@
+import { activePad } from '../gamepad';
 /**
  * Menu navigation shared by every screen: keyboard, mouse and gamepad.
  *
@@ -109,7 +110,7 @@ export class NavInput {
 
   /** gamepad: edge-triggered buttons, auto-repeat on directions */
   private pollPad(now: number): void {
-    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    const pad = activePad();
     if (!pad) return;
     const b = (i: number) => !!pad.buttons[i]?.pressed;
     const ax = pad.axes[0] ?? 0, ay = pad.axes[1] ?? 0;

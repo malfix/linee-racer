@@ -1,3 +1,4 @@
+import { activePad } from './gamepad';
 /**
  * Keyboard + Gamepad input.
  *
@@ -94,7 +95,7 @@ export class Input {
     };
 
     // ---- gamepad (standard mapping) ----
-    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    const pad = activePad();
     if (pad) {
       const steer = -stickCurve(deadzone(pad.axes[0] ?? 0));
       const thr = pad.buttons[7]?.value ?? 0;

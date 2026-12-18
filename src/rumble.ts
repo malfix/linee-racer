@@ -1,3 +1,4 @@
+import { activePad } from './gamepad';
 /**
  * Gamepad vibration ("force feedback" the browser allows): dual-rumble.
  *  strong motor (low frequency): wall hits, bumps/compressions, kerbs
@@ -50,7 +51,7 @@ export class Rumble {
   }
 
   private actuator(): Actuator | null {
-    const pad = navigator.getGamepads?.().find((p) => p && p.connected);
+    const pad = activePad();
     return (pad as unknown as { vibrationActuator?: Actuator } | null)?.vibrationActuator ?? null;
   }
 

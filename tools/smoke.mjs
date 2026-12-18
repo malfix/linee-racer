@@ -3,7 +3,7 @@
 // Needs CHROME env pointing to a Chromium/Chrome executable.
 import { chromium } from 'playwright-core';
 
-const base = process.argv[2] ?? 'http://localhost:5199/';
+const base = process.argv[2] ?? 'http://localhost:5199/?nopad';
 const out = process.argv[3] ?? '.';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME,

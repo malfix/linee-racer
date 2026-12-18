@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke": "node tools/smoke.mjs http://localhost:4173/ ."
+    "smoke": "node tools/smoke.mjs http://localhost:4173/?nopad ."
   },
   "dependencies": {
     "three": "^0.187.0"

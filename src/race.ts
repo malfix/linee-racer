@@ -18,6 +18,7 @@ import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { CarAudio } from './audio';
 import { Rumble } from './rumble';
+import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
 import { Nav, NavInput } from './menu/nav';
 
@@ -82,6 +83,8 @@ export function startRace(params: URLSearchParams): void {
   let tyreIndex = setup.tyres;
   let trackHint = -1;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
+  // debug hook for browser tests
+  (window as unknown as Record<string, unknown>).__lineeDebug = { car, track, sim, input };
   if (params.has('tele')) hud.toggleTelemetry();
   if (params.has('cam')) chase.preset = Number(params.get('cam')) % CAMERA_PRESETS.length;
 
@@ -144,6 +147,14 @@ export function startRace(params: URLSearchParams): void {
     lapClean = true;
   }
 
+  // ---------- sectors ----------
+  const sectors = new SectorTimer(track.length, trackKey);
+  const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
+  function showSplit(ev: SectorEvent): void {
+    const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
+    hud.flash(`S${ev.sector + 1}  ${ev.time.toFixed(2)}${vs}${ev.personalBest ? '  ★' : ''}`);
+  }
+
   function updateLap(s: number): void {
     const L = track.length;
     if (lastS !== null) {
@@ -151,18 +162,25 @@ export function startRace(params: URLSearchParams): void {
         if (lapStart !== null && halfway && lapClean) {
           lastLap = simTime - lapStart;
           stats.laps++;
-          if (bestLap === null || lastLap < bestLap) {
+          const isBest = bestLap === null || lastLap < bestLap;
+          const ev = sectors.finishLap(lastLap, isBest);
+          if (isBest) {
             bestLap = lastLap;
             ghost = new Ghost(recorder.frames, lastLap);
             saveGhost(trackKey, ghost);
             hud.flash(`giro migliore ${lastLap.toFixed(3)} s`);
+          } else if (ev) {
+            showSplit(ev);
           }
           persistStats();
+        } else {
+          sectors.invalidate();
         }
         lapStart = simTime;
         halfway = false;
         lapClean = true;
         recorder.reset();
+        sectors.startLap();
       } else if (lastS < 0.2 * L && s > 0.8 * L) {
         halfway = false;
       }
@@ -170,6 +188,8 @@ export function startRace(params: URLSearchParams): void {
     }
     lastS = s;
     if (lapStart !== null) {
+      const ev = sectors.update(s, simTime - lapStart);
+      if (ev) showSplit(ev);
       recorder.record(simTime - lapStart, s, {
         x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
       });
@@ -184,6 +204,7 @@ export function startRace(params: URLSearchParams): void {
     halfway = false;
     lapClean = false;
     recorder.reset();
+    sectors.invalidate();
   }
 
   // ---------- pause menu ----------
@@ -256,7 +277,7 @@ export function startRace(params: URLSearchParams): void {
     }
 
     if (input.consume('Escape')) pause();
-    if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; lapClean = false; }
+    if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; lapClean = false; sectors.invalidate(); }
     if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
     if (input.consume('KeyN')) {
       persistStats();
@@ -384,6 +405,8 @@ export function startRace(params: URLSearchParams): void {
       lastLap,
       bestLap,
       delta,
+      sectors: sectors.current,
+      ideal: sectors.ideal,
       onGrass,
       steerAssist,
       tyres: TYRES[tyreIndex].name,

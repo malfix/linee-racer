@@ -6,6 +6,7 @@ import { measureCar, type CarPerformance } from '../carStats';
 import { trackStats, type TrackGeometryStats } from '../trackStats';
 import { loadStats } from '../stats';
 import { loadGhost } from '../ghost';
+import { SectorTimer } from '../sectors';
 import { applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { Nav, NavInput, type NavItem } from './nav';
@@ -90,6 +91,12 @@ export function showMenu(root: HTMLElement): void {
     );
   }
 
+  /** sum of the best sectors saved for a track */
+  const idealOf = (key: string): number | null => {
+    const b = SectorTimer.load(key)?.best;
+    return b && b.length && b.every((x) => x !== null) ? (b as number[]).reduce((a, x) => a + x, 0) : null;
+  };
+
   // ---------------- track selection ----------------
   function trackSelect(car: CarEntry, start = 0): void {
     const fmtLap = (t: number | null) => {
@@ -128,6 +135,7 @@ export function showMenu(root: HTMLElement): void {
             <div class="mine-title">I TUOI DATI</div>
             <table class="specs">
               <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap(best)}</td></tr>
+              <tr><td>GIRO IDEALE</td><td>${fmtLap(idealOf(entry.key))}</td></tr>
               <tr><td>GIRI</td><td>${st.laps}</td></tr>
               <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
               <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
@@ -145,7 +153,11 @@ export function showMenu(root: HTMLElement): void {
     nav.set(
       items(el).map((card, i) => ({
         el: card,
-        select: () => { location.search = `?pista=${tracks[i].entry.key}&auto=${car.id}`; },
+        select: () => {
+          const q = new URLSearchParams({ pista: tracks[i].entry.key, auto: car.id });
+          if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
+          location.search = q.toString();
+        },
       })),
       { horizontal: true, back: () => carSelect(), start },
     );
