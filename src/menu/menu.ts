@@ -7,6 +7,7 @@ import { trackStats, type TrackGeometryStats } from '../trackStats';
 import { loadStats } from '../stats';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
+import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { Nav, NavInput, type NavItem } from './nav';
@@ -28,6 +29,19 @@ export function showMenu(root: HTMLElement): void {
     const track = new Track(t.data);
     return { entry: t, track, geo: trackStats(track) };
   });
+
+  // messages live outside the screens so they survive a re-render
+  const toastEl = document.createElement('div');
+  toastEl.className = 'toast';
+  toastEl.id = 'toast';
+  document.body.appendChild(toastEl);
+  let toastTimer = 0;
+  const toast = (msg: string) => {
+    toastEl.textContent = msg.toUpperCase();
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2500);
+  };
 
   const screen = (html: string): HTMLElement => {
     root.innerHTML = `<div class="screen">${html}</div>`;
@@ -156,7 +170,13 @@ export function showMenu(root: HTMLElement): void {
               <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
               <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
               <tr><td>CONTATTI MURO</td><td>${g.walls ? st.wallHits : '—'}</td></tr>
+              <tr><td>GHOST RIVALE</td><td>${fmtLap(loadRival(rk)?.lapTime ?? null)}</td></tr>
             </table>
+            <div class="card-actions">
+              <span data-act="export">ESPORTA GHOST</span>
+              <span data-act="import">IMPORTA RIVALE</span>
+              <span data-act="clear">RIMUOVI RIVALE</span>
+            </div>
           </div>
           </div>
         </div>`;
@@ -164,7 +184,28 @@ export function showMenu(root: HTMLElement): void {
     const el = screen(`
       <div class="heading">SCEGLI LA PISTA <span class="count">${car.name}</span></div>
       <div class="row">${cards}</div>
-      <div class="hint">◀ ▶ SCEGLI · INVIO / A GAREGGIA · ESC / B INDIETRO</div>`);
+      <div class="hint">◀ ▶ SCEGLI · INVIO / A GAREGGIA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
+
+    // ghost file actions (mouse on the buttons, or E / I on the focused card)
+    const act = async (i: number, what: string) => {
+      const key = tracks[i].entry.key;
+      const rk = recordKey(key, car.id);
+      if (what === 'export') toast(downloadGhost(rk, key, car.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
+      if (what === 'import') { const msg = await pickRivalFile(rk, key, car.id); trackSelect(car, i); toast(msg); }
+      if (what === 'clear') { clearRival(rk); trackSelect(car, i); }
+    };
+    items(el).forEach((card, i) =>
+      card.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
+        b.addEventListener('click', (e) => { e.stopPropagation(); void act(i, b.dataset.act!); }),
+      ),
+    );
+    const onKey = (e: KeyboardEvent) => {
+      if (!el.isConnected) { removeEventListener('keydown', onKey); return; }
+      if (e.code === 'KeyE') void act(nav.index, 'export');
+      if (e.code === 'KeyI') void act(nav.index, 'import');
+    };
+    addEventListener('keydown', onKey);
+
     nav.set(
       items(el).map((card, i) => ({
         el: card,

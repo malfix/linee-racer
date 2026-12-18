@@ -10,6 +10,7 @@ import { carById, recordKey } from './cars';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
 import { loadStats, saveStats } from './stats';
+import { loadRival } from './ghostFile';
 import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
@@ -127,6 +128,11 @@ export function startRace(params: URLSearchParams): void {
   let ghostVisible = true;
   const recorder = new GhostRecorder();
   const ghostModel = new CarModel(car, carEntry.shape).makeGhost();
+  // rival ghost imported from a file: dotted instead of dashed
+  const rival = loadRival(recKey);
+  const rivalModel = new CarModel(car, carEntry.shape).makeGhost(0.05, 0.12);
+  rivalModel.root.visible = false;
+  scene.add(rivalModel.root);
   ghostModel.root.visible = false;
   scene.add(ghostModel.root);
 
@@ -383,6 +389,14 @@ export function startRace(params: URLSearchParams): void {
     const lapT = lapStart !== null ? simTime - lapStart : null;
     const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
     ghostModel.root.visible = ghostVisible && pose !== null;
+    const rivalPose = rival && lapT !== null ? rival.poseAt(lapT) : null;
+    rivalModel.root.visible = ghostVisible && rivalPose !== null;
+    if (rivalPose) rivalModel.updatePose(rivalPose, car.p.wheelRadius);
+    let rivalDelta: number | null = null;
+    if (rival && lapT !== null && lapClean && lapT > 1) {
+      const tr = rival.timeAtS(sLap);
+      if (tr !== null) rivalDelta = lapT - tr;
+    }
     if (pose) ghostModel.updatePose(pose, car.p.wheelRadius);
     if (ghost && lapT !== null && lapClean && lapT > 1) {
       const tg = ghost.timeAtS(sLap);
@@ -425,6 +439,7 @@ export function startRace(params: URLSearchParams): void {
       lastLap,
       bestLap,
       delta,
+      rival: rival ? { lap: rival.lapTime, delta: rivalDelta } : null,
       sectors: sectors.current,
       ideal: sectors.ideal,
       onGrass,

@@ -8,6 +8,8 @@ export interface HudState {
   bestLap: number | null;
   /** seconds vs the ghost at the same point of the lap (+ = slower) */
   delta: number | null;
+  /** imported rival ghost: lap time and live gap (+ = you are slower) */
+  rival: { lap: number; delta: number | null } | null;
   /** sector times of the current lap */
   sectors: number[];
   /** sum of best sectors */
@@ -67,6 +69,7 @@ export class Hud {
       `DELTA      ${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
       `SETTORI    ${[0, 1, 2].map((i) => (s.sectors[i] !== undefined ? s.sectors[i].toFixed(1).padStart(5) : ' --.-')).join(' ')}\n` +
       `IDEALE     ${fmt(s.ideal)}\n` +
+      (s.rival ? `RIVALE     ${fmt(s.rival.lap)} ${s.rival.delta === null ? '' : `${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}\n` : '') +
       `GOMME      ${s.tyres.toUpperCase()}\n` +
       `TEMP °C    ${c.wheels.map((w) => `${Math.round(w.temp)}${w.temp < c.p.tyreTempLo - 10 ? '↓' : w.temp > c.p.tyreTempHi + 5 ? '↑' : ' '}`).join(' ')}\n` +
       `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`;

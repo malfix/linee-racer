@@ -55,8 +55,8 @@ export class CarModel {
    * Turn this model into a ghost: no black fill (you see through it) and
    * dashed lines, so it reads as "not a real car" in the 1-bit style.
    */
-  makeGhost(): this {
-    const dashed = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.18, gapSize: 0.14 });
+  makeGhost(dashSize = 0.18, gapSize = 0.14): this {
+    const dashed = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize, gapSize });
     const toRemove: THREE.Object3D[] = [];
     this.root.traverse((o) => {
       if (o instanceof THREE.Mesh) toRemove.push(o);
