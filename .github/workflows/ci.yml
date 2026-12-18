@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Physics and game logic tests
+        run: npx vitest run
+
+      - name: Build
+        run: npx vite build
+
+      - name: Install Chrome for the browser smoke test
+        id: chrome
+        uses: browser-actions/setup-chrome@v1
+
+      - name: Browser smoke test (menu → race → drive → audio → pause)
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: |
+          npx vite preview --port 4173 --strictPort &
+          npx --yes wait-on http://localhost:4173 --timeout 30000
+          node tools/smoke.mjs "http://localhost:4173/?nopad" .
+
+      - name: Upload smoke screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: smoke_*.png
+          if-no-files-found: ignore
