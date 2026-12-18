@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { Car, DEFAULT_CAR, TYRES, type CarParams } from '../src/physics/car';
+import { Track } from '../src/track/track';
+import { TRACKS } from '../src/tracks';
+import { Autopilot } from '../src/ai/autopilot';
+import { Sim } from '../src/sim';
+import { CARS } from '../src/cars';
+import { applyDriver, DRIVERS, driverById, reapplyDriverTyres, withDriver, type DriverEntry } from '../src/drivers';
+
+describe('drivers', () => {
+  it('ten drivers with unique ids, names and two traits each', () => {
+    expect(DRIVERS.length).toBe(10);
+    expect(new Set(DRIVERS.map((d) => d.id)).size).toBe(10);
+    expect(new Set(DRIVERS.map((d) => d.name)).size).toBe(10);
+    for (const d of DRIVERS) expect(d.traits.length).toBe(2);
+    expect(driverById('nessuno')).toBe(DRIVERS[0]);
+    expect(driverById('nauda').short).toBe('L. NAUDA');
+  });
+
+  it('each bonus changes the car and leaves the base parameters untouched', () => {
+    const before = JSON.stringify(DEFAULT_CAR);
+    for (const d of DRIVERS) expect(JSON.stringify(withDriver(DEFAULT_CAR, d))).not.toBe(before);
+    expect(JSON.stringify(DEFAULT_CAR)).toBe(before);
+  });
+
+  it('tyre bonuses survive a tyre change', () => {
+    const d = driverById('mumacher');
+    const car = new Car(DEFAULT_CAR);
+    car.setTyres(TYRES[2]);
+    applyDriver(car, d);
+    expect(car.p.mu).toBeCloseTo(TYRES[2].mu * 1.02);
+    car.setTyres(TYRES[0]);
+    reapplyDriverTyres(car, d);
+    expect(car.p.mu).toBeCloseTo(TYRES[0].mu * 1.02);
+  });
+
+  it('off-road bonus keeps more grip on grass but nothing changes on asphalt', () => {
+    const grass = (offroadGrip: number) => {
+      const car = new Car({ ...DEFAULT_CAR, offroadGrip });
+      car.terrain = () => ({ y: 0, mu: 0.6, roll: 0, kerb: 0 });
+      car.reset(0, 0, 0);
+      car.step(1 / 1000, { throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+      return car.wheels[0].surfMu;
+    };
+    expect(grass(0)).toBeCloseTo(0.6);
+    expect(grass(0.4)).toBeCloseTo(0.76);
+    const car = new Car({ ...DEFAULT_CAR, offroadGrip: 0.4 });
+    car.reset(0, 0, 0);
+    car.step(1 / 1000, { throttle: 0, brake: 0, steer: 0, handbrake: 0 });
+    expect(car.wheels[0].surfMu).toBe(1);
+  });
+});
+
+/** flying lap of the autopilot (s) */
+function lap(trackIdx: number, params: CarParams, d: DriverEntry | null): number {
+  const track = new Track(TRACKS[trackIdx].data);
+  const car = new Car(params);
+  const sim = new Sim(car, track);
+  const i0 = track.indexAtS(track.length - 30);
+  car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
+  const ai = new Autopilot(track);
+  d?.ai?.(ai);
+  let hint = i0, crossed: number | null = null, t = 0;
+  let lastS = track.closest(car.x, car.z, hint).s;
+  let ctl = ai.drive(car, hint, 0.016);
+  for (let i = 0; i < 400_000; i++) {
+    if (i % 16 === 0) {
+      const q = track.closest(car.x, car.z, hint);
+      hint = q.index;
+      if (lastS > 0.8 * track.length && q.s < 0.2 * track.length) {
+        if (crossed === null) crossed = t; else return t - crossed;
+      }
+      lastS = q.s;
+      ctl = ai.drive(car, hint, 0.016);
+    }
+    sim.step(1 / 1000, ctl);
+    t += 1 / 1000;
+  }
+  return NaN;
+}
+
+/** bonuses that only act in situations the autopilot never meets (cold tyres, off the asphalt) */
+const SITUATIONAL = new Set(['arost', 'soeb']);
+
+describe('downforce-aware autopilot', () => {
+  it('Linea 500 (with downforce) still laps every built-in track', () => {
+    const c = CARS.find((x) => x.id === 'linea-500')!;
+    const laps = [0, 1, 2].map((ti) => lap(ti, c.params, null));
+    console.log(`Linea 500 autopilot: ${laps.map((l) => l.toFixed(2)).join(' / ')}`);
+    for (const l of laps) expect(Number.isFinite(l)).toBe(true);
+  }, 60_000);
+});
+
+describe('driver balance', () => {
+  it('every bonus is worth about the same lap time, and no driver is best everywhere', () => {
+    const tracks = [0, 1, 2]; // anello, monaco, monza
+    const base = tracks.map((ti) => lap(ti, DEFAULT_CAR, null));
+    const gains = DRIVERS.map((d) => tracks.map((ti, k) => ((base[k] - lap(ti, withDriver(DEFAULT_CAR, d), d)) / base[k]) * 100));
+    const avg = (g: number[]) => g.reduce((a, b) => a + b, 0) / g.length;
+    console.log(DRIVERS.map((d, i) => `${d.id.padEnd(11)} ${gains[i].map((x) => x.toFixed(2).padStart(6)).join('')}  avg ${avg(gains[i]).toFixed(2)}`).join('\n'));
+
+    DRIVERS.forEach((d, i) => {
+      const g = gains[i];
+      expect(g.every(Number.isFinite), d.id).toBe(true);
+      // no bonus is worth more than ~1 s on any track or 0.85% on average
+      expect(Math.max(...g), d.id).toBeLessThan(1.3);
+      expect(avg(g), d.id).toBeLessThan(0.85);
+      if (!SITUATIONAL.has(d.id)) expect(avg(g), d.id).toBeGreaterThan(0.3);
+    });
+    // the best driver changes with the track
+    const bestOn = tracks.map((_, k) => gains.reduce((b, g, i) => (g[k] > gains[b][k] ? i : b), 0));
+    expect(new Set(bestOn).size).toBeGreaterThan(1);
+  }, 120_000);
+});

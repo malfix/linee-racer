@@ -82,7 +82,9 @@ export class Autopilot {
     for (let i = 0; i < reach; i++) {
       const k = this.kCorner[(trackIndex + i) % n];
       if (k > 1e-4) {
-        const vCorner = Math.sqrt((this.aggression * car.p.mu * 9.81) / k);
+        // downforce adds grip ∝ v²: v² = a·mu·g / (k − a·mu·D/m), capped where aero alone would hold the car
+        const aMu = this.aggression * car.p.mu;
+        const vCorner = Math.sqrt((aMu * 9.81) / Math.max(k - (aMu * car.p.downforce) / car.p.mass, k * 0.4));
         // allowed speed now so we can brake down to vCorner over distance d
         const d = i * spacing;
         const decel = bendSoFar < 1 / 150 ? this.straightBrakingG : this.brakingG;

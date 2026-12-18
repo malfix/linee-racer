@@ -103,6 +103,8 @@ export interface CarParams {
   aeroFront: number;
 
   chassisTau: number;
+  /** 0..1: share of the grip lost on grass/kerbs that the driver recovers (0 = none) */
+  offroadGrip: number;
 }
 
 export const DEFAULT_CAR: CarParams = {
@@ -176,6 +178,7 @@ export const DEFAULT_CAR: CarParams = {
   aeroFront: 0.45,
 
   chassisTau: 0.08,
+  offroadGrip: 0,
 };
 
 /**
@@ -467,7 +470,7 @@ export class Car {
       // kerb edge is a quick ramp for the suspension, not an instant jump
       const tau = Math.max(0.002, 0.12 / Math.max(1, Math.abs(this.vx)));
       w.ground += (t.y - w.ground) * Math.min(1, dt / tau);
-      w.surfMu = t.mu;
+      w.surfMu = t.mu < 1 ? 1 - (1 - t.mu) * (1 - this.p.offroadGrip) : t.mu;
       w.surfRoll = t.roll;
       w.kerb = t.kerb;
     }

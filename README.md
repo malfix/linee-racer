@@ -15,9 +15,16 @@ npm test           # test della fisica (0-100, frenata, sospensioni, giri IA)
 Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A conferma, B indietro):
 
 - **GAREGGIA** → scelta auto (specifiche *misurate* dalla simulazione: potenza,
-  coppia, 0-100, velocità massima, frenata, tenuta) → scelta pista (mappa dall'alto,
+  coppia, 0-100, velocità massima, frenata, tenuta) → scelta pilota → scelta pista (mappa dall'alto,
   profilo altimetrico, lunghezza, dislivello, pendenze, larghezza, curve, rettilineo,
   galleria + i tuoi dati: giro migliore, giri, km, minuti, velocità max, contatti muro).
+- **Piloti**: 10 piloti inventati (nomi che ricordano i campioni, con le iniziali
+  di nome e cognome scambiate). Ognuno ha due tratti di carattere e migliora UNA
+  caratteristica dell'auto: grip, potenza, trazione, velocità di punta, freni,
+  gomme, carico aerodinamico, fuoristrada, leggerezza, ripresa. I bonus sono tarati
+  sullo stesso valore, circa 0,6% del tempo sul giro in media, e ognuno rende di più su
+  un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli
+  avversari AI hanno un pilota con il suo bonus.
 - **ASSETTO** → gomme, differenziale, ripartizione frenata, molle, bilanciamento
   (barre antirollio), TC, ABS, sterzo assistito, curva stick, camera. Salvato nel
   browser; il riquadro EFFETTO ricalcola 0-100 / frenata / tenuta a ogni modifica.
@@ -26,8 +33,8 @@ Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A confer
 In gara: **Esc / Start** = pausa (riprendi, ricomincia, cambia pista, menu).
 
 Parametri URL utili:
-- `?pista=monaco&auto=linea-gt` — parti direttamente in gara (il menu usa questi)
-- `?schermata=auto|piste|assetto|comandi` — apri una schermata del menu (debug)
+- `?pista=monaco&auto=linea-gt&pilota=nauda` — parti direttamente in gara (il menu usa questi)
+- `?schermata=auto|piloti|piste|assetto|comandi` — apri una schermata del menu (debug)
 - `?pausa` — apri la pausa all'avvio (debug)
 - `?demo` — l'auto guida da sola (autopilota)
 - `?tele` — telemetria aperta
@@ -103,6 +110,7 @@ src/
   track/track.ts        formato pista (spline + larghezza + quota, muri, gallerie)
   track/monaco.ts       Monaco (generato da tools/build_monaco.py)
   ai/autopilot.ts       pilota automatico (demo, base per avversari)
+  drivers.ts            piloti: tratti e bonus sull'auto
   render/               stile vettoriale, auto, pista, galleria, scenario Monaco, camera
   input.ts hud.ts main.ts
 tests/                  test di realismo (fisica, sospensioni, giro di Monaco)

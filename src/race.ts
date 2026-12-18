@@ -7,6 +7,7 @@ import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track } from './track/track';
 import { allTracks, trackByKey } from './tracks';
 import { carById, recordKey } from './cars';
+import { applyDriver, driverById, reapplyDriverTyres } from './drivers';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
 import { loadStats, saveStats } from './stats';
@@ -31,7 +32,7 @@ const PHYSICS_DT = 1 / 1000;
 
 /**
  * A race session on one track with one car. URL parameters:
- *   pista, auto — chosen in the menu
+ *   pista, auto, pilota — chosen in the menu
  *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
  */
 export function startRace(params: URLSearchParams): void {
@@ -76,6 +77,9 @@ export function startRace(params: URLSearchParams): void {
   applySetup(car, setup);
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
+  // the driver's bonus goes on top of the setup (tyres included)
+  const driver = driverById(params.get('pilota'));
+  applyDriver(car, driver);
   const sim = new Sim(car, track);
   const carModel = new CarModel(car, carEntry.shape);
   scene.add(carModel.root);
@@ -94,6 +98,7 @@ export function startRace(params: URLSearchParams): void {
   let tyreIndex = setup.tyres;
   let trackHint = -1;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
+  if (autopilot) driver.ai?.(autopilot);
   // debug hook for browser tests
   (window as unknown as Record<string, unknown>).__lineeDebug = { car, track, sim, input };
   if (params.has('tele')) hud.toggleTelemetry();
@@ -352,7 +357,7 @@ export function startRace(params: URLSearchParams): void {
 
   // ---------- race against the AI (?gara=laps) ----------
   const raceLaps = Number(params.get('gara') ?? 0);
-  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry }, 3, raceLaps) : null;
+  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps) : null;
   let lastCount = 99;
   const rivalCars = field
     ? field.racers.slice(1).map((r) => {
@@ -370,7 +375,7 @@ export function startRace(params: URLSearchParams): void {
     if (!field) return;
     const fmt = (t: number | null) => (t === null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
     const rows = field.standings().map((r, i) =>
-      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r.name}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
+      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r === field.player ? `TU · ${r.driver.short}` : r.name}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
     ).join('');
     paused = true;
     audio.suspend(true);
@@ -445,6 +450,7 @@ export function startRace(params: URLSearchParams): void {
     if (input.consume('KeyG')) {
       tyreIndex = (tyreIndex + 1) % TYRES.length;
       car.setTyres(TYRES[tyreIndex]);
+      reapplyDriverTyres(car, driver);
       hud.flash(`gomme ${TYRES[tyreIndex].name}`);
     }
     if (input.consume('Digit3')) { steerAssist = !steerAssist; hud.flash(`sterzo assistito ${steerAssist ? 'on' : 'off'}`); }
