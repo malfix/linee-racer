@@ -65,9 +65,9 @@ export class Gauges {
     g.shadowBlur = 4;
   }
 
-  draw(car: Car, ghost: { x: number; z: number } | null): void {
+  draw(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number }[] = []): void {
     this.drawTach(car);
-    this.drawMap(car, ghost);
+    this.drawMap(car, ghost, others);
   }
 
   private drawTach(car: Car): void {
@@ -128,7 +128,7 @@ export class Gauges {
     }
   }
 
-  private drawMap(car: Car, ghost: { x: number; z: number } | null): void {
+  private drawMap(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number }[]): void {
     const g = this.map;
     g.clearRect(0, 0, 200, 200);
     this.style(g);
@@ -137,6 +137,11 @@ export class Gauges {
     g.globalAlpha = 1;
     for (const [ax, ay, bx, by] of this.sectorMarks) {
       g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
+    }
+    // other cars: small hollow squares
+    for (const o of others) {
+      const [ox2, oy2] = this.toMap(o.x, o.z);
+      g.strokeRect(ox2 - 3, oy2 - 3, 6, 6);
     }
     if (ghost) {
       const [gx, gy] = this.toMap(ghost.x, ghost.z);

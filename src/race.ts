@@ -24,6 +24,7 @@ import { CarAudio } from './audio';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
+import { RaceField } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 
 const PHYSICS_DT = 1 / 1000;
@@ -349,6 +350,44 @@ export function startRace(params: URLSearchParams): void {
     );
   }
 
+  // ---------- race against the AI (?gara=laps) ----------
+  const raceLaps = Number(params.get('gara') ?? 0);
+  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry }, 3, raceLaps) : null;
+  let lastCount = 99;
+  const rivalCars = field
+    ? field.racers.slice(1).map((r) => {
+        const m = new CarModel(r.car, r.entry.shape);
+        scene.add(m.root);
+        return { r, m };
+      })
+    : [];
+  if (field) {
+    chase.snap(car);
+    trackHint = field.player.hint;
+    ghostVisible = false; // racing: no ghost on track
+  }
+  function showResults(): void {
+    if (!field) return;
+    const fmt = (t: number | null) => (t === null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
+    const rows = field.standings().map((r, i) =>
+      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r.name}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
+    ).join('');
+    paused = true;
+    audio.suspend(true);
+    rumble.stop();
+    pauseEl.style.display = 'flex';
+    pauseEl.innerHTML = `
+      <div class="heading">ARRIVO <span class="count">${trackEntry.name.toUpperCase()} · ${field.totalLaps} GIRI</span></div>
+      <table class="specs results"><tr><th>POS</th><th>PILOTA</th><th>AUTO</th><th>TEMPO</th><th>GIRO MIGLIORE</th></tr>${rows}</table>
+      <div class="list">
+        <div class="item" data-item>RIGIOCA</div>
+        <div class="item" data-item>MENU PRINCIPALE</div>
+      </div>`;
+    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
+    pauseNav.set([{ el: els[0], select: () => location.reload() }, { el: els[1], select: toMenu }], {});
+    pauseNav.active = true;
+  }
+
   if (params.has('pausa')) pause(); // debug: open the pause menu at start
 
   // ---------- loop ----------
@@ -420,7 +459,7 @@ export function startRace(params: URLSearchParams): void {
     trackHint = sim.trackIndex;
     const onGrass = sim.onGrass;
 
-    const ctl: CarInput = autopilot
+    let ctl: CarInput = autopilot
       ? autopilot.drive(car, trackHint, dt)
       : {
           throttle: drv.throttle,
@@ -429,9 +468,27 @@ export function startRace(params: URLSearchParams): void {
           handbrake: drv.handbrake,
         };
 
+    // race against the AI: countdown on the grid, then the field runs with us
+    if (field) {
+      if (!field.started) {
+        field.tickCountdown(dt);
+        const n = Math.ceil(-field.t);
+        if (n !== lastCount) {
+          lastCount = n;
+          hud.flash(n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '');
+        }
+        ctl = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
+      }
+      for (const ev of field.frame(dt)) {
+        if (ev.startsWith('lap:')) hud.flash(`giro ${ev.slice(4)} / ${field.totalLaps}`);
+        if (ev === 'player-finish') showResults();
+      }
+    }
+
     acc += dt;
     while (acc >= PHYSICS_DT) {
       sim.step(PHYSICS_DT, ctl);
+      field?.step(PHYSICS_DT);
       simTime += PHYSICS_DT;
       acc -= PHYSICS_DT;
     }
@@ -505,6 +562,7 @@ export function startRace(params: URLSearchParams): void {
     }
 
     carModel.update(car);
+    for (const { r, m } of rivalCars) m.update(r.car);
     const sNow = track.samples[trackHint].s;
     chase.ceiling = track.inTunnel(sNow) || track.inTunnel(sNow - 10) ? 3.6 : Infinity;
     if (aerial) {
@@ -519,7 +577,7 @@ export function startRace(params: URLSearchParams): void {
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
     else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
     particles.update(dt, camera);
-    gauges.draw(car, ghostModel.root.visible && pose ? pose : null);
+    gauges.draw(car, ghostModel.root.visible && pose ? pose : null, rivalCars.map(({ r }) => r.car));
     hud.update({
       car,
       source: drv.source,
@@ -530,6 +588,13 @@ export function startRace(params: URLSearchParams): void {
       rival: rival ? { lap: rival.lapTime, delta: rivalDelta } : null,
       sectors: sectors.current,
       ideal: sectors.ideal,
+      race: field
+        ? (() => {
+            const st = field.standings();
+            const pos = st.indexOf(field.player);
+            return { pos: pos + 1, total: st.length, lap: Math.min(field.totalLaps, field.player.laps + 1), laps: field.totalLaps };
+          })()
+        : null,
       onGrass,
       steerAssist,
       tyres: TYRES[tyreIndex].name,

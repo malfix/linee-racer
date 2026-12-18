@@ -38,7 +38,10 @@ await step('start race (Monaco)', async () => {
   await human();
   await page.keyboard.press('ArrowRight');
   await human();
-  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  await page.keyboard.press('Enter'); // track → mode screen
+  await page.waitForSelector('#mode-help', { timeout: 10000 });
+  await human();
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); // PROVA LIBERA
   await page.waitForSelector('canvas', { timeout: 15000 });
 });
 await step('drive (throttle 2 s)', async () => {
@@ -59,6 +62,19 @@ await step('pause and resume', async () => {
   await page.waitForTimeout(300);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
+});
+await step('race vs AI: countdown, start, position in the HUD', async () => {
+  const sep = base.includes('?') ? '&' : '?';
+  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=anello&auto=linea-gt&gara=3`);
+  await page.waitForSelector('canvas', { timeout: 15000 });
+  await page.waitForTimeout(5000); // countdown 3.5 s
+  await page.keyboard.down('ArrowUp');
+  await page.waitForTimeout(2000);
+  await page.keyboard.up('ArrowUp');
+  const hud = await page.locator('#hud-right').innerText();
+  if (!hud.includes('POSIZIONE')) throw new Error('no position in HUD');
+  await page.screenshot({ path: `${out}/smoke_race.png` });
+  void sep;
 });
 for (const extra of (process.env.SMOKE_EXTRA ?? '').split(',').filter(Boolean)) {
   await step(`extra key ${extra}`, async () => { await page.keyboard.press(extra); await page.waitForTimeout(300); });

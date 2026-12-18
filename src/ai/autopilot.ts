@@ -13,6 +13,10 @@ export class Autopilot {
   brakingG = 0.4;
   /** deceleration planned when the road up to the corner is straight (g) */
   straightBrakingG = 0.85;
+  /** lateral offset of the followed line from the centerline (m, + = left) */
+  offset = 0;
+  /** speed cap (m/s), e.g. stuck behind a slower car; Infinity = none */
+  speedCap = Infinity;
 
   /** current (smoothed) controls — humans can't move pedals/wheel instantly */
   private out: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
@@ -52,7 +56,9 @@ export class Autopilot {
     // pure pursuit: look ahead proportional to speed
     const look = Math.round((8 + car.speed * 0.6) / spacing);
     const tgt = S[(trackIndex + look) % n];
-    const dx = tgt.x - car.x, dz = tgt.z - car.z;
+    // the line followed can be shifted sideways (racing variety, overtaking)
+    const off = Math.max(-tgt.hw + 1.4, Math.min(tgt.hw - 1.4, this.offset));
+    const dx = tgt.x + tgt.nx * off - car.x, dz = tgt.z + tgt.nz * off - car.z;
     // angle of target in car frame (positive = left)
     const fwd = Math.sin(car.heading) * dx + Math.cos(car.heading) * dz;
     const left = Math.cos(car.heading) * dx - Math.sin(car.heading) * dz;
@@ -62,7 +68,8 @@ export class Autopilot {
     // pure pursuit is kinematic (ignores tyre slip angles): add a Stanley-style
     // cross-track term so the car is pulled back when it drifts off the line
     const here = S[trackIndex];
-    const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz; // + = left of the line
+    const hereOff = Math.max(-here.hw + 1.4, Math.min(here.hw - 1.4, this.offset));
+    const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz - hereOff; // + = left of the line
     const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2);
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
@@ -86,6 +93,7 @@ export class Autopilot {
     }
 
     // small dead band between throttle and brake avoids bang-bang mid-corner
+    vTarget = Math.min(vTarget, this.speedCap);
     const err = vTarget - car.vx;
     // feather the throttle when the rear is near the limit (like a real driver)
     const feather = 1 - Math.max(0, Math.min(1, (car.tel.gripR - 0.8) * 5));

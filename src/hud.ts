@@ -14,6 +14,8 @@ export interface HudState {
   sectors: number[];
   /** sum of best sectors */
   ideal: number | null;
+  /** race against the AI: position and lap, null in free practice */
+  race: { pos: number; total: number; lap: number; laps: number } | null;
   onGrass: boolean;
   steerAssist: boolean;
   tyres: string;
@@ -68,6 +70,7 @@ export class Hud {
     // speed, gear and rpm live in the analog tachometer (gauges.ts)
     this.left.textContent = `${c.manual ? 'CAMBIO MANUALE' : ''}\n${s.onGrass ? 'ERBA' : ''}`;
     this.right.textContent =
+      (s.race ? `POSIZIONE  ${s.race.pos} / ${s.race.total}\nGIRO N.    ${s.race.lap} / ${s.race.laps}\n` : '') +
       `GIRO       ${fmt(s.lapTime)}\n` +
       `ULTIMO     ${fmt(s.lastLap)}\n` +
       `MIGLIORE   ${fmt(s.bestLap)}\n` +

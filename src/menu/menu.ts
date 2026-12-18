@@ -225,13 +225,48 @@ export function showMenu(root: HTMLElement): void {
     nav.set(
       items(el).map((card, i) => ({
         el: card,
-        select: () => {
-          const q = new URLSearchParams({ pista: tracks[i].entry.key, auto: car.id });
-          if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
-          location.search = q.toString();
-        },
+        select: () => modeSelect(car, i),
       })),
       { horizontal: true, back: () => carSelect(CARS.indexOf(car)), start },
+    );
+  }
+
+  // ---------------- mode: free practice or race against the AI ----------------
+  function modeSelect(car: CarEntry, trackIndex: number): void {
+    const t = tracks[trackIndex].entry;
+    const go = (laps: number) => {
+      const q = new URLSearchParams({ pista: t.key, auto: car.id });
+      if (laps > 0) q.set('gara', String(laps));
+      if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
+      location.search = q.toString();
+    };
+    const el = screen(`
+      <div class="heading">MODALITA <span class="count">${t.name.toUpperCase()} · ${car.name.toUpperCase()}</span></div>
+      <div class="list">
+        <div class="item" data-item>PROVA LIBERA</div>
+        <div class="item" data-item>GARA · 3 GIRI · 3 AVVERSARI</div>
+        <div class="item" data-item>GARA · 5 GIRI · 3 AVVERSARI</div>
+        <div class="item" data-item>INDIETRO</div>
+      </div>
+      <div class="desc" id="mode-help"></div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    const help = [
+      'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
+      'Partenza da griglia (tu in fondo) con semaforo. Avversari su auto diverse che sorpassano e si difendono; i contatti sono fisici.',
+      'Come sopra, su 5 giri: conta anche come gestisci le gomme.',
+      '',
+    ];
+    nav.set(
+      [
+        { el: items(el)[0], select: () => go(0) },
+        { el: items(el)[1], select: () => go(3) },
+        { el: items(el)[2], select: () => go(5) },
+        { el: items(el)[3], select: () => trackSelect(car, trackIndex) },
+      ],
+      {
+        back: () => trackSelect(car, trackIndex),
+        onFocus: (k) => { el.querySelector('#mode-help')!.textContent = help[k]; },
+      },
     );
   }
 
