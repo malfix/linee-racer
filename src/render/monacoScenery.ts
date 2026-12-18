@@ -14,7 +14,7 @@ const SEA_TO = 2915; // La Rascasse
 /** Monaco sea: left of the track (race direction) from the tunnel to La Rascasse, off the quay. */
 export function isMonacoSea(track: Track, q: { index: number; lateral: number }, margin = 22): boolean {
   const s = track.samples[q.index].s;
-  return q.lateral > track.width / 2 + margin && s >= SEA_FROM && s <= SEA_TO;
+  return q.lateral > track.halfWidth(q.index) + margin && s >= SEA_FROM && s <= SEA_TO;
 }
 
 export function buildMonacoScenery(

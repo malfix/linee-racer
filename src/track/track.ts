@@ -6,10 +6,10 @@
  */
 export interface TrackData {
   name: string;
-  /** road width (m) */
+  /** road width (m) — default for points without their own `w` */
   width: number;
-  /** control points of a closed Catmull-Rom spline; y = elevation (m), default 0 */
-  points: { x: number; z: number; y?: number }[];
+  /** control points of a closed Catmull-Rom spline; y = elevation (m), w = local road width (m) */
+  points: { x: number; z: number; y?: number; w?: number }[];
   /** barriers along both edges (street circuit) instead of run-off grass */
   walls?: boolean;
   /** covered sections [sStart, sEnd] in metres */
@@ -36,6 +36,8 @@ export interface TrackSample {
   k: number;
   /** longitudinal grade dy/ds */
   grade: number;
+  /** half road width here (m) */
+  hw: number;
 }
 
 export interface TrackQuery {
@@ -48,7 +50,7 @@ export interface TrackQuery {
 
 const SPACING = 2;
 
-type P = { x: number; y: number; z: number };
+type P = { x: number; y: number; z: number; w: number };
 
 /**
  * Centripetal Catmull-Rom (alpha = 0.5): no cusps or self-loops even with
@@ -61,7 +63,7 @@ function catmullCentripetal(p0: P, p1: P, p2: P, p3: P, u: number): P {
   const t = t1 + (t2 - t1) * u;
   const lerp = (a: P, b: P, ta: number, tb: number): P => {
     const w = (t - ta) / (tb - ta);
-    return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w };
+    return { x: a.x + (b.x - a.x) * w, y: a.y + (b.y - a.y) * w, z: a.z + (b.z - a.z) * w, w: a.w + (b.w - a.w) * w };
   };
   const A1 = lerp(p0, p1, t0, t1), A2 = lerp(p1, p2, t1, t2), A3 = lerp(p2, p3, t2, t3);
   const B1 = lerp(A1, A2, t0, t2), B2 = lerp(A2, A3, t1, t3);
@@ -79,7 +81,7 @@ export class Track {
     this.data = data;
     this.width = data.width;
     this.name = data.name;
-    const pts: P[] = data.points.map((p) => ({ x: p.x, y: p.y ?? 0, z: p.z }));
+    const pts: P[] = data.points.map((p) => ({ x: p.x, y: p.y ?? 0, z: p.z, w: p.w ?? data.width }));
     const n = pts.length;
 
     // 1. dense sampling of the spline
@@ -108,7 +110,7 @@ export class Track {
       while (cum[j + 1] < s) j++;
       const a = dense[j], b = dense[(j + 1) % dense.length];
       const u = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
-      raw.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u, s });
+      raw.push({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u, z: a.z + (b.z - a.z) * u, w: a.w + (b.w - a.w) * u, s });
     }
 
     // 4. tangents, normals, curvature, grade
@@ -120,7 +122,7 @@ export class Track {
       // left of forward (sin h, cos h) is (cos h, -sin h) → left = (tz, -tx)
       this.samples.push({
         x: raw[i].x, y: raw[i].y, z: raw[i].z, tx, tz, nx: tz, nz: -tx, s: raw[i].s, k: 0,
-        grade: (next.y - prev.y) / (2 * step),
+        grade: (next.y - prev.y) / (2 * step), hw: raw[i].w / 2,
       });
     }
     for (let i = 0; i < count; i++) {
@@ -198,9 +200,20 @@ export class Track {
     return !!this.data.walls;
   }
 
-  /** distance from centerline to the wall face (m) */
-  get wallOffset(): number {
-    return this.width / 2 + 0.6;
+  /** half road width at sample i (m) */
+  halfWidth(i: number): number {
+    const n = this.samples.length;
+    return this.samples[((i % n) + n) % n].hw;
+  }
+
+  /** distance from centerline to the wall face at sample i (m) */
+  wallOffset(i: number): number {
+    return this.halfWidth(i) + 0.6;
+  }
+
+  /** outer edge of the paved area at sample i: barriers on street circuits, past the kerbs otherwise */
+  pavedOffset(i: number): number {
+    return this.hasWalls ? this.wallOffset(i) : this.halfWidth(i) + 1.5;
   }
 
   inTunnel(s: number): boolean {

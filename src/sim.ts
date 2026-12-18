@@ -25,7 +25,7 @@ export class Sim {
   updateSurface(): void {
     const q = this.track.closest(this.car.x, this.car.z, this.trackIndex);
     this.trackIndex = q.index;
-    this.onGrass = !this.track.hasWalls && Math.abs(q.lateral) > this.track.width / 2 + 0.5;
+    this.onGrass = !this.track.hasWalls && Math.abs(q.lateral) > this.track.halfWidth(q.index) + 0.5;
     this.car.surfaceMu = this.onGrass ? GRASS_MU : 1;
     this.car.surfaceRoll = this.onGrass ? GRASS_ROLL : 0;
   }
@@ -45,7 +45,7 @@ export class Sim {
     const q = this.track.closest(car.x, car.z, this.wallHint[0], 6);
     this.wallHint[0] = q.index;
     const halfWidth = 0.95;
-    const over = Math.abs(q.lateral) - (this.track.wallOffset - halfWidth);
+    const over = Math.abs(q.lateral) - (this.track.wallOffset(q.index) - halfWidth);
     if (over <= 0) return;
 
     const smp = this.track.samples[q.index];

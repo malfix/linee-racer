@@ -37,7 +37,6 @@ export function buildTerrain(
   opt: TerrainOptions = {},
 ): THREE.Group {
   const g = new THREE.Group();
-  const band = track.hasWalls ? track.wallOffset : track.width / 2 + 1.5;
   const x0 = b.minX - MARGIN, z0 = b.minZ - MARGIN;
   const nx = Math.ceil((b.maxX - b.minX + 2 * MARGIN) / CELL) + 1;
   const nz = Math.ceil((b.maxZ - b.minZ + 2 * MARGIN) / CELL) + 1;
@@ -52,6 +51,7 @@ export function buildTerrain(
       const q = track.closestFar(x, z, track.lastFarDistance + 15);
       const d = Math.abs(q.lateral);
       const roadY = S[q.index].y;
+      const band = track.pavedOffset(q.index); // local paved half-width
 
       let target: number;
       const sea = opt.isSea?.(q) ?? false;

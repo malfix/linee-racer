@@ -25,7 +25,7 @@ describe('terrain', () => {
     for (let k = 0; k < pos.count; k++) {
       const x = pos.getX(k), z = pos.getZ(k), y = pos.getY(k);
       const q = track.closestFar(x, z);
-      if (Math.abs(q.lateral) > track.wallOffset) continue;
+      if (Math.abs(q.lateral) > track.wallOffset(q.index)) continue;
       checked++;
       if (y > track.samples[q.index].y - 0.1) above++;
     }

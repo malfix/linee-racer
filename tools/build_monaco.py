@@ -127,6 +127,148 @@ tun_m = [[round(a * L / n), round(b * L / n)] for a, b in merged]
 
 marks = {k: g(*local(*v)) for k, v in lm.items() if k in ("casino", "pool")}
 
+# ---------- road width, measured from OSM sidewalks / walls (optional 6th arg: raw map.json) ----------
+# For each centerline point, cast a perpendicular ray left and right and find the
+# first sidewalk (or wall / guard rail) line. Sidewalk lines run along the middle
+# of the sidewalk, so subtract half a sidewalk on each side.
+SIDEWALK_HALF = 1.0
+MIN_W, MAX_W, FALLBACK_W = 7.0, 13.5, 10.0
+widths = [FALLBACK_W] * n
+width_src = "fallback"
+if len(sys.argv) > 5:
+    raw = json.load(open(sys.argv[5]))
+    nodes_r = {e["id"]: (e["lat"], e["lon"]) for e in raw["elements"] if e["type"] == "node"}
+    edges = []
+    for e in raw["elements"]:
+        if e["type"] != "way":
+            continue
+        t = e.get("tags", {})
+        is_edge = (
+            t.get("footway") == "sidewalk"
+            or t.get("barrier") in ("guard_rail", "wall", "retaining_wall", "kerb", "jersey_barrier")
+        )
+        if not is_edge:
+            continue
+        pts_e = [local(*nodes_r[nid]) for nid in e["nodes"] if nid in nodes_r]
+        half = SIDEWALK_HALF if t.get("footway") == "sidewalk" else 0.0
+        for a, b in zip(pts_e, pts_e[1:]):
+            edges.append((a, b, half))
+
+    # spatial hash of edge segments (20 m cells)
+    CELLW = 20.0
+    grid_e = {}
+    for k, (a, b, _) in enumerate(edges):
+        for cx in range(int(math.floor(min(a[0], b[0]) / CELLW)), int(math.floor(max(a[0], b[0]) / CELLW)) + 1):
+            for cz in range(int(math.floor(min(a[1], b[1]) / CELLW)), int(math.floor(max(a[1], b[1]) / CELLW)) + 1):
+                grid_e.setdefault((cx, cz), []).append(k)
+
+    def ray(px_, pz_, dx, dz, maxd=14.0):
+        """distance to the first edge segment along the ray (minus sidewalk half width)"""
+        best = None
+        cand = set()
+        for s in (0, 0.5, 1.0):
+            qx, qz = px_ + dx * maxd * s, pz_ + dz * maxd * s
+            for ox in (-1, 0, 1):
+                for oz in (-1, 0, 1):
+                    cand.update(grid_e.get((int(math.floor(qx / CELLW)) + ox, int(math.floor(qz / CELLW)) + oz), []))
+        for k in cand:
+            (ax, az), (bx, bz), half = edges[k]
+            ex, ez = bx - ax, bz - az
+            den = dx * ez - dz * ex
+            if abs(den) < 1e-9:
+                continue
+            t_ = ((ax - px_) * ez - (az - pz_) * ex) / den
+            u_ = ((ax - px_) * dz - (az - pz_) * dx) / den
+            if 1.5 < t_ < maxd and 0 <= u_ <= 1:
+                d_ = t_ - half
+                if best is None or d_ < best:
+                    best = d_
+        return best
+
+    raw_w = []
+    for i in range(n):
+        p0, p2 = sm[i - 1], sm[(i + 1) % n]
+        tx, tz = p2[0] - p0[0], p2[1] - p0[1]
+        l_ = math.hypot(tx, tz) or 1
+        tx, tz = tx / l_, tz / l_
+        nx_, nz_ = -tz, tx  # left normal in east/north
+        dl = ray(sm[i][0], sm[i][1], nx_, nz_)
+        dr = ray(sm[i][0], sm[i][1], -nx_, -nz_)
+        w = None
+        if dl is not None and dr is not None:
+            w = dl + dr
+        if w is not None and not (MIN_W - 1 <= w <= MAX_W + 2):
+            w = None  # implausible (crossing street, plaza…)
+        raw_w.append(w)
+
+    measured = sum(1 for w in raw_w if w is not None)
+    # fill gaps by linear interpolation along the lap
+    known = [i for i, w in enumerate(raw_w) if w is not None]
+    if known:
+        filled = [0.0] * n
+        for i in range(n):
+            if raw_w[i] is not None:
+                filled[i] = raw_w[i]
+                continue
+            prev = max((k for k in known if k < i), default=known[-1] - n)
+            nxt = min((k for k in known if k > i), default=known[0] + n)
+            u_ = (i - prev) / (nxt - prev)
+            filled[i] = raw_w[prev % n] * (1 - u_) + raw_w[nxt % n] * u_
+        # median then mean filter: kill outliers, keep real narrowings
+        med = [sorted(filled[(i + k) % n] for k in range(-3, 4))[3] for i in range(n)]
+        widths = [min(MAX_W, max(MIN_W, sum(med[(i + k) % n] for k in range(-2, 3)) / 5)) for i in range(n)]
+        width_src = f"measured {measured}/{n} points"
+
+# ---- documented values where OSM can't measure (or measures the wrong thing) ----
+# - start/finish straight (Bd Albert 1er): widest part of the circuit, ~12 m
+# - Fairmont (ex Loews) hairpin: narrowest part, ~8 m at the apex (estimate, weak source)
+# - swimming pool section: the nearest sidewalk is past the quay → cap at 11.5 m
+def street_at(i):
+    s = i * L / n
+    return next((sp[0] for sp in spans if sp[1] <= s < sp[2]), "?")
+
+if width_src.startswith("measured"):
+    for i in range(n):
+        st = street_at(i)
+        if st == "Boulevard Albert 1er" and raw_w[i] is None:
+            widths[i] = 12.0
+        if st == "Route de la Piscine":
+            widths[i] = min(widths[i], 11.5)
+    # hairpin apex = tightest turn on Avenue des Spélugues
+    def turn(i):
+        a, b, c = sm[i - 1], sm[i], sm[(i + 1) % n]
+        h1 = math.atan2(b[0] - a[0], b[1] - a[1]); h2 = math.atan2(c[0] - b[0], c[1] - b[1])
+        d = (h2 - h1 + math.pi) % (2 * math.pi) - math.pi
+        return abs(d)
+    sp_idx = [i for i in range(n) if street_at(i) == "Avenue des Spélugues"]
+    apex = max(sp_idx, key=turn)
+    for i in range(n):
+        dist = min(abs(i - apex), n - abs(i - apex)) * L / n  # metres along the lap
+        k = math.exp(-(dist / 20.0) ** 2)
+        widths[i] = widths[i] * (1 - k) + 8.0 * k
+    # gentle transitions
+    widths = [sum(widths[(i + k) % n] for k in range(-2, 3)) / 5 for i in range(n)]
+    print(f"hairpin apex at {apex * L / n:.0f} m")
+
+# per street summary
+print(f"width source: {width_src}")
+by_street = {}
+for i in range(n):
+    s = i * L / n
+    name = next((sp[0] for sp in spans if sp[1] <= s < sp[2]), "?")
+    by_street.setdefault(name, []).append(widths[i])
+raw_by_street = {}
+if width_src.startswith("measured"):
+    for i in range(n):
+        s = i * L / n
+        name = next((sp[0] for sp in spans if sp[1] <= s < sp[2]), "?")
+        raw_by_street.setdefault(name, []).append(raw_w[i])
+for name, ws in by_street.items():
+    raws = [w for w in raw_by_street.get(name, []) if w is not None]
+    med = sorted(raws)[len(raws) // 2] if raws else float("nan")
+    print(f"  {name:28s} {min(ws):5.1f} – {max(ws):5.1f} m  (avg {sum(ws) / len(ws):4.1f})"
+          f"   measured {len(raws)}/{len(ws)}, raw median {med:4.1f}")
+
 grades = [(ys[(i + 1) % n] - ys[i]) / (L / n) * 100 for i in range(n)]
 print(f"points={n} length={L:.0f} m  elevation {min(ys):.1f}–{max(ys):.1f} m  max grade {max(grades):.1f}% min {min(grades):.1f}%")
 print("tunnels (m):", tun_m)
@@ -143,8 +285,8 @@ with open(sys.argv[3], "w") as f:
     for k, (x, z) in marks.items():
         f.write(f"    {k}: {{ x: {x:.1f}, z: {z:.1f} }},\n")
     f.write("  },\n  points: [\n")
-    for x, z, y in pts_game:
-        f.write(f"    {{ x: {x:.1f}, z: {z:.1f}, y: {y:.2f} }},\n")
+    for (x, z, y), w in zip(pts_game, widths):
+        f.write(f"    {{ x: {x:.1f}, z: {z:.1f}, y: {y:.2f}, w: {w:.1f} }},\n")
     f.write("  ],\n};\n")
 
 # --- PPM preview (top view, north up, east right) ---

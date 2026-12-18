@@ -20,6 +20,19 @@ describe('Monaco', () => {
     expect(span).toBeLessThan(48);
   });
 
+  it('road width varies like the real circuit: ~12 m on the straight, ~8–9 m at the hairpin', () => {
+    const w = track.samples.map((s) => s.hw * 2);
+    const start = w[track.indexAtS(100)];
+    // hairpin apex ≈ 1265 m (tightest turn on Avenue des Spélugues)
+    let hairpin = Infinity;
+    for (let s = 1230; s <= 1300; s += 2) hairpin = Math.min(hairpin, w[track.indexAtS(s)]);
+    console.log(`widths: min ${Math.min(...w).toFixed(1)} max ${Math.max(...w).toFixed(1)} · straight ${start.toFixed(1)} · hairpin ${hairpin.toFixed(1)} m`);
+    expect(Math.min(...w)).toBeGreaterThan(7);
+    expect(Math.max(...w)).toBeLessThan(14);
+    expect(start).toBeGreaterThan(11);
+    expect(hairpin).toBeLessThan(9.5);
+  });
+
   it('autopilot completes a lap: hills, hairpin, tunnel, walls', () => {
     const car = new Car();
     const sim = new Sim(car, track);

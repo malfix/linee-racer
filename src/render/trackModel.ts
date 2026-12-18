@@ -11,12 +11,13 @@ export function buildTrackModel(track: Track): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const n = S.length;
-  const hw = track.width / 2;
   const lift = 0.02;
   const at = (i: number, lat: number, up = 0): V3 => {
     const s = S[((i % n) + n) % n];
     return [s.x + s.nx * lat, s.y + up + lift, s.z + s.nz * lat];
   };
+  /** point on the road edge of sample i (side ±1), `extra` metres further out */
+  const edge = (i: number, side: number, extra = 0, up = 0): V3 => at(i, side * (track.halfWidth(i) + extra), up);
 
   const edges: number[] = [];
   const dashes: number[] = [];
@@ -24,19 +25,19 @@ export function buildTrackModel(track: Track): THREE.Group {
   const posts: number[] = [];
 
   for (let i = 0; i < n; i++) {
-    for (const side of [1, -1]) edges.push(...at(i, hw * side), ...at(i + 1, hw * side));
+    for (const side of [1, -1]) edges.push(...edge(i, side), ...edge(i + 1, side));
     // dashed centerline: 4 m on, 8 m off (samples every 2 m)
     if (i % 6 < 2) dashes.push(...at(i, 0), ...at(i + 1, 0));
     // kerbs on corners
     if (Math.abs(S[i].k) > 1 / 90) {
       for (const side of [1, -1]) {
         const out = i % 2 === 0 ? (track.hasWalls ? 0.5 : 1.2) : 0;
-        kerbs.push(...at(i, hw * side), ...at(i + 1, (hw + out) * side));
+        kerbs.push(...edge(i, side), ...edge(i + 1, side, out));
       }
     }
     // marker posts every 20 m (open tracks only — street circuits have barriers)
     if (!track.hasWalls && i % 10 === 0) {
-      for (const side of [1, -1]) posts.push(...at(i, (hw + 5) * side, -lift), ...at(i, (hw + 5) * side, 1.2));
+      for (const side of [1, -1]) posts.push(...edge(i, side, 5, -lift), ...edge(i, side, 5, 1.2));
     }
   }
   g.add(segments(edges), segments(dashes), segments(kerbs));
@@ -74,7 +75,7 @@ export function buildTrackModel(track: Track): THREE.Group {
     for (let x = minX - 200; x <= maxX + 200; x += grid) {
       for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
         const q = track.closestFar(x, z, track.lastFarDistance + 15);
-        if (Math.abs(q.lateral) < hw + 8) continue;
+        if (Math.abs(q.lateral) < track.halfWidth(q.index) + 8) continue;
         const y = 0.03;
         crosses.push(x - 0.6, y, z, x + 0.6, y, z, x, y, z - 0.6, x, y, z + 0.6);
       }
@@ -115,14 +116,14 @@ export function buildTrackModel(track: Track): THREE.Group {
 function buildRoadSurface(track: Track): THREE.Mesh {
   const S = track.samples;
   const n = S.length;
-  const half = track.hasWalls ? track.wallOffset : track.width / 2 + 1.5;
   const pos: number[] = [];
-  const edge = (i: number, lat: number): V3 => {
+  const edge = (i: number, side: number): V3 => {
     const s = S[i % n];
+    const lat = side * track.pavedOffset(i);
     return [s.x + s.nx * lat, s.y, s.z + s.nz * lat];
   };
   for (let i = 0; i < n; i++) {
-    const aL = edge(i, half), aR = edge(i, -half), bL = edge(i + 1, half), bR = edge(i + 1, -half);
+    const aL = edge(i, 1), aR = edge(i, -1), bL = edge(i + 1, 1), bR = edge(i + 1, -1);
     pos.push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
   }
   const geom = new THREE.BufferGeometry();
@@ -134,16 +135,16 @@ function buildRoadSurface(track: Track): THREE.Mesh {
 function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.Group {
   const g = new THREE.Group();
   const n = track.samples.length;
-  const wo = track.wallOffset;
   const H = 1.0;
   const rails: number[] = [];
   const fill: number[] = [];
   for (let i = 0; i < n; i++) {
     if (track.inTunnel(track.samples[i].s)) continue;
+    const wa = track.wallOffset(i), wb = track.wallOffset(i + 1);
     for (const side of [1, -1]) {
-      const a0 = at(i, wo * side, -0.02), a1 = at(i, wo * side, H);
-      const b0 = at(i + 1, wo * side, -0.02), b1 = at(i + 1, wo * side, H);
-      rails.push(...a1, ...b1, ...at(i, wo * side, H * 0.5), ...at(i + 1, wo * side, H * 0.5));
+      const a0 = at(i, wa * side, -0.02), a1 = at(i, wa * side, H);
+      const b0 = at(i + 1, wb * side, -0.02), b1 = at(i + 1, wb * side, H);
+      rails.push(...a1, ...b1, ...at(i, wa * side, H * 0.5), ...at(i + 1, wb * side, H * 0.5));
       if (i % 4 === 0) rails.push(...a0, ...a1);
       fill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
     }
@@ -161,9 +162,11 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
  */
 function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => V3, s0: number, s1: number): THREE.Group {
   const g = new THREE.Group();
-  const wo = track.wallOffset + 0.5;
-  // cross-section (lateral, height), left → right
-  const prof: [number, number][] = [[wo, -0.05], [wo, 4.5], [wo - 1.8, 6.2], [-wo + 1.8, 6.2], [-wo, 4.5], [-wo, -0.05]];
+  // cross-section (lateral, height), left → right, sized to the local road width
+  const profAt = (i: number): [number, number][] => {
+    const wo = track.wallOffset(i) + 0.5;
+    return [[wo, -0.05], [wo, 4.5], [wo - 1.8, 6.2], [-wo + 1.8, 6.2], [-wo, 4.5], [-wo, -0.05]];
+  };
   const i0 = track.indexAtS(s0), i1 = track.indexAtS(s1);
   const n = track.samples.length;
   const count = ((i1 - i0 + n) % n) + 1;
@@ -171,17 +174,18 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   const lines: number[] = [];
   for (let k = 0; k < count; k++) {
     const i = i0 + k;
+    const prof = profAt(i), next = profAt(i + 1);
     for (let p = 0; p < prof.length - 1; p++) {
       const a = at(i, prof[p][0], prof[p][1]), b = at(i, prof[p + 1][0], prof[p + 1][1]);
       if (k < count - 1) {
-        const c = at(i + 1, prof[p][0], prof[p][1]), d = at(i + 1, prof[p + 1][0], prof[p + 1][1]);
+        const c = at(i + 1, next[p][0], next[p][1]), d = at(i + 1, next[p + 1][0], next[p + 1][1]);
         tris.push(...a, ...c, ...d, ...a, ...d, ...b);
       }
       // rings every 20 m and at both portals
       if (k % 10 === 0 || k === count - 1) lines.push(...a, ...b);
     }
     if (k < count - 1) {
-      for (const [lat, up] of prof.slice(1, -1)) lines.push(...at(i, lat, up), ...at(i + 1, lat, up));
+      for (let p = 1; p < prof.length - 1; p++) lines.push(...at(i, prof[p][0], prof[p][1]), ...at(i + 1, next[p][0], next[p][1]));
       // ceiling lights: short dash every 6 m
       if (k % 3 === 0) lines.push(...at(i, 0.8, 6.1), ...at(i, -0.8, 6.1));
     }
@@ -195,7 +199,7 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
 function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.LineSegments {
   const S = track.samples;
   const s0 = S[0];
-  const hw = track.width / 2;
+  const hw = s0.hw;
   const y = s0.y + 0.02;
   const sf: number[] = [];
   for (const off of [-1.5, 0, 1.5]) {
@@ -207,7 +211,7 @@ function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) 
     sf.push(cx - s0.tx * 1.5, y, cz - s0.tz * 1.5, cx + s0.tx * 1.5, y, cz + s0.tz * 1.5);
   }
   // gantry over the line
-  const off = (track.hasWalls ? track.wallOffset : hw) + 1;
+  const off = (track.hasWalls ? track.wallOffset(0) : hw) + 1;
   const gl = at(0, off), gr = at(0, -off);
   sf.push(...gl, gl[0], gl[1] + 6, gl[2]);
   sf.push(...gr, gr[0], gr[1] + 6, gr[2]);
