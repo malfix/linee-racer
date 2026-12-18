@@ -31,6 +31,8 @@
         color: #fff; font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em;
         opacity: 0.7; pointer-events: none;
       }
+      body.menu-mode .hud, body.menu-mode #flash, body.menu-mode #help, body.menu-mode #telemetry { display: none !important; }
+      body.race-mode #menu { display: none; }
     </style>
   </head>
   <body>
@@ -43,8 +45,10 @@
       <canvas id="tele-canvas" width="260" height="240"></canvas>
     </div>
     <div id="help">
-      WASD GUIDA · SPAZIO FRENO MANO · N PISTA · F GHOST · R RESET · C CAM · T TELEM · B GLOW · G GOMME · L DIFF · K STICK · 1 TC · 2 ABS · 3 STERZO
+      ESC PAUSA · WASD GUIDA · SPAZIO FRENO MANO · F GHOST · R RESET · C CAM · T TELEM · B GLOW · G GOMME · L DIFF · K STICK · 1 TC · 2 ABS · 3 STERZO
     </div>
+    <div id="pause" class="overlay"></div>
+    <div id="menu"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

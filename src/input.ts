@@ -56,6 +56,11 @@ export class Input {
     addEventListener('blur', () => this.keys.clear());
   }
 
+  /** forget pending key presses (e.g. the Esc that closed the pause menu) */
+  drain(): void {
+    this.pressed.clear();
+  }
+
   /** true once per key press (edge) */
   consume(code: string): boolean {
     const had = this.pressed.has(code);
@@ -103,7 +108,8 @@ export class Input {
         out.handbrake = Math.max(out.handbrake, hb);
       }
       // gamepad buttons → virtual keys (edge-triggered)
-      const map: [number, string][] = [[9, 'KeyR'], [3, 'KeyC'], [8, 'KeyT']];
+      // Start = pause, Back = reset onto the track, Y = camera, X = ghost
+      const map: [number, string][] = [[9, 'Escape'], [8, 'KeyR'], [3, 'KeyC'], [2, 'KeyF']];
       for (const [b, code] of map) {
         const now = !!pad.buttons[b]?.pressed;
         if (now && !this.padPrev[b]) this.pressed.add(code);

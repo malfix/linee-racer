@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Car } from '../physics/car';
 import { vectorSolid } from './vector';
+import { CAR_BODY_WIDTH, CAR_PROFILE, CAR_WING } from './carShape';
 
 /**
  * Vector car: a side profile extruded across the width + 4 octagonal wheels.
@@ -14,14 +15,10 @@ export class CarModel {
 
   constructor(car: Car) {
     const p = car.p;
-    const width = 1.65;
+    const width = CAR_BODY_WIDTH;
 
     // side profile (u = forward z, v = up y)
-    const profile: [number, number][] = [
-      [-2.1, 0.28], [2.05, 0.28], [2.15, 0.5], [1.15, 0.72], [0.35, 1.18],
-      [-0.85, 1.18], [-1.75, 0.86], [-2.15, 0.82],
-    ];
-    const shape = new THREE.Shape(profile.map(([u, v]) => new THREE.Vector2(u, v)));
+    const shape = new THREE.Shape(CAR_PROFILE.map(([u, v]) => new THREE.Vector2(u, v)));
     const bodyGeom = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
     // shape x → car z, extrusion z → car -x, then centre across width
     bodyGeom.rotateY(-Math.PI / 2);
@@ -29,8 +26,8 @@ export class CarModel {
     this.body.add(vectorSolid(bodyGeom, 20));
 
     // rear wing: two struts + plane
-    const wingGeom = new THREE.BoxGeometry(1.7, 0.04, 0.35);
-    wingGeom.translate(0, 1.05, -1.95);
+    const wingGeom = new THREE.BoxGeometry(CAR_WING.width, 0.04, CAR_WING.chord);
+    wingGeom.translate(0, CAR_WING.y, CAR_WING.z);
     this.body.add(vectorSolid(wingGeom, 20));
 
     this.root.add(this.body);

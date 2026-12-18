@@ -1,0 +1,368 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
+import { Track } from './track/track';
+import { TRACKS, trackByKey } from './tracks';
+import { carById } from './cars';
+import { Sim } from './sim';
+import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
+import { loadStats, saveStats } from './stats';
+import { applySetup, loadSetup } from './setup';
+import { buildTrackModel, SkidMarks } from './render/trackModel';
+import { CarModel } from './render/carModel';
+import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
+import { Input, STICK_EXPONENT, setStickExponent } from './input';
+import { Hud } from './hud';
+import { Autopilot } from './ai/autopilot';
+import { Nav, NavInput } from './menu/nav';
+
+const PHYSICS_DT = 1 / 1000;
+
+/**
+ * A race session on one track with one car. URL parameters:
+ *   pista, auto — chosen in the menu
+ *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
+ */
+export function startRace(params: URLSearchParams): void {
+  // ---------- three.js setup ----------
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x000000);
+  document.getElementById('app')!.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 8000);
+
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.2, 0.1));
+  composer.addPass(new OutputPass());
+  let bloomOn = true;
+
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+    composer.setSize(innerWidth, innerHeight);
+  });
+
+  // ---------- world ----------
+  const trackEntry = trackByKey(params.get('pista'));
+  const trackKey = trackEntry.key;
+  const track = new Track(trackEntry.data);
+  scene.add(buildTrackModel(track));
+  const skids = new SkidMarks();
+  scene.add(skids.object);
+
+  const carEntry = carById(params.get('auto'));
+  const car = new Car(carEntry.params);
+  const setup = loadSetup();
+  applySetup(car, setup);
+  const sim = new Sim(car, track);
+  const carModel = new CarModel(car);
+  scene.add(carModel.root);
+
+  const chase = new ChaseCamera(camera);
+  chase.preset = setup.camera % CAMERA_PRESETS.length;
+  const input = new Input();
+  const hud = new Hud();
+
+  let steerAssist = setup.steerAssist;
+  let tyreIndex = setup.tyres;
+  let trackHint = -1;
+  const autopilot = params.has('demo') ? new Autopilot(track) : null;
+  if (params.has('tele')) hud.toggleTelemetry();
+  if (params.has('cam')) chase.preset = Number(params.get('cam')) % CAMERA_PRESETS.length;
+
+  function placeOnTrack(s: number): void {
+    const i = track.indexAtS(s);
+    const smp = track.samples[i];
+    car.reset(smp.x, smp.z, track.headingAt(i));
+    trackHint = i;
+    chase.snap(car);
+  }
+  const aerial = params.has('mappa')
+    ? (() => {
+        const xs = track.samples.map((s) => s.x), zs = track.samples.map((s) => s.z);
+        return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+      })()
+    : null;
+  const startS = params.has('s') ? Number(params.get('s')) : track.length - 40;
+  placeOnTrack(startS);
+
+  // ---------- lap timing ----------
+  let simTime = 0;
+  let lapStart: number | null = null;
+  let lastS: number | null = null;
+  let halfway = false;
+  let lastLap: number | null = null;
+  /** a reset (R) during the lap invalidates it — no teleport shortcuts in the ghost */
+  let lapClean = false;
+
+  // ---------- ghost + driving stats (saved per track in the browser) ----------
+  let ghost: Ghost | null = loadGhost(trackKey);
+  let bestLap: number | null = ghost?.lapTime ?? null;
+  let ghostVisible = true;
+  const recorder = new GhostRecorder();
+  const ghostModel = new CarModel(car).makeGhost();
+  ghostModel.root.visible = false;
+  scene.add(ghostModel.root);
+
+  const stats = loadStats(trackKey);
+  let statsSavedAt = 0;
+  let hitsCounted = 0;
+  const persistStats = () => {
+    stats.wallHits += sim.hits - hitsCounted;
+    hitsCounted = sim.hits;
+    if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
+    saveStats(trackKey, stats);
+  };
+  addEventListener('pagehide', persistStats);
+
+  if (params.has('ghostprova')) {
+    const s0 = track.samples[trackHint].s + 12;
+    const frames: GhostFrame[] = [];
+    for (let t = 0; t < 120; t += 0.05) {
+      const s = (s0 + t * 15) % track.length;
+      const i = track.indexAtS(s);
+      const smp = track.samples[i];
+      frames.push({ t, s: s0 + t * 15, x: smp.x, y: smp.y, z: smp.z, h: track.headingAt(i), p: 0, r: 0 });
+    }
+    ghost = new Ghost(frames, 120);
+    lapStart = 0;
+    lapClean = true;
+  }
+
+  function updateLap(s: number): void {
+    const L = track.length;
+    if (lastS !== null) {
+      if (lastS > 0.8 * L && s < 0.2 * L) {
+        if (lapStart !== null && halfway && lapClean) {
+          lastLap = simTime - lapStart;
+          stats.laps++;
+          if (bestLap === null || lastLap < bestLap) {
+            bestLap = lastLap;
+            ghost = new Ghost(recorder.frames, lastLap);
+            saveGhost(trackKey, ghost);
+            hud.flash(`giro migliore ${lastLap.toFixed(3)} s`);
+          }
+          persistStats();
+        }
+        lapStart = simTime;
+        halfway = false;
+        lapClean = true;
+        recorder.reset();
+      } else if (lastS < 0.2 * L && s > 0.8 * L) {
+        halfway = false;
+      }
+      if (s > 0.4 * L && s < 0.6 * L) halfway = true;
+    }
+    lastS = s;
+    if (lapStart !== null) {
+      recorder.record(simTime - lapStart, s, {
+        x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
+      });
+    }
+  }
+
+  function restart(): void {
+    placeOnTrack(startS);
+    skids.clear();
+    lapStart = null;
+    lastS = null;
+    halfway = false;
+    lapClean = false;
+    recorder.reset();
+  }
+
+  // ---------- pause menu ----------
+  const pauseEl = document.getElementById('pause')!;
+  const pauseNav = new Nav();
+  new NavInput(pauseNav);
+  pauseNav.active = false;
+  let paused = false;
+  const resume = () => {
+    paused = false;
+    pauseNav.active = false;
+    pauseEl.style.display = 'none';
+    input.drain();
+  };
+  const toMenu = () => {
+    persistStats();
+    location.href = location.pathname;
+  };
+  const pause = () => {
+    paused = true;
+    pauseEl.style.display = 'flex';
+    pauseEl.innerHTML = `
+      <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
+      <div class="list">
+        <div class="item" data-item>RIPRENDI</div>
+        <div class="item" data-item>RICOMINCIA</div>
+        <div class="item" data-item>CAMBIA PISTA</div>
+        <div class="item" data-item>MENU PRINCIPALE</div>
+      </div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI</div>`;
+    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
+    pauseNav.set(
+      [
+        { el: els[0], select: resume },
+        { el: els[1], select: () => { restart(); resume(); } },
+        {
+          el: els[2],
+          select: () => {
+            persistStats();
+            const keys = TRACKS.map((t) => t.key);
+            params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
+            location.search = params.toString();
+          },
+        },
+        { el: els[3], select: toMenu },
+      ],
+      { back: resume },
+    );
+    pauseNav.active = true;
+  };
+
+  if (params.has('pausa')) pause(); // debug: open the pause menu at start
+
+  // ---------- loop ----------
+  let acc = 0;
+  let lastT: number | null = null;
+
+  function frame(now: number): void {
+    const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
+    lastT = now;
+
+    if (paused) {
+      if (bloomOn) composer.render();
+      else renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    if (input.consume('Escape')) pause();
+    if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; lapClean = false; }
+    if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
+    if (input.consume('KeyN')) {
+      persistStats();
+      const keys = TRACKS.map((t) => t.key);
+      params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
+      location.search = params.toString();
+    }
+    if (input.consume('KeyC')) hud.flash(`camera: ${chase.cycle()}`);
+    if (input.consume('KeyT')) hud.toggleTelemetry();
+    if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
+    if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
+    if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
+    if (input.consume('KeyL')) {
+      const next = DIFFS[(DIFFS.indexOf(car.p.diff) + 1) % DIFFS.length];
+      car.setDiff(next);
+      hud.flash(`differenziale ${next}`);
+    }
+    if (input.consume('KeyK')) {
+      const curves = [1.0, 1.4, 1.8, 2.2];
+      const next = curves[(curves.indexOf(STICK_EXPONENT) + 1) % curves.length];
+      setStickExponent(next);
+      hud.flash(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`);
+    }
+    if (input.consume('KeyG')) {
+      tyreIndex = (tyreIndex + 1) % TYRES.length;
+      car.setTyres(TYRES[tyreIndex]);
+      hud.flash(`gomme ${TYRES[tyreIndex].name}`);
+    }
+    if (input.consume('Digit3')) { steerAssist = !steerAssist; hud.flash(`sterzo assistito ${steerAssist ? 'on' : 'off'}`); }
+    if (paused) {
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    const drv = input.read(dt);
+
+    sim.updateSurface();
+    trackHint = sim.trackIndex;
+    const onGrass = sim.onGrass;
+
+    const ctl: CarInput = autopilot
+      ? autopilot.drive(car, trackHint, dt)
+      : {
+          throttle: drv.throttle,
+          brake: drv.brake,
+          steer: steerAssist ? car.assistSteer(drv.steer) : drv.steer,
+          handbrake: drv.handbrake,
+        };
+
+    acc += dt;
+    while (acc >= PHYSICS_DT) {
+      sim.step(PHYSICS_DT, ctl);
+      simTime += PHYSICS_DT;
+      acc -= PHYSICS_DT;
+    }
+
+    // driving stats
+    stats.distanceKm += (car.speed * dt) / 1000;
+    stats.minutes += dt / 60;
+    stats.topSpeed = Math.max(stats.topSpeed, Math.abs(car.vx) * 3.6);
+    if (simTime - statsSavedAt > 5) { statsSavedAt = simTime; persistStats(); }
+
+    const sLap = track.closest(car.x, car.z, trackHint).s;
+    updateLap(sLap);
+
+    // ghost playback + live delta
+    let delta: number | null = null;
+    const lapT = lapStart !== null ? simTime - lapStart : null;
+    const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
+    ghostModel.root.visible = ghostVisible && pose !== null;
+    if (pose) ghostModel.updatePose(pose, car.p.wheelRadius);
+    if (ghost && lapT !== null && lapClean && lapT > 1) {
+      const tg = ghost.timeAtS(sLap);
+      if (tg !== null) delta = lapT - tg;
+    }
+
+    // skid marks
+    {
+      const s = Math.sin(car.heading), c = Math.cos(car.heading);
+      car.wheels.forEach((w, i) => {
+        const wx = car.x + s * w.x + c * w.y;
+        const wz = car.z + c * w.x - s * w.y;
+        const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
+        skids.update(i, wx, w.ground, wz, w.sliding && !onGrass && w.Fz > 0 && (car.speed > 3 || spinning));
+      });
+    }
+
+    carModel.update(car);
+    const sNow = track.samples[trackHint].s;
+    chase.ceiling = track.inTunnel(sNow) || track.inTunnel(sNow - 10) ? 3.6 : Infinity;
+    if (aerial) {
+      camera.position.set(aerial.x, 1600, aerial.z);
+      camera.up.set(0, 0, 1);
+      camera.lookAt(aerial.x, 0, aerial.z);
+    } else {
+      chase.update(car, dt);
+    }
+
+    hud.update({
+      car,
+      source: drv.source,
+      lapTime: lapT,
+      lastLap,
+      bestLap,
+      delta,
+      onGrass,
+      steerAssist,
+      tyres: TYRES[tyreIndex].name,
+      diff: car.p.diff,
+      stickExp: STICK_EXPONENT,
+      camera: CAMERA_PRESETS[chase.preset].name,
+    });
+
+    if (bloomOn) composer.render();
+    else renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}

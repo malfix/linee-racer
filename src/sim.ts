@@ -16,6 +16,9 @@ export class Sim {
   onGrass = false;
   /** impact speed of the last wall hit (m/s), for HUD/effects */
   lastImpact = 0;
+  /** wall hits harder than 3 m/s since creation (counted once per contact) */
+  hits = 0;
+  private touching = false;
 
   constructor(readonly car: Car, readonly track: Track) {
     car.ground = (x, z) => track.heightAt(x, z, this.groundHint);
@@ -46,7 +49,7 @@ export class Sim {
     this.wallHint[0] = q.index;
     const halfWidth = 0.95;
     const over = Math.abs(q.lateral) - (this.track.wallOffset(q.index) - halfWidth);
-    if (over <= 0) return;
+    if (over <= 0) { this.touching = false; return; }
 
     const smp = this.track.samples[q.index];
     const side = Math.sign(q.lateral);
@@ -69,5 +72,7 @@ export class Sim {
     car.setVelocityWorld(nvx, nvz);
     car.yawRate *= 0.6;
     this.lastImpact = vn;
+    if (!this.touching && vn > 3) this.hits++;
+    this.touching = true;
   }
 }

@@ -1,0 +1,285 @@
+import { Car, TYRES, DIFFS } from '../physics/car';
+import { Track } from '../track/track';
+import { CARS, type CarEntry } from '../cars';
+import { TRACKS } from '../tracks';
+import { measureCar, type CarPerformance } from '../carStats';
+import { trackStats, type TrackGeometryStats } from '../trackStats';
+import { loadStats } from '../stats';
+import { loadGhost } from '../ghost';
+import { applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../setup';
+import { CAMERA_PRESETS } from '../render/chaseCamera';
+import { Nav, NavInput, type NavItem } from './nav';
+import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
+
+/**
+ * Menus: title → GAREGGIA (car → track → race) · ASSETTO · COMANDI.
+ * A race is started by loading the page with ?pista=…&auto=… .
+ */
+export function showMenu(root: HTMLElement): void {
+  const nav = new Nav();
+  new NavInput(nav);
+  const perfCache = new Map<string, CarPerformance>();
+  const perf = (c: CarEntry) => {
+    if (!perfCache.has(c.id)) perfCache.set(c.id, measureCar(c.params));
+    return perfCache.get(c.id)!;
+  };
+  const tracks = TRACKS.map((t) => {
+    const track = new Track(t.data);
+    return { entry: t, track, geo: trackStats(track) };
+  });
+
+  const screen = (html: string): HTMLElement => {
+    root.innerHTML = `<div class="screen">${html}</div>`;
+    return root.firstElementChild as HTMLElement;
+  };
+  const items = (el: HTMLElement, sel = '[data-item]') => [...el.querySelectorAll<HTMLElement>(sel)];
+
+  // ---------------- title ----------------
+  function title(start = 0): void {
+    const el = screen(`
+      <div class="logo">LINEE RACER</div>
+      <div class="car-hero">${carSideSvg(CARS[0].params)}<div class="speedlines"></div></div>
+      <div class="list">
+        <div class="item" data-item>GAREGGIA</div>
+        <div class="item" data-item>ASSETTO</div>
+        <div class="item" data-item>COMANDI</div>
+      </div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
+    const [race, setup, controls] = items(el);
+    nav.set(
+      [
+        { el: race, select: () => carSelect() },
+        { el: setup, select: () => setupScreen() },
+        { el: controls, select: () => controlsScreen() },
+      ],
+      { start },
+    );
+  }
+
+  // ---------------- car selection ----------------
+  function carSelect(): void {
+    const cards = CARS.map((c) => {
+      const p = perf(c);
+      const cv = p.powerKw * 1.36;
+      return `
+        <div class="card car-card" data-item>
+          <div class="card-title">${c.name}</div>
+          <div class="sub">${c.layout}</div>
+          <div class="car-draw">${carSideSvg(c.params)}</div>
+          <div class="desc">${c.description}</div>
+          <table class="specs">
+            <tr><td>POTENZA</td><td>${p.powerKw.toFixed(0)} KW · ${cv.toFixed(0)} CV @ ${p.powerRpm}</td></tr>
+            <tr><td>COPPIA</td><td>${p.torqueNm.toFixed(0)} NM @ ${p.torqueRpm}</td></tr>
+            <tr><td>PESO</td><td>${p.massKg} KG · ${p.frontWeight.toFixed(0)}% ANTERIORE</td></tr>
+            <tr><td>CAMBIO</td><td>${p.gears} MARCE AUTOMATICO</td></tr>
+            <tr><td>0-100 KM/H</td><td>${p.zeroTo100.toFixed(1)} S</td></tr>
+            <tr><td>VELOCITA MAX</td><td>${p.topSpeed.toFixed(0)} KM/H</td></tr>
+            <tr><td>FRENATA 100-0</td><td>${p.brake100.toFixed(1)} M</td></tr>
+            <tr><td>TENUTA LATERALE</td><td>${p.lateralG.toFixed(2)} G</td></tr>
+          </table>
+          <div class="note">dati misurati dalla simulazione, assetto di serie</div>
+        </div>`;
+    }).join('');
+    const el = screen(`
+      <div class="heading">SCEGLI L'AUTO <span class="count">${CARS.length > 1 ? '' : '1 / 1'}</span></div>
+      <div class="row">${cards}</div>
+      <div class="hint">◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    nav.set(
+      items(el).map((card, i) => ({ el: card, select: () => trackSelect(CARS[i]) })),
+      { horizontal: true, back: () => title(0) },
+    );
+  }
+
+  // ---------------- track selection ----------------
+  function trackSelect(car: CarEntry, start = 0): void {
+    const fmtLap = (t: number | null) => {
+      if (t === null) return '--:--.---';
+      const m = Math.floor(t / 60);
+      return `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
+    };
+    const cards = tracks.map(({ entry, track, geo }) => {
+      const st = loadStats(entry.key);
+      const best = loadGhost(entry.key)?.lapTime ?? st.bestLap;
+      const g: TrackGeometryStats = geo;
+      const width = g.minWidth === g.maxWidth ? `${g.minWidth.toFixed(0)} M` : `${g.minWidth.toFixed(1)}–${g.maxWidth.toFixed(1)} M`;
+      return `
+        <div class="card track-card" data-item>
+          <div class="card-head">
+            <div class="card-title">${entry.name}</div>
+            <div class="sub">${entry.place}</div>
+            <div class="desc">${entry.description}</div>
+          </div>
+          <div class="col">
+            <div class="map">${trackMapSvg(track)}</div>
+            <div class="elev-wrap"><span>${g.maxY.toFixed(0)} M</span>${elevationSvg(track)}<span>${g.minY.toFixed(0)} M</span></div>
+          </div>
+          <div class="col">
+          <table class="specs">
+            <tr><td>LUNGHEZZA</td><td>${(g.length / 1000).toFixed(2)} KM</td></tr>
+            <tr><td>DISLIVELLO</td><td>${g.climb.toFixed(0)} M${g.climb > 1 ? ` · +${g.maxGradeUp.toFixed(0)}% / −${g.maxGradeDown.toFixed(0)}%` : ''}</td></tr>
+            <tr><td>LARGHEZZA</td><td>${width}</td></tr>
+            <tr><td>CURVE</td><td>${g.corners}</td></tr>
+            <tr><td>RAGGIO MIN</td><td>${g.tightestRadius.toFixed(0)} M</td></tr>
+            <tr><td>RETTILINEO</td><td>${g.longestStraight.toFixed(0)} M</td></tr>
+            <tr><td>BORDI</td><td>${g.walls ? 'MURI' : 'ERBA'}</td></tr>
+            ${g.tunnelLength ? `<tr><td>GALLERIA</td><td>${g.tunnelLength.toFixed(0)} M</td></tr>` : ''}
+          </table>
+          <div class="mine">
+            <div class="mine-title">I TUOI DATI</div>
+            <table class="specs">
+              <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap(best)}</td></tr>
+              <tr><td>GIRI</td><td>${st.laps}</td></tr>
+              <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
+              <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
+              <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
+              <tr><td>CONTATTI MURO</td><td>${g.walls ? st.wallHits : '—'}</td></tr>
+            </table>
+          </div>
+          </div>
+        </div>`;
+    }).join('');
+    const el = screen(`
+      <div class="heading">SCEGLI LA PISTA <span class="count">${car.name}</span></div>
+      <div class="row">${cards}</div>
+      <div class="hint">◀ ▶ SCEGLI · INVIO / A GAREGGIA · ESC / B INDIETRO</div>`);
+    nav.set(
+      items(el).map((card, i) => ({
+        el: card,
+        select: () => { location.search = `?pista=${tracks[i].entry.key}&auto=${car.id}`; },
+      })),
+      { horizontal: true, back: () => carSelect(), start },
+    );
+  }
+
+  // ---------------- setup (ASSETTO) ----------------
+  function setupScreen(start = 0): void {
+    const s: Setup = loadSetup();
+    type Row = { label: string; value: () => string; step: (d: number) => void; help: string };
+    const cycle = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
+    const balanceName = ['SOTTOSTERZO ++', 'SOTTOSTERZO +', 'NEUTRO', 'SOVRASTERZO +', 'SOVRASTERZO ++'];
+    const rows: Row[] = [
+      { label: 'GOMME', value: () => TYRES[s.tyres].name.toUpperCase(),
+        step: (d) => (s.tyres = (s.tyres + d + TYRES.length) % TYRES.length),
+        help: 'Più grip = curve più veloci e frenate più corte. Le semi-slick perdono meno aderenza quando scivolano.' },
+      { label: 'DIFFERENZIALE', value: () => s.diff.toUpperCase(), step: (d) => (s.diff = cycle(DIFFS, s.diff, d)),
+        help: 'Aperto: la ruota interna pattina in uscita di curva. Autobloccante: più trazione. Bloccato: massima trazione ma sottosterzo in inserimento.' },
+      { label: 'RIPARTIZIONE FRENATA', value: () => `${Math.round(s.brakeBias * 100)}% ANT`,
+        step: (d) => (s.brakeBias = Math.max(0.6, Math.min(0.8, Math.round((s.brakeBias + d * 0.02) * 100) / 100))),
+        help: 'Più freno davanti = stabile ma sottosterzante in frenata. Più dietro = l\'auto ruota in ingresso curva, rischio testacoda.' },
+      { label: 'MOLLE', value: () => s.springs.toUpperCase(),
+        step: (d) => (s.springs = cycle(['morbide', 'standard', 'rigide'] as const, s.springs, d)),
+        help: 'Morbide: più beccheggio e rollio, assorbono dossi e cordoli. Rigide: risposta pronta, meno trasferimento di carico lento.' },
+      { label: 'BILANCIAMENTO', value: () => balanceName[s.balance + 2],
+        step: (d) => (s.balance = Math.max(-2, Math.min(2, s.balance + d))),
+        help: 'Barre antirollio. Verso sottosterzo: l\'auto allarga di muso, più sicura. Verso sovrasterzo: il posteriore gira di più, più agile ma più nervosa.' },
+      { label: 'CONTROLLO TRAZIONE', value: () => (s.tc ? 'ON' : 'OFF'), step: () => (s.tc = !s.tc),
+        help: 'Taglia la coppia quando le ruote posteriori pattinano. Spento: devi dosare il gas in uscita di curva.' },
+      { label: 'ABS', value: () => (s.abs ? 'ON' : 'OFF'), step: () => (s.abs = !s.abs),
+        help: 'Impedisce il bloccaggio delle ruote in frenata. Spento: frenata a fondo = ruote bloccate e l\'auto non sterza.' },
+      { label: 'STERZO ASSISTITO', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
+        help: 'Tiene le gomme anteriori al massimo grip anche con lo sterzo a fondo. Consigliato con tastiera e joypad.' },
+      { label: 'CURVA STICK', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,
+        step: (d) => (s.stickExp = cycle([1.0, 1.4, 1.8, 2.2], s.stickExp, d)),
+        help: 'Joypad: valori alti = centro meno sensibile per correzioni fini, a fondo sterza comunque tutto.' },
+      { label: 'CAMERA', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
+        step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
+        help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad).' },
+    ];
+    const rowHtml = rows.map((r) => `
+      <div class="item setup-row" data-item>
+        <span class="label">${r.label}</span>
+        <span class="value"><span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span></span>
+      </div>`).join('');
+    const el = screen(`
+      <div class="heading">ASSETTO <span class="count">${CARS[0].name}</span></div>
+      <div class="setup">
+        <div class="list wide">${rowHtml}
+          <div class="item" data-item>RIPRISTINA ASSETTO DI SERIE</div>
+          <div class="item" data-item>INDIETRO</div>
+        </div>
+        <div class="side">
+          <div class="help" id="setup-help"></div>
+          <div class="effect">
+            <div class="mine-title">EFFETTO</div>
+            <table class="specs" id="effect"></table>
+          </div>
+        </div>
+      </div>
+      <div class="hint">↑↓ VOCE · ◀ ▶ CAMBIA · ESC / B SALVA E ESCI</div>`);
+
+    // live "effect" panel: re-measure the car with this setup (debounced)
+    const base = measureCar(CARS[0].params);
+    let timer = 0;
+    const updateEffect = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const car = new Car(CARS[0].params);
+        applySetup(car, s);
+        const p = measureCar(car.p);
+        const diff = (v: number, b: number, unit: string, dec: number, lowerIsBetter = false) => {
+          const d = v - b;
+          const mark = Math.abs(d) < Math.pow(10, -dec) / 2 ? '' : (d < 0) === lowerIsBetter ? ' ▲' : ' ▼';
+          return `${v.toFixed(dec)} ${unit}${mark}`;
+        };
+        el.querySelector('#effect')!.innerHTML = `
+          <tr><td>0-100 KM/H</td><td>${diff(p.zeroTo100, base.zeroTo100, 'S', 1, true)}</td></tr>
+          <tr><td>FRENATA 100-0</td><td>${diff(p.brake100, base.brake100, 'M', 1, true)}</td></tr>
+          <tr><td>TENUTA LATERALE</td><td>${diff(p.lateralG, base.lateralG, 'G', 2)}</td></tr>`;
+      }, 120);
+    };
+
+    const list = items(el);
+    const save = () => saveSetup(s);
+    const navItems: NavItem[] = rows.map((r, i) => {
+      const change = (d: number) => {
+        r.step(d);
+        list[i].querySelector('.v')!.textContent = r.value();
+        save();
+        updateEffect();
+      };
+      return { el: list[i], left: () => change(-1), right: () => change(1), select: () => change(1) };
+    });
+    navItems.push({
+      el: list[rows.length],
+      select: () => { Object.assign(s, DEFAULT_SETUP); save(); setupScreen(rows.length); },
+    });
+    navItems.push({ el: list[rows.length + 1], select: () => title(1) });
+    nav.set(navItems, {
+      back: () => { save(); title(1); },
+      start,
+      onFocus: (i) => {
+        el.querySelector('#setup-help')!.textContent = rows[i]?.help ?? (i === rows.length ? 'Torna ai valori di fabbrica.' : '');
+      },
+    });
+    updateEffect();
+  }
+
+  // ---------------- controls ----------------
+  function controlsScreen(): void {
+    const el = screen(`
+      <div class="heading">COMANDI</div>
+      <table class="specs controls">
+        <tr><th></th><th>TASTIERA</th><th>JOYPAD</th></tr>
+        <tr><td>GAS / FRENO</td><td>↑ ↓ · W S</td><td>RT / LT</td></tr>
+        <tr><td>STERZO</td><td>← → · A D</td><td>STICK SINISTRO</td></tr>
+        <tr><td>FRENO A MANO</td><td>SPAZIO</td><td>A</td></tr>
+        <tr><td>PAUSA</td><td>ESC</td><td>START</td></tr>
+        <tr><td>RIMETTI IN PISTA</td><td>R</td><td>BACK</td></tr>
+        <tr><td>CAMERA</td><td>C</td><td>Y</td></tr>
+        <tr><td>GHOST ON/OFF</td><td>F</td><td>X</td></tr>
+        <tr><td>TELEMETRIA</td><td>T</td><td></td></tr>
+        <tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr>
+      </table>
+      <div class="list"><div class="item" data-item>INDIETRO</div></div>
+      <div class="hint">ESC / B INDIETRO</div>`);
+    nav.set([{ el: items(el)[0], select: () => title(2) }], { back: () => title(2) });
+  }
+
+  // ?schermata=auto|piste|assetto|comandi opens a screen directly (debug/screenshots)
+  const direct = new URLSearchParams(location.search).get('schermata');
+  if (direct === 'auto') carSelect();
+  else if (direct === 'piste') trackSelect(CARS[0], Number(new URLSearchParams(location.search).get('i') ?? 0));
+  else if (direct === 'assetto') setupScreen();
+  else if (direct === 'comandi') controlsScreen();
+  else title();
+}

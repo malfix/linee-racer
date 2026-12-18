@@ -10,8 +10,25 @@ npm run dev        # apri l'URL che stampa (di solito http://localhost:5173)
 npm test           # test della fisica (0-100, frenata, sospensioni, giri IA)
 ```
 
+## Menu
+
+Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A conferma, B indietro):
+
+- **GAREGGIA** → scelta auto (specifiche *misurate* dalla simulazione: potenza,
+  coppia, 0-100, velocità massima, frenata, tenuta) → scelta pista (mappa dall'alto,
+  profilo altimetrico, lunghezza, dislivello, pendenze, larghezza, curve, rettilineo,
+  galleria + i tuoi dati: giro migliore, giri, km, minuti, velocità max, contatti muro).
+- **ASSETTO** → gomme, differenziale, ripartizione frenata, molle, bilanciamento
+  (barre antirollio), TC, ABS, sterzo assistito, curva stick, camera. Salvato nel
+  browser; il riquadro EFFETTO ricalcola 0-100 / frenata / tenuta a ogni modifica.
+- **COMANDI** → tabella tasti / joypad.
+
+In gara: **Esc / Start** = pausa (riprendi, ricomincia, cambia pista, menu).
+
 Parametri URL utili:
-- `?pista=monaco` — pista di Monaco (default: `anello`); in gioco il tasto N cambia pista
+- `?pista=monaco&auto=linea-gt` — parti direttamente in gara (il menu usa questi)
+- `?schermata=auto|piste|assetto|comandi` — apri una schermata del menu (debug)
+- `?pausa` — apri la pausa all'avvio (debug)
 - `?demo` — l'auto guida da sola (autopilota)
 - `?tele` — telemetria aperta
 - `?cam=1` — preset camera (0 alta 40°, 1 bassa, 2 cofano)
@@ -58,11 +75,12 @@ livello ogni 20 m verso l'interno, mare a quota 0 dal lato del porto.
 | ↓ / S | LT | freno (tenuto da fermo → retromarcia) |
 | ← → / A D | stick sx | sterzo |
 | Spazio | A | freno a mano |
-| R | Start | rimetti in pista |
-| F | | ghost on/off |
-| N | | cambia pista |
+| Esc | Start | pausa |
+| R | Back | rimetti in pista |
+| F | X | ghost on/off |
+| N | | pista successiva |
 | C | Y | cambia camera |
-| T | Back | telemetria |
+| T | | telemetria |
 | B | | glow on/off |
 | G | | gomme: strada / sportiva / semi-slick |
 | L | | differenziale: aperto / autobloccante / bloccato |
