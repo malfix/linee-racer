@@ -1,6 +1,6 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { Track } from '../track/track';
-import { CARS, recordKey, type CarEntry } from '../cars';
+import { CARS, legacyRecordKey, recordKey, type CarEntry } from '../cars';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { allTracks, type TrackEntry } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
@@ -163,6 +163,7 @@ export function showMenu(root: HTMLElement): void {
         <div class="card driver-card" data-item>
           <div class="card-title">${d.name}</div>
           <div class="sub">pilota</div>
+          <div class="mine-title">CARATTERE <span class="sub">· effetti in gara in arrivo</span></div>
           <table class="specs traits">
             ${d.traits.map((t) => `<tr><td>${t.name}</td><td>${t.desc}</td></tr>`).join('')}
           </table>
@@ -231,9 +232,12 @@ export function showMenu(root: HTMLElement): void {
       return `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
     };
     const cards = tracks.map(({ entry, track, geo }) => {
-      const rk = recordKey(entry.key, car.id);
+      const rk = recordKey(entry.key, car.id, driver.id);
       const st = loadStats(rk);
       const best = loadGhost(rk)?.lapTime ?? st.bestLap;
+      // best lap made before drivers existed: shown, but not counted as this driver's
+      const lk = legacyRecordKey(entry.key, car.id);
+      const legacy = loadGhost(lk)?.lapTime ?? loadStats(lk).bestLap;
       const g: TrackGeometryStats = geo;
       const width = g.minWidth === g.maxWidth ? `${g.minWidth.toFixed(0)} M` : `${g.minWidth.toFixed(1)}–${g.maxWidth.toFixed(1)} M`;
       return `
@@ -259,7 +263,7 @@ export function showMenu(root: HTMLElement): void {
             ${g.tunnelLength ? `<tr><td>GALLERIA</td><td>${g.tunnelLength.toFixed(0)} M</td></tr>` : ''}
           </table>
           <div class="mine">
-            <div class="mine-title">I TUOI DATI</div>
+            <div class="mine-title">I TUOI DATI · ${driver.short}</div>
             <table class="specs">
               <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap(best)}</td></tr>
               <tr><td>GIRO IDEALE</td><td>${fmtLap(idealOf(rk))}</td></tr>
@@ -269,6 +273,7 @@ export function showMenu(root: HTMLElement): void {
               <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
               <tr><td>CONTATTI MURO</td><td>${g.walls ? st.wallHits : '—'}</td></tr>
               <tr><td>GHOST RIVALE</td><td>${fmtLap(loadRival(rk)?.lapTime ?? null)}</td></tr>
+              ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap(legacy)}</td></tr>` : ''}
             </table>
             <div class="card-actions">
               <span data-act="export">ESPORTA GHOST</span>
@@ -287,9 +292,9 @@ export function showMenu(root: HTMLElement): void {
     // ghost file actions (mouse on the buttons, or E / I on the focused card)
     const act = async (i: number, what: string) => {
       const key = tracks[i].entry.key;
-      const rk = recordKey(key, car.id);
-      if (what === 'export') toast(downloadGhost(rk, key, car.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
-      if (what === 'import') { const msg = await pickRivalFile(rk, key, car.id); trackSelect(car, driver, i); toast(msg); }
+      const rk = recordKey(key, car.id, driver.id);
+      if (what === 'export') toast(downloadGhost(rk, key, car.id, driver.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
+      if (what === 'import') { const msg = await pickRivalFile(rk, key, car.id, driver.id); trackSelect(car, driver, i); toast(msg); }
       if (what === 'clear') { clearRival(rk); trackSelect(car, driver, i); }
     };
     items(el).forEach((card, i) =>
@@ -334,8 +339,8 @@ export function showMenu(root: HTMLElement): void {
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
     const help = [
       'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
-      'Partenza da griglia (tu in fondo) con semaforo. Avversari su auto diverse che sorpassano e si difendono; i contatti sono fisici.',
-      'Come sopra, su 5 giri: conta anche come gestisci le gomme.',
+      'Partenza da griglia (tu in fondo) con semaforo. Avversari con auto e piloti diversi che sorpassano e si difendono; i contatti sono fisici.',
+      'Come sopra, su 5 giri: conta anche come gestisci la temperatura delle gomme.',
       '',
     ];
     nav.set(

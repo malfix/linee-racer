@@ -105,6 +105,8 @@ export interface CarParams {
   chassisTau: number;
   /** 0..1: share of the grip lost on grass/kerbs that the driver recovers (0 = none) */
   offroadGrip: number;
+  /** grip multiplier while braking (late-braking skill); 1 = none */
+  brakeGrip: number;
 }
 
 export const DEFAULT_CAR: CarParams = {
@@ -179,6 +181,7 @@ export const DEFAULT_CAR: CarParams = {
 
   chassisTau: 0.08,
   offroadGrip: 0,
+  brakeGrip: 1,
 };
 
 /**
@@ -682,7 +685,8 @@ export class Car {
 
     // ---------- per-wheel tyre forces + spin dynamics ----------
     const Fz0 = (m * G) / 4;
-    const mu = p.mu * this.surfaceMu;
+    // braking skill: more grip while the brake pedal is pressed
+    const mu = p.mu * this.surfaceMu * (brake > 0.05 ? p.brakeGrip : 1);
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
     const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
     const nDriven = this.wheels.filter((w) => w.driven).length;

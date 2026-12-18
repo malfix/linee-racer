@@ -5,7 +5,8 @@ import { TRACKS } from '../src/tracks';
 import { Autopilot } from '../src/ai/autopilot';
 import { Sim } from '../src/sim';
 import { CARS } from '../src/cars';
-import { applyDriver, DRIVERS, driverById, reapplyDriverTyres, withDriver, type DriverEntry } from '../src/drivers';
+import { measureCar } from '../src/carStats';
+import { applyDriver, DRIVERS, driverById, reapplyDriverTyres, withDriver } from '../src/drivers';
 
 describe('drivers', () => {
   it('ten drivers with unique ids, names and two traits each', () => {
@@ -52,14 +53,13 @@ describe('drivers', () => {
 });
 
 /** flying lap of the autopilot (s) */
-function lap(trackIdx: number, params: CarParams, d: DriverEntry | null): number {
+function lap(trackIdx: number, params: CarParams): number {
   const track = new Track(TRACKS[trackIdx].data);
   const car = new Car(params);
   const sim = new Sim(car, track);
   const i0 = track.indexAtS(track.length - 30);
   car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
   const ai = new Autopilot(track);
-  d?.ai?.(ai);
   let hint = i0, crossed: number | null = null, t = 0;
   let lastS = track.closest(car.x, car.z, hint).s;
   let ctl = ai.drive(car, hint, 0.016);
@@ -82,10 +82,21 @@ function lap(trackIdx: number, params: CarParams, d: DriverEntry | null): number
 /** bonuses that only act in situations the autopilot never meets (cold tyres, off the asphalt) */
 const SITUATIONAL = new Set(['arost', 'soeb']);
 
+describe('braking bonus', () => {
+  it('braking grip shortens the stop; brake force alone does not (ABS: the tyres are the limit)', () => {
+    const base = measureCar(DEFAULT_CAR).brake100;
+    const grip = measureCar(withDriver(DEFAULT_CAR, driverById('nauda'))).brake100;
+    const force = measureCar({ ...DEFAULT_CAR, brakeForce: DEFAULT_CAR.brakeForce * 1.1 }).brake100;
+    console.log(`100-0: base ${base.toFixed(2)} m, +7% braking grip ${grip.toFixed(2)} m, +10% brake force ${force.toFixed(2)} m`);
+    expect(grip).toBeLessThan(base * 0.96);
+    expect(Math.abs(force - base) / base).toBeLessThan(0.03);
+  });
+});
+
 describe('downforce-aware autopilot', () => {
   it('Linea 500 (with downforce) still laps every built-in track', () => {
     const c = CARS.find((x) => x.id === 'linea-500')!;
-    const laps = [0, 1, 2].map((ti) => lap(ti, c.params, null));
+    const laps = [0, 1, 2].map((ti) => lap(ti, c.params));
     console.log(`Linea 500 autopilot: ${laps.map((l) => l.toFixed(2)).join(' / ')}`);
     for (const l of laps) expect(Number.isFinite(l)).toBe(true);
   }, 60_000);
@@ -94,8 +105,8 @@ describe('downforce-aware autopilot', () => {
 describe('driver balance', () => {
   it('every bonus is worth about the same lap time, and no driver is best everywhere', () => {
     const tracks = [0, 1, 2]; // anello, monaco, monza
-    const base = tracks.map((ti) => lap(ti, DEFAULT_CAR, null));
-    const gains = DRIVERS.map((d) => tracks.map((ti, k) => ((base[k] - lap(ti, withDriver(DEFAULT_CAR, d), d)) / base[k]) * 100));
+    const base = tracks.map((ti) => lap(ti, DEFAULT_CAR));
+    const gains = DRIVERS.map((d) => tracks.map((ti, k) => ((base[k] - lap(ti, withDriver(DEFAULT_CAR, d))) / base[k]) * 100));
     const avg = (g: number[]) => g.reduce((a, b) => a + b, 0) / g.length;
     console.log(DRIVERS.map((d, i) => `${d.id.padEnd(11)} ${gains[i].map((x) => x.toFixed(2).padStart(6)).join('')}  avg ${avg(gains[i]).toFixed(2)}`).join('\n'));
 

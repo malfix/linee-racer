@@ -155,3 +155,4 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
 .driver-card .bonus { border: 1px solid #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .driver-card .bonus-head { display: flex; justify-content: space-between; gap: 18px; font-size: 15px; }
 .driver-card .desc { max-width: none; }
+.track-card tr.legacy td { opacity: 0.55; }

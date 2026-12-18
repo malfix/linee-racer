@@ -71,7 +71,6 @@ export function startRace(params: URLSearchParams): void {
 
   const carEntry = carById(params.get('auto'));
   /** records (ghost, sectors, stats) are per track and per car */
-  const recKey = recordKey(trackKey, carEntry.id);
   const car = new Car(carEntry.params);
   const setup = loadSetup();
   applySetup(car, setup);
@@ -80,6 +79,8 @@ export function startRace(params: URLSearchParams): void {
   // the driver's bonus goes on top of the setup (tyres included)
   const driver = driverById(params.get('pilota'));
   applyDriver(car, driver);
+  // records (ghost, sectors, stats, rival) are per track, car AND driver
+  const recKey = recordKey(trackKey, carEntry.id, driver.id);
   const sim = new Sim(car, track);
   const carModel = new CarModel(car, carEntry.shape);
   scene.add(carModel.root);
@@ -98,7 +99,6 @@ export function startRace(params: URLSearchParams): void {
   let tyreIndex = setup.tyres;
   let trackHint = -1;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
-  if (autopilot) driver.ai?.(autopilot);
   // debug hook for browser tests
   (window as unknown as Record<string, unknown>).__lineeDebug = { car, track, sim, input };
   if (params.has('tele')) hud.toggleTelemetry();

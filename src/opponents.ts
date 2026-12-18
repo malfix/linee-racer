@@ -70,7 +70,6 @@ export class RaceField {
       const sim = new Sim(car, track);
       const ai = new Autopilot(track);
       ai.aggression = 0.6 + 0.07 * ((k * 7) % 3) / 2; // 0.60 … 0.67
-      driver.ai?.(ai);
       this.racers.push(mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2));
     }
     this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null, 0));

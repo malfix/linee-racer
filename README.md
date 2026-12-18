@@ -20,11 +20,13 @@ Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A confer
   galleria + i tuoi dati: giro migliore, giri, km, minuti, velocità max, contatti muro).
 - **Piloti**: 10 piloti inventati (nomi che ricordano i campioni, con le iniziali
   di nome e cognome scambiate). Ognuno ha due tratti di carattere e migliora UNA
-  caratteristica dell'auto: grip, potenza, trazione, velocità di punta, freni,
+  caratteristica dell'auto: grip, potenza, trazione, velocità di punta, grip in frenata,
   gomme, carico aerodinamico, fuoristrada, leggerezza, ripresa. I bonus sono tarati
   sullo stesso valore, circa 0,6% del tempo sul giro in media, e ognuno rende di più su
   un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli
-  avversari AI hanno un pilota con il suo bonus.
+  avversari AI hanno un pilota con il suo bonus. I tratti di carattere per ora
+  sono solo descrittivi. Record, ghost e rivali sono salvati per pista, auto **e
+  pilota**; i record fatti prima dei piloti restano visibili come «prima dei piloti».
 - **ASSETTO** → gomme, differenziale, ripartizione frenata, molle, bilanciamento
   (barre antirollio), TC, ABS, sterzo assistito, curva stick, camera. Salvato nel
   browser; il riquadro EFFETTO ricalcola 0-100 / frenata / tenuta a ogni modifica.

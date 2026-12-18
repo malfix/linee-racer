@@ -83,7 +83,9 @@ export class Autopilot {
     // target speed: the slowest corner within braking reach
     // Brake hard in a straight line, gently if the road to the corner already bends
     // (braking while cornering steals grip from the tyres → spins).
-    const reach = Math.round((40 + (car.speed * car.speed) / (2 * this.straightBrakingG * 9.81) * 1.3) / spacing);
+    // braking is planned at the same fraction of the car's limit: more braking grip → brakes later
+    const bG = car.p.brakeGrip;
+    const reach = Math.round((40 + (car.speed * car.speed) / (2 * this.straightBrakingG * bG * 9.81) * 1.3) / spacing);
     let vTarget = 90;
     let bendSoFar = 0;
     for (let i = 0; i < reach; i++) {
@@ -94,7 +96,7 @@ export class Autopilot {
         const vCorner = Math.sqrt((aMu * 9.81) / Math.max(k - (aMu * car.p.downforce) / car.p.mass, k * 0.4));
         // allowed speed now so we can brake down to vCorner over distance d
         const d = i * spacing;
-        const decel = bendSoFar < 1 / 150 ? this.straightBrakingG : this.brakingG;
+        const decel = (bendSoFar < 1 / 150 ? this.straightBrakingG : this.brakingG) * bG;
         const vAllowed = Math.sqrt(vCorner * vCorner + 2 * decel * 9.81 * d);
         vTarget = Math.min(vTarget, vAllowed);
       }
