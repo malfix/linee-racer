@@ -24,6 +24,8 @@ export interface Setup {
   camera: number;
   /** master volume 0..10 */
   volume: number;
+  /** gamepad vibration intensity 0..10 */
+  rumble: number;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -38,6 +40,7 @@ export const DEFAULT_SETUP: Setup = {
   stickExp: 1.8,
   camera: 0,
   volume: 7,
+  rumble: 6,
 };
 
 const KEY = 'linee-racer:setup';

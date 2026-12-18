@@ -187,6 +187,9 @@ export function showMenu(root: HTMLElement): void {
       { label: 'VOLUME', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
         step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
+      { label: 'VIBRAZIONE', value: () => (s.rumble === 0 ? 'OFF' : '▮'.repeat(s.rumble) + '▯'.repeat(10 - s.rumble)),
+        step: (d) => (s.rumble = Math.max(0, Math.min(10, s.rumble + d))),
+        help: 'Joypad: motore pesante su urti, dossi e cordoli; motore leggero quando le gomme scivolano, l\'ABS pulsa o le ruote pattinano.' },
     ];
     const rowHtml = rows.map((r) => `
       <div class="item setup-row" data-item>

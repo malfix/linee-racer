@@ -17,6 +17,7 @@ import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { CarAudio } from './audio';
+import { Rumble } from './rumble';
 import { Autopilot } from './ai/autopilot';
 import { Nav, NavInput } from './menu/nav';
 
@@ -72,6 +73,8 @@ export function startRace(params: URLSearchParams): void {
   const input = new Input();
   const audio = new CarAudio(setup.volume);
   let soundHits = 0;
+  const rumble = new Rumble(setup.rumble);
+  const prevFz = car.wheels.map((w) => w.Fz);
   setTimeout(() => { if (!audio.started) hud.flash('premi un tasto per attivare l\u2019audio'); }, 600);
   const hud = new Hud();
 
@@ -203,6 +206,7 @@ export function startRace(params: URLSearchParams): void {
   const pause = () => {
     paused = true;
     audio.suspend(true);
+    rumble.stop();
     pauseEl.style.display = 'flex';
     pauseEl.innerHTML = `
       <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
@@ -316,13 +320,26 @@ export function startRace(params: URLSearchParams): void {
     stats.topSpeed = Math.max(stats.topSpeed, Math.abs(car.vx) * 3.6);
     if (simTime - statsSavedAt > 5) { statsSavedAt = simTime; persistStats(); }
 
-    // sound
+    // sound + gamepad vibration
     const hitNow = sim.hits !== soundHits;
     soundHits = sim.hits;
+    const worstSlip = Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0)));
     audio.update({
       rpm: car.rpm, throttle: ctl.throttle, gear: car.gear, shifting: car.shifting, speed: car.speed,
-      slip: Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0))), impact: hitNow ? sim.lastImpact : 0,
+      slip: worstSlip, impact: hitNow ? sim.lastImpact : 0,
     });
+    if (hitNow) rumble.hit(sim.lastImpact);
+    let dFz = 0;
+    car.wheels.forEach((w, i) => { dFz += Math.abs(w.Fz - prevFz[i]); prevFz[i] = w.Fz; });
+    const dir = car.gear > 0 ? 1 : -1;
+    rumble.update(dt, {
+      slip: worstSlip,
+      abs: ctl.brake > 0.1 && car.wheels.some((w) => w.abs < 0.95),
+      spin: car.wheels.some((w) => w.driven && w.kappa * dir > car.p.kappaPeak * 1.5 && car.speed > 1),
+      bump: dt > 0 ? Math.max(0, (dFz / (car.p.mass * 9.81) / dt) * 0.1 - 0.06) : 0,
+      kerb: 0,
+      speed: car.speed,
+    }, simTime);
 
     const sLap = track.closest(car.x, car.z, trackHint).s;
     updateLap(sLap);
