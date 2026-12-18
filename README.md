@@ -49,6 +49,8 @@ nasconderlo. Un reset (R) durante il giro lo invalida (niente scorciatoie).
 |---|---|---|---|
 | Anello | 1,8 km | piatta | erba ai lati, paletti |
 | Monaco | 3,3 km | ~41 m | tracciato reale da OpenStreetMap, muri, galleria, porto, casinò, piscina |
+| Monza | 5,75 km | ~16 m (stima DEM) | tracciato reale da OpenStreetMap, larghezza 12 m (stima), vecchia sopraelevata, tribune, parco |
+| Piste personali | — | — | create con l’editor (menu EDITOR PISTE) |
 
 Larghezza Monaco (8,1–13,5 m, media ~10,8 m): misurata dai marciapiedi mappati in
 OSM (distanza tra i due lati meno mezzo marciapiede) dove ci sono; dove OSM non

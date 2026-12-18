@@ -3,6 +3,7 @@ import type { Track } from '../track/track';
 import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
+import { buildMonzaScenery } from './monzaScenery';
 
 type V3 = [number, number, number];
 
@@ -67,6 +68,10 @@ export function buildTrackModel(track: Track): THREE.Group {
       contourStep: 20,
     }));
     g.add(buildMonacoScenery(track, bounds));
+  } else if (track.data.scenery === 'monza') {
+    // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
+    g.add(buildTerrain(track, bounds, { contourStep: 5 }));
+    g.add(buildMonzaScenery(track, bounds));
   } else {
     g.add(buildTerrain(track, bounds));
     // ground crosses on a grid, away from the road — parallax on the grass

@@ -8,14 +8,31 @@ import type { Track } from '../track/track';
  */
 export class Autopilot {
   /** fraction of the theoretical grip used (lower = safer) */
-  aggression = 0.75;
+  aggression = 0.68;
   /** deceleration the AI plans with (g) — lower = brakes earlier, on the straight */
   brakingG = 0.4;
+  /** deceleration planned when the road up to the corner is straight (g) */
+  straightBrakingG = 0.85;
 
   /** current (smoothed) controls — humans can't move pedals/wheel instantly */
   private out: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 
-  constructor(private track: Track) {}
+  /** |curvature| averaged over ±16 m: tells real bends from small wiggles of the data */
+  private kSmooth: number[];
+  /** curvature used for corner speed: wide average on straights, local (±4 m) in real corners */
+  private kCorner: number[];
+
+  constructor(private track: Track) {
+    const S = track.samples, n = S.length;
+    const avg = (W: number) => S.map((_, i) => {
+      let sum = 0;
+      for (let j = -W; j <= W; j++) sum += S[(i + j + n) % n].k;
+      return Math.abs(sum / (2 * W + 1));
+    });
+    this.kSmooth = avg(8);
+    const local = avg(2);
+    this.kCorner = this.kSmooth.map((ks, i) => (ks < 1 / 150 ? ks : Math.max(ks, local[i])));
+  }
 
   drive(car: Car, trackIndex: number, dt: number): CarInput {
     const want = this.target(car, trackIndex);
@@ -42,21 +59,30 @@ export class Autopilot {
     const alpha = Math.atan2(left, fwd);
     const ld = Math.hypot(dx, dz);
     const L = car.p.a + car.p.b;
-    const delta = Math.atan2(2 * L * Math.sin(alpha), ld);
+    // pure pursuit is kinematic (ignores tyre slip angles): add a Stanley-style
+    // cross-track term so the car is pulled back when it drifts off the line
+    const here = S[trackIndex];
+    const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz; // + = left of the line
+    const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2);
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
     // target speed: the slowest corner within braking reach
-    const reach = Math.round((30 + car.speed * car.speed / 12) / spacing);
+    // Brake hard in a straight line, gently if the road to the corner already bends
+    // (braking while cornering steals grip from the tyres → spins).
+    const reach = Math.round((40 + (car.speed * car.speed) / (2 * this.straightBrakingG * 9.81) * 1.3) / spacing);
     let vTarget = 90;
+    let bendSoFar = 0;
     for (let i = 0; i < reach; i++) {
-      const smp = S[(trackIndex + i) % n];
-      const k = Math.abs(smp.k);
-      if (k < 1e-4) continue;
-      const vCorner = Math.sqrt((this.aggression * car.p.mu * 9.81) / k);
-      // allowed speed now so we can brake down to vCorner over distance d
-      const d = i * spacing;
-      const vAllowed = Math.sqrt(vCorner * vCorner + 2 * this.brakingG * 9.81 * d);
-      vTarget = Math.min(vTarget, vAllowed);
+      const k = this.kCorner[(trackIndex + i) % n];
+      if (k > 1e-4) {
+        const vCorner = Math.sqrt((this.aggression * car.p.mu * 9.81) / k);
+        // allowed speed now so we can brake down to vCorner over distance d
+        const d = i * spacing;
+        const decel = bendSoFar < 1 / 150 ? this.straightBrakingG : this.brakingG;
+        const vAllowed = Math.sqrt(vCorner * vCorner + 2 * decel * 9.81 * d);
+        vTarget = Math.min(vTarget, vAllowed);
+      }
+      bendSoFar = Math.max(bendSoFar, this.kSmooth[(trackIndex + i) % n]);
     }
 
     // small dead band between throttle and brake avoids bang-bang mid-corner

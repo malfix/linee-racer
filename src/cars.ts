@@ -37,7 +37,7 @@ export const CARS: CarEntry[] = [
       finalDrive: 4.1, drivetrainEff: 0.9, shiftUpRpm: 6300, shiftDownRpm: 2600, engineBrake: 50,
       diff: 'aperto', drive: 'FWD',
       springFront: 24000, springRear: 21000, damperFront: 1700, damperRear: 1500,
-      arbFront: 16000, arbRear: 9000,
+      arbFront: 16000, arbRear: 6000,
     },
   },
   {

@@ -163,7 +163,7 @@ export function showMenu(root: HTMLElement): void {
           </div>
           <div class="col">
             <div class="map">${trackMapSvg(track)}</div>
-            <div class="elev-wrap"><span>${g.maxY.toFixed(0)} M</span>${elevationSvg(track)}<span>${g.minY.toFixed(0)} M</span></div>
+            <div class="elev-wrap"><span>${Math.round(g.maxY)} M</span>${elevationSvg(track)}<span>${Math.round(g.minY)} M</span></div>
           </div>
           <div class="col">
           <table class="specs">

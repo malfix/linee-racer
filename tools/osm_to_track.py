@@ -1,6 +1,7 @@
-"""Chain the OSM 'Circuit de Monaco' relation ways into one closed centerline (metres).
+"""Chain an OSM circuit relation's ways into one closed centerline (metres).
 
-Usage: python3 -I osm_to_track.py rel.json out.json
+Usage: python3 -I osm_to_track.py rel.json out.json [relation_id]
+  relation_id: 148194 = Circuit de Monaco (default), 284565 = Monza
 Output: {"points": [[x, z, street, tunnel], ...], "start": [x, z], "length": m}
 x = east, z = north (metres, local equirectangular around the track centre).
 """
@@ -9,20 +10,21 @@ import math
 import sys
 
 d = json.load(open(sys.argv[1]))
-rel = [e for e in d["elements"] if e["type"] == "relation" and e["id"] == 148194][0]
+REL_ID = int(sys.argv[3]) if len(sys.argv) > 3 else 148194
+rel = [e for e in d["elements"] if e["type"] == "relation" and e["id"] == REL_ID][0]
 ways = {e["id"]: e for e in d["elements"] if e["type"] == "way"}
 nodes = {e["id"]: (e["lat"], e["lon"]) for e in d["elements"] if e["type"] == "node"}
 
 segs = []
 start_node = None
 for m in rel["members"]:
-    if m["type"] == "node" and m["role"] == "start-finish":
+    if m["type"] == "node" and m["role"] in ("start-finish", "start") and start_node is None:
         start_node = m["ref"]
     if m["type"] != "way" or m["role"] != "":
         continue
     w = ways[m["ref"]]
     name = w.get("tags", {}).get("name", "")
-    if "stands" in name.lower():
+    if "stands" in name.lower() or "pit" in name.lower():
         continue
     segs.append({"nodes": list(w["nodes"]), "name": name, "tunnel": w.get("tags", {}).get("tunnel") == "yes"})
 

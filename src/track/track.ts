@@ -15,7 +15,14 @@ export interface TrackData {
   /** covered sections [sStart, sEnd] in metres */
   tunnels?: [number, number][];
   /** which scenery set to draw */
-  scenery?: 'anello' | 'monaco';
+  scenery?: 'anello' | 'monaco' | 'monza';
+  /** extra scenery data (e.g. Monza: old banking lines, pit side) */
+  features?: {
+    /** polylines (x, z) of the old high-speed banking */
+    banking?: [number, number][][];
+    /** +1 pits on the left of the main straight, −1 on the right */
+    pitSide?: number;
+  };
   /** named reference points for scenery */
   landmarks?: Record<string, { x: number; z: number }>;
 }

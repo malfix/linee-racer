@@ -1,5 +1,6 @@
 import { TRACK_ANELLO, type TrackData } from './track/track';
 import { TRACK_MONACO } from './track/monaco';
+import { TRACK_MONZA } from './track/monza';
 import { loadCustomTracks } from './customTracks';
 
 export interface TrackEntry {
@@ -25,6 +26,13 @@ export const TRACKS: TrackEntry[] = [
     place: 'Principato di Monaco',
     description: 'Circuito cittadino reale: muri, salita al Casinò, tornante, galleria, porto.',
     data: TRACK_MONACO,
+  },
+  {
+    key: 'monza',
+    name: 'Monza',
+    place: 'Autodromo Nazionale',
+    description: 'Il tempio della velocità: rettilinei lunghissimi, varianti, Lesmo, Ascari e Parabolica. Nel parco, la vecchia sopraelevata.',
+    data: TRACK_MONZA,
   },
 ];
 
