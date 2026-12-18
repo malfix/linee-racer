@@ -51,6 +51,34 @@ export class CarModel {
     }
   }
 
+  /**
+   * Turn this model into a ghost: no black fill (you see through it) and
+   * dashed lines, so it reads as "not a real car" in the 1-bit style.
+   */
+  makeGhost(): this {
+    const dashed = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.18, gapSize: 0.14 });
+    const toRemove: THREE.Object3D[] = [];
+    this.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) toRemove.push(o);
+      if (o instanceof THREE.LineSegments) {
+        o.material = dashed;
+        o.computeLineDistances();
+      }
+    });
+    for (const o of toRemove) o.parent?.remove(o);
+    return this;
+  }
+
+  /** place the model from a recorded pose (ghost playback) */
+  updatePose(pose: { x: number; y: number; z: number; h: number; p: number; r: number }, wheelRadius: number): void {
+    this.root.position.set(pose.x, 0, pose.z);
+    this.root.rotation.y = pose.h;
+    this.body.position.y = pose.y;
+    this.body.rotation.x = -pose.p;
+    this.body.rotation.z = pose.r;
+    for (const pv of this.pivots) pv.position.y = pose.y + wheelRadius;
+  }
+
   update(car: Car): void {
     this.root.position.set(car.x, 0, car.z);
     this.root.rotation.y = car.heading;

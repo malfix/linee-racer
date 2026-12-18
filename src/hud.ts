@@ -6,6 +6,8 @@ export interface HudState {
   lapTime: number | null;
   lastLap: number | null;
   bestLap: number | null;
+  /** seconds vs the ghost at the same point of the lap (+ = slower) */
+  delta: number | null;
   onGrass: boolean;
   steerAssist: boolean;
   tyres: string;
@@ -63,6 +65,7 @@ export class Hud {
       `GIRO       ${fmt(s.lapTime)}\n` +
       `ULTIMO     ${fmt(s.lastLap)}\n` +
       `MIGLIORE   ${fmt(s.bestLap)}\n` +
+      `DELTA      ${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
       `GOMME      ${s.tyres.toUpperCase()}\n` +
       `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`;
 

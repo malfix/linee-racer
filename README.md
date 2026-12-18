@@ -17,6 +17,14 @@ Parametri URL utili:
 - `?cam=1` — preset camera (0 alta 40°, 1 bassa, 2 cofano)
 - `?s=1500` — parti a 1500 m dal via (debug)
 - `?mappa` — vista dall'alto di tutta la pista (debug)
+- `?ghostprova` — ghost sintetico davanti all'auto (debug)
+
+## Ghost
+
+Il giro migliore viene registrato (20 Hz) e rigiocato come auto tratteggiata e
+trasparente; resta salvato nel browser per ogni pista. L'HUD mostra il **delta**
+rispetto al ghost nello stesso punto del giro (+ = più lento). Tasto F per
+nasconderlo. Un reset (R) durante il giro lo invalida (niente scorciatoie).
 
 ## Piste
 
@@ -24,6 +32,11 @@ Parametri URL utili:
 |---|---|---|---|
 | Anello | 1,8 km | piatta | erba ai lati, paletti |
 | Monaco | 3,3 km | ~41 m | tracciato reale da OpenStreetMap, muri, galleria, porto, casinò, piscina |
+
+Larghezza Monaco (8,1–13,5 m, media ~10,8 m): misurata dai marciapiedi mappati in
+OSM (distanza tra i due lati meno mezzo marciapiede) dove ci sono; dove OSM non
+basta, valori indicati da fonti pubbliche: ~12 m sul rettilineo del traguardo,
+~8 m all'apice del tornante Fairmont (stima, fonte debole), piscina max 11,5 m.
 
 Monaco: centerline dalla relazione OSM "Circuit de Monaco" (senso di gara),
 altimetria da quote note (traguardo 7 m → Casinò 44 m → piscina 3 m), perché il
@@ -46,6 +59,7 @@ livello ogni 20 m verso l'interno, mare a quota 0 dal lato del porto.
 | ← → / A D | stick sx | sterzo |
 | Spazio | A | freno a mano |
 | R | Start | rimetti in pista |
+| F | | ghost on/off |
 | N | | cambia pista |
 | C | Y | cambia camera |
 | T | Back | telemetria |
@@ -104,6 +118,7 @@ Numeri attuali (dai test): 0-100 km/h 5,8 s · vel. max 255 km/h · 100-0 in 36 
 2. ✅ Modello a bicicletta, Pacejka, carichi, aiuti
 3. ✅ 4 ruote indipendenti + differenziale, TC/ABS su slip ratio
 4. ✅ Sospensioni (molle/smorzatori/antirollio), dislivelli, Monaco
-5. Ghost del giro migliore, avversari IA
-6. Tuning, mappatura volante
-7. Import pista da foto del foglio
+5. ✅ Ghost del giro migliore, larghezza variabile (Monaco misurata)
+6. Avversari IA
+7. Tuning, mappatura volante
+8. Import pista da foto del foglio

@@ -7,6 +7,7 @@ import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track, TRACK_ANELLO, type TrackData } from './track/track';
 import { TRACK_MONACO } from './track/monaco';
 import { Sim } from './sim';
+import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
@@ -90,25 +91,62 @@ let lapStart: number | null = null;
 let lastS: number | null = null;
 let halfway = false;
 let lastLap: number | null = null;
-let bestLap: number | null = null;
+/** a reset (R) during the lap invalidates it — no teleport shortcuts in the ghost */
+let lapClean = false;
+
+// ---------- ghost of the best lap (saved per track in the browser) ----------
+let ghost: Ghost | null = loadGhost(trackKey);
+let bestLap: number | null = ghost?.lapTime ?? null;
+let ghostVisible = true;
+const recorder = new GhostRecorder();
+const ghostModel = new CarModel(car).makeGhost();
+ghostModel.root.visible = false;
+scene.add(ghostModel.root);
+
+// ?ghostprova → synthetic ghost 12 m ahead at 15 m/s (debug: check the look and the delta)
+if (params.has('ghostprova')) {
+  const s0 = track.samples[trackHint].s + 12;
+  const frames: GhostFrame[] = [];
+  for (let t = 0; t < 120; t += 0.05) {
+    const s = (s0 + t * 15) % track.length;
+    const i = track.indexAtS(s);
+    const smp = track.samples[i];
+    frames.push({ t, s: s0 + t * 15, x: smp.x, y: smp.y, z: smp.z, h: track.headingAt(i), p: 0, r: 0 });
+  }
+  ghost = new Ghost(frames, 120);
+  lapStart = 0; // lap "running" from now
+  lapClean = true;
+}
 
 function updateLap(s: number): void {
   const L = track.length;
   if (lastS !== null) {
     if (lastS > 0.8 * L && s < 0.2 * L) {
       // crossed the line forwards
-      if (lapStart !== null && halfway) {
+      if (lapStart !== null && halfway && lapClean) {
         lastLap = simTime - lapStart;
-        if (bestLap === null || lastLap < bestLap) bestLap = lastLap;
+        if (bestLap === null || lastLap < bestLap) {
+          bestLap = lastLap;
+          ghost = new Ghost(recorder.frames, lastLap);
+          saveGhost(trackKey, ghost);
+          hud.flash(`giro migliore ${lastLap.toFixed(3)} s`);
+        }
       }
       lapStart = simTime;
       halfway = false;
+      lapClean = true;
+      recorder.reset();
     } else if (lastS < 0.2 * L && s > 0.8 * L) {
       halfway = false; // went backwards over the line: invalidate
     }
     if (s > 0.4 * L && s < 0.6 * L) halfway = true;
   }
   lastS = s;
+  if (lapStart !== null) {
+    recorder.record(simTime - lapStart, s, {
+      x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
+    });
+  }
 }
 
 // ---------- loop ----------
@@ -121,7 +159,8 @@ function frame(now: number): void {
   lastT = now;
 
   // toggles
-  if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; }
+  if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; lapClean = false; }
+  if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
   if (input.consume('KeyN')) {
     // next track: reload with the other ?pista
     const keys = Object.keys(TRACKS);
@@ -176,7 +215,19 @@ function frame(now: number): void {
     acc -= PHYSICS_DT;
   }
 
-  updateLap(track.closest(car.x, car.z, trackHint).s);
+  const sLap = track.closest(car.x, car.z, trackHint).s;
+  updateLap(sLap);
+
+  // ghost playback + live delta (time now − ghost's time at the same point of the lap)
+  let delta: number | null = null;
+  const lapT = lapStart !== null ? simTime - lapStart : null;
+  const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
+  ghostModel.root.visible = ghostVisible && pose !== null;
+  if (pose) ghostModel.updatePose(pose, car.p.wheelRadius);
+  if (ghost && lapT !== null && lapClean && lapT > 1) {
+    const tg = ghost.timeAtS(sLap);
+    if (tg !== null) delta = lapT - tg;
+  }
 
   // skid marks: each wheel leaves a line when it slides (spin, lock or drift)
   {
@@ -208,6 +259,7 @@ function frame(now: number): void {
     lapTime: lapStart !== null ? simTime - lapStart : null,
     lastLap,
     bestLap,
+    delta,
     onGrass,
     steerAssist,
     tyres: TYRES[tyreIndex].name,
