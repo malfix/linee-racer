@@ -13,9 +13,15 @@ export class Sim {
   onGrass = false;
   /** impact speed of the last wall hit (m/s), for HUD/effects */
   lastImpact = 0;
+  /** where the last wall contact happened and the wall normal (towards the wall) */
+  impactPoint = { x: 0, y: 0, z: 0, nx: 0, nz: 0 };
   /** wall hits harder than 3 m/s since creation (counted once per contact) */
   hits = 0;
   private touching = false;
+  /** car is grinding along a barrier */
+  get scraping(): boolean {
+    return this.touching;
+  }
 
   constructor(readonly car: Car, readonly track: Track) {
     car.ground = (x, z) => track.heightAt(x, z, this.groundHint);
@@ -74,6 +80,8 @@ export class Sim {
     car.setVelocityWorld(nvx, nvz);
     car.yawRate *= 0.6;
     this.lastImpact = vn;
+    // contact point on the wall side of the car (for sparks)
+    this.impactPoint = { x: car.x + nx * halfWidth, y: car.bodyY + 0.4, z: car.z + nz * halfWidth, nx, nz };
     if (!this.touching && vn > 3) this.hits++;
     this.touching = true;
   }

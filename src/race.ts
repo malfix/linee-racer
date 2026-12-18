@@ -13,6 +13,7 @@ import { loadStats, saveStats } from './stats';
 import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
+import { Particles } from './render/particles';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
@@ -60,6 +61,8 @@ export function startRace(params: URLSearchParams): void {
   const track = new Track(trackEntry.data);
   scene.add(buildTrackModel(track));
   const skids = new SkidMarks();
+  const particles = new Particles();
+  scene.add(particles.object);
   scene.add(skids.object);
 
   const carEntry = carById(params.get('auto'));
@@ -394,6 +397,8 @@ export function startRace(params: URLSearchParams): void {
         const wz = car.z + c * w.x - s * w.y;
         const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
         skids.update(i, wx, w.ground, wz, w.sliding && !onGrass && w.Fz > 0 && (car.speed > 3 || spinning));
+        // tyre smoke (dust on grass) from wheels sliding hard
+        if (w.Fz > 0 && w.slip > 1.3 && (car.speed > 3 || spinning)) particles.smoke(i, wx, w.ground, wz, Math.min(1, (w.slip - 1.3) * 1.5), dt);
       });
     }
 
@@ -408,6 +413,10 @@ export function startRace(params: URLSearchParams): void {
       chase.update(car, dt);
     }
 
+    // sparks: a burst on each wall hit, a trickle while grinding along the barrier
+    if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
+    else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
+    particles.update(dt, camera);
     gauges.draw(car, ghostModel.root.visible && pose ? pose : null);
     hud.update({
       car,
