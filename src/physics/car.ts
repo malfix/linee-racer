@@ -218,6 +218,10 @@ export interface Wheel {
   abs: number;
   /** ground height under the wheel (m) and its previous value */
   ground: number;
+  /** surface under the wheel: grip multiplier, extra rolling resistance, kerb */
+  surfMu: number;
+  surfRoll: number;
+  kerb: number;
   groundPrev: number;
   /** suspension compression from static (m, + = compressed) */
   comp: number;
@@ -255,7 +259,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
     fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, slip: 0, abs: 1,
-    ground: 0, groundPrev: 0, comp: 0,
+    ground: 0, groundPrev: 0, comp: 0, surfMu: 1, surfRoll: 0, kerb: 0,
   };
 }
 
@@ -296,6 +300,8 @@ export class Car {
 
   /** ground height function (world x, z) → y. Flat by default. */
   ground: (x: number, z: number) => number = () => 0;
+  /** full surface under a wheel; defaults to plain asphalt at `ground` height */
+  terrain: (x: number, z: number) => { y: number; mu: number; roll: number; kerb: number } = (x, z) => ({ y: this.ground(x, z), mu: 1, roll: 0, kerb: 0 });
 
   surfaceMu = 1;
   surfaceRoll = 0;
@@ -390,7 +396,8 @@ export class Car {
   settle(): void {
     for (const w of this.wheels) {
       const [wx, wz] = this.wheelWorld(w);
-      w.ground = w.groundPrev = this.ground(wx, wz);
+      const t = this.terrain(wx, wz);
+      w.ground = w.groundPrev = t.y;
     }
     const [FL, FR, RL, RR] = this.wheels;
     const L = this.p.a + this.p.b;
@@ -425,7 +432,14 @@ export class Car {
     for (const w of ws) {
       const [wx, wz] = this.wheelWorld(w);
       w.groundPrev = w.ground;
-      w.ground = this.ground(wx, wz);
+      const t = this.terrain(wx, wz);
+      // tyre envelope: the tyre "wraps" small steps over ~12 cm of road, so a
+      // kerb edge is a quick ramp for the suspension, not an instant jump
+      const tau = Math.max(0.002, 0.12 / Math.max(1, Math.abs(this.vx)));
+      w.ground += (t.y - w.ground) * Math.min(1, dt / tau);
+      w.surfMu = t.mu;
+      w.surfRoll = t.roll;
+      w.kerb = t.kerb;
     }
 
     const force: number[] = [];
@@ -584,7 +598,7 @@ export class Car {
       w.kappa = (w.omega * R - vl) / denom;
       w.alpha = Math.atan2(vt, denom);
 
-      const muW = mu * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
+      const muW = mu * w.surfMu * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
       w.maxF = muW * w.Fz;
       const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
       w.fx = tf.fx * w.maxF;
@@ -627,7 +641,10 @@ export class Car {
 
     // ---------- resistances ----------
     const speed = Math.hypot(this.vx, this.vy);
-    Fx += -p.dragCoef * this.vx * speed - (p.rollingCoef + this.surfaceRoll) * m * G * Math.tanh(this.vx * 2);
+    // rolling resistance per wheel (its load and its surface: grass drags more)
+    let rollF = 0;
+    for (const w of this.wheels) rollF += (p.rollingCoef + this.surfaceRoll + w.surfRoll) * w.Fz;
+    Fx += -p.dragCoef * this.vx * speed - rollF * Math.tanh(this.vx * 2);
     Fy += -p.dragCoef * this.vy * speed;
 
     // ---------- gravity on slopes (ground plane under the four wheels) ----------

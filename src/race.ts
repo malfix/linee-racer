@@ -347,7 +347,7 @@ export function startRace(params: URLSearchParams): void {
     const worstSlip = Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0)));
     audio.update({
       rpm: car.rpm, throttle: ctl.throttle, gear: car.gear, shifting: car.shifting, speed: car.speed,
-      slip: worstSlip, impact: hitNow ? sim.lastImpact : 0,
+      slip: worstSlip, impact: hitNow ? sim.lastImpact : 0, kerb: Math.min(1, sim.onKerb * 2),
     });
     if (hitNow) rumble.hit(sim.lastImpact);
     let dFz = 0;
@@ -358,7 +358,7 @@ export function startRace(params: URLSearchParams): void {
       abs: ctl.brake > 0.1 && car.wheels.some((w) => w.abs < 0.95),
       spin: car.wheels.some((w) => w.driven && w.kappa * dir > car.p.kappaPeak * 1.5 && car.speed > 1),
       bump: dt > 0 ? Math.max(0, (dFz / (car.p.mass * 9.81) / dt) * 0.1 - 0.06) : 0,
-      kerb: 0,
+      kerb: Math.min(1, sim.onKerb * 2),
       speed: car.speed,
     }, simTime);
 

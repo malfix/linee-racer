@@ -1,11 +1,8 @@
 import type { Car, CarInput } from './physics/car';
 import type { Track } from './track/track';
 
-const GRASS_MU = 0.6;
-const GRASS_ROLL = 0.06;
-
 /**
- * Car + track: ground height under the wheels, surface grip, wall collisions.
+ * Car + track: ground and surface under each wheel (asphalt / kerb / grass), wall collisions.
  * Shared by the game loop and the tests.
  */
 export class Sim {
@@ -22,15 +19,20 @@ export class Sim {
 
   constructor(readonly car: Car, readonly track: Track) {
     car.ground = (x, z) => track.heightAt(x, z, this.groundHint);
+    // each wheel reads its own surface (grip, rolling resistance, kerb ribs)
+    car.terrain = (x, z) => track.terrainAt(x, z, this.groundHint);
   }
 
-  /** call once per rendered frame: surface under the car */
+  /** call once per rendered frame: where the car is (HUD "ERBA", skid marks) */
   updateSurface(): void {
     const q = this.track.closest(this.car.x, this.car.z, this.trackIndex);
     this.trackIndex = q.index;
     this.onGrass = !this.track.hasWalls && Math.abs(q.lateral) > this.track.halfWidth(q.index) + 0.5;
-    this.car.surfaceMu = this.onGrass ? GRASS_MU : 1;
-    this.car.surfaceRoll = this.onGrass ? GRASS_ROLL : 0;
+  }
+
+  /** fraction of wheels on a kerb (0..1) */
+  get onKerb(): number {
+    return this.car.wheels.reduce((a, w) => a + w.kerb, 0) / 4;
   }
 
   step(dt: number, input: CarInput): void {

@@ -40,6 +40,17 @@ export interface TrackSample {
   hw: number;
 }
 
+/** surface under a wheel */
+export interface Terrain {
+  y: number;
+  /** grip multiplier */
+  mu: number;
+  /** extra rolling resistance coefficient */
+  roll: number;
+  /** 1 on a kerb */
+  kerb: number;
+}
+
 export interface TrackQuery {
   index: number;
   /** progress along the lap (m) */
@@ -255,6 +266,41 @@ export class Track {
     if (s < 0) s += this.length;
     if (s >= this.length) s -= this.length;
     return { index: best, s, lateral: dx * smp.nx + dz * smp.nz };
+  }
+
+  /** kerb width (m) outside the road edge in corners */
+  get kerbWidth(): number {
+    return this.hasWalls ? 0.8 : 1.2;
+  }
+
+  /** corners get kerbs (same rule as the drawing) */
+  hasKerb(i: number): boolean {
+    const n = this.samples.length;
+    return Math.abs(this.samples[((i % n) + n) % n].k) > 1 / 90;
+  }
+
+  /**
+   * What is under a wheel: height (with kerb ribs), grip and rolling resistance.
+   * - asphalt: mu 1
+   * - kerb (corners, from the road edge outwards): ribs 2.5 cm every 1.2 m, mu 0.9
+   * - grass (open tracks, off the road): mu 0.6, extra rolling resistance
+   * Street circuits: asphalt up to the barriers.
+   */
+  terrainAt(x: number, z: number, hint: number[]): Terrain {
+    const y = this.heightAt(x, z, hint);
+    const i = hint[0];
+    const smp = this.samples[i];
+    const dx = x - smp.x, dz = z - smp.z;
+    const lat = Math.abs(dx * smp.nx + dz * smp.nz);
+    const hw = smp.hw;
+    if (lat > hw && lat < hw + this.kerbWidth && this.hasKerb(i)) {
+      const along = smp.s + dx * smp.tx + dz * smp.tz;
+      const rib = 0.5 + 0.5 * Math.cos((along * 2 * Math.PI) / 1.2);
+      const edge = Math.min(1, (lat - hw) / 0.15); // 15 cm ramp up from the asphalt
+      return { y: y + edge * (0.01 + 0.025 * rib), mu: 0.9, roll: 0.01, kerb: 1 };
+    }
+    if (!this.hasWalls && lat > hw + 0.5) return { y, mu: 0.6, roll: 0.06, kerb: 0 };
+    return { y, mu: 1, roll: 0, kerb: 0 };
   }
 
   /**

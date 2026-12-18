@@ -31,7 +31,7 @@ export function buildTrackModel(track: Track): THREE.Group {
     // kerbs on corners
     if (Math.abs(S[i].k) > 1 / 90) {
       for (const side of [1, -1]) {
-        const out = i % 2 === 0 ? (track.hasWalls ? 0.5 : 1.2) : 0;
+        const out = i % 2 === 0 ? track.kerbWidth : 0;
         kerbs.push(...edge(i, side), ...edge(i + 1, side, out));
       }
     }

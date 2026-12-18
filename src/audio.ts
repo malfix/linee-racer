@@ -24,6 +24,8 @@ export interface SoundState {
   slip: number;
   /** speed of a wall hit this frame (m/s), 0 if none */
   impact: number;
+  /** wheels on a kerb, 0..1 */
+  kerb: number;
 }
 
 /** Pure mapping engine state → tone parameters (testable). */
@@ -47,6 +49,8 @@ export class CarAudio {
   private squeal!: GainNode;
   private squealFilter!: BiquadFilterNode;
   private wind!: GainNode;
+  private kerbGain!: GainNode;
+  private kerbLfo!: OscillatorNode;
   private noise!: AudioBuffer;
   private lastGear = 1;
   private muted = false;
@@ -150,6 +154,23 @@ export class CarAudio {
     this.wind = ctx.createGain();
     this.wind.gain.value = 0;
     noiseSrc().connect(windFilter).connect(this.wind).connect(this.master);
+
+    // ---- kerb rumble: low noise, amplitude-modulated at the rib rate ----
+    const kerbFilter = ctx.createBiquadFilter();
+    kerbFilter.type = 'lowpass';
+    kerbFilter.frequency.value = 260;
+    const kerbMod = ctx.createGain();
+    kerbMod.gain.value = 0.5;
+    this.kerbLfo = ctx.createOscillator();
+    this.kerbLfo.type = 'square';
+    this.kerbLfo.frequency.value = 10;
+    const lfoDepth = ctx.createGain();
+    lfoDepth.gain.value = 0.5;
+    this.kerbLfo.connect(lfoDepth).connect(kerbMod.gain);
+    this.kerbLfo.start();
+    this.kerbGain = ctx.createGain();
+    this.kerbGain.gain.value = 0;
+    noiseSrc().connect(kerbFilter).connect(kerbMod).connect(this.kerbGain).connect(this.master);
   }
 
   private bang(strength: number): void {
@@ -195,5 +216,9 @@ export class CarAudio {
     this.wind.gain.setTargetAtTime(Math.min(0.25, (s.speed / 70) ** 2 * 0.25), t, 0.2);
 
     if (s.impact > 1.5) this.bang(s.impact);
+
+    // kerb: rumble pulsing at the rib rate (ribs every 1.2 m)
+    this.kerbGain.gain.setTargetAtTime(Math.min(1, s.kerb) * Math.min(1, s.speed / 6) * 0.35, t, 0.02);
+    this.kerbLfo.frequency.setTargetAtTime(Math.max(2, s.speed / 1.2), t, 0.05);
   }
 }
