@@ -46,6 +46,11 @@ export class Hud {
   private msgTimer = 0;
   private showTele = false;
 
+  /** replay caption (top left); null clears it */
+  setReplayInfo(text: string | null): void {
+    this.left.textContent = text ?? '';
+  }
+
   toggleTelemetry(): void {
     this.showTele = !this.showTele;
     this.tele.style.display = this.showTele ? 'block' : 'none';

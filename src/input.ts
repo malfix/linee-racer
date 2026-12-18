@@ -69,6 +69,11 @@ export class Input {
     return had;
   }
 
+  /** a key is currently held */
+  isDown(code: string): boolean {
+    return this.keys.has(code);
+  }
+
   private down(...codes: string[]): boolean {
     return codes.some((c) => this.keys.has(c));
   }

@@ -15,6 +15,7 @@ import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { CarModel } from './render/carModel';
 import { Particles } from './render/particles';
+import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
@@ -119,6 +120,8 @@ export function startRace(params: URLSearchParams): void {
   let lastS: number | null = null;
   let halfway = false;
   let lastLap: number | null = null;
+  /** time span of the last valid lap (for the replay) */
+  let lastLapRange: { t0: number; t1: number } | null = null;
   /** a reset (R) during the lap invalidates it — no teleport shortcuts in the ghost */
   let lapClean = false;
 
@@ -178,6 +181,7 @@ export function startRace(params: URLSearchParams): void {
       if (lastS > 0.8 * L && s < 0.2 * L) {
         if (lapStart !== null && halfway && lapClean) {
           lastLap = simTime - lapStart;
+          lastLapRange = { t0: lapStart, t1: simTime };
           stats.laps++;
           const isBest = bestLap === null || lastLap < bestLap;
           const ev = sectors.finishLap(lastLap, isBest);
@@ -214,6 +218,8 @@ export function startRace(params: URLSearchParams): void {
   }
 
   function restart(): void {
+    replayBuf.clear();
+    lastLapRange = null;
     placeOnTrack(startS);
     skids.clear();
     lapStart = null;
@@ -250,15 +256,18 @@ export function startRace(params: URLSearchParams): void {
       <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
       <div class="list">
         <div class="item" data-item>RIPRENDI</div>
+        <div class="item" data-item>REPLAY ${lastLapRange ? 'ULTIMO GIRO' : 'ULTIMI 60 S'}</div>
         <div class="item" data-item>RICOMINCIA</div>
         <div class="item" data-item>CAMBIA PISTA</div>
         <div class="item" data-item>MENU PRINCIPALE</div>
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI</div>`;
-    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
+    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')].filter((_e, i) => i !== 1);
+    const replayEl = pauseEl.querySelectorAll<HTMLElement>('[data-item]')[1];
     pauseNav.set(
       [
         { el: els[0], select: resume },
+        { el: replayEl, select: startReplay },
         { el: els[1], select: () => { restart(); resume(); } },
         {
           el: els[2],
@@ -276,6 +285,70 @@ export function startRace(params: URLSearchParams): void {
     pauseNav.active = true;
   };
 
+  // ---------- replay ----------
+  const replayBuf = new ReplayBuffer(120);
+  const tvCams = tvCameras(track);
+  let replay: { t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
+  const replayCamPos = new THREE.Vector3();
+  function startReplay(): void {
+    if (replayBuf.length < 30) { hud.flash('niente da rivedere'); return; }
+    const t1 = lastLapRange?.t1 ?? replayBuf.end;
+    const t0 = lastLapRange ? Math.max(lastLapRange.t0, replayBuf.start) : Math.max(replayBuf.start, t1 - 60);
+    replay = { t: t0, t0, t1, playing: true, tv: true, hint: -1 };
+    pauseNav.active = false;
+    pauseEl.style.display = 'none';
+    document.body.classList.add('replay-mode');
+    ghostModel.root.visible = false;
+    rivalModel.root.visible = false;
+    audio.suspend(false);
+    input.drain();
+  }
+  function stopReplay(): void {
+    replay = null;
+    document.body.classList.remove('replay-mode');
+    hud.setReplayInfo(null);
+    carModel.update(car); // back to the live car
+    chase.snap(car);
+    pause();
+  }
+  /** one replay frame: advance time, pose the car, TV / chase camera, sound */
+  function replayFrame(dt: number): void {
+    const r = replay!;
+    if (input.consume('Escape')) { stopReplay(); return; }
+    if (input.consume('KeyC')) r.tv = !r.tv;
+    if (input.consume('Space')) r.playing = !r.playing;
+    const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
+    r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
+    if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
+    const f = replayBuf.at(r.t)!;
+    carModel.updatePose(f, car.p.wheelRadius);
+    if (r.tv) {
+      const q = track.closest(f.x, f.z, r.hint);
+      r.hint = q.index;
+      const cam = tvCams[pickTvCamera(tvCams, q.s, track.length)];
+      camera.position.set(cam.x, cam.y, cam.z);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(f.x, f.y + 0.8, f.z);
+      camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
+    } else {
+      const fx = Math.sin(f.h), fz = Math.cos(f.h);
+      replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), Math.min(1, dt * 6));
+      camera.position.copy(replayCamPos);
+      camera.lookAt(f.x + fx * 6, f.y + 0.8, f.z + fz * 6);
+      camera.fov = 62;
+    }
+    camera.updateProjectionMatrix();
+    audio.update({
+      rpm: f.rpm, throttle: f.throttle, gear: f.gear, shifting: false, speed: f.speed,
+      slip: f.slip, impact: 0, kerb: 0,
+    });
+    const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
+    hud.setReplayInfo(
+      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${r.tv ? 'TV' : 'INSEGUIMENTO'}${r.playing ? '' : '  ❚❚'}\n` +
+        `C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI`,
+    );
+  }
+
   if (params.has('pausa')) pause(); // debug: open the pause menu at start
 
   // ---------- loop ----------
@@ -285,6 +358,15 @@ export function startRace(params: URLSearchParams): void {
   function frame(now: number): void {
     const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
     lastT = now;
+
+    if (replay) {
+      input.read(0); // poll the gamepad (Start → Escape)
+      replayFrame(dt);
+      if (bloomOn) composer.render();
+      else renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+      return;
+    }
 
     if (paused) {
       if (bloomOn) composer.render();
@@ -380,6 +462,12 @@ export function startRace(params: URLSearchParams): void {
       kerb: Math.min(1, sim.onKerb * 2),
       speed: car.speed,
     }, simTime);
+
+    replayBuf.push({
+      t: simTime, x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
+      steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: ctl.throttle,
+      gear: car.gear, speed: car.speed, slip: worstSlip,
+    });
 
     const sLap = track.closest(car.x, car.z, trackHint).s;
     updateLap(sLap);

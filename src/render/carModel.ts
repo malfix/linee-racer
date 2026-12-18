@@ -70,13 +70,20 @@ export class CarModel {
   }
 
   /** place the model from a recorded pose (ghost playback) */
-  updatePose(pose: { x: number; y: number; z: number; h: number; p: number; r: number }, wheelRadius: number): void {
+  updatePose(
+    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number },
+    wheelRadius: number,
+  ): void {
     this.root.position.set(pose.x, 0, pose.z);
     this.root.rotation.y = pose.h;
     this.body.position.y = pose.y;
     this.body.rotation.x = -pose.p;
     this.body.rotation.z = pose.r;
-    for (const pv of this.pivots) pv.position.y = pose.y + wheelRadius;
+    this.pivots.forEach((pv, i) => {
+      pv.position.y = pose.y + wheelRadius;
+      if (pose.steer !== undefined && i < 2) pv.rotation.y = pose.steer;
+    });
+    if (pose.wheel !== undefined) for (const s of this.spinners) s.rotation.x = pose.wheel;
   }
 
   update(car: Car): void {
