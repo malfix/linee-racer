@@ -12,6 +12,7 @@ import { applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { Nav, NavInput, type NavItem } from './nav';
 import { showEditor } from '../editor/editor';
+import { showPhotoImport } from '../photo/photoImport';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
 
 /**
@@ -71,15 +72,17 @@ export function showMenu(root: HTMLElement): void {
         <div class="item" data-item>GAREGGIA</div>
         <div class="item" data-item>ASSETTO</div>
         <div class="item" data-item>EDITOR PISTE</div>
+        <div class="item" data-item>PISTA DA FOTO</div>
         <div class="item" data-item>COMANDI</div>
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
-    const [race, setup, editor, controls] = items(el);
+    const [race, setup, editor, photo, controls] = items(el);
     nav.set(
       [
         { el: race, select: () => carSelect() },
         { el: setup, select: () => setupScreen() },
         { el: editor, select: () => editorScreen() },
+        { el: photo, select: () => photoScreen() },
         { el: controls, select: () => controlsScreen() },
       ],
       { start },
@@ -391,6 +394,11 @@ export function showMenu(root: HTMLElement): void {
     showEditor(root, () => { nav.active = true; title(2); });
   }
 
+  function photoScreen(): void {
+    nav.active = false;
+    showPhotoImport(root, () => { nav.active = true; title(3); });
+  }
+
   function controlsScreen(): void {
     const el = screen(`
       <div class="heading">COMANDI</div>
@@ -410,7 +418,7 @@ export function showMenu(root: HTMLElement): void {
       </table>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
       <div class="hint">ESC / B INDIETRO</div>`);
-    nav.set([{ el: items(el)[0], select: () => title(3) }], { back: () => title(3) });
+    nav.set([{ el: items(el)[0], select: () => title(4) }], { back: () => title(4) });
   }
 
   // ?schermata=auto|piste|assetto|comandi opens a screen directly (debug/screenshots)
@@ -420,5 +428,6 @@ export function showMenu(root: HTMLElement): void {
   else if (direct === 'assetto') setupScreen();
   else if (direct === 'comandi') controlsScreen();
   else if (direct === 'editor') editorScreen();
+  else if (direct === 'foto') photoScreen();
   else title();
 }
