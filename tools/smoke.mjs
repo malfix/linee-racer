@@ -25,12 +25,21 @@ await step('menu loads', async () => {
   await page.goto(base);
   await page.waitForSelector('.logo', { timeout: 10000 });
 });
-await step('menu → car → track', async () => {
+await step('menu → car → driver → track', async () => {
   await human();
   await page.keyboard.press('Enter'); // GAREGGIA
   await page.waitForSelector('.car-card', { timeout: 10000 });
   await human();
   await page.keyboard.press('Enter'); // car
+  await page.waitForSelector('.driver-card', { timeout: 10000 });
+  await human();
+  await page.keyboard.press('ArrowRight'); // second driver
+  await page.waitForFunction(() => {
+    const c = document.querySelector('.driver-card.focus [data-effect]');
+    return c && c.textContent && c.textContent !== '…';
+  }, null, { timeout: 10000 });
+  await page.screenshot({ path: `${out}/smoke_drivers.png` });
+  await page.keyboard.press('Enter'); // driver
   await page.waitForSelector('.track-card', { timeout: 10000 });
   await page.screenshot({ path: `${out}/smoke_tracks.png` });
 });
@@ -65,7 +74,7 @@ await step('pause and resume', async () => {
 });
 await step('race vs AI: countdown, start, position in the HUD', async () => {
   const sep = base.includes('?') ? '&' : '?';
-  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=anello&auto=linea-gt&gara=3`);
+  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=anello&auto=linea-gt&pilota=nauda&gara=3`);
   await page.waitForSelector('canvas', { timeout: 15000 });
   await page.waitForTimeout(5000); // countdown 3.5 s
   await page.keyboard.down('ArrowUp');

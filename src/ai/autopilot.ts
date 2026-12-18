@@ -64,8 +64,12 @@ export class Autopilot {
     const n = S.length;
     const spacing = this.track.length / n;
 
+    const here = S[trackIndex];
+    // off the road (spin, contact): aim a bit further ahead, so the target is
+    // never inside the turning circle — otherwise the car circles on the grass
+    const offRoad = Math.max(0, Math.abs((car.x - here.x) * here.nx + (car.z - here.z) * here.nz) - here.hw);
     // pure pursuit: look ahead proportional to speed
-    const look = Math.round((8 + car.speed * 0.6) / spacing);
+    const look = Math.round((8 + car.speed * 0.6 + Math.min(25, 3 * offRoad)) / spacing);
     const tgt = S[(trackIndex + look) % n];
     // the line followed can be shifted sideways (racing variety, overtaking)
     const off = Math.max(-tgt.hw + 1.4, Math.min(tgt.hw - 1.4, this.offset));
@@ -78,26 +82,31 @@ export class Autopilot {
     const L = car.p.a + car.p.b;
     // pure pursuit is kinematic (ignores tyre slip angles): add a Stanley-style
     // cross-track term so the car is pulled back when it drifts off the line
-    const here = S[trackIndex];
     const hereOff = Math.max(-here.hw + 1.4, Math.min(here.hw - 1.4, this.offset));
     const lat = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz - hereOff; // + = left of the line
     // yaw damping: the arc to the target asks for a yaw rate; a driver counters
     // any extra rotation at once (kills the slow weave under braking at speed)
     const yawWanted = (car.speed * 2 * Math.sin(alpha)) / Math.max(ld, 1);
     const damp = (YAW_DAMP * (car.yawRate - yawWanted) * L) / Math.max(car.speed, 5);
-    const delta = Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2) - damp;
+    // off the road: just point at the target (the cross-track term alone would hold
+    // full lock and circle; pure pursuit steers too little when the road is far away)
+    const delta = offRoad > 0
+      ? alpha
+      : Math.atan2(2 * L * Math.sin(alpha), ld) - Math.atan2(0.8 * lat, car.speed + 2) - damp;
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
     // target speed: the slowest corner within braking reach
     // Brake hard in a straight line, gently if the road to the corner already bends
     // (braking while cornering steals grip from the tyres → spins).
     // the car's own grip: tyre compound (relative to the sporty 1.2 the AI was tuned on)
-    // and downforce, which grows with speed² (a = mu·(g + dk·v²))
+    // and downforce, which grows with speed² (a = mu·(g + dk·v²)); braking is planned
+    // at the same fraction of the car's limit: more braking grip (driver) → brakes later
     const gripScale = car.p.mu / 1.2;
     const dk = Math.max(0, car.p.downforce) / car.p.mass;
     const aeroNow = 1 + (0.6 * dk * car.speed * car.speed) / 9.81;
-    const straightG = this.straightBrakingG * gripScale * aeroNow;
-    const bendG = this.brakingG * gripScale * aeroNow;
+    const bG = car.p.brakeGrip;
+    const straightG = this.straightBrakingG * gripScale * aeroNow * bG;
+    const bendG = this.brakingG * gripScale * aeroNow * bG;
     const reach = Math.round((40 + (car.speed * car.speed) / (2 * straightG * 9.81) * 1.3) / spacing);
     let vTarget = 200;
     let bendSoFar = 0;
@@ -105,6 +114,7 @@ export class Autopilot {
     for (let i = 0; i < reach; i++) {
       const k = this.kCorner[(trackIndex + i) % n];
       if (k > 1e-4) {
+        // downforce adds grip ∝ v²: v² = a·mu·g / (k − a·mu·D/m), unlimited where aero alone holds the car
         const den = k - am * dk;
         const vCorner = den > 0 ? Math.sqrt((am * 9.81) / den) : 200;
         // allowed speed now so we can brake down to vCorner over distance d

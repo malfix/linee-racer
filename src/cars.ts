@@ -130,9 +130,15 @@ export function carById(id: string | null): CarEntry {
 }
 
 /**
- * Storage key for per-track records (ghost, sectors, stats) of a car.
- * Linea GT keeps the plain track key so earlier records stay valid.
+ * Storage key for the records (ghost, sectors, stats, rival) made before
+ * drivers existed: per track and car, no driver bonus (or an unknown one).
+ * Linea GT keeps the plain track key.
  */
-export function recordKey(trackKey: string, carId: string): string {
+export function legacyRecordKey(trackKey: string, carId: string): string {
   return carId === CARS[0].id ? trackKey : `${trackKey}@${carId}`;
+}
+
+/** storage key for per-track records of a car driven by a driver (bonuses change lap times) */
+export function recordKey(trackKey: string, carId: string, driverId: string): string {
+  return `${legacyRecordKey(trackKey, carId)}#${driverId}`;
 }

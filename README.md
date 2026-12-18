@@ -19,9 +19,18 @@ Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A confer
 - **GAREGGIA** → scelta auto: 54 auto in 7 categorie (↑↓ categoria, ◀ ▶ auto), con
   dati simulati accanto a quelli dichiarati, gomme, cambio, aiuti di serie, i 5
   punteggi (accelerazione, velocità massima, maneggevolezza, frenata, aderenza) e il
-  tempo del pilota automatico su ogni pista → scelta pista (mappa dall'alto,
+  tempo del pilota automatico su ogni pista → scelta pilota → scelta pista (mappa dall'alto,
   profilo altimetrico, lunghezza, dislivello, pendenze, larghezza, curve, rettilineo,
   galleria + i tuoi dati: giro migliore, giri, km, minuti, velocità max, contatti muro).
+- **Piloti**: 10 piloti inventati (nomi che ricordano i campioni, con le iniziali
+  di nome e cognome scambiate). Ognuno ha due tratti di carattere e migliora UNA
+  caratteristica dell'auto: grip, potenza, trazione, velocità di punta, grip in frenata,
+  gomme, carico aerodinamico, fuoristrada, leggerezza, ripresa. I bonus sono tarati
+  sullo stesso valore, circa 0,6% del tempo sul giro in media, e ognuno rende di più su
+  un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli
+  avversari AI hanno un pilota con il suo bonus. I tratti di carattere per ora
+  sono solo descrittivi. Record, ghost e rivali sono salvati per pista, auto **e
+  pilota**; i record fatti prima dei piloti restano visibili come «prima dei piloti».
 - **CLASSIFICHE** → tempi sul giro del pilota automatico per pista (◀ ▶) e categoria (↑↓).
 - **ASSETTO** (dell'ultima auto scelta) → gomme, differenziale, ripartizione frenata,
   molle, bilanciamento (barre antirollio), TC, ABS, sterzo assistito, curva stick,
@@ -33,8 +42,8 @@ Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A confer
 In gara: **Esc / Start** = pausa (riprendi, ricomincia, cambia pista, menu).
 
 Parametri URL utili:
-- `?pista=monaco&auto=linea-gt` — parti direttamente in gara (il menu usa questi)
-- `?schermata=auto|piste|assetto|comandi` — apri una schermata del menu (debug)
+- `?pista=monaco&auto=linea-gt&pilota=nauda` — parti direttamente in gara (il menu usa questi)
+- `?schermata=auto|piloti|piste|assetto|comandi` — apri una schermata del menu (debug)
 - `?pausa` — apri la pausa all'avvio (debug)
 - `?demo` — l'auto guida da sola (autopilota)
 - `?tele` — telemetria aperta
@@ -111,6 +120,7 @@ src/
   track/monaco.ts       Monaco (generato da tools/build_monaco.py)
   ai/autopilot.ts       pilota automatico (demo, avversari, classifiche): frena e curva
                         in base a grip delle gomme e deportanza dell'auto
+  drivers.ts            piloti: tratti e bonus sull'auto
   realCars/spec.ts      scheda tecnica reale → parametri fisici (vedi docs/AUTO.md)
   realCars/data.ts      le 50 auto leggendarie: dati reali, fonti e stime
   realCars/shapes.ts    sagome laterali normalizzate (riconoscibili, stile vettoriale)
@@ -154,6 +164,17 @@ Numeri attuali (dai test): 0-100 km/h 5,8 s · vel. max 255 km/h · 100-0 in 36 
 3. ✅ 4 ruote indipendenti + differenziale, TC/ABS su slip ratio
 4. ✅ Sospensioni (molle/smorzatori/antirollio), dislivelli, Monaco
 5. ✅ Ghost del giro migliore, larghezza variabile (Monaco misurata)
-6. Avversari IA
-7. Tuning, mappatura volante
-8. Import pista da foto del foglio
+6. ✅ Avversari IA
+7. ✅ Scelta del pilota (bonus bilanciati sull'auto)
+8. ✅ Import pista da foto del foglio
+9. Tratti di carattere dei piloti in gara, mappatura volante
+
+## Licenza
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md): puoi usare, copiare, modificare e
+condividere il gioco per qualsiasi scopo **non commerciale** (uso personale,
+studio, hobby, scuole, enti no-profit). L'uso commerciale richiede un accordo
+separato con l'autore.
+
+I dati delle piste ricavati da OpenStreetMap (Monaco, Monza, sopraelevata) sono
+© OpenStreetMap contributors, licenza [ODbL](https://www.openstreetmap.org/copyright).

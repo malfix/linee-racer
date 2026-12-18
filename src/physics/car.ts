@@ -109,6 +109,10 @@ export interface CarParams {
   launchRpm: number;
 
   chassisTau: number;
+  /** 0..1: share of the grip lost on grass/kerbs that the driver recovers (0 = none) */
+  offroadGrip: number;
+  /** grip multiplier while braking (late-braking skill); 1 = none */
+  brakeGrip: number;
 }
 
 export const DEFAULT_CAR: CarParams = {
@@ -185,6 +189,8 @@ export const DEFAULT_CAR: CarParams = {
   axleLoadRef: false,
 
   chassisTau: 0.08,
+  offroadGrip: 0,
+  brakeGrip: 1,
 };
 
 /**
@@ -476,7 +482,7 @@ export class Car {
       // kerb edge is a quick ramp for the suspension, not an instant jump
       const tau = Math.max(0.002, 0.12 / Math.max(1, Math.abs(this.vx)));
       w.ground += (t.y - w.ground) * Math.min(1, dt / tau);
-      w.surfMu = t.mu;
+      w.surfMu = t.mu < 1 ? 1 - (1 - t.mu) * (1 - this.p.offroadGrip) : t.mu;
       w.surfRoll = t.roll;
       w.kerb = t.kerb;
     }
@@ -694,7 +700,8 @@ export class Car {
     const Fz0 = (m * G) / 4;
     const Fz0F = p.axleLoadRef ? (m * G * p.b) / (2 * L) : Fz0;
     const Fz0R = p.axleLoadRef ? (m * G * p.a) / (2 * L) : Fz0;
-    const mu = p.mu * this.surfaceMu;
+    // braking skill: more grip while the brake pedal is pressed
+    const mu = p.mu * this.surfaceMu * (brake > 0.05 ? p.brakeGrip : 1);
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
     const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
     const nDriven = this.wheels.filter((w) => w.driven).length;

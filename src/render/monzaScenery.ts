@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { FILL, segments, vectorSolid } from './vector';
+import { buildBankingGeometry } from '../track/banking';
 
 /**
  * Monza: a few references only — the old high-speed banking (from OSM),
@@ -14,28 +15,18 @@ export function buildMonzaScenery(
   const f = track.data.features ?? {};
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const ground = (x: number, z: number) => track.heightAt(x, z, [-1]);
 
   // ---- old banking: a sloped concrete wall rising outwards (black fill + lines) ----
+  // trimmed where it merges with the main straight, on a bridge where the road passes under it
+  const bank = buildBankingGeometry(track, f.banking ?? []);
   const bankLines: number[] = [];
   const bankFill: number[] = [];
-  for (const line of f.banking ?? []) {
-    for (let i = 0; i + 1 < line.length; i++) {
-      const [ax, az] = line[i], [bx, bz] = line[i + 1];
-      const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1;
-      // outward = away from the centre of the whole complex
-      const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-      let nx = dz / l, nz = -dx / l;
-      if ((ax - cx) * nx + (az - cz) * nz < 0) { nx = -nx; nz = -nz; }
-      const ya = ground(ax, az), yb = ground(bx, bz);
-      const W = 12, H = 6; // the banking climbs ~6 m over its width
-      const a0: [number, number, number] = [ax, ya, az], b0: [number, number, number] = [bx, yb, bz];
-      const a1: [number, number, number] = [ax + nx * W, ya + H, az + nz * W], b1: [number, number, number] = [bx + nx * W, yb + H, bz + nz * W];
-      bankLines.push(...a0, ...b0, ...a1, ...b1);
-      if (i % 3 === 0) bankLines.push(...a0, ...a1);
-      bankFill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
-    }
-  }
+  bank.quads.forEach(({ a0, b0, a1, b1 }, i) => {
+    bankLines.push(...a0, ...b0, ...a1, ...b1);
+    if (i % 3 === 0) bankLines.push(...a0, ...a1);
+    bankFill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
+  });
+  for (const { base, top } of bank.pillars) bankLines.push(...base, ...top);
   if (bankFill.length) {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(bankFill, 3));

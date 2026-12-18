@@ -164,3 +164,11 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
 .bar-v { display: inline-block; min-width: 3ch; text-align: right; }
 table.scores td:first-child { font-size: 11px; }
 .ranking { max-height: 52vh; overflow-y: auto; }
+/* --- driver cards --- */
+.driver-card { display: flex; flex-direction: column; gap: 14px; width: min(560px, 86vw); }
+.driver-card table.traits td:first-child { padding-right: 18px; white-space: nowrap; vertical-align: top; }
+.driver-card table.traits td:last-child { text-align: left; text-transform: none; letter-spacing: 0.04em; opacity: 0.85; }
+.driver-card .bonus { border: 1px solid #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.driver-card .bonus-head { display: flex; justify-content: space-between; gap: 18px; font-size: 15px; }
+.driver-card .desc { max-width: none; }
+.track-card tr.legacy td { opacity: 0.55; }

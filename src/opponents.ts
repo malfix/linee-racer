@@ -2,6 +2,7 @@ import { Car, type CarInput } from './physics/car';
 import { Sim } from './sim';
 import { Autopilot } from './ai/autopilot';
 import { CARS, type CarEntry } from './cars';
+import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
 
 /**
@@ -12,6 +13,7 @@ import type { Track } from './track/track';
 export interface Racer {
   name: string;
   entry: CarEntry;
+  driver: DriverEntry;
   car: Car;
   sim: Sim;
   ai: Autopilot | null;
@@ -31,7 +33,6 @@ export interface Racer {
   baseOffset: number;
 }
 
-const NAMES = ['ROSSI', 'BIANCHI', 'VERDI', 'NERI', 'GALLI'];
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 export const COUNTDOWN = 3.5;
@@ -43,12 +44,14 @@ export class RaceField {
 
   constructor(
     readonly track: Track,
-    player: { car: Car; sim: Sim; entry: CarEntry },
+    player: { car: Car; sim: Sim; entry: CarEntry; driver?: DriverEntry },
     opponents: number,
     readonly totalLaps: number,
+    /** AI drivers in grid order; default: random, all different from the player's */
+    aiDrivers?: DriverEntry[],
   ) {
-    const mk = (name: string, entry: CarEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
-      name, entry, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
+    const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
+      name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
       halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset,
     });
     // AI cars: the other models of the catalogue, slightly different skill and lines
@@ -56,15 +59,23 @@ export class RaceField {
     const others = CARS.filter((c) => c.id !== player.entry.id);
     const same = others.filter((c) => c.category === player.entry.category);
     const pool = same.concat(others.filter((c) => c.category !== player.entry.category), CARS);
+    // each AI gets a different driver (not the player's), with its car bonus
+    const playerDriver = player.driver ?? DRIVERS[0];
+    const drivers = aiDrivers ?? DRIVERS.filter((d) => d !== playerDriver)
+      .map((d) => ({ d, r: Math.random() }))
+      .sort((a, b) => a.r - b.r)
+      .map((x) => x.d);
     for (let k = 0; k < opponents; k++) {
       const entry = pool[k % pool.length];
+      const driver = drivers[k % drivers.length];
       const car = new Car(entry.params);
+      applyDriver(car, driver);
       const sim = new Sim(car, track);
       const ai = new Autopilot(track);
       ai.aggression = (0.6 + 0.07 * ((k * 7) % 3) / 2) * (entry.aiPace ?? 1); // 0.60 … 0.67
-      this.racers.push(mk(NAMES[k % NAMES.length], entry, car, sim, ai, ((k % 3) - 1) * 1.2));
+      this.racers.push(mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2));
     }
-    this.racers.push(mk('TU', player.entry, player.car, player.sim, null, 0));
+    this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null, 0));
     // the player starts at the back of the grid
     this.racers.unshift(this.racers.pop()!);
     this.grid();
