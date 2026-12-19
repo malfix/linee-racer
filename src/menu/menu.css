@@ -121,7 +121,7 @@ table.results tr.me td { text-decoration: underline; text-underline-offset: 4px;
 .carousel .arrow:hover { opacity: 1; }
 .row.single .card:not(.focus) { display: none; }
 .row.single .card.focus { transform: none; }
-#car-count { font-size: 12px; opacity: 0.65; letter-spacing: 0.3em; }
+#car-count, #track-count { font-size: 12px; opacity: 0.65; letter-spacing: 0.3em; }
 
 /* --- drawings --- */
 svg.draw { width: 100%; height: auto; fill: none; stroke: #fff; stroke-width: 0.02; stroke-linejoin: round;

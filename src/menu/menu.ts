@@ -288,8 +288,16 @@ export function showMenu(root: HTMLElement): void {
     }).join('');
     const el = screen(`
       <div class="heading">SCEGLI LA PISTA <span class="count">${car.name} · ${driver.name}</span></div>
-      <div class="row">${cards}</div>
+      <div class="carousel">
+        <span class="arrow" data-dir="left">◀</span>
+        <div class="row single">${cards}</div>
+        <span class="arrow" data-dir="right">▶</span>
+      </div>
+      <div class="count" id="track-count"></div>
       <div class="hint">◀ ▶ SCEGLI · INVIO / A GAREGGIA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
+    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
+      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
+    );
 
     // ghost file actions (mouse on the buttons, or E / I on the focused card)
     const act = async (i: number, what: string) => {
@@ -316,7 +324,12 @@ export function showMenu(root: HTMLElement): void {
         el: card,
         select: () => modeSelect(car, driver, i),
       })),
-      { horizontal: true, back: () => driverSelect(car, DRIVERS.indexOf(driver)), start },
+      {
+        horizontal: true,
+        back: () => driverSelect(car, DRIVERS.indexOf(driver)),
+        start,
+        onFocus: (i) => { el.querySelector('#track-count')!.textContent = `${i + 1} / ${tracks.length}`; },
+      },
     );
   }
 

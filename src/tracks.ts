@@ -1,6 +1,7 @@
 import { TRACK_ANELLO, type TrackData } from './track/track';
 import { TRACK_MONACO } from './track/monaco';
 import { TRACK_MONZA } from './track/monza';
+import { CIRCUITS } from './track/circuits';
 import { loadCustomTracks } from './customTracks';
 
 export interface TrackEntry {
@@ -12,6 +13,27 @@ export interface TrackEntry {
   custom?: boolean;
 }
 
+/** the real circuits, in the order of the 2026 calendar (Monaco and Monza have their own builders and scenery) */
+const CALENDAR: (TrackEntry & { round: number })[] = [
+  {
+    key: 'monaco',
+    name: 'Monaco',
+    place: 'Principato di Monaco',
+    description: 'Circuito cittadino reale: muri, salita al Casinò, tornante, galleria, porto.',
+    data: TRACK_MONACO,
+    round: 8,
+  },
+  {
+    key: 'monza',
+    name: 'Monza',
+    place: 'Autodromo Nazionale',
+    description: 'Il tempio della velocità: rettilinei lunghissimi, varianti, Lesmo, Ascari e Parabolica. Nel parco, la vecchia sopraelevata.',
+    data: TRACK_MONZA,
+    round: 15,
+  },
+  ...CIRCUITS.map(({ key, name, place, description, data, round }) => ({ key, name, place, description, data, round })),
+].sort((a, b) => a.round - b.round);
+
 export const TRACKS: TrackEntry[] = [
   {
     key: 'anello',
@@ -20,20 +42,7 @@ export const TRACKS: TrackEntry[] = [
     description: 'Pista piatta e larga con erba ai lati: per imparare la macchina.',
     data: TRACK_ANELLO,
   },
-  {
-    key: 'monaco',
-    name: 'Monaco',
-    place: 'Principato di Monaco',
-    description: 'Circuito cittadino reale: muri, salita al Casinò, tornante, galleria, porto.',
-    data: TRACK_MONACO,
-  },
-  {
-    key: 'monza',
-    name: 'Monza',
-    place: 'Autodromo Nazionale',
-    description: 'Il tempio della velocità: rettilinei lunghissimi, varianti, Lesmo, Ascari e Parabolica. Nel parco, la vecchia sopraelevata.',
-    data: TRACK_MONZA,
-  },
+  ...CALENDAR.map(({ round: _round, ...entry }) => entry),
 ];
 
 /** built-in tracks + the ones made in the editor / imported from photos */

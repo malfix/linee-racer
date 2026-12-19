@@ -45,7 +45,13 @@ await step('menu → car → driver → track', async () => {
 });
 await step('start race (Monaco)', async () => {
   await human();
-  await page.keyboard.press('ArrowRight');
+  // tracks are in calendar order: browse the carousel to Monaco
+  for (let i = 0; i < 30; i++) {
+    const name = await page.$eval('.track-card.focus .card-title', (e) => e.textContent);
+    if (name === 'Monaco') break;
+    await page.keyboard.press('ArrowRight');
+  }
+  if ((await page.$eval('.track-card.focus .card-title', (e) => e.textContent)) !== 'Monaco') throw new Error('Monaco not found in the carousel');
   await human();
   await page.keyboard.press('Enter'); // track → mode screen
   await page.waitForSelector('#mode-help', { timeout: 10000 });
