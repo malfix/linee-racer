@@ -46,6 +46,7 @@ export function buildTerrain(
 
   const H = new Float32Array(nx * nz);
   const land = new Uint8Array(nx * nz); // 1 = land away from the road (for contours)
+  const seaV = new Float32Array(nx * nz); // 1 = sea (coloured apart from the land)
   const S = track.samples;
 
   for (let j = 0; j < nz; j++) {
@@ -76,6 +77,7 @@ export function buildTerrain(
       const h = (roadY - 0.25) * (1 - t) + target * t;
       H[j * nx + i] = h;
       land[j * nx + i] = !sea && d > band + 12 ? 1 : 0;
+      seaV[j * nx + i] = sea ? 1 : 0;
     }
   }
 
@@ -98,6 +100,7 @@ export function buildTerrain(
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geom.setAttribute('sea', new THREE.BufferAttribute(seaV, 1));
   geom.setIndex(idx);
   const style = opt.style ?? 'nero';
   let minH = Infinity, maxH0 = -Infinity;

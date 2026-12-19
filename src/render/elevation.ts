@@ -62,6 +62,8 @@ export interface ElevationLook {
 /** ground colours for the silhouette base */
 export const SLATE = 0x10161c;
 export const DARK_GREEN = 0x0c1f12;
+/** the sea (Monaco) under the silhouette styles */
+export const SEA = 0x0a1a3a;
 
 const BASE_LOOK: ElevationLook = {
   base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, fill: SLATE, blue: false, gridStep: 20, contourStep: 2,
@@ -131,6 +133,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
     uniforms: {
       uBase: { value: BASE_MODE[look.base] },
       uFill: { value: new THREE.Color(look.fill) },
+      uSea: { value: new THREE.Color(SEA) },
       uGrid: { value: look.grid ? 1 : 0 },
       uContour: { value: look.contour ? 1 : 0 },
       uSlope: { value: look.slope ? 1 : 0 },
@@ -141,9 +144,12 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uRangeH: { value: Math.max(1, maxH - minH) },
     },
     vertexShader: /* glsl */ `
+      attribute float sea;
       varying vec3 vWorld;
       varying float vDist;
+      varying float vSea;
       void main() {
+        vSea = sea;
         vec4 w = modelMatrix * vec4(position, 1.0);
         vWorld = w.xyz;
         vec4 mv = viewMatrix * w;
@@ -155,7 +161,9 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uniform float uGrid, uContour, uSlope, uGridStep, uContourStep, uMinH, uRangeH;
       uniform vec3 uLine;
       uniform vec3 uFill;
+      uniform vec3 uSea;
       varying vec3 vWorld;
+      varying float vSea;
       varying float vDist;
       // antialiased line on a periodic coordinate (1 at the line, 0 away from it)
       float gridLine(float v) {
@@ -185,6 +193,9 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
           vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
           line *= smoothstep(0.002, 0.02, 1.0 - abs(n.y));
         }
+        // the sea: dark blue, no lines on the water (black stays black)
+        if (uBase == 1) c = mix(c, uSea * (0.75 + 0.5 * fade), vSea);
+        line *= 1.0 - vSea;
         c = mix(c, uLine, line * (0.3 + 0.7 * fade));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
