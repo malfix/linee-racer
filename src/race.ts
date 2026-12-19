@@ -14,7 +14,7 @@ import { loadStats, saveStats } from './stats';
 import { loadRival } from './ghostFile';
 import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
-import { isElevationStyle } from './render/elevation';
+import { parseLook } from './render/elevation';
 import { CarModel } from './render/carModel';
 import { Particles } from './render/particles';
 import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
@@ -65,9 +65,8 @@ export function startRace(params: URLSearchParams): void {
   const trackEntry = trackByKey(params.get('pista'));
   const trackKey = trackEntry.key;
   const track = new Track(trackEntry.data);
-  // ?quota=<style> overrides the setup (for screenshots and comparisons)
-  const quota = params.get('quota');
-  scene.add(buildTrackModel(track, isElevationStyle(quota) ? quota : loadSetup().elevation));
+  // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
+  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? loadSetup().elevation));
   const skids = new SkidMarks();
   const particles = new Particles();
   scene.add(particles.object);

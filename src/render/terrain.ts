@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Track, TrackQuery } from '../track/track';
 import { FILL, segments } from './vector';
-import { groundMaterial, type ElevationStyle } from './elevation';
+import { groundMaterial, isPlainBlack, lookOf, type ElevationLook, type ElevationStyle } from './elevation';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -13,7 +13,7 @@ export interface TerrainOptions {
   /** contour line spacing (m); 0 = none */
   contourStep?: number;
   /** how the ground shows its height (default: black, invisible) */
-  style?: ElevationStyle;
+  style?: ElevationStyle | ElevationLook;
 }
 
 const CELL = 10;
@@ -102,7 +102,7 @@ export function buildTerrain(
   const style = opt.style ?? 'nero';
   let minH = Infinity, maxH0 = -Infinity;
   for (const h of H) { minH = Math.min(minH, h); maxH0 = Math.max(maxH0, h); }
-  g.add(new THREE.Mesh(geom, style === 'nero' ? FILL : groundMaterial(style, minH, maxH0)));
+  g.add(new THREE.Mesh(geom, isPlainBlack(lookOf(style)) ? FILL : groundMaterial(style, minH, maxH0)));
 
   // ---- contour lines (marching squares) on land only ----
   const step = opt.contourStep ?? 0;

@@ -3,13 +3,13 @@ import type { Track } from '../track/track';
 import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
-import { hiddenRoad, showsHiddenRoad, type ElevationStyle } from './elevation';
+import { hiddenRoad, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 import { buildMonzaScenery } from './monzaScenery';
 
 type V3 = [number, number, number];
 
 /** Builds all static line geometry of a track (heights included). */
-export function buildTrackModel(track: Track, style: ElevationStyle = 'nero'): THREE.Group {
+export function buildTrackModel(track: Track, style: ElevationStyle | ElevationLook = 'nero'): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const n = S.length;

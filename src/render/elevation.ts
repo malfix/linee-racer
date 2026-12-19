@@ -35,21 +35,96 @@ export function isElevationStyle(v: unknown): v is ElevationStyle {
 }
 
 /** the ground draws a hidden-road ghost pass */
-export function showsHiddenRoad(style: ElevationStyle): boolean {
-  return style === 'xray' || style === 'combo';
+export function showsHiddenRoad(style: ElevationStyle | ElevationLook): boolean {
+  return lookOf(style).xray;
 }
 
-const MODE: Record<ElevationStyle, number> = { nero: 0, sagoma: 1, combo: 1, xray: 0, griglia: 2, curve: 3, colori: 4 };
+/** What the ground draws: a base colour plus optional lines, and the hidden-road pass. */
+export interface ElevationLook {
+  base: 'nero' | 'sagoma' | 'colori';
+  grid: boolean;
+  contour: boolean;
+  xray: boolean;
+  /** lines only where the ground slopes (flat ground stays plain) */
+  slope: boolean;
+  /** brightness of grid/contour lines, 0..1 (sRGB grey) */
+  grey: number;
+  /** tint of the lines: neutral grey, or the old blue-grey */
+  blue: boolean;
+  gridStep: number;
+  contourStep: number;
+}
+
+const BASE_LOOK: ElevationLook = {
+  base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, blue: false, gridStep: 20, contourStep: 2,
+};
+
+const PRESETS: Record<ElevationStyle, Partial<ElevationLook>> = {
+  nero: {},
+  sagoma: { base: 'sagoma' },
+  griglia: { grid: true },
+  curve: { contour: true },
+  colori: { base: 'colori' },
+  xray: { xray: true },
+  combo: { base: 'sagoma', xray: true },
+};
+
+export function lookOf(style: ElevationStyle | ElevationLook): ElevationLook {
+  return typeof style === 'string' ? { ...BASE_LOOK, ...PRESETS[style] } : style;
+}
+
+/**
+ * A look from text: a preset name, or comma-separated pieces, e.g.
+ * "sagoma,griglia,xray", "nero,griglia,curve,grigio=0.12", "griglia,pendenza,passo=40".
+ * Returns null when nothing is recognised.
+ */
+export function parseLook(text: string | null): ElevationLook | null {
+  if (!text) return null;
+  if (isElevationStyle(text)) return lookOf(text);
+  const look: ElevationLook = { ...BASE_LOOK };
+  let known = false;
+  for (const raw of text.split(',')) {
+    const [k, v] = raw.trim().split('=');
+    const n = Number(v);
+    known = true;
+    if (k === 'nero' || k === 'sagoma' || k === 'colori') look.base = k;
+    else if (k === 'griglia') look.grid = true;
+    else if (k === 'curve') { look.contour = true; if (v) look.contourStep = n; }
+    else if (k === 'xray') look.xray = true;
+    else if (k === 'pendenza') look.slope = true;
+    else if (k === 'blu') look.blue = true;
+    else if (k === 'grigio' && n >= 0) look.grey = n;
+    else if (k === 'passo' && n > 0) look.gridStep = n;
+    else known = false;
+  }
+  return known ? look : null;
+}
+
+/** the ground is the plain black fill (cheapest, identical to the classic look) */
+export function isPlainBlack(look: ElevationLook): boolean {
+  return look.base === 'nero' && !look.grid && !look.contour;
+}
+
+const BASE_MODE = { nero: 0, sagoma: 1, colori: 2 } as const;
 
 /**
  * Material for the terrain mesh. Writes depth like the black fill (hidden-line
  * removal still works); the colour carries the elevation cue.
  * `minH`/`maxH`: height range of the ground, for the colour ramp.
  */
-export function groundMaterial(style: ElevationStyle, minH: number, maxH: number): THREE.ShaderMaterial {
+export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH: number, maxH: number): THREE.ShaderMaterial {
+  const look = lookOf(styleOrLook);
+  const g = Math.pow(look.grey, 2.2); // sRGB → linear
+  const lineColor = look.blue ? new THREE.Vector3(g * 0.75, g * 0.95, g * 1.25) : new THREE.Vector3(g, g, g);
   return new THREE.ShaderMaterial({
     uniforms: {
-      uMode: { value: MODE[style] },
+      uBase: { value: BASE_MODE[look.base] },
+      uGrid: { value: look.grid ? 1 : 0 },
+      uContour: { value: look.contour ? 1 : 0 },
+      uSlope: { value: look.slope ? 1 : 0 },
+      uLine: { value: lineColor },
+      uGridStep: { value: look.gridStep },
+      uContourStep: { value: look.contourStep },
       uMinH: { value: minH },
       uRangeH: { value: Math.max(1, maxH - minH) },
     },
@@ -64,9 +139,9 @@ export function groundMaterial(style: ElevationStyle, minH: number, maxH: number
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform int uMode;
-      uniform float uMinH;
-      uniform float uRangeH;
+      uniform int uBase;
+      uniform float uGrid, uContour, uSlope, uGridStep, uContourStep, uMinH, uRangeH;
+      uniform vec3 uLine;
       varying vec3 vWorld;
       varying float vDist;
       // antialiased line on a periodic coordinate (1 at the line, 0 away from it)
@@ -77,25 +152,27 @@ export function groundMaterial(style: ElevationStyle, minH: number, maxH: number
         return 1.0 - min(d, 1.0);
       }
       void main() {
-        vec3 c = vec3(0.0);
-        vec3 dim = vec3(0.045, 0.06, 0.08);
         float fade = exp(-vDist / 900.0);
-        if (uMode == 1) {
-          // silhouette: flat dark slate, a touch lighter nearby
+        vec3 c = vec3(0.0);
+        if (uBase == 1) {
           c = vec3(0.0055, 0.008, 0.0125) * (0.75 + 0.5 * fade);
-        } else if (uMode == 2) {
-          vec2 g = vWorld.xz / 20.0;
-          c = dim * max(gridLine(g.x), gridLine(g.y)) * (0.25 + 0.75 * fade);
-        } else if (uMode == 3) {
-          c = dim * gridLine(vWorld.y / 2.0) * (0.25 + 0.75 * fade);
-        } else if (uMode == 4) {
+        } else if (uBase == 2) {
           float t = clamp((vWorld.y - uMinH) / uRangeH, 0.0, 1.0) * 3.0;
-          vec3 a = vec3(0.0018, 0.0042, 0.029);   // deep blue
-          vec3 b = vec3(0.0018, 0.018, 0.018);    // teal
-          vec3 d = vec3(0.036, 0.020, 0.0013);    // dark amber
-          vec3 e = vec3(0.071, 0.0063, 0.0028);   // dark red
+          vec3 a = vec3(0.0018, 0.0042, 0.029), b = vec3(0.0018, 0.018, 0.018);
+          vec3 d = vec3(0.036, 0.020, 0.0013), e = vec3(0.071, 0.0063, 0.0028);
           c = t < 1.0 ? mix(a, b, t) : t < 2.0 ? mix(b, d, t - 1.0) : mix(d, e, t - 2.0);
         }
+        float line = 0.0;
+        if (uGrid > 0.5) {
+          vec2 g = vWorld.xz / uGridStep;
+          line = max(line, max(gridLine(g.x), gridLine(g.y)));
+        }
+        if (uContour > 0.5) line = max(line, gridLine(vWorld.y / uContourStep));
+        if (uSlope > 0.5) {
+          vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+          line *= smoothstep(0.002, 0.02, 1.0 - abs(n.y));
+        }
+        c = mix(c, uLine, line * (0.3 + 0.7 * fade));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
       }`,
