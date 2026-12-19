@@ -45,6 +45,12 @@ export const TRACKS: TrackEntry[] = [
   ...CALENDAR.map(({ round: _round, ...entry }) => entry),
 ];
 
+/**
+ * Tracks of the car lap rankings (precomputed by `npm run cars:data`, every car
+ * must lap them clean). The F1 circuits are not ranked yet.
+ */
+export const RANKED_TRACKS: TrackEntry[] = ['anello', 'monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
+
 /** built-in tracks + the ones made in the editor / imported from photos */
 export function allTracks(): TrackEntry[] {
   const custom = loadCustomTracks().map((c) => ({

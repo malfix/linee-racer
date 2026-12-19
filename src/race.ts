@@ -74,7 +74,7 @@ export function startRace(params: URLSearchParams): void {
   /** records (ghost, sectors, stats) are per track and per car */
   const car = new Car(carEntry.params);
   const setup = loadSetup();
-  applySetup(car, setup);
+  applySetup(car, setup, carEntry.aids);
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
   // the driver's bonus goes on top of the setup (tyres included)
@@ -97,7 +97,10 @@ export function startRace(params: URLSearchParams): void {
   const hud = new Hud();
 
   let steerAssist = setup.steerAssist;
-  let tyreIndex = setup.tyres;
+  let tyreIndex = setup.tyreChoice;
+  /** the car's own tyres, to go back to "di serie" */
+  const ownTyres = { name: 'di serie', mu: carEntry.params.mu, B: carEntry.params.tyreB, C: carEntry.params.tyreC, kappaPeak: carEntry.params.kappaPeak, tempLo: carEntry.params.tyreTempLo, tempHi: carEntry.params.tyreTempHi };
+  const tyreAt = (i: number) => (i < 0 ? ownTyres : TYRES[i]);
   let trackHint = -1;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
   // debug hook for browser tests
@@ -449,10 +452,10 @@ export function startRace(params: URLSearchParams): void {
       hud.flash(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`);
     }
     if (input.consume('KeyG')) {
-      tyreIndex = (tyreIndex + 1) % TYRES.length;
-      car.setTyres(TYRES[tyreIndex]);
+      tyreIndex = tyreIndex + 1 >= TYRES.length ? -1 : tyreIndex + 1;
+      car.setTyres(tyreAt(tyreIndex));
       reapplyDriverTyres(car, driver);
-      hud.flash(`gomme ${TYRES[tyreIndex].name}`);
+      hud.flash(`gomme ${tyreAt(tyreIndex).name}`);
     }
     if (input.consume('Digit3')) { steerAssist = !steerAssist; hud.flash(`sterzo assistito ${steerAssist ? 'on' : 'off'}`); }
     if (paused) {
@@ -604,7 +607,7 @@ export function startRace(params: URLSearchParams): void {
         : null,
       onGrass,
       steerAssist,
-      tyres: TYRES[tyreIndex].name,
+      tyres: tyreAt(tyreIndex).name,
       diff: car.p.diff,
       stickExp: STICK_EXPONENT,
       camera: CAMERA_PRESETS[chase.preset].name,

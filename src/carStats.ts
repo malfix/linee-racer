@@ -12,12 +12,22 @@ export interface CarPerformance {
   frontWeight: number;
   /** s */
   zeroTo100: number;
+  /** s (NaN if the car can't reach 200) */
+  zeroTo200: number;
   /** km/h */
   topSpeed: number;
   /** m */
   brake100: number;
-  /** steady cornering on a skidpad (g) */
+  /** m (NaN for cars slower than ~215 km/h) */
+  brake200: number;
+  /** steady cornering at 72 km/h (g) */
   lateralG: number;
+  /** steady cornering at fastSpeed (g): downforce shows here */
+  lateralFastG: number;
+  /** km/h of the fast cornering test */
+  fastSpeed: number;
+  /** s to reach 63% of the steady yaw rate after a step steer at 80 km/h */
+  yawResponse: number;
   gears: number;
 }
 
@@ -46,40 +56,93 @@ export function measureCar(params: CarParams): CarPerformance {
     if (kw > powerKw) { powerKw = kw; powerRpm = rpm; }
   }
 
-  // 0-100 and top speed
+  // 0-100, 0-200 and top speed
   let car = new Car(params);
-  let t = 0, zeroTo100 = NaN;
+  let t = 0, zeroTo100 = NaN, zeroTo200 = NaN;
   for (; t < 120; t += DT) {
     car.step(DT, { ...idle, throttle: 1 });
     if (isNaN(zeroTo100) && car.vx >= 100 / 3.6) zeroTo100 = t;
+    if (isNaN(zeroTo200) && car.vx >= 200 / 3.6) zeroTo200 = t;
   }
   const topSpeed = car.vx * 3.6;
 
-  // braking 100-0
-  car = new Car(params);
-  car.setSpeed(100 / 3.6);
-  car.gear = 3;
-  for (t = 0; t < 10 && car.vx > 0.1; t += DT) car.step(DT, { ...idle, brake: 1 });
-  const brake100 = car.z;
+  // braking 100-0 and 200-0 (where downforce helps)
+  const brake = (v: number) => {
+    const c = new Car(params);
+    c.setSpeed(v);
+    c.gear = gearFor(c);
+    let tt = 0;
+    for (; tt < 15 && c.vx > 0.1; tt += DT) c.step(DT, { ...idle, brake: 1 });
+    return c.z;
+  };
+  const brake100 = brake(100 / 3.6);
+  const brake200 = topSpeed > 215 ? brake(200 / 3.6) : NaN;
 
-  // skidpad: hold ~20 m/s with the slip-angle limiter at full lock
-  car = new Car(params);
-  car.setSpeed(20);
-  car.gear = 3;
-  let ay = 0;
-  for (let i = 0; i < 5000; i++) {
-    const thr = Math.max(0, Math.min(1, (20 - car.vx) * 0.5));
-    car.step(DT, { ...idle, throttle: thr, steer: car.assistSteer(1) });
-    if (i > 3000) ay = Math.max(ay, Math.abs(car.yawRate * car.speed));
-  }
+  // steady cornering at low and high speed
+  const lateralG = skidpad(params, 20);
+  const fastSpeed = Math.min(55, (0.75 * topSpeed) / 3.6);
+  const lateralFastG = skidpad(params, fastSpeed);
+  const yaw = yawResponse(params);
 
   const L = params.a + params.b;
   return {
     powerKw, powerRpm, torqueNm, torqueRpm,
     massKg: params.mass,
     frontWeight: (params.b / L) * 100,
-    zeroTo100, topSpeed, brake100,
-    lateralG: ay / 9.81,
+    zeroTo100, zeroTo200, topSpeed, brake100, brake200,
+    lateralG, lateralFastG, fastSpeed: fastSpeed * 3.6,
+    yawResponse: yaw,
     gears: params.gears.length,
   };
+}
+
+/** gear a driver would use at the car's current speed */
+function gearFor(car: Car): number {
+  const n = car.p.gears.length;
+  for (let g = 1; g <= n; g++) if (car.wheelRpm(g) < car.p.shiftUpRpm * 0.9) return g;
+  return n;
+}
+
+/**
+ * Steady cornering: hold the speed, wind the steering on slowly (slip-angle
+ * limiter on, like a test driver at the limit) and keep the highest lateral
+ * acceleration reached without spinning.
+ */
+function skidpad(params: CarParams, v: number): number {
+  const car = new Car(params);
+  car.setSpeed(v);
+  car.gear = gearFor(car);
+  let best = 0;
+  const T = 7;
+  for (let t = 0; t < T; t += DT) {
+    const err = v - car.vx;
+    const raw = Math.min(1, t / (T * 0.8));
+    car.step(DT, { throttle: Math.max(0, Math.min(1, err * 0.6)), brake: Math.max(0, Math.min(1, -err * 0.3 - 0.1)), steer: car.assistSteer(raw), handbrake: 0 });
+    const beta = Math.abs(Math.atan2(car.vy, Math.max(1, car.vx)));
+    if (beta > 0.17 || car.vx < 0.85 * v) break; // spun or scrubbed off: the limit is behind us
+    if (Math.abs(err) < 0.06 * v) best = Math.max(best, Math.abs(car.ay));
+  }
+  return best / 9.81;
+}
+
+/**
+ * Agility: step steer at 80 km/h aimed at ~0.3 g, time for the yaw rate to
+ * reach 63% of its steady value (lower = the car turns in quicker).
+ */
+function yawResponse(params: CarParams): number {
+  const car = new Car(params);
+  const v = 22;
+  car.setSpeed(v);
+  car.gear = gearFor(car);
+  const L = params.a + params.b;
+  const raw = Math.min(1, (L * 0.3 * 9.81) / (v * v) / params.maxSteer);
+  const rs: number[] = [];
+  for (let t = 0; t < 2.5; t += DT) {
+    const err = v - car.vx;
+    car.step(DT, { throttle: Math.max(0, Math.min(1, err * 0.6)), brake: 0, steer: raw, handbrake: 0 });
+    rs.push(car.yawRate);
+  }
+  const ss = rs.slice(-300).reduce((a, x) => a + x, 0) / 300;
+  const i = rs.findIndex((r) => r >= 0.63 * ss);
+  return i < 0 ? NaN : i * DT;
 }

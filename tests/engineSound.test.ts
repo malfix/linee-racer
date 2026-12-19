@@ -5,6 +5,8 @@ import {
   type EngineSpec,
 } from '../src/engineSound';
 
+const LINEA = CARS.filter((c) => c.category === 'linea');
+
 const mag = (h: { real: Float32Array; imag: Float32Array }, k: number) => Math.hypot(h.real[k], h.imag[k]);
 
 /** share of the waveform's energy that is NOT on multiples of the firing frequency */
@@ -82,16 +84,31 @@ describe('engine sound from the engine spec', () => {
     expect(onLimiter(r4, 7200, 0)).toBe(false);
   });
 
-  it('every car sounds different', () => {
+  it('every Linea car sounds different', () => {
     const sig = (c: (typeof CARS)[number]) => {
       const s = engineSound(c.engine, c.params);
       return `${c.engine.cylinders}${c.engine.layout}${c.engine.crossplane ? 'x' : ''}${s.turboSpoolRpm ? 't' : ''}${Math.round(s.bodyHz / 15)}`;
     };
-    expect(new Set(CARS.map(sig)).size).toBe(CARS.length);
+    expect(new Set(LINEA.map(sig)).size).toBe(LINEA.length);
   });
 
-  it('displacement is believable for the torque the physics gives (rule for new cars)', () => {
+  it('real cars: the engine comes from the published spec and gives a usable sound', () => {
+    const spec = (id: string) => carById(id).engine;
+    expect(spec('bugatti-veyron-ss')).toMatchObject({ cylinders: 16, layout: 'V', aspiration: 'turbo' });
+    expect(spec('ferrari-f40')).toMatchObject({ cylinders: 8, layout: 'V', crossplane: false, aspiration: 'turbo' });
+    expect(spec('porsche-911-gt3-rs')).toMatchObject({ cylinders: 6, layout: 'boxer', aspiration: 'aspirato' });
+    expect(spec('dodge-viper-gts')).toMatchObject({ cylinders: 10, layout: 'V', aspiration: 'aspirato' });
     for (const c of CARS) {
+      const s = engineSound(c.engine, c.params);
+      const ok = [...s.real, ...s.imag].every(Number.isFinite) && Number.isFinite(s.bodyHz);
+      expect(ok, c.id).toBe(true);
+      expect(c.engine.exhaust).toBeGreaterThanOrEqual(0);
+      expect(c.engine.exhaust).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('displacement is believable for the torque the physics gives (rule for invented cars)', () => {
+    for (const c of LINEA) {
       const peak = Math.max(...c.params.torqueCurve.map(([, t]) => t));
       const perLitre = peak / c.engine.displacement;
       const [lo, hi] = c.engine.aspiration === 'turbo' ? [130, 210] : [80, 120];

@@ -1,42 +1,58 @@
 import type { CarParams } from '../physics/car';
 import type { Track } from '../track/track';
-import { SHAPE_GT, bodyOffset, type CarShape } from '../render/carShape';
+import { SHAPE_GT, allWings, bodyOffset, type CarShape } from '../render/carShape';
 
 const NS = 'http://www.w3.org/2000/svg';
 const f = (v: number) => v.toFixed(2);
 
-/** Car side view: body profile, octagonal wheels, rear wing — same shape as in 3D. */
-export function carSideSvg(p: CarParams, shape: CarShape = SHAPE_GT): string {
+/**
+ * Car side view: body, cabin and other parts, wings, wheels at their real
+ * size — same shapes as in 3D. `span` fixes the drawing width (m) so cars of
+ * a catalogue are drawn at the same scale (a Mini looks small next to a 6x6).
+ */
+export function carSideSvg(p: CarParams, shape: CarShape = SHAPE_GT, span?: number): string {
   // u forward → screen x (nose on the right), v up → screen -y
   const off = bodyOffset(p.a, p.b);
-  const prof = shape.profile.map(([u, v]) => [u + off, v] as [number, number]);
-  const pts = prof.map(([u, v]) => `${f(u)},${f(-v)}`).join(' ');
-  const r = p.wheelRadius;
-  const octagon = (cx: number) => {
-    const o: string[] = [];
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
-      o.push(`${f(cx + Math.cos(a) * r)},${f(-r + Math.sin(a) * r)}`);
-    }
-    return `<polygon points="${o.join(' ')}" /><polygon points="${o.map((s) => {
-      const [x, y] = s.split(',').map(Number);
-      return `${f(cx + (x - cx) * 0.55)},${f(-r + (y + r) * 0.55)}`;
-    }).join(' ')}" />`;
+  const poly = (pts: [number, number][]) => pts.map(([u, v]) => `${f(u + off)},${f(-v)}`).join(' ');
+  const ws = shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
+  const octagon = (cx: number, r: number) => {
+    const ring = (k: number) => {
+      const o: string[] = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+        o.push(`${f(cx + Math.cos(a) * r * k)},${f(-r + Math.sin(a) * r * k)}`);
+      }
+      return o.join(' ');
+    };
+    return `<polygon points="${ring(1)}" fill="#000" /><polygon points="${ring(0.55)}" />`;
   };
-  const w = shape.wing ? { ...shape.wing, z: shape.wing.z + off } : null;
-  // B-pillar between the roof points, down to the bonnet line
-  const roofA = prof[4], roofB = prof[5], bonnet = prof[3];
-  const bx = (roofA[0] + roofB[0]) / 2;
-  const wing = w
-    ? `<line x1="${f(w.z - w.chord / 2)}" y1="${f(-w.y)}" x2="${f(w.z + w.chord / 2)}" y2="${f(-w.y)}" />
-       <line x1="${f(w.z)}" y1="${f(-w.y)}" x2="${f(w.z)}" y2="${f(-(prof[prof.length - 1][1] + 0.02))}" />`
-    : '';
-  return `<svg xmlns="${NS}" viewBox="-2.6 -1.6 5.2 1.8" class="draw">
-    <polygon points="${pts}" fill="#000" />
-    <line x1="${f(bx)}" y1="${f(-(roofA[1] - 0.02))}" x2="${f(bx)}" y2="${f(-(bonnet[1] + 0.02))}" />
-    ${wing}
-    ${octagon(p.a)}${octagon(-p.b)}
-    <line x1="-2.6" y1="0" x2="2.6" y2="0" class="ground" />
+  const wingLines = allWings(shape).map((w0) => {
+    const z = w0.z + off;
+    // strut down to the body below the wing
+    const below = shape.profile.filter(([u]) => Math.abs(u + off - z) < 0.4).reduce((m, [, v]) => Math.max(m, v < w0.y ? v : 0), 0);
+    return `<line x1="${f(z - w0.chord / 2)}" y1="${f(-w0.y)}" x2="${f(z + w0.chord / 2)}" y2="${f(-w0.y)}" />` +
+      (below > 0 && w0.y - below > 0.05 ? `<line x1="${f(z)}" y1="${f(-w0.y)}" x2="${f(z)}" y2="${f(-(below + 0.02))}" />` : '');
+  }).join('');
+  // the Linea shapes (no parts) get a B-pillar between the roof points
+  let pillar = '';
+  if (!shape.parts?.length && shape.profile.length >= 6) {
+    const prof = shape.profile;
+    const roofA = prof[4], roofB = prof[5], bonnet = prof[3];
+    const bx = (roofA[0] + roofB[0]) / 2 + off;
+    pillar = `<line x1="${f(bx)}" y1="${f(-(roofA[1] - 0.02))}" x2="${f(bx)}" y2="${f(-(bonnet[1] + 0.02))}" />`;
+  }
+  const parts = (shape.parts ?? []).map((pt) => `<polygon points="${poly(pt.profile)}" fill="#000" />`).join('');
+  const wheels = octagon(p.a, ws.rF) + (shape.hideRearAxle ? '' : octagon(-p.b, ws.rR)) +
+    (shape.extraAxles ?? []).map((u) => octagon(u + off, ws.rR)).join('');
+  const W = span ?? 5.2;
+  const H = W * 0.36;
+  return `<svg xmlns="${NS}" viewBox="${f(-W / 2)} ${f(-H + 0.2)} ${f(W)} ${f(H)}" class="draw">
+    ${parts}
+    <polygon points="${poly(shape.profile)}" fill="#000" />
+    ${pillar}
+    ${wingLines}
+    ${wheels}
+    <line x1="${f(-W / 2)}" y1="0" x2="${f(W / 2)}" y2="0" class="ground" />
   </svg>`;
 }
 

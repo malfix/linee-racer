@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "smoke": "node tools/smoke.mjs http://localhost:4173/?nopad ."
+    "smoke": "node tools/smoke.mjs http://localhost:4173/?nopad .",
+    "cars:data": "GEN_CARS=1 vitest run tools/carData.gen.test.ts",
+    "cars:viewer": "GEN_VIEWER=1 vitest run tools/carViewer.gen.test.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

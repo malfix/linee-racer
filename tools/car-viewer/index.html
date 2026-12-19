@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto leggendarie</title>
+<meta name="claude:search" content="Galleria 3D delle auto di Linee Racer: ogni auto ruota su se stessa disegnata a linee bianche su nero, come nel gioco. Si sceglie un'auto per vederla grande, ruotarla trascinando e leggerne dati reali, dati simulati, i cinque punteggi e i tempi sul giro. Formula, hypercar, sportive, muscle car, rally e storiche.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#000;--ink:#f2f2f2;--dim:#8d8d8d;--line:#2c2c2c;--acc:#ff3d2e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Chakra Petch",ui-monospace,monospace;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:22px;margin:40px 0 14px}
+h3{font-size:clamp(28px,4vw,40px)}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header p{color:var(--dim);margin:8px 0 0;max-width:70ch}
+#gl{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start}
+#view{position:relative;aspect-ratio:16/10;border:1px solid var(--line);cursor:grab;touch-action:pan-y}
+#view:active{cursor:grabbing}
+#view .tip{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--dim)}
+.nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font:600 15px Inter,sans-serif;color:var(--ink);background:#111;border:1px solid #444;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:#fff}
+button:focus-visible,.cell:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{border-color:#fff;background:#222}
+.meta{color:var(--dim);margin:8px 0 12px}
+.desc{margin:0 0 16px}
+.bars{display:grid;gap:7px;margin:0 0 18px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:10px;background:#1b1b1b;position:relative}
+.bar i b{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar.top i b{background:var(--acc)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:5px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400}
+th{color:var(--dim);width:42%;padding-right:12px}
+td small{color:var(--dim)}
+.laps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
+.laps div{border:1px solid var(--line);padding:8px 10px}
+.laps b{display:block;font:600 20px "Chakra Petch",monospace}
+.laps small{color:var(--dim);font-size:13px}
+.note{color:var(--dim);font-size:13px;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.cell{border:1px solid var(--line);cursor:pointer;background:#000;padding:0;text-align:left;color:var(--ink);font:inherit;display:block;width:100%}
+.cell:hover{border-color:#777}
+.cell[aria-current=true]{border-color:var(--acc)}
+.cell .v{aspect-ratio:16/10}
+.cell .t{padding:6px 10px 9px;font-size:14px;line-height:1.3}
+.cell .t small{display:block;color:var(--dim);font-size:13px}
+#status{color:var(--dim)}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.laps{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:8em minmax(0,1fr) 2.2em}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Auto leggendarie</h1>
+  <p>Le auto di Linee Racer, ognuna disegnata con la stessa geometria che usa il gioco: profilo reale estruso sulla larghezza, appendici, ali e ruote alla misura vera. Scegline una per vederla grande; trascina per girarla.</p>
+  <p id="status">Caricamento delle auto…</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <section class="hero" aria-live="polite">
+    <div>
+      <div id="view" aria-label="Auto selezionata in 3D"><span class="tip">Trascina per ruotare</span></div>
+      <div class="nav">
+        <button id="prev" type="button">◀ Precedente</button>
+        <button id="next" type="button">Successiva ▶</button>
+        <button id="spin" type="button" aria-pressed="true">Rotazione</button>
+        <button id="side" type="button">Vista di lato</button>
+      </div>
+    </div>
+    <div id="info"></div>
+  </section>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+  <p class="note">Dati simulati misurati dalla fisica del gioco (assetto di serie, pilota automatico per i giri); tra parentesi i dati dichiarati dal costruttore. I punteggi da 1 a 100 sono calcolati dalle misure, su scale fisse.</p>
+</div></main>
+
+<canvas id="gl"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setClearColor(0x000000, 1);
+renderer.setScissorTest(true);
+
+const LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
+const DIM = new THREE.LineBasicMaterial({ color: 0x3a3a3a });
+const FILL = new THREE.MeshBasicMaterial({ color: 0x000000, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide });
+const solid = (geom, deg) => {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(geom, FILL));
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geom, deg), LINE));
+  return g;
+};
+
+/** same construction as src/render/carModel.ts */
+function buildCar(geo) {
+  const root = new THREE.Group();
+  const extrude = (profile, width) => {
+    const shape = new THREE.Shape(profile.map(([u, v]) => new THREE.Vector2(u, v)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+    g.rotateY(-Math.PI / 2);
+    g.translate(width / 2, 0, geo.dz);
+    root.add(solid(g, 20));
+  };
+  extrude(geo.body.profile, geo.body.width);
+  for (const p of geo.parts) extrude(p.profile, p.width);
+  for (const w of geo.wings) {
+    const g = new THREE.BoxGeometry(w.width, 0.04, w.chord);
+    g.translate(0, w.y, w.z + geo.dz);
+    root.add(solid(g, 20));
+  }
+  const wheel = (r, width, x, z) => {
+    const g = new THREE.CylinderGeometry(r, r, width, 8);
+    g.rotateZ(Math.PI / 2);
+    g.translate(x, r, z);
+    root.add(solid(g, 10));
+  };
+  for (const w of geo.wheels) if (w.front || !geo.hideRear) wheel(w.r, w.w, w.x, w.z);
+  const rear = geo.wheels.find((w) => !w.front);
+  for (const u of geo.extra) for (const s of [1, -1]) wheel(rear.r, rear.w, (s * geo.track) / 2, u + geo.dz);
+
+  // centre on the footprint so it spins about its middle
+  const box = new THREE.Box3().setFromObject(root);
+  const c = box.getCenter(new THREE.Vector3());
+  root.position.set(-c.x, 0, -c.z);
+  const size = box.getSize(new THREE.Vector3());
+  const pivot = new THREE.Group();
+  pivot.add(root);
+  // faint ground ring
+  const ring = [];
+  const R = Math.hypot(size.x, size.z) / 2 + 0.25;
+  for (let i = 0; i < 64; i++) {
+    const a = (i / 64) * Math.PI * 2, b = ((i + 1) / 64) * Math.PI * 2;
+    ring.push(Math.cos(a) * R, 0, Math.sin(a) * R, Math.cos(b) * R, 0, Math.sin(b) * R);
+  }
+  const rg = new THREE.BufferGeometry();
+  rg.setAttribute('position', new THREE.Float32BufferAttribute(ring, 3));
+  const scene = new THREE.Scene();
+  scene.add(new THREE.LineSegments(rg, DIM), pivot);
+  return { scene, pivot, size, R };
+}
+
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+/** frame a car of footprint radius R in a box of aspect `asp`; elevation in radians */
+function aim(R, h, asp, elev) {
+  const vf = THREE.MathUtils.degToRad(camera.fov) / 2;
+  const hf = Math.atan(Math.tan(vf) * asp);
+  const d = Math.max(R / Math.tan(hf), (R * 0.75) / Math.tan(vf)) * 1.08;
+  camera.aspect = asp;
+  camera.position.set(0, h / 2 + Math.sin(elev) * d, Math.cos(elev) * d);
+  camera.lookAt(0, h * 0.35, 0);
+  camera.updateProjectionMatrix();
+}
+
+let DATA = null, cars = [], sel = 0, spin = !reduce, sideView = false, yaw = 0.6, drag = null, filter = 'tutte';
+const models = new Map();
+const model = (c) => { if (!models.has(c.id)) models.set(c.id, buildCar(c.geo)); return models.get(c.id); };
+
+const fmtLap = (t) => (t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`);
+const catName = (k) => DATA.categories.find((c) => c.key === k)?.name ?? (k === 'linea' ? 'Linea (originali del gioco)' : k);
+
+function rankOn(track, id) {
+  const rk = cars.filter((c) => c.laps[track] != null).sort((a, b) => a.laps[track] - b.laps[track]);
+  return { pos: rk.findIndex((c) => c.id === id) + 1, n: rk.length, best: rk[0] };
+}
+
+function showInfo() {
+  const c = cars[sel];
+  const s = c.spec, m = c.sim;
+  const best = Object.keys(DATA.scoreNames).reduce((a, k) => (c.scores[k] > c.scores[a] ? k : a));
+  const bars = Object.entries(DATA.scoreNames).map(([k, name]) =>
+    `<div class="bar${k === best ? ' top' : ''}"><span>${esc(name)}</span><i><b style="width:${c.scores[k]}%"></b></i><span>${c.scores[k]}</span></div>`).join('');
+  const decl = (v, d) => (d != null ? `${v} <small>(${esc(d)})</small>` : v);
+  const rows = [
+    s && ['Motore', esc(s.engine)],
+    ['Potenza', decl(`${m.cv} CV`, s && `${s.cv} CV${s.gross ? ' lordi SAE' : ''}`)],
+    s && ['Coppia', `${s.nm} Nm`],
+    ['Peso', decl(`${m.massKg} kg con pilota`, s && `${s.massKg} kg · ${s.frontPct}% avanti`)],
+    s && ['Misure', `${s.length.toFixed(2)} × ${s.width.toFixed(2)} × ${s.height.toFixed(2)} m · passo ${s.wheelbase.toFixed(2)} m`],
+    ['Schema', esc(c.layout)],
+    s && ['Cambio', esc(s.gearbox)],
+    s && ['Gomme', `${esc(s.tyres)} <small>(${esc(s.tyreClass)})</small>`],
+    s && ['Freni · aiuti', `${esc(s.brakes)} · ${esc(s.aids)}`],
+    s && ['Aerodinamica', esc(s.aero)],
+    ['0-100 km/h', decl(`${m.zeroTo100.toFixed(1)} s`, s && `${s.real0100} s`)],
+    ['0-200 km/h', m.zeroTo200 == null ? '—' : `${m.zeroTo200.toFixed(1)} s`],
+    ['Velocità max', decl(`${m.vmax} km/h`, s && `${s.realVmax}`)],
+    ['Frenata 100-0', `${m.brake100.toFixed(1)} m`],
+    ['Tenuta laterale', `${m.lateralG.toFixed(2)} g lenta · ${m.lateralFastG.toFixed(2)} g veloce`],
+  ].filter(Boolean).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
+  const laps = DATA.tracks.map((t) => {
+    const r = rankOn(t.key, c.id);
+    return `<div><small>${esc(t.name)}</small><b>${fmtLap(c.laps[t.key])}</b><small>${r.pos ? `${r.pos}ª su ${r.n}` : 'non completato'}</small></div>`;
+  }).join('');
+  $('info').innerHTML = `
+    <h3>${esc(c.name)}</h3>
+    <div class="meta">${esc(catName(c.category))}${c.year ? ` · ${c.year}` : ''}${c.trait ? ` · ${esc(c.trait)}` : ''}</div>
+    <p class="desc">${esc(c.description)}</p>
+    <div class="bars">${bars}</div>
+    <table>${rows}</table>
+    <div class="laps">${laps}</div>
+    ${s && s.notes ? `<p class="note">${esc(s.notes)}</p>` : ''}`;
+  document.querySelectorAll('.cell').forEach((el) => el.setAttribute('aria-current', String(el.dataset.id === c.id)));
+  if (location.hash.slice(1) !== c.id) history.replaceState(null, '', `#${c.id}`);
+}
+
+function select(i) {
+  sel = (i + cars.length) % cars.length;
+  yaw = 0.6;
+  showInfo();
+}
+
+function drawList() {
+  const groups = [...DATA.categories.map((c) => c.key), 'linea'].filter((k, i, a) => a.indexOf(k) === i);
+  const chips = ['tutte', ...groups];
+  $('chips').innerHTML = chips.map((k) =>
+    `<button type="button" data-k="${k}" aria-pressed="${k === filter}">${k === 'tutte' ? 'Tutte' : esc(catName(k))}</button>`).join('');
+  $('list').innerHTML = groups.filter((k) => filter === 'tutte' || k === filter).map((k) => {
+    const list = cars.filter((c) => c.category === k);
+    if (!list.length) return '';
+    return `<h2>${esc(catName(k))} <small style="color:var(--dim);font-size:15px">${list.length}</small></h2><div class="grid">${list.map((c) =>
+      `<button type="button" class="cell" data-id="${esc(c.id)}"><div class="v"></div><div class="t">${esc(c.name)}<small>${c.year ?? ''}${c.spec ? ` · ${c.spec.cv} CV · ${c.spec.massKg} kg` : ''}</small></div></button>`).join('')}</div>`;
+  }).join('');
+  showInfo();
+}
+
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { filter = b.dataset.k; drawList(); } });
+$('list').addEventListener('click', (e) => {
+  const b = e.target.closest('.cell');
+  if (!b) return;
+  select(cars.findIndex((c) => c.id === b.dataset.id));
+  $('view').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+});
+$('prev').addEventListener('click', () => select(sel - 1));
+$('next').addEventListener('click', () => select(sel + 1));
+$('spin').addEventListener('click', () => { spin = !spin; $('spin').setAttribute('aria-pressed', String(spin)); });
+$('side').addEventListener('click', () => { sideView = !sideView; $('side').setAttribute('aria-pressed', String(sideView)); if (sideView) yaw = Math.PI / 2; });
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input,textarea')) return;
+  if (e.key === 'ArrowLeft') select(sel - 1);
+  if (e.key === 'ArrowRight') select(sel + 1);
+});
+addEventListener('hashchange', () => { const i = cars.findIndex((c) => c.id === location.hash.slice(1)); if (i >= 0 && i !== sel) select(i); });
+const view = $('view');
+view.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, yaw }; view.setPointerCapture(e.pointerId); });
+view.addEventListener('pointermove', (e) => { if (drag) yaw = drag.yaw + (e.clientX - drag.x) * 0.01; });
+view.addEventListener('pointerup', () => { drag = null; });
+view.addEventListener('pointercancel', () => { drag = null; });
+
+addEventListener('claude:export', (e) => e.detail.setRows('#list', cars.map((c) => ({
+  Auto: c.name, Categoria: catName(c.category), Anno: c.year ?? '',
+  ...Object.fromEntries(Object.entries(DATA.scoreNames).map(([k, n]) => [n, c.scores[k]])),
+  ...Object.fromEntries(DATA.tracks.map((t) => [`Giro ${t.name}`, fmtLap(c.laps[t.key])])),
+}))));
+
+/** render one car into the rectangle of `el` */
+function paint(el, c, angle, elev, fit) {
+  const r = el.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight || r.width < 2) return;
+  const m = model(c);
+  // 1 px inside, so the cell's own border stays visible
+  const x = r.left + 1, y = innerHeight - r.bottom + 1, w = r.width - 2, h = r.height - 2;
+  renderer.setViewport(x, y, w, h);
+  renderer.setScissor(x, y, w, h);
+  m.pivot.rotation.y = angle;
+  aim(fit ?? m.R, m.size.y, w / h, elev);
+  renderer.render(m.scene, camera);
+}
+
+let last = performance.now(), t = 0, gridR = 3;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (spin) t += dt;
+  if (canvas.width !== Math.round(innerWidth * renderer.getPixelRatio()) || canvas.height !== Math.round(innerHeight * renderer.getPixelRatio())) renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setScissor(0, 0, innerWidth, innerHeight);
+  renderer.setClearColor(0x000000, 0);
+  renderer.clear();
+  renderer.setClearColor(0x000000, 1);
+  if (cars.length) {
+    if (spin && !drag && !sideView) yaw += dt * 0.45;
+    paint(view, cars[sel], yaw, sideView ? 0.02 : 0.32);
+    // the grid shares one scale, so sizes compare (a Mini next to a 6x6)
+    document.querySelectorAll('.cell').forEach((el, i) => {
+      const c = cars.find((k) => k.id === el.dataset.id);
+      paint(el.firstElementChild, c, t * 0.5 + i * 0.7, 0.36, gridR);
+    });
+  }
+  requestAnimationFrame(frame);
+}
+
+fetch('cars.json').then((r) => r.json()).then((d) => {
+  DATA = d;
+  cars = d.cars;
+  gridR = Math.max(...cars.map((c) => model(c).R));
+  const i = cars.findIndex((c) => c.id === location.hash.slice(1));
+  sel = i >= 0 ? i : cars.findIndex((c) => c.category !== 'linea');
+  $('status').textContent = `${cars.length} auto · ${d.categories.length} categorie`;
+  drawList();
+  requestAnimationFrame(frame);
+}).catch(() => { $('status').textContent = 'Impossibile caricare i dati delle auto.'; });
+}
+</script>
+</body>
+</html>

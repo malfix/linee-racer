@@ -1,0 +1,2540 @@
+{
+ "linea-gt": {
+  "perf": {
+   "powerKw": 188.496,
+   "powerRpm": 7200,
+   "torqueNm": 300,
+   "torqueRpm": 4500,
+   "massKg": 1250,
+   "frontWeight": 51.923,
+   "zeroTo100": 5.764,
+   "zeroTo200": 20.517,
+   "topSpeed": 255.492,
+   "brake100": 35.621,
+   "brake200": 132.111,
+   "lateralG": 0.939,
+   "lateralFastG": 1.063,
+   "fastSpeed": 191.619,
+   "yawResponse": 0.059,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 40,
+   "topSpeed": 38,
+   "handling": 48,
+   "braking": 38,
+   "grip": 32
+  },
+  "laps": {
+   "anello": {
+    "lap": 68.64,
+    "clean": true,
+    "vmax": 155,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 150.83,
+    "clean": true,
+    "vmax": 169,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 159.07,
+    "clean": true,
+    "vmax": 221,
+    "wallHits": 0
+   }
+  }
+ },
+ "linea-hatch": {
+  "perf": {
+   "powerKw": 106.814,
+   "powerRpm": 6000,
+   "torqueNm": 200,
+   "torqueRpm": 1800,
+   "massKg": 1100,
+   "frontWeight": 62,
+   "zeroTo100": 7.573,
+   "zeroTo200": 37.518,
+   "topSpeed": 214.677,
+   "brake100": 36.182,
+   "brake200": null,
+   "lateralG": 0.985,
+   "lateralFastG": 1.016,
+   "fastSpeed": 161.008,
+   "yawResponse": 0.07,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 19,
+   "topSpeed": 25,
+   "handling": 47,
+   "braking": 34,
+   "grip": 32
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.26,
+    "clean": true,
+    "vmax": 143,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 153.92,
+    "clean": true,
+    "vmax": 153,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 170.19,
+    "clean": true,
+    "vmax": 193,
+    "wallHits": 0
+   }
+  }
+ },
+ "linea-r4": {
+  "perf": {
+   "powerKw": 231.431,
+   "powerRpm": 6500,
+   "torqueNm": 400,
+   "torqueRpm": 2500,
+   "massKg": 1350,
+   "frontWeight": 49.804,
+   "zeroTo100": 4.576,
+   "zeroTo200": 16.388,
+   "topSpeed": 247.954,
+   "brake100": 33.822,
+   "brake200": 129.735,
+   "lateralG": 0.961,
+   "lateralFastG": 1.111,
+   "fastSpeed": 185.966,
+   "yawResponse": 0.061,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 52,
+   "topSpeed": 35,
+   "handling": 46,
+   "braking": 41,
+   "grip": 34
+  },
+  "laps": {
+   "anello": {
+    "lap": 67.18,
+    "clean": true,
+    "vmax": 160,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 145.71,
+    "clean": true,
+    "vmax": 173,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 153.97,
+    "clean": true,
+    "vmax": 232,
+    "wallHits": 0
+   }
+  }
+ },
+ "linea-500": {
+  "perf": {
+   "powerKw": 381.515,
+   "powerRpm": 7200,
+   "torqueNm": 560,
+   "torqueRpm": 5500,
+   "massKg": 1450,
+   "frontWeight": 48.889,
+   "zeroTo100": 4.265,
+   "zeroTo200": 11.169,
+   "topSpeed": 324.409,
+   "brake100": 33.151,
+   "brake200": 123.008,
+   "lateralG": 0.985,
+   "lateralFastG": 1.166,
+   "fastSpeed": 198,
+   "yawResponse": 0.056,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 63,
+   "topSpeed": 60,
+   "handling": 48,
+   "braking": 44,
+   "grip": 37
+  },
+  "laps": {
+   "anello": {
+    "lap": 66.13,
+    "clean": true,
+    "vmax": 175,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 144.74,
+    "clean": true,
+    "vmax": 184,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 146.19,
+    "clean": true,
+    "vmax": 269,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-f2004": {
+  "perf": {
+   "powerKw": 661.148,
+   "powerRpm": 18300,
+   "torqueNm": 350,
+   "torqueRpm": 15000,
+   "massKg": 605,
+   "frontWeight": 45,
+   "zeroTo100": 2.441,
+   "zeroTo200": 4.728,
+   "topSpeed": 329.047,
+   "brake100": 19.708,
+   "brake200": 59.233,
+   "lateralG": 1.593,
+   "lateralFastG": 2.82,
+   "fastSpeed": 198,
+   "yawResponse": 0.027,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 97,
+   "topSpeed": 61,
+   "handling": 96,
+   "braking": 92,
+   "grip": 88
+  },
+  "laps": {
+   "anello": {
+    "lap": 48.48,
+    "clean": true,
+    "vmax": 262,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 114.61,
+    "clean": true,
+    "vmax": 282,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 105.52,
+    "clean": true,
+    "vmax": 323,
+    "wallHits": 0
+   }
+  }
+ },
+ "mclaren-mp4-4": {
+  "perf": {
+   "powerKw": 504.147,
+   "powerRpm": 12250,
+   "torqueNm": 420,
+   "torqueRpm": 9500,
+   "massKg": 615,
+   "frontWeight": 42,
+   "zeroTo100": 2.236,
+   "zeroTo200": 4.929,
+   "topSpeed": 312.382,
+   "brake100": 20.113,
+   "brake200": 63.37,
+   "lateralG": 1.515,
+   "lateralFastG": 2.432,
+   "fastSpeed": 198,
+   "yawResponse": 0.027,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 100,
+   "topSpeed": 56,
+   "handling": 94,
+   "braking": 88,
+   "grip": 80
+  },
+  "laps": {
+   "anello": {
+    "lap": 50.96,
+    "clean": true,
+    "vmax": 240,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 117.89,
+    "clean": true,
+    "vmax": 262,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 111.92,
+    "clean": true,
+    "vmax": 309,
+    "wallHits": 0
+   }
+  }
+ },
+ "lotus-79": {
+  "perf": {
+   "powerKw": 367.462,
+   "powerRpm": 11000,
+   "torqueNm": 330,
+   "torqueRpm": 9000,
+   "massKg": 655,
+   "frontWeight": 40,
+   "zeroTo100": 2.748,
+   "zeroTo200": 7.345,
+   "topSpeed": 276.318,
+   "brake100": 20.089,
+   "brake200": 63.742,
+   "lateralG": 1.509,
+   "lateralFastG": 2.497,
+   "fastSpeed": 198,
+   "yawResponse": 0.03,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 85,
+   "topSpeed": 45,
+   "handling": 90,
+   "braking": 88,
+   "grip": 81
+  },
+  "laps": {
+   "anello": {
+    "lap": 51.78,
+    "clean": true,
+    "vmax": 215,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 119.1,
+    "clean": true,
+    "vmax": 235,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 118.72,
+    "clean": true,
+    "vmax": 269,
+    "wallHits": 0
+   }
+  }
+ },
+ "audi-s1-e2": {
+  "perf": {
+   "powerKw": 441.636,
+   "powerRpm": 7900,
+   "torqueNm": 590,
+   "torqueRpm": 5500,
+   "massKg": 1165,
+   "frontWeight": 55,
+   "zeroTo100": 2.801,
+   "zeroTo200": 8.27,
+   "topSpeed": 226.741,
+   "brake100": 29.081,
+   "brake200": 108.336,
+   "lateralG": 1.126,
+   "lateralFastG": 1.312,
+   "fastSpeed": 170.056,
+   "yawResponse": 0.061,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 82,
+   "topSpeed": 29,
+   "handling": 54,
+   "braking": 53,
+   "grip": 46
+  },
+  "laps": {
+   "anello": {
+    "lap": 60.35,
+    "clean": true,
+    "vmax": 189,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 132,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 136.34,
+    "clean": true,
+    "vmax": 227,
+    "wallHits": 0
+   }
+  }
+ },
+ "lancia-delta-evo": {
+  "perf": {
+   "powerKw": 154.75,
+   "powerRpm": 5750,
+   "torqueNm": 298,
+   "torqueRpm": 3500,
+   "massKg": 1415,
+   "frontWeight": 60,
+   "zeroTo100": 6.933,
+   "zeroTo200": 29.833,
+   "topSpeed": 230.327,
+   "brake100": 36.67,
+   "brake200": 141.991,
+   "lateralG": 0.894,
+   "lateralFastG": 0.976,
+   "fastSpeed": 172.745,
+   "yawResponse": 0.062,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 27,
+   "topSpeed": 30,
+   "handling": 43,
+   "braking": 34,
+   "grip": 27
+  },
+  "laps": {
+   "anello": {
+    "lap": 71.73,
+    "clean": true,
+    "vmax": 143,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 156.46,
+    "clean": true,
+    "vmax": 156,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 168.53,
+    "clean": true,
+    "vmax": 204,
+    "wallHits": 0
+   }
+  }
+ },
+ "porsche-917k": {
+  "perf": {
+   "powerKw": 441.54,
+   "powerRpm": 8300,
+   "torqueNm": 576,
+   "torqueRpm": 6400,
+   "massKg": 875,
+   "frontWeight": 41,
+   "zeroTo100": 3.045,
+   "zeroTo200": 7.35,
+   "topSpeed": 333.299,
+   "brake100": 29.757,
+   "brake200": 108.472,
+   "lateralG": 0.998,
+   "lateralFastG": 1.311,
+   "fastSpeed": 198,
+   "yawResponse": 0.052,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 82,
+   "topSpeed": 63,
+   "handling": 59,
+   "braking": 53,
+   "grip": 42
+  },
+  "laps": {
+   "anello": {
+    "lap": 63.84,
+    "clean": true,
+    "vmax": 188,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 140.75,
+    "clean": true,
+    "vmax": 196,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 138.43,
+    "clean": true,
+    "vmax": 292,
+    "wallHits": 0
+   }
+  }
+ },
+ "ford-gt40-mk2": {
+  "perf": {
+   "powerKw": 356.926,
+   "powerRpm": 6050,
+   "torqueNm": 640,
+   "torqueRpm": 4000,
+   "massKg": 1275,
+   "frontWeight": 42,
+   "zeroTo100": 4.535,
+   "zeroTo200": 11.396,
+   "topSpeed": 319.892,
+   "brake100": 31.132,
+   "brake200": 120.467,
+   "lateralG": 0.992,
+   "lateralFastG": 1.092,
+   "fastSpeed": 198,
+   "yawResponse": 0.05,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 61,
+   "topSpeed": 58,
+   "handling": 53,
+   "braking": 47,
+   "grip": 35
+  },
+  "laps": {
+   "anello": {
+    "lap": 65.36,
+    "clean": true,
+    "vmax": 174,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 142.83,
+    "clean": true,
+    "vmax": 181,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 145.66,
+    "clean": true,
+    "vmax": 261,
+    "wallHits": 0
+   }
+  }
+ },
+ "mercedes-clk-gtr": {
+  "perf": {
+   "powerKw": 441.52,
+   "powerRpm": 6800,
+   "torqueNm": 720,
+   "torqueRpm": 5000,
+   "massKg": 1075,
+   "frontWeight": 43,
+   "zeroTo100": 2.571,
+   "zeroTo200": 7.14,
+   "topSpeed": 316.93,
+   "brake100": 24.427,
+   "brake200": 85.445,
+   "lateralG": 1.317,
+   "lateralFastG": 1.761,
+   "fastSpeed": 198,
+   "yawResponse": 0.045,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 88,
+   "topSpeed": 58,
+   "handling": 68,
+   "braking": 69,
+   "grip": 63
+  },
+  "laps": {
+   "anello": {
+    "lap": 56.66,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 126.1,
+    "clean": true,
+    "vmax": 229,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 124.8,
+    "clean": true,
+    "vmax": 293,
+    "wallHits": 0
+   }
+  }
+ },
+ "peugeot-905-evo1bis": {
+  "perf": {
+   "powerKw": 478.113,
+   "powerRpm": 12250,
+   "torqueNm": 400,
+   "torqueRpm": 10000,
+   "massKg": 825,
+   "frontWeight": 43,
+   "zeroTo100": 2.624,
+   "zeroTo200": 5.989,
+   "topSpeed": 334.769,
+   "brake100": 23.173,
+   "brake200": 76.006,
+   "lateralG": 1.382,
+   "lateralFastG": 2.087,
+   "fastSpeed": 198,
+   "yawResponse": 0.041,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 91,
+   "topSpeed": 63,
+   "handling": 76,
+   "braking": 76,
+   "grip": 71
+  },
+  "laps": {
+   "anello": {
+    "lap": 54.35,
+    "clean": true,
+    "vmax": 224,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 123.9,
+    "clean": true,
+    "vmax": 249,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 117.42,
+    "clean": true,
+    "vmax": 315,
+    "wallHits": 0
+   }
+  }
+ },
+ "porsche-956": {
+  "perf": {
+   "powerKw": 456.448,
+   "powerRpm": 7400,
+   "torqueNm": 630,
+   "torqueRpm": 5400,
+   "massKg": 875,
+   "frontWeight": 40,
+   "zeroTo100": 2.417,
+   "zeroTo200": 6.054,
+   "topSpeed": 343.82,
+   "brake100": 23.501,
+   "brake200": 79.908,
+   "lateralG": 1.334,
+   "lateralFastG": 1.955,
+   "fastSpeed": 198,
+   "yawResponse": 0.043,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 93,
+   "topSpeed": 66,
+   "handling": 73,
+   "braking": 73,
+   "grip": 67
+  },
+  "laps": {
+   "anello": {
+    "lap": 55.18,
+    "clean": true,
+    "vmax": 219,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 124.59,
+    "clean": true,
+    "vmax": 244,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 119.38,
+    "clean": true,
+    "vmax": 317,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-f40": {
+  "perf": {
+   "powerKw": 351.858,
+   "powerRpm": 7000,
+   "torqueNm": 577,
+   "torqueRpm": 4000,
+   "massKg": 1325,
+   "frontWeight": 42,
+   "zeroTo100": 3.525,
+   "zeroTo200": 10.979,
+   "topSpeed": 324.284,
+   "brake100": 37.334,
+   "brake200": 141.38,
+   "lateralG": 0.874,
+   "lateralFastG": 1.015,
+   "fastSpeed": 198,
+   "yawResponse": 0.059,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 69,
+   "topSpeed": 60,
+   "handling": 44,
+   "braking": 34,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 68.75,
+    "clean": true,
+    "vmax": 169,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 149.33,
+    "clean": true,
+    "vmax": 173,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 151.58,
+    "clean": true,
+    "vmax": 259,
+    "wallHits": 0
+   }
+  }
+ },
+ "mclaren-f1": {
+  "perf": {
+   "powerKw": 461.496,
+   "powerRpm": 7250,
+   "torqueNm": 650,
+   "torqueRpm": 5600,
+   "massKg": 1275,
+   "frontWeight": 42,
+   "zeroTo100": 3.898,
+   "zeroTo200": 9.572,
+   "topSpeed": 365.479,
+   "brake100": 38.644,
+   "brake200": 144.113,
+   "lateralG": 0.875,
+   "lateralFastG": 0.983,
+   "fastSpeed": 198,
+   "yawResponse": 0.051,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 69,
+   "topSpeed": 73,
+   "handling": 49,
+   "braking": 32,
+   "grip": 27
+  },
+  "laps": {
+   "anello": {
+    "lap": 68.75,
+    "clean": true,
+    "vmax": 174,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 148.9,
+    "clean": true,
+    "vmax": 173,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 150.37,
+    "clean": true,
+    "vmax": 276,
+    "wallHits": 0
+   }
+  }
+ },
+ "bugatti-veyron-ss": {
+  "perf": {
+   "powerKw": 882.93,
+   "powerRpm": 6300,
+   "torqueNm": 1500,
+   "torqueRpm": 3000,
+   "massKg": 1963,
+   "frontWeight": 45,
+   "zeroTo100": 2.407,
+   "zeroTo200": 6.374,
+   "topSpeed": 417.87,
+   "brake100": 31.967,
+   "brake200": 123.536,
+   "lateralG": 0.968,
+   "lateralFastG": 1.083,
+   "fastSpeed": 198,
+   "yawResponse": 0.051,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 92,
+   "topSpeed": 90,
+   "handling": 45,
+   "braking": 45,
+   "grip": 34
+  },
+  "laps": {
+   "anello": {
+    "lap": 64.59,
+    "clean": true,
+    "vmax": 189,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 138.51,
+    "clean": true,
+    "vmax": 190,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 138.99,
+    "clean": true,
+    "vmax": 302,
+    "wallHits": 0
+   }
+  }
+ },
+ "koenigsegg-agera-rs": {
+  "perf": {
+   "powerKw": 853.61,
+   "powerRpm": 7750,
+   "torqueNm": 1280,
+   "torqueRpm": 4100,
+   "massKg": 1545,
+   "frontWeight": 45,
+   "zeroTo100": 3.061,
+   "zeroTo200": 6.489,
+   "topSpeed": 426.99,
+   "brake100": 28.95,
+   "brake200": 108.199,
+   "lateralG": 1.08,
+   "lateralFastG": 1.264,
+   "fastSpeed": 198,
+   "yawResponse": 0.044,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 85,
+   "topSpeed": 93,
+   "handling": 55,
+   "braking": 54,
+   "grip": 43
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.58,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 134.11,
+    "clean": true,
+    "vmax": 203,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 131.74,
+    "clean": true,
+    "vmax": 330,
+    "wallHits": 0
+   }
+  }
+ },
+ "porsche-918": {
+  "perf": {
+   "powerKw": 653.083,
+   "powerRpm": 5200,
+   "torqueNm": 1280,
+   "torqueRpm": 2500,
+   "massKg": 1749,
+   "frontWeight": 43,
+   "zeroTo100": 2.372,
+   "zeroTo200": 6.998,
+   "topSpeed": 339.913,
+   "brake100": 28.953,
+   "brake200": 110.828,
+   "lateralG": 1.084,
+   "lateralFastG": 1.236,
+   "fastSpeed": 198,
+   "yawResponse": 0.05,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 91,
+   "topSpeed": 65,
+   "handling": 51,
+   "braking": 53,
+   "grip": 42
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.57,
+    "clean": true,
+    "vmax": 191,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 133.02,
+    "clean": true,
+    "vmax": 194,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 134.42,
+    "clean": true,
+    "vmax": 297,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-laferrari": {
+  "perf": {
+   "powerKw": 708.743,
+   "powerRpm": 9000,
+   "torqueNm": 900,
+   "torqueRpm": 3000,
+   "massKg": 1555,
+   "frontWeight": 41,
+   "zeroTo100": 2.969,
+   "zeroTo200": 6.861,
+   "topSpeed": 352.652,
+   "brake100": 30.088,
+   "brake200": 110.305,
+   "lateralG": 1.076,
+   "lateralFastG": 1.244,
+   "fastSpeed": 198,
+   "yawResponse": 0.052,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 85,
+   "topSpeed": 69,
+   "handling": 51,
+   "braking": 51,
+   "grip": 42
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.78,
+    "clean": true,
+    "vmax": 196,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 134.48,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 133.39,
+    "clean": true,
+    "vmax": 315,
+    "wallHits": 0
+   }
+  }
+ },
+ "lamborghini-aventador-svj": {
+  "perf": {
+   "powerKw": 566.492,
+   "powerRpm": 8400,
+   "torqueNm": 720,
+   "torqueRpm": 6750,
+   "massKg": 1775,
+   "frontWeight": 43,
+   "zeroTo100": 3.029,
+   "zeroTo200": 8.922,
+   "topSpeed": 352.467,
+   "brake100": 28.924,
+   "brake200": 108.775,
+   "lateralG": 1.068,
+   "lateralFastG": 1.249,
+   "fastSpeed": 198,
+   "yawResponse": 0.055,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 78,
+   "topSpeed": 69,
+   "handling": 47,
+   "braking": 53,
+   "grip": 42
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.87,
+    "clean": true,
+    "vmax": 185,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 134.18,
+    "clean": true,
+    "vmax": 196,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 136.7,
+    "clean": true,
+    "vmax": 283,
+    "wallHits": 0
+   }
+  }
+ },
+ "mercedes-amg-one": {
+  "perf": {
+   "powerKw": 782.573,
+   "powerRpm": 8800,
+   "torqueNm": 1000,
+   "torqueRpm": 3000,
+   "massKg": 1770,
+   "frontWeight": 45,
+   "zeroTo100": 2.31,
+   "zeroTo200": 6.385,
+   "topSpeed": 346.604,
+   "brake100": 28.604,
+   "brake200": 105.739,
+   "lateralG": 1.094,
+   "lateralFastG": 1.333,
+   "fastSpeed": 198,
+   "yawResponse": 0.051,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 93,
+   "topSpeed": 67,
+   "handling": 50,
+   "braking": 55,
+   "grip": 46
+  },
+  "laps": {
+   "anello": {
+    "lap": 60.56,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 131.46,
+    "clean": true,
+    "vmax": 209,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 130.51,
+    "clean": true,
+    "vmax": 312,
+    "wallHits": 0
+   }
+  }
+ },
+ "pagani-zonda-cinque": {
+  "perf": {
+   "powerKw": 498.634,
+   "powerRpm": 6200,
+   "torqueNm": 780,
+   "torqueRpm": 4000,
+   "massKg": 1375,
+   "frontWeight": 46,
+   "zeroTo100": 3.245,
+   "zeroTo200": 8.424,
+   "topSpeed": 343.989,
+   "brake100": 28.87,
+   "brake200": 105.397,
+   "lateralG": 1.09,
+   "lateralFastG": 1.327,
+   "fastSpeed": 198,
+   "yawResponse": 0.044,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 77,
+   "topSpeed": 66,
+   "handling": 58,
+   "braking": 55,
+   "grip": 45
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.86,
+    "clean": true,
+    "vmax": 189,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 135.52,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 135.22,
+    "clean": true,
+    "vmax": 289,
+    "wallHits": 0
+   }
+  }
+ },
+ "rimac-nevera": {
+  "perf": {
+   "powerKw": 1409.499,
+   "powerRpm": 9250,
+   "torqueNm": 2360,
+   "torqueRpm": 500,
+   "massKg": 2375,
+   "frontWeight": 48,
+   "zeroTo100": 2.605,
+   "zeroTo200": 5.509,
+   "topSpeed": 410.211,
+   "brake100": 30.505,
+   "brake200": 116.093,
+   "lateralG": 1.093,
+   "lateralFastG": 1.203,
+   "fastSpeed": 198,
+   "yawResponse": 0.052,
+   "gears": 1
+  },
+  "scores": {
+   "acceleration": 93,
+   "topSpeed": 87,
+   "handling": 45,
+   "braking": 49,
+   "grip": 42
+  },
+  "laps": {
+   "anello": {
+    "lap": 61.04,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 130.66,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 130.16,
+    "clean": true,
+    "vmax": 341,
+    "wallHits": 0
+   }
+  }
+ },
+ "porsche-911-gt3-rs": {
+  "perf": {
+   "powerKw": 386.314,
+   "powerRpm": 8450,
+   "torqueNm": 465,
+   "torqueRpm": 6300,
+   "massKg": 1525,
+   "frontWeight": 39,
+   "zeroTo100": 3.482,
+   "zeroTo200": 11.206,
+   "topSpeed": 296.002,
+   "brake100": 30.398,
+   "brake200": 107.866,
+   "lateralG": 1.057,
+   "lateralFastG": 1.342,
+   "fastSpeed": 198,
+   "yawResponse": 0.063,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 69,
+   "topSpeed": 51,
+   "handling": 46,
+   "braking": 52,
+   "grip": 45
+  },
+  "laps": {
+   "anello": {
+    "lap": 62.05,
+    "clean": true,
+    "vmax": 179,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 136.66,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 139.09,
+    "clean": true,
+    "vmax": 260,
+    "wallHits": 0
+   }
+  }
+ },
+ "nissan-skyline-r34": {
+  "perf": {
+   "powerKw": 242.824,
+   "powerRpm": 6800,
+   "torqueNm": 392,
+   "torqueRpm": 4400,
+   "massKg": 1635,
+   "frontWeight": 55,
+   "zeroTo100": 5.141,
+   "zeroTo200": 19.416,
+   "topSpeed": 266.491,
+   "brake100": 37.28,
+   "brake200": 143.458,
+   "lateralG": 0.897,
+   "lateralFastG": 1.006,
+   "fastSpeed": 198,
+   "yawResponse": 0.073,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 45,
+   "topSpeed": 41,
+   "handling": 36,
+   "braking": 33,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.08,
+    "clean": true,
+    "vmax": 153,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 152.29,
+    "clean": true,
+    "vmax": 166,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 160.62,
+    "clean": true,
+    "vmax": 223,
+    "wallHits": 0
+   }
+  }
+ },
+ "toyota-supra-mk4": {
+  "perf": {
+   "powerKw": 242.782,
+   "powerRpm": 5600,
+   "torqueNm": 451,
+   "torqueRpm": 4000,
+   "massKg": 1585,
+   "frontWeight": 53,
+   "zeroTo100": 5.662,
+   "zeroTo200": 18.411,
+   "topSpeed": 282.972,
+   "brake100": 38.943,
+   "brake200": 147.444,
+   "lateralG": 0.891,
+   "lateralFastG": 1.004,
+   "fastSpeed": 198,
+   "yawResponse": 0.071,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 43,
+   "topSpeed": 47,
+   "handling": 37,
+   "braking": 31,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.38,
+    "clean": true,
+    "vmax": 154,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 154.29,
+    "clean": true,
+    "vmax": 166,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 160.48,
+    "clean": true,
+    "vmax": 229,
+    "wallHits": 0
+   }
+  }
+ },
+ "mazda-rx7-fd": {
+  "perf": {
+   "powerKw": 206.246,
+   "powerRpm": 6500,
+   "torqueNm": 314,
+   "torqueRpm": 5000,
+   "massKg": 1355,
+   "frontWeight": 50,
+   "zeroTo100": 5.355,
+   "zeroTo200": 19.479,
+   "topSpeed": 258.845,
+   "brake100": 39.062,
+   "brake200": 147.492,
+   "lateralG": 0.883,
+   "lateralFastG": 1.004,
+   "fastSpeed": 194.134,
+   "yawResponse": 0.071,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 44,
+   "topSpeed": 39,
+   "handling": 40,
+   "braking": 31,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.51,
+    "clean": true,
+    "vmax": 152,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 154.94,
+    "clean": true,
+    "vmax": 165,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 161.47,
+    "clean": true,
+    "vmax": 226,
+    "wallHits": 0
+   }
+  }
+ },
+ "honda-nsx": {
+  "perf": {
+   "powerKw": 201.491,
+   "powerRpm": 7100,
+   "torqueNm": 294,
+   "torqueRpm": 5300,
+   "massKg": 1425,
+   "frontWeight": 42,
+   "zeroTo100": 6.012,
+   "zeroTo200": 20.421,
+   "topSpeed": 273.261,
+   "brake100": 39.651,
+   "brake200": 148.552,
+   "lateralG": 0.947,
+   "lateralFastG": 1.015,
+   "fastSpeed": 198,
+   "yawResponse": 0.075,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 39,
+   "topSpeed": 44,
+   "handling": 40,
+   "braking": 30,
+   "grip": 30
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.48,
+    "clean": true,
+    "vmax": 152,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 153.22,
+    "clean": true,
+    "vmax": 164,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 161.74,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   }
+  }
+ },
+ "bmw-m3-e30": {
+  "perf": {
+   "powerKw": 147.028,
+   "powerRpm": 6700,
+   "torqueNm": 240,
+   "torqueRpm": 4750,
+   "massKg": 1275,
+   "frontWeight": 51,
+   "zeroTo100": 7.033,
+   "zeroTo200": 28.669,
+   "topSpeed": 239.106,
+   "brake100": 43.682,
+   "brake200": 163.538,
+   "lateralG": 0.821,
+   "lateralFastG": 0.914,
+   "fastSpeed": 179.329,
+   "yawResponse": 0.076,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 27,
+   "topSpeed": 33,
+   "handling": 37,
+   "braking": 23,
+   "grip": 22
+  },
+  "laps": {
+   "anello": {
+    "lap": 74.45,
+    "clean": true,
+    "vmax": 141,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 163.71,
+    "clean": true,
+    "vmax": 154,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 172.62,
+    "clean": true,
+    "vmax": 204,
+    "wallHits": 0
+   }
+  }
+ },
+ "dodge-viper-gts": {
+  "perf": {
+   "powerKw": 331.134,
+   "powerRpm": 5150,
+   "torqueNm": 664,
+   "torqueRpm": 3700,
+   "massKg": 1635,
+   "frontWeight": 50,
+   "zeroTo100": 5.168,
+   "zeroTo200": 14.985,
+   "topSpeed": 295.544,
+   "brake100": 39.375,
+   "brake200": 147.264,
+   "lateralG": 0.889,
+   "lateralFastG": 1.006,
+   "fastSpeed": 198,
+   "yawResponse": 0.075,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 51,
+   "topSpeed": 51,
+   "handling": 35,
+   "braking": 30,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 69.94,
+    "clean": true,
+    "vmax": 160,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 153.1,
+    "clean": true,
+    "vmax": 168,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 157.14,
+    "clean": true,
+    "vmax": 240,
+    "wallHits": 0
+   }
+  }
+ },
+ "corvette-c8-z06": {
+  "perf": {
+   "powerKw": 492.602,
+   "powerRpm": 8400,
+   "torqueNm": 623,
+   "torqueRpm": 6300,
+   "massKg": 1735,
+   "frontWeight": 40,
+   "zeroTo100": 3.46,
+   "zeroTo200": 10.01,
+   "topSpeed": 312.453,
+   "brake100": 34.816,
+   "brake200": 126.552,
+   "lateralG": 0.961,
+   "lateralFastG": 1.116,
+   "fastSpeed": 198,
+   "yawResponse": 0.057,
+   "gears": 8
+  },
+  "scores": {
+   "acceleration": 72,
+   "topSpeed": 56,
+   "handling": 43,
+   "braking": 41,
+   "grip": 34
+  },
+  "laps": {
+   "anello": {
+    "lap": 65.78,
+    "clean": true,
+    "vmax": 175,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 142.86,
+    "clean": true,
+    "vmax": 182,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 145.25,
+    "clean": true,
+    "vmax": 266,
+    "wallHits": 0
+   }
+  }
+ },
+ "lotus-elise-s1": {
+  "perf": {
+   "powerKw": 88.122,
+   "powerRpm": 5500,
+   "torqueNm": 165,
+   "torqueRpm": 3000,
+   "massKg": 800,
+   "frontWeight": 39,
+   "zeroTo100": 7.166,
+   "zeroTo200": null,
+   "topSpeed": 199.784,
+   "brake100": 40.084,
+   "brake200": null,
+   "lateralG": 0.93,
+   "lateralFastG": 0.981,
+   "fastSpeed": 149.838,
+   "yawResponse": 0.068,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 16,
+   "topSpeed": 20,
+   "handling": 52,
+   "braking": 26,
+   "grip": 29
+  },
+  "laps": {
+   "anello": {
+    "lap": 71.94,
+    "clean": true,
+    "vmax": 141,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 157.55,
+    "clean": true,
+    "vmax": 152,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 171.41,
+    "clean": true,
+    "vmax": 190,
+    "wallHits": 0
+   }
+  }
+ },
+ "alpine-a110": {
+  "perf": {
+   "powerKw": 185.354,
+   "powerRpm": 6000,
+   "torqueNm": 320,
+   "torqueRpm": 2000,
+   "massKg": 1178,
+   "frontWeight": 44,
+   "zeroTo100": 4.503,
+   "zeroTo200": 17.269,
+   "topSpeed": 244.352,
+   "brake100": 35.857,
+   "brake200": 135.05,
+   "lateralG": 1.017,
+   "lateralFastG": 1.067,
+   "fastSpeed": 183.264,
+   "yawResponse": 0.066,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 51,
+   "topSpeed": 34,
+   "handling": 48,
+   "braking": 37,
+   "grip": 35
+  },
+  "laps": {
+   "anello": {
+    "lap": 67.65,
+    "clean": true,
+    "vmax": 158,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 146.24,
+    "clean": true,
+    "vmax": 172,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 155.3,
+    "clean": true,
+    "vmax": 229,
+    "wallHits": 0
+   }
+  }
+ },
+ "shelby-gt500-1967": {
+  "perf": {
+   "powerKw": 221.909,
+   "powerRpm": 5350,
+   "torqueNm": 484,
+   "torqueRpm": 3200,
+   "massKg": 1675,
+   "frontWeight": 57,
+   "zeroTo100": 7.568,
+   "zeroTo200": 25.815,
+   "topSpeed": 210.544,
+   "brake100": 47.946,
+   "brake200": null,
+   "lateralG": 0.743,
+   "lateralFastG": 0.794,
+   "fastSpeed": 157.908,
+   "yawResponse": 0.102,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 27,
+   "topSpeed": 24,
+   "handling": 22,
+   "braking": 13,
+   "grip": 13
+  },
+  "laps": {
+   "anello": {
+    "lap": 79.02,
+    "clean": true,
+    "vmax": 138,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 173.09,
+    "clean": true,
+    "vmax": 148,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 179.76,
+    "clean": true,
+    "vmax": 207,
+    "wallHits": 0
+   }
+  }
+ },
+ "dodge-challenger-redeye": {
+  "perf": {
+   "powerKw": 586.504,
+   "powerRpm": 6300,
+   "torqueNm": 959,
+   "torqueRpm": 4500,
+   "massKg": 2105,
+   "frontWeight": 57,
+   "zeroTo100": 5.787,
+   "zeroTo200": 13.046,
+   "topSpeed": 326.231,
+   "brake100": 35.09,
+   "brake200": 133.185,
+   "lateralG": 0.959,
+   "lateralFastG": 1.036,
+   "fastSpeed": 198,
+   "yawResponse": 0.072,
+   "gears": 8
+  },
+  "scores": {
+   "acceleration": 51,
+   "topSpeed": 60,
+   "handling": 34,
+   "braking": 39,
+   "grip": 32
+  },
+  "laps": {
+   "anello": {
+    "lap": 67.5,
+    "clean": true,
+    "vmax": 166,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 148.58,
+    "clean": true,
+    "vmax": 175,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 151.31,
+    "clean": true,
+    "vmax": 260,
+    "wallHits": 0
+   }
+  }
+ },
+ "camaro-zl1-1le": {
+  "perf": {
+   "powerKw": 477.874,
+   "powerRpm": 6350,
+   "torqueNm": 881,
+   "torqueRpm": 3600,
+   "massKg": 1825,
+   "frontWeight": 54,
+   "zeroTo100": 4.486,
+   "zeroTo200": 12.175,
+   "topSpeed": 289.236,
+   "brake100": 32.306,
+   "brake200": 121.122,
+   "lateralG": 1.044,
+   "lateralFastG": 1.172,
+   "fastSpeed": 198,
+   "yawResponse": 0.059,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 59,
+   "topSpeed": 49,
+   "handling": 45,
+   "braking": 45,
+   "grip": 39
+  },
+  "laps": {
+   "anello": {
+    "lap": 63.66,
+    "clean": true,
+    "vmax": 174,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 140.19,
+    "clean": true,
+    "vmax": 187,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 143.78,
+    "clean": true,
+    "vmax": 259,
+    "wallHits": 0
+   }
+  }
+ },
+ "mustang-boss-302": {
+  "perf": {
+   "powerKw": 181.441,
+   "powerRpm": 5750,
+   "torqueNm": 334,
+   "torqueRpm": 4300,
+   "massKg": 1545,
+   "frontWeight": 56,
+   "zeroTo100": 7.652,
+   "zeroTo200": null,
+   "topSpeed": 191.345,
+   "brake100": 48.182,
+   "brake200": null,
+   "lateralG": 0.746,
+   "lateralFastG": 0.8,
+   "fastSpeed": 143.509,
+   "yawResponse": 0.1,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 14,
+   "topSpeed": 17,
+   "handling": 23,
+   "braking": 13,
+   "grip": 13
+  },
+  "laps": {
+   "anello": {
+    "lap": 79.55,
+    "clean": true,
+    "vmax": 136,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 174.22,
+    "clean": true,
+    "vmax": 145,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 182.58,
+    "clean": true,
+    "vmax": 191,
+    "wallHits": 0
+   }
+  }
+ },
+ "shelby-cobra-427": {
+  "perf": {
+   "powerKw": 265.779,
+   "powerRpm": 6000,
+   "torqueNm": 553,
+   "torqueRpm": 3700,
+   "massKg": 1135,
+   "frontWeight": 48,
+   "zeroTo100": 6.179,
+   "zeroTo200": 16.82,
+   "topSpeed": 254.131,
+   "brake100": 47.131,
+   "brake200": 173.292,
+   "lateralG": 0.783,
+   "lateralFastG": 0.796,
+   "fastSpeed": 190.599,
+   "yawResponse": 0.109,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 43,
+   "topSpeed": 37,
+   "handling": 29,
+   "braking": 17,
+   "grip": 15
+  },
+  "laps": {
+   "anello": {
+    "lap": 79.87,
+    "clean": true,
+    "vmax": 145,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 172.14,
+    "clean": true,
+    "vmax": 147,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 175.76,
+    "clean": true,
+    "vmax": 221,
+    "wallHits": 0
+   }
+  }
+ },
+ "lancia-stratos": {
+  "perf": {
+   "powerKw": 140.01,
+   "powerRpm": 7000,
+   "torqueNm": 225,
+   "torqueRpm": 4000,
+   "massKg": 1055,
+   "frontWeight": 43,
+   "zeroTo100": 6.336,
+   "zeroTo200": 26.826,
+   "topSpeed": 230.562,
+   "brake100": 44.027,
+   "brake200": 162.253,
+   "lateralG": 0.811,
+   "lateralFastG": 0.919,
+   "fastSpeed": 172.922,
+   "yawResponse": 0.068,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 31,
+   "topSpeed": 30,
+   "handling": 43,
+   "braking": 23,
+   "grip": 21
+  },
+  "laps": {
+   "anello": {
+    "lap": 74.26,
+    "clean": true,
+    "vmax": 143,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 162.86,
+    "clean": true,
+    "vmax": 156,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 170.94,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   }
+  }
+ },
+ "subaru-impreza-22b": {
+  "perf": {
+   "powerKw": 206.134,
+   "powerRpm": 5900,
+   "torqueNm": 363,
+   "torqueRpm": 3200,
+   "massKg": 1345,
+   "frontWeight": 59,
+   "zeroTo100": 5.02,
+   "zeroTo200": 20.908,
+   "topSpeed": 246.003,
+   "brake100": 36.669,
+   "brake200": 140.176,
+   "lateralG": 0.896,
+   "lateralFastG": 1.004,
+   "fastSpeed": 184.502,
+   "yawResponse": 0.072,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 44,
+   "topSpeed": 35,
+   "handling": 40,
+   "braking": 35,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 69.95,
+    "clean": true,
+    "vmax": 152,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 152.19,
+    "clean": true,
+    "vmax": 165,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 161.15,
+    "clean": true,
+    "vmax": 217,
+    "wallHits": 0
+   }
+  }
+ },
+ "mitsubishi-evo6-tme": {
+  "perf": {
+   "powerKw": 206.246,
+   "powerRpm": 6500,
+   "torqueNm": 373,
+   "torqueRpm": 2750,
+   "massKg": 1435,
+   "frontWeight": 59,
+   "zeroTo100": 5.134,
+   "zeroTo200": 21.565,
+   "topSpeed": 246.521,
+   "brake100": 36.801,
+   "brake200": 140.96,
+   "lateralG": 0.892,
+   "lateralFastG": 0.996,
+   "fastSpeed": 184.891,
+   "yawResponse": 0.072,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 43,
+   "topSpeed": 35,
+   "handling": 39,
+   "braking": 35,
+   "grip": 28
+  },
+  "laps": {
+   "anello": {
+    "lap": 70.27,
+    "clean": true,
+    "vmax": 150,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 152.46,
+    "clean": true,
+    "vmax": 164,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 161.66,
+    "clean": true,
+    "vmax": 217,
+    "wallHits": 0
+   }
+  }
+ },
+ "mercedes-g63-6x6": {
+  "perf": {
+   "powerKw": 400.392,
+   "powerRpm": 5350,
+   "torqueNm": 760,
+   "torqueRpm": 2000,
+   "massKg": 3925,
+   "frontWeight": 38,
+   "zeroTo100": 7.352,
+   "zeroTo200": null,
+   "topSpeed": 156.352,
+   "brake100": 45.852,
+   "brake200": null,
+   "lateralG": 0.659,
+   "lateralFastG": 0.708,
+   "fastSpeed": 117.264,
+   "yawResponse": 0.09,
+   "gears": 7
+  },
+  "scores": {
+   "acceleration": 16,
+   "topSpeed": 6,
+   "handling": 14,
+   "braking": 16,
+   "grip": 5
+  },
+  "laps": {
+   "anello": {
+    "lap": 81.07,
+    "clean": true,
+    "vmax": 130,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 175.92,
+    "clean": true,
+    "vmax": 142,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 189.28,
+    "clean": true,
+    "vmax": 157,
+    "wallHits": 0
+   }
+  }
+ },
+ "porsche-959-dakar": {
+  "perf": {
+   "powerKw": 294.053,
+   "powerRpm": 6500,
+   "torqueNm": 450,
+   "torqueRpm": 5000,
+   "massKg": 1525,
+   "frontWeight": 40,
+   "zeroTo100": 5.208,
+   "zeroTo200": 17.002,
+   "topSpeed": 212.915,
+   "brake100": 46.388,
+   "brake200": null,
+   "lateralG": 0.701,
+   "lateralFastG": 0.788,
+   "fastSpeed": 159.686,
+   "yawResponse": 0.108,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 48,
+   "topSpeed": 24,
+   "handling": 20,
+   "braking": 15,
+   "grip": 11
+  },
+  "laps": {
+   "anello": {
+    "lap": 84.35,
+    "clean": true,
+    "vmax": 145,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 179.54,
+    "clean": true,
+    "vmax": 146,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 181.68,
+    "clean": true,
+    "vmax": 213,
+    "wallHits": 0
+   }
+  }
+ },
+ "jaguar-e-type": {
+  "perf": {
+   "powerKw": 165.876,
+   "powerRpm": 5500,
+   "torqueNm": 300,
+   "torqueRpm": 4000,
+   "massKg": 1305,
+   "frontWeight": 50,
+   "zeroTo100": 7.39,
+   "zeroTo200": 31.541,
+   "topSpeed": 232.641,
+   "brake100": 47.833,
+   "brake200": 178.596,
+   "lateralG": 0.742,
+   "lateralFastG": 0.802,
+   "fastSpeed": 174.481,
+   "yawResponse": 0.103,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 23,
+   "topSpeed": 31,
+   "handling": 26,
+   "braking": 16,
+   "grip": 13
+  },
+  "laps": {
+   "anello": {
+    "lap": 79.17,
+    "clean": true,
+    "vmax": 136,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 173.09,
+    "clean": true,
+    "vmax": 147,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 181.06,
+    "clean": true,
+    "vmax": 197,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-250-gto": {
+  "perf": {
+   "powerKw": 220.697,
+   "powerRpm": 7500,
+   "torqueNm": 294,
+   "torqueRpm": 5500,
+   "massKg": 1025,
+   "frontWeight": 49,
+   "zeroTo100": 4.793,
+   "zeroTo200": 14.907,
+   "topSpeed": 283.863,
+   "brake100": 42.156,
+   "brake200": 159.015,
+   "lateralG": 0.992,
+   "lateralFastG": 1.134,
+   "fastSpeed": 198,
+   "yawResponse": 0.061,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 53,
+   "topSpeed": 47,
+   "handling": 52,
+   "braking": 25,
+   "grip": 36
+  },
+  "laps": {
+   "anello": {
+    "lap": 65.89,
+    "clean": true,
+    "vmax": 166,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 144.67,
+    "clean": true,
+    "vmax": 178,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 150.14,
+    "clean": true,
+    "vmax": 241,
+    "wallHits": 0
+   }
+  }
+ },
+ "mercedes-300sl": {
+  "perf": {
+   "powerKw": 134.457,
+   "powerRpm": 5750,
+   "torqueNm": 234,
+   "torqueRpm": 4600,
+   "massKg": 1370,
+   "frontWeight": 48,
+   "zeroTo100": 9.1,
+   "zeroTo200": 43.694,
+   "topSpeed": 222.841,
+   "brake100": 50.551,
+   "brake200": 189.315,
+   "lateralG": 0.777,
+   "lateralFastG": 0.803,
+   "fastSpeed": 167.131,
+   "yawResponse": 0.131,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 10,
+   "topSpeed": 27,
+   "handling": 20,
+   "braking": 11,
+   "grip": 15
+  },
+  "laps": {
+   "anello": {
+    "lap": 81.97,
+    "clean": true,
+    "vmax": 129,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 177.74,
+    "clean": true,
+    "vmax": 141,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 188.37,
+    "clean": true,
+    "vmax": 186,
+    "wallHits": 0
+   }
+  }
+ },
+ "lamborghini-miura-sv": {
+  "perf": {
+   "powerKw": 283.146,
+   "powerRpm": 7700,
+   "torqueNm": 400,
+   "torqueRpm": 5750,
+   "massKg": 1320,
+   "frontWeight": 43,
+   "zeroTo100": 4.702,
+   "zeroTo200": 14.58,
+   "topSpeed": 286.827,
+   "brake100": 43.017,
+   "brake200": 161.31,
+   "lateralG": 0.815,
+   "lateralFastG": 0.882,
+   "fastSpeed": 198,
+   "yawResponse": 0.068,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 54,
+   "topSpeed": 48,
+   "handling": 39,
+   "braking": 24,
+   "grip": 20
+  },
+  "laps": {
+   "anello": {
+    "lap": 72.7,
+    "clean": true,
+    "vmax": 157,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 157.86,
+    "clean": true,
+    "vmax": 162,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 162,
+    "clean": true,
+    "vmax": 236,
+    "wallHits": 0
+   }
+  }
+ },
+ "detomaso-pantera": {
+  "perf": {
+   "powerKw": 206.403,
+   "powerRpm": 5400,
+   "torqueNm": 375,
+   "torqueRpm": 3600,
+   "massKg": 1495,
+   "frontWeight": 42,
+   "zeroTo100": 6.764,
+   "zeroTo200": 22.955,
+   "topSpeed": 254.934,
+   "brake100": 42.948,
+   "brake200": 161.614,
+   "lateralG": 0.812,
+   "lateralFastG": 0.934,
+   "fastSpeed": 191.2,
+   "yawResponse": 0.066,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 33,
+   "topSpeed": 38,
+   "handling": 37,
+   "braking": 24,
+   "grip": 22
+  },
+  "laps": {
+   "anello": {
+    "lap": 73.84,
+    "clean": true,
+    "vmax": 146,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 160.83,
+    "clean": true,
+    "vmax": 158,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 168.77,
+    "clean": true,
+    "vmax": 213,
+    "wallHits": 0
+   }
+  }
+ },
+ "bmw-m1-procar": {
+  "perf": {
+   "powerKw": 345.904,
+   "powerRpm": 8950,
+   "torqueNm": 390,
+   "torqueRpm": 7000,
+   "massKg": 1095,
+   "frontWeight": 45,
+   "zeroTo100": 4.209,
+   "zeroTo200": 10.681,
+   "topSpeed": 302.761,
+   "brake100": 25.216,
+   "brake200": 91.674,
+   "lateralG": 1.268,
+   "lateralFastG": 1.586,
+   "fastSpeed": 198,
+   "yawResponse": 0.041,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 64,
+   "topSpeed": 53,
+   "handling": 68,
+   "braking": 65,
+   "grip": 57
+  },
+  "laps": {
+   "anello": {
+    "lap": 58.35,
+    "clean": true,
+    "vmax": 189,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 129.57,
+    "clean": true,
+    "vmax": 207,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 132.11,
+    "clean": true,
+    "vmax": 268,
+    "wallHits": 0
+   }
+  }
+ },
+ "renault-5-turbo-2": {
+  "perf": {
+   "powerKw": 117.831,
+   "powerRpm": 5800,
+   "torqueNm": 221,
+   "torqueRpm": 3250,
+   "massKg": 1045,
+   "frontWeight": 40,
+   "zeroTo100": 6.619,
+   "zeroTo200": 39.681,
+   "topSpeed": 202.157,
+   "brake100": 43.002,
+   "brake200": null,
+   "lateralG": 0.794,
+   "lateralFastG": 0.894,
+   "fastSpeed": 151.618,
+   "yawResponse": 0.055,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 22,
+   "topSpeed": 21,
+   "handling": 47,
+   "braking": 21,
+   "grip": 20
+  },
+  "laps": {
+   "anello": {
+    "lap": 74.62,
+    "clean": true,
+    "vmax": 140,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 163.84,
+    "clean": true,
+    "vmax": 151,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 174.74,
+    "clean": true,
+    "vmax": 193,
+    "wallHits": 0
+   }
+  }
+ },
+ "mini-cooper-s": {
+  "perf": {
+   "powerKw": 55.878,
+   "powerRpm": 5800,
+   "torqueNm": 108,
+   "torqueRpm": 3000,
+   "massKg": 710,
+   "frontWeight": 63,
+   "zeroTo100": 10.211,
+   "zeroTo200": null,
+   "topSpeed": 155.943,
+   "brake100": 45.776,
+   "brake200": null,
+   "lateralG": 0.762,
+   "lateralFastG": 0.785,
+   "fastSpeed": 116.957,
+   "yawResponse": 0.085,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 6,
+   "topSpeed": 6,
+   "handling": 42,
+   "braking": 16,
+   "grip": 13
+  },
+  "laps": {
+   "anello": {
+    "lap": 81.07,
+    "clean": true,
+    "vmax": 122,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 178.06,
+    "clean": true,
+    "vmax": 131,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 195.73,
+    "clean": true,
+    "vmax": 154,
+    "wallHits": 0
+   }
+  }
+ },
+ "vw-golf-gti-mk1": {
+  "perf": {
+   "powerKw": 81.126,
+   "powerRpm": 6100,
+   "torqueNm": 137,
+   "torqueRpm": 5000,
+   "massKg": 885,
+   "frontWeight": 61,
+   "zeroTo100": 9.145,
+   "zeroTo200": null,
+   "topSpeed": 183.463,
+   "brake100": 40.952,
+   "brake200": null,
+   "lateralG": 0.849,
+   "lateralFastG": 0.88,
+   "fastSpeed": 137.597,
+   "yawResponse": 0.079,
+   "gears": 4
+  },
+  "scores": {
+   "acceleration": 9,
+   "topSpeed": 15,
+   "handling": 43,
+   "braking": 25,
+   "grip": 21
+  },
+  "laps": {
+   "anello": {
+    "lap": 76.32,
+    "clean": true,
+    "vmax": 130,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 167.9,
+    "clean": true,
+    "vmax": 139,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 183.5,
+    "clean": true,
+    "vmax": 176,
+    "wallHits": 0
+   }
+  }
+ },
+ "tesla-model-s-plaid": {
+  "perf": {
+   "powerKw": 752.335,
+   "powerRpm": 7400,
+   "torqueNm": 1420,
+   "torqueRpm": 500,
+   "massKg": 2235,
+   "frontWeight": 48,
+   "zeroTo100": 2.55,
+   "zeroTo200": 6.768,
+   "topSpeed": 320.975,
+   "brake100": 33.916,
+   "brake200": 129.809,
+   "lateralG": 0.978,
+   "lateralFastG": 1.074,
+   "fastSpeed": 198,
+   "yawResponse": 0.057,
+   "gears": 1
+  },
+  "scores": {
+   "acceleration": 89,
+   "topSpeed": 59,
+   "handling": 39,
+   "braking": 41,
+   "grip": 34
+  },
+  "laps": {
+   "anello": {
+    "lap": 64.59,
+    "clean": true,
+    "vmax": 186,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 138.18,
+    "clean": true,
+    "vmax": 187,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 139.95,
+    "clean": true,
+    "vmax": 298,
+    "wallHits": 0
+   }
+  }
+ }
+}

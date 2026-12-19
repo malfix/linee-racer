@@ -1,6 +1,9 @@
 import { DEFAULT_CAR, type CarParams } from './physics/car';
 import type { EngineSpec } from './engineSound';
 import { SHAPE_500, SHAPE_GT, SHAPE_HATCH, SHAPE_R4, type CarShape } from './render/carShape';
+import { REAL_CARS } from './realCars/data';
+import { buildParams, CATEGORIES, type Category, type RealCarSpec } from './realCars/spec';
+import { realShape } from './realCars/shapes';
 
 export interface CarEntry {
   id: string;
@@ -11,9 +14,61 @@ export interface CarEntry {
   engine: EngineSpec;
   params: CarParams;
   shape: CarShape;
+  category: Category;
+  /** published specs (real cars only) */
+  real?: RealCarSpec;
+  /** factory driver aids: what "di serie" means in the setup */
+  aids: { abs: boolean; tc: boolean };
+  /** AI driver: share of its usual grip budget (careful on tricky cars) */
+  aiPace?: number;
 }
 
-/** All cars are invented. Specs in the menu are measured from the physics. */
+const LINEA = { category: 'linea' as const, aids: { abs: true, tc: true } };
+
+const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AWD: 'trazione integrale' } as const;
+
+/**
+ * Engine sound spec from the published engine (desc like "V8 5,5 biturbo",
+ * "6 cilindri boxer 4,0 aspirato"). V8 crank: crossplane on American and big
+ * V8s, flat-plane on the small racing/supercar ones (F40, DFV, 918, Agera).
+ * Wankel 2-rotor fires like an inline-4; electric cars have no engine sound
+ * model yet and get a near-silent small turbo.
+ */
+export function engineFromSpec(s: RealCarSpec): EngineSpec {
+  const e = s.engine;
+  const d = e.desc;
+  const exhaust = s.category === 'formula' ? 0.9 : s.category === 'hyper' || s.category === 'muscle' ? 0.6 : 0.4;
+  if (e.kind === 'elettrico') return { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 1.0, exhaust: 0 };
+  if (/wankel/i.test(d)) return { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 2.6, exhaust };
+  const v = /\b[VW](\d+)\b/.exec(d);
+  const cylinders = v ? Number(v[1]) : Number(/(\d+) cilindri/.exec(d)?.[1] ?? 4);
+  const layout = v ? 'V' : /boxer/.test(d) ? 'boxer' : 'linea';
+  const aspiration = e.kind === 'turbo' || e.kind === 'compressore' || /turbo/.test(d) ? 'turbo' : 'aspirato';
+  const crossplane = cylinders === 8 && layout === 'V' ? s.category === 'muscle' || e.liters >= 5.4 : undefined;
+  return { cylinders, layout, crossplane, aspiration, displacement: e.liters, exhaust };
+}
+
+function realEntry(s: RealCarSpec): CarEntry {
+  const drive = s.id === 'mercedes-g63-6x6' ? 'trazione 6x6' : LAYOUT_DRIVE[s.drive];
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    layout: `${s.year} · motore ${s.engine.position} · ${drive}`,
+    engine: engineFromSpec(s),
+    params: buildParams(s),
+    shape: realShape(s),
+    category: s.category,
+    real: s,
+    aids: s.aids,
+    aiPace: s.aiPace,
+  };
+}
+
+/**
+ * The catalogue: the four original Linea cars (invented) and 50 real cars
+ * built from their published specs. Specs in the menu are measured from the physics.
+ */
 export const CARS: CarEntry[] = [
   {
     id: 'linea-gt',
@@ -23,6 +78,7 @@ export const CARS: CarEntry[] = [
     engine: { cylinders: 8, layout: 'V', crossplane: true, aspiration: 'aspirato', displacement: 3.0, exhaust: 0.6 },
     params: DEFAULT_CAR,
     shape: SHAPE_GT,
+    ...LINEA,
   },
   {
     id: 'linea-hatch',
@@ -31,6 +87,7 @@ export const CARS: CarEntry[] = [
     layout: 'motore anteriore · trazione anteriore',
     engine: { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 1.4, exhaust: 0.25 },
     shape: SHAPE_HATCH,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1100, a: 0.95, b: 1.55, h: 0.52, Iz: 1500, Iy: 1500, Ix: 400,
@@ -52,6 +109,7 @@ export const CARS: CarEntry[] = [
     layout: 'motore anteriore · trazione integrale',
     engine: { cylinders: 5, layout: 'linea', aspiration: 'turbo', displacement: 2.2, exhaust: 0.8 },
     shape: SHAPE_R4,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1350, a: 1.28, b: 1.27, h: 0.5, Iz: 2200,
@@ -73,6 +131,7 @@ export const CARS: CarEntry[] = [
     layout: 'motore anteriore-centrale · trazione posteriore',
     engine: { cylinders: 12, layout: 'V', aspiration: 'aspirato', displacement: 5.5, exhaust: 0.7 },
     shape: SHAPE_500,
+    ...LINEA,
     params: {
       ...DEFAULT_CAR,
       mass: 1450, a: 1.38, b: 1.32, h: 0.45, Iz: 2400, Iy: 2100,
@@ -87,7 +146,13 @@ export const CARS: CarEntry[] = [
       arbFront: 26000, arbRear: 9000,
     },
   },
+  ...REAL_CARS.map(realEntry),
 ];
+
+/** categories in menu order, each with its cars */
+export function carsByCategory(): { key: Category; name: string; cars: CarEntry[] }[] {
+  return CATEGORIES.map((c) => ({ ...c, cars: CARS.filter((e) => e.category === c.key) })).filter((c) => c.cars.length);
+}
 
 export function carById(id: string | null): CarEntry {
   return CARS.find((c) => c.id === id) ?? CARS[0];

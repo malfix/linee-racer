@@ -101,6 +101,12 @@ export interface CarParams {
   /** aero downforce coefficient (N per (m/s)²) and its front share */
   downforce: number;
   aeroFront: number;
+  /** electronic speed limiter (m/s); Infinity = none */
+  speedLimit: number;
+  /** load sensitivity relative to each axle's static load (tyres sized for it) instead of the mean wheel load */
+  axleLoadRef: boolean;
+  /** engine rpm held while the clutch slips at launch (launch control / skilled driver); 0 = idle + 2500 */
+  launchRpm: number;
 
   chassisTau: number;
   /** 0..1: share of the grip lost on grass/kerbs that the driver recovers (0 = none) */
@@ -178,6 +184,9 @@ export const DEFAULT_CAR: CarParams = {
   awdFrontShare: 0.4,
   downforce: 0,
   aeroFront: 0.45,
+  speedLimit: Infinity,
+  launchRpm: 0,
+  axleLoadRef: false,
 
   chassisTau: 0.08,
   offroadGrip: 0,
@@ -500,7 +509,8 @@ export class Car {
 
     let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
     // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
-    if (p.downforce > 0) {
+    if (p.downforce !== 0) {
+      // negative = lift (1960s–70s bodies)
       const D = p.downforce * this.vx * this.vx;
       heave -= D;
       pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
@@ -607,6 +617,9 @@ export class Car {
       if (this.gear < 0) { const t = throttle; throttle = brake; brake = t; }
     }
 
+    // electronic limiter: fades the throttle over the last 2 m/s
+    if (this.vx > p.speedLimit - 2) throttle *= Math.max(0, Math.min(1, (p.speedLimit - this.vx) / 2));
+
     const ratio = this.ratio();
     const wheelRpm = this.wheelRpm(this.gear);
 
@@ -621,7 +634,7 @@ export class Car {
     }
 
     const launch = this.gear === 1 || this.gear === -1;
-    const clutchRpm = launch ? p.idleRpm + throttle * 2500 : p.idleRpm;
+    const clutchRpm = launch ? Math.max(p.idleRpm + throttle * 2500, throttle * p.launchRpm) : p.idleRpm;
     this.rpm = Math.max(wheelRpm, clutchRpm);
 
     let engineTorque = 0;
@@ -685,6 +698,8 @@ export class Car {
 
     // ---------- per-wheel tyre forces + spin dynamics ----------
     const Fz0 = (m * G) / 4;
+    const Fz0F = p.axleLoadRef ? (m * G * p.b) / (2 * L) : Fz0;
+    const Fz0R = p.axleLoadRef ? (m * G * p.a) / (2 * L) : Fz0;
     // braking skill: more grip while the brake pedal is pressed
     const mu = p.mu * this.surfaceMu * (brake > 0.05 ? p.brakeGrip : 1);
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
@@ -708,7 +723,7 @@ export class Car {
       w.kappa = (w.omega * R - vl) / denom;
       w.alpha = Math.atan2(vt, denom);
 
-      const muW = mu * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / Fz0 - 1));
+      const muW = mu * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / (w.front ? Fz0F : Fz0R) - 1));
       w.maxF = muW * w.Fz;
       const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
       w.fx = tf.fx * w.maxF;
@@ -754,8 +769,10 @@ export class Car {
     }
 
     // --- TC: cut engine torque while a driven wheel spins past its peak ---
-    if (this.assists.tc && maxDriveSlip > p.kappaPeak * 1.2) this.tcCut = Math.max(0, this.tcCut - dt * 15);
-    else this.tcCut = Math.min(1, this.tcCut + dt * 4);
+    // proportional on the slip error: holds the driven tyres just past their peak
+    // instead of a cut/recover saw-tooth
+    if (this.assists.tc) this.tcCut = Math.max(0, Math.min(1, this.tcCut + dt * 6 * (1.1 - maxDriveSlip / p.kappaPeak)));
+    else this.tcCut = 1;
 
     // ---------- resistances ----------
     const speed = Math.hypot(this.vx, this.vy);

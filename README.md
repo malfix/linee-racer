@@ -8,14 +8,18 @@ Gioco di guida nel browser: grafica vettoriale bianco su nero, fisica realistica
 npm install
 npm run dev        # apri l'URL che stampa (di solito http://localhost:5173)
 npm test           # test della fisica (0-100, frenata, sospensioni, giri IA)
+npm run cars:data  # rimisura tutte le auto + giri IA → src/data/carData.json (qualche minuto)
+npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 ```
 
 ## Menu
 
 Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A conferma, B indietro):
 
-- **GAREGGIA** → scelta auto (specifiche *misurate* dalla simulazione: potenza,
-  coppia, 0-100, velocità massima, frenata, tenuta) → scelta pilota → scelta pista (mappa dall'alto,
+- **GAREGGIA** → scelta auto: 54 auto in 7 categorie (↑↓ categoria, ◀ ▶ auto), con
+  dati simulati accanto a quelli dichiarati, gomme, cambio, aiuti di serie, i 5
+  punteggi (accelerazione, velocità massima, maneggevolezza, frenata, aderenza) e il
+  tempo del pilota automatico su Anello, Monaco e Monza → scelta pilota → scelta pista (mappa dall'alto,
   profilo altimetrico, lunghezza, dislivello, pendenze, larghezza, curve, rettilineo,
   galleria + i tuoi dati: giro migliore, giri, km, minuti, velocità max, contatti muro).
 - **Piloti**: 10 piloti inventati (nomi che ricordano i campioni, con le iniziali
@@ -27,9 +31,12 @@ Senza parametri si apre il menu (mouse, tastiera o joypad: d-pad/stick, A confer
   avversari AI hanno un pilota con il suo bonus. I tratti di carattere per ora
   sono solo descrittivi. Record, ghost e rivali sono salvati per pista, auto **e
   pilota**; i record fatti prima dei piloti restano visibili come «prima dei piloti».
-- **ASSETTO** → gomme, differenziale, ripartizione frenata, molle, bilanciamento
-  (barre antirollio), TC, ABS, sterzo assistito, curva stick, camera. Salvato nel
-  browser; il riquadro EFFETTO ricalcola 0-100 / frenata / tenuta a ogni modifica.
+- **CLASSIFICHE** → tempi sul giro del pilota automatico per pista (Anello, Monaco, Monza: ◀ ▶) e categoria (↑↓).
+- **ASSETTO** (dell'ultima auto scelta) → gomme, differenziale, ripartizione frenata,
+  molle, bilanciamento (barre antirollio), TC, ABS, sterzo assistito, curva stick,
+  camera. Gomme, frenata, TC e ABS partono **di serie**: quelli dell'auto vera (una F40
+  non ha ABS né controllo di trazione). Salvato nel browser; il riquadro EFFETTO
+  ricalcola 0-100 / frenata / tenuta a ogni modifica.
 - **COMANDI** → tabella tasti / joypad.
 
 In gara: **Esc / Start** = pausa (riprendi, ricomincia, cambia pista, menu).
@@ -238,12 +245,20 @@ src/
   track/track.ts        formato pista (spline + larghezza + quota, muri, gallerie)
   track/monaco.ts       Monaco (generato da tools/build_monaco.py)
   track/circuits/       circuiti F1 (generati da tools/build_circuit.py + tools/circuits.json)
-  ai/autopilot.ts       pilota automatico (demo, base per avversari)
+  ai/autopilot.ts       pilota automatico (demo, avversari, classifiche): frena e curva
+                        in base a grip delle gomme e deportanza dell'auto
   drivers.ts            piloti: tratti e bonus sull'auto
+  realCars/spec.ts      scheda tecnica reale → parametri fisici (vedi docs/AUTO.md)
+  realCars/data.ts      le 50 auto leggendarie: dati reali, fonti e stime
+  realCars/shapes.ts    sagome laterali normalizzate (riconoscibili, stile vettoriale)
+  carStats.ts           misure: 0-100/200, velocità max, frenate, skidpad, risposta di imbardata
+  carScores.ts          i 5 punteggi 1-100 dalle misure (scale fisse)
+  lapSim.ts             giro cronometrato del pilota automatico (stessa fisica della gara)
+  data/carData.json     misure, punteggi e giri precalcolati (npm run cars:data)
   render/               stile vettoriale, auto, pista, galleria, scenario Monaco, camera
   input.ts hud.ts main.ts
 tests/                  test di realismo (fisica, sospensioni, giro di Monaco)
-tools/                  script OSM → pista
+tools/                  script OSM → pista, generatori dei dati auto, galleria 3D (car-viewer)
 ```
 
 La fisica non dipende da Three.js: si testa da sola (`npm test`).
