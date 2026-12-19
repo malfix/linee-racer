@@ -3,12 +3,13 @@ import type { Track } from '../track/track';
 import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
+import { hiddenRoad, showsHiddenRoad, type ElevationStyle } from './elevation';
 import { buildMonzaScenery } from './monzaScenery';
 
 type V3 = [number, number, number];
 
 /** Builds all static line geometry of a track (heights included). */
-export function buildTrackModel(track: Track): THREE.Group {
+export function buildTrackModel(track: Track, style: ElevationStyle = 'nero'): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const n = S.length;
@@ -42,6 +43,7 @@ export function buildTrackModel(track: Track): THREE.Group {
     }
   }
   g.add(segments(edges), segments(dashes), segments(kerbs));
+  if (showsHiddenRoad(style)) g.add(hiddenRoad(edges));
   if (posts.length) g.add(segments(posts));
   g.add(buildRoadSurface(track));
 
@@ -66,14 +68,15 @@ export function buildTrackModel(track: Track): THREE.Group {
       inlandRise: 0.2,
       inlandMax: 80,
       contourStep: 20,
+      style,
     }));
     g.add(buildMonacoScenery(track, bounds));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
-    g.add(buildTerrain(track, bounds, { contourStep: 5 }));
+    g.add(buildTerrain(track, bounds, { contourStep: 5, style }));
     g.add(buildMonzaScenery(track, bounds));
   } else {
-    g.add(buildTerrain(track, bounds));
+    g.add(buildTerrain(track, bounds, { style }));
     // ground crosses on a grid, away from the road — parallax on the grass
     const crosses: number[] = [];
     const grid = 40;

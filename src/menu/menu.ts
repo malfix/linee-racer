@@ -13,6 +13,7 @@ import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
+import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevation';
 import { Nav, NavInput, type NavItem } from './nav';
 import { showEditor } from '../editor/editor';
 import { showPhotoImport } from '../photo/photoImport';
@@ -454,7 +455,8 @@ export function showMenu(root: HTMLElement): void {
     const s: Setup = loadSetup();
     const car0 = CARS.find((c) => c.id === lastCarId()) ?? CARS[0];
     const aidName = (m: AidMode, serie: boolean) => (m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
-    type Row = { label: string; value: () => string; step: (d: number) => void; help: string };
+    type Row = { label: string; value: () => string; step: (d: number) => void; help: string | (() => string) };
+    const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
     const cycle = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
     const balanceName = ['SOTTOSTERZO ++', 'SOTTOSTERZO +', 'NEUTRO', 'SOVRASTERZO +', 'SOVRASTERZO ++'];
     const rows: Row[] = [
@@ -490,6 +492,9 @@ export function showMenu(root: HTMLElement): void {
       { label: 'CAMERA', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
         step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
         help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad).' },
+      { label: 'RILIEVO', value: () => ELEVATION_LABEL[s.elevation],
+        step: (d) => (s.elevation = cycle(ELEVATION_STYLES, s.elevation, d)),
+        help: () => ELEVATION_HELP[s.elevation] },
       { label: 'VOLUME', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
         step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
@@ -546,6 +551,7 @@ export function showMenu(root: HTMLElement): void {
       const change = (d: number) => {
         r.step(d);
         list[i].querySelector('.v')!.textContent = r.value();
+        el.querySelector('#setup-help')!.textContent = helpOf(r) ?? '';
         save();
         updateEffect();
       };
@@ -560,7 +566,7 @@ export function showMenu(root: HTMLElement): void {
       back: () => { save(); title(2); },
       start,
       onFocus: (i) => {
-        el.querySelector('#setup-help')!.textContent = rows[i]?.help ?? (i === rows.length ? 'Torna ai valori di fabbrica.' : '');
+        el.querySelector('#setup-help')!.textContent = helpOf(rows[i]) ?? (i === rows.length ? 'Torna ai valori di fabbrica.' : '');
       },
     });
     updateEffect();

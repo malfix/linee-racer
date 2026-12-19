@@ -1,5 +1,6 @@
 import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
+import { isElevationStyle, type ElevationStyle } from './render/elevation';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -33,6 +34,8 @@ export interface Setup {
   warmers: boolean;
   /** gamepad vibration intensity 0..10 */
   rumble: number;
+  /** how hills and crests are drawn */
+  elevation: ElevationStyle;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -50,6 +53,7 @@ export const DEFAULT_SETUP: Setup = {
   gearbox: 'automatico',
   warmers: true,
   rumble: 6,
+  elevation: 'combo',
 };
 
 const KEY = 'linee-racer:setup';
@@ -57,7 +61,9 @@ const KEY = 'linee-racer:setup';
 export function loadSetup(): Setup {
   try {
     const s = localStorage.getItem(KEY);
-    return s ? { ...DEFAULT_SETUP, ...JSON.parse(s) } : { ...DEFAULT_SETUP };
+    const out: Setup = s ? { ...DEFAULT_SETUP, ...JSON.parse(s) } : { ...DEFAULT_SETUP };
+    if (!isElevationStyle(out.elevation)) out.elevation = DEFAULT_SETUP.elevation;
+    return out;
   } catch {
     return { ...DEFAULT_SETUP };
   }
