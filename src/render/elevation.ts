@@ -7,10 +7,11 @@ import * as THREE from 'three';
  * what is behind it: with hills and crests the road simply vanishes and you
  * cannot tell why. Each style gives the ground (or the hidden road) a shape.
  */
-export const ELEVATION_STYLES = ['nero', 'sagoma', 'griglia', 'curve', 'colori', 'xray', 'combo'] as const;
+export const ELEVATION_STYLES = ['verde', 'nero', 'sagoma', 'griglia', 'curve', 'colori', 'xray', 'combo'] as const;
 export type ElevationStyle = (typeof ELEVATION_STYLES)[number];
 
 export const ELEVATION_LABEL: Record<ElevationStyle, string> = {
+  verde: 'VERDE + GRIGLIA + RAGGI X',
   nero: 'NERO (CLASSICO)',
   sagoma: 'SAGOMA',
   griglia: 'GRIGLIA',
@@ -21,13 +22,14 @@ export const ELEVATION_LABEL: Record<ElevationStyle, string> = {
 };
 
 export const ELEVATION_HELP: Record<ElevationStyle, string> = {
+  verde: 'Suolo verde scuro con una griglia grigia ogni 20 m, più la pista nascosta tratteggiata: colline, pendenze e dossi si leggono a colpo d\'occhio. Consigliato.',
   nero: 'Il suolo è nero come il cielo: colline e dossi nascondono la pista senza vedersi.',
   sagoma: 'Il suolo è grigio-blu scuro: le colline si stagliano contro il cielo nero e si capisce cosa copre la pista.',
-  griglia: 'Una griglia tenue ogni 20 m sul suolo: pendenze e dossi si leggono dalla deformazione delle maglie.',
+  griglia: 'Suolo nero con una griglia grigia tenue ogni 20 m sul suolo: pendenze e dossi si leggono dalla deformazione delle maglie.',
   curve: 'Curve di livello ogni 2 m sul suolo, come su una carta topografica.',
   colori: 'Il suolo cambia colore con la quota: blu in basso, verde, ambra in alto.',
   xray: 'Suolo nero, ma la pista nascosta dietro colline e dossi si vede tratteggiata in grigio.',
-  combo: 'Sagoma delle colline più la pista nascosta tratteggiata: il consiglio per i circuiti con dislivelli.',
+  combo: 'Sagoma delle colline più la pista nascosta tratteggiata.',
 };
 
 export function isElevationStyle(v: unknown): v is ElevationStyle {
@@ -49,17 +51,24 @@ export interface ElevationLook {
   slope: boolean;
   /** brightness of grid/contour lines, 0..1 (sRGB grey) */
   grey: number;
+  /** colour of the 'sagoma' ground (sRGB hex) */
+  fill: number;
   /** tint of the lines: neutral grey, or the old blue-grey */
   blue: boolean;
   gridStep: number;
   contourStep: number;
 }
 
+/** ground colours for the silhouette base */
+export const SLATE = 0x10161c;
+export const DARK_GREEN = 0x0c1f12;
+
 const BASE_LOOK: ElevationLook = {
-  base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, blue: false, gridStep: 20, contourStep: 2,
+  base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, fill: SLATE, blue: false, gridStep: 20, contourStep: 2,
 };
 
 const PRESETS: Record<ElevationStyle, Partial<ElevationLook>> = {
+  verde: { base: 'sagoma', fill: DARK_GREEN, grid: true, xray: true },
   nero: {},
   sagoma: { base: 'sagoma' },
   griglia: { grid: true },
@@ -88,6 +97,8 @@ export function parseLook(text: string | null): ElevationLook | null {
     const n = Number(v);
     known = true;
     if (k === 'nero' || k === 'sagoma' || k === 'colori') look.base = k;
+    else if (k === 'verde') { look.base = 'sagoma'; look.fill = DARK_GREEN; }
+    else if (k === 'fondo' && /^[0-9a-f]{6}$/i.test(v ?? '')) { look.base = 'sagoma'; look.fill = parseInt(v, 16); }
     else if (k === 'griglia') look.grid = true;
     else if (k === 'curve') { look.contour = true; if (v) look.contourStep = n; }
     else if (k === 'xray') look.xray = true;
@@ -119,6 +130,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
   return new THREE.ShaderMaterial({
     uniforms: {
       uBase: { value: BASE_MODE[look.base] },
+      uFill: { value: new THREE.Color(look.fill) },
       uGrid: { value: look.grid ? 1 : 0 },
       uContour: { value: look.contour ? 1 : 0 },
       uSlope: { value: look.slope ? 1 : 0 },
@@ -142,6 +154,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uniform int uBase;
       uniform float uGrid, uContour, uSlope, uGridStep, uContourStep, uMinH, uRangeH;
       uniform vec3 uLine;
+      uniform vec3 uFill;
       varying vec3 vWorld;
       varying float vDist;
       // antialiased line on a periodic coordinate (1 at the line, 0 away from it)
@@ -155,7 +168,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
         float fade = exp(-vDist / 900.0);
         vec3 c = vec3(0.0);
         if (uBase == 1) {
-          c = vec3(0.0055, 0.008, 0.0125) * (0.75 + 0.5 * fade);
+          c = uFill * (0.75 + 0.5 * fade);
         } else if (uBase == 2) {
           float t = clamp((vWorld.y - uMinH) / uRangeH, 0.0, 1.0) * 3.0;
           vec3 a = vec3(0.0018, 0.0042, 0.029), b = vec3(0.0018, 0.018, 0.018);

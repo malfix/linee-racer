@@ -2,9 +2,17 @@
 
 Nello stile vettoriale il suolo è una superficie nera che nasconde le linee dietro di sé: con i dislivelli la pista sparisce dietro una collina e, essendo tutto nero, non si capisce perché.
 
-La voce **ASSETTO → RILIEVO** sceglie come mostrare il suolo. Per confrontarle in gara si può forzare uno stile dall'URL, ad esempio `?pista=spa&s=2388&quota=griglia` (stili: `nero`, `sagoma`, `griglia`, `curve`, `colori`, `xray`, `combo`).
+La voce **ASSETTO → RILIEVO** sceglie come mostrare il suolo. Per confrontarle in gara si può forzare uno stile dall'URL, ad esempio `?pista=spa&s=2388&quota=griglia` (stili: `verde`, `nero`, `sagoma`, `griglia`, `curve`, `colori`, `xray`, `combo`). Si possono anche comporre i pezzi separati da virgola: `nero`/`sagoma`/`verde`/`colori`, `griglia`, `curve`, `xray`, `pendenza` (linee solo sui pendii), `grigio=0.18` (intensità delle linee), `passo=20` (maglia in m), `curve=2` (passo delle curve in m), `fondo=0c1f12` (colore del suolo), ad esempio `?quota=sagoma,griglia,passo=40,xray`.
 
 Le immagini sono catturate a Spa (s=2388, discesa verso il fondovalle) e Spielberg (s=1191, dosso in salita).
+
+## VERDE + GRIGLIA + RAGGI X (default)
+
+Suolo verde scuro `#0c1f12`, griglia grigia ogni 20 m, pista nascosta tratteggiata.
+
+| Spa | Spielberg |
+|---|---|
+| ![verde Spa](rilievo/spa2388-verde.jpg) | ![verde Spielberg](rilievo/spiel1191-verde.jpg) |
 
 ## NERO (CLASSICO)
 
@@ -54,7 +62,7 @@ Suolo nero, la pista nascosta tratteggiata in grigio.
 |---|---|
 | ![xray Spa](rilievo/spa2388-xray.jpg) | ![xray Spielberg](rilievo/spiel1191-xray.jpg) |
 
-## SAGOMA + RAGGI X (default)
+## SAGOMA + RAGGI X
 
 Sagoma delle colline più la pista nascosta tratteggiata.
 

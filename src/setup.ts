@@ -53,7 +53,7 @@ export const DEFAULT_SETUP: Setup = {
   gearbox: 'automatico',
   warmers: true,
   rumble: 6,
-  elevation: 'combo',
+  elevation: 'verde',
 };
 
 const KEY = 'linee-racer:setup';
