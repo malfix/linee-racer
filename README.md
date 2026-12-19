@@ -110,7 +110,82 @@ nasconderlo. Un reset (R) durante il giro lo invalida (niente scorciatoie).
 | Anello | 1,8 km | piatta | erba ai lati, paletti |
 | Monaco | 3,3 km | ~41 m | tracciato reale da OpenStreetMap, muri, galleria, porto, casinò, piscina |
 | Monza | 5,75 km | ~16 m (stima DEM) | tracciato reale da OpenStreetMap, larghezza 12 m (stima), vecchia sopraelevata, tribune, parco |
+| Calendario F1 2026 | 4,3–7,0 km | 3–94 m | 21 circuiti reali, vedi sotto |
 | Piste personali | — | — | create con l’editor (menu EDITOR PISTE) |
+
+Nel menu PISTE le piste scorrono a carosello (◀ ▶), nell'ordine del calendario.
+
+### Piste reali (calendario di Formula 1 2026)
+
+Generate da OpenStreetMap con `tools/build_circuit.py`. La lunghezza è quella del
+tracciato generato (tra parentesi quella ufficiale). Il dislivello è stimato dal
+modello del terreno (Copernicus GLO-90), quindi è approssimato. Anche la larghezza
+è una stima, uguale per tutto il giro. I circuiti cittadini hanno i muri.
+
+| GP | Pista | Lunghezza | Dislivello | Larghezza | Note |
+|---|---|---|---|---|---|
+| 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | muri; due tratti ricuciti lungo le strade del parco |
+| 2 | Shanghai (`shanghai`) | 5459 m (5451) | ~6 m | 15 m | |
+| 3 | Suzuka (`suzuka`) | 5807 m (5807) | ~45 m | 12 m | il ponte del “otto”: il tratto sopra passa a 7 m |
+| 4 | Sakhir (`bahrain`) | 5420 m (5412) | ~17 m | 15 m | |
+| 5 | Jeddah (`jeddah`) | 6189 m (6174) | ~3 m | 12 m | muri |
+| 6 | Miami (`miami`) | 5410 m (5412) | ~8 m | 13 m | muri |
+| 7 | Montréal (`montreal`) | 4362 m (4361) | ~9 m | 12 m | muri |
+| 8 | Monaco (`monaco`) | 3,3 km | ~41 m | 8–13,5 m | vedi sopra |
+| 9 | Barcellona (`barcellona`) | 4661 m (4657) | ~31 m | 13 m | |
+| 10 | Spielberg (`spielberg`) | 4317 m (4318) | ~64 m | 13 m | un tratto ricucito lungo le strade |
+| 11 | Silverstone (`silverstone`) | 5881 m (5891) | ~11 m | 15 m | |
+| 12 | Spa (`spa`) | 6995 m (7004) | ~94 m | 12 m | |
+| 13 | Hungaroring (`hungaroring`) | 4367 m (4381) | ~32 m | 12 m | |
+| 14 | Zandvoort (`zandvoort`) | 4253 m (4259) | ~4 m | 11 m | |
+| 15 | Monza (`monza`) | 5,75 km | ~16 m | 12 m | vedi sopra |
+| 17 | Baku (`baku`) | 5969 m (6003) | ~32 m | 12 m | muri |
+| 18 | Singapore (`singapore`) | 4967 m (4940) | ~12 m | 11 m | muri; alcuni tratti ricuciti lungo le strade |
+| 19 | Austin (`austin`) | 5502 m (5513) | ~18 m | 15 m | |
+| 20 | Città del Messico (`messico`) | 4312 m (4304) | ~4 m | 13 m | |
+| 21 | Interlagos (`interlagos`) | 4308 m (4309) | ~43 m | 12 m | |
+| 22 | Las Vegas (`las-vegas`) | 6210 m (6201) | ~21 m | 13 m | muri |
+| 23 | Lusail (`lusail`) | 5426 m (5419) | ~4 m | 12 m | |
+| 24 | Yas Marina (`yas-marina`) | 5297 m (5281) | ~10 m | 13 m | |
+
+Manca **Madrid** (GP 16, Madring): in OSM (dicembre 2026) è mappata solo la parte
+ovest e il giro non si chiude. È nel file di configurazione ma disattivata
+(`"disabled"`). Basterà rigenerarla quando la mappa sarà completa.
+
+Con `?pista=<chiave>` (per esempio `?pista=suzuka`) si parte direttamente su quella pista.
+
+Come funziona il generatore:
+1. Scarica la relazione OSM `type=circuit` (o, se manca, le strade `highway=raceway`
+   attorno a un punto) e la mette in cache.
+2. Ripara la rete: unisce le estremità vicine (≤25 m). Dove la pista ha un buco, lo
+   ricuce lungo le strade OSM (Singapore, Albert Park, Spielberg) o, se il buco è
+   corto, con un tratto dritto (≤160 m).
+3. Cerca il giro: percorre la rete senza inversioni, scegliendo a ogni bivio la
+   prosecuzione più dritta. Tra i giri chiusi tiene quello più vicino alla lunghezza
+   ufficiale (entro l'8%). Dove i sensi unici di OSM sono sbagliati, ci riprova
+   ignorandoli (Singapore, Baku, Albert Park).
+4. Senso di gara dai sensi unici e dalla direzione nota della curva 1. Partenza dal
+   nodo di start OSM; se manca, a metà del rettilineo dei box.
+5. Ricampiona ogni 8 m, smussa leggermente, aggiunge le quote (Open-Meteo,
+   Copernicus GLO-90) e scrive `src/track/circuits/<chiave>.ts` e l'indice.
+
+Aggiungere o rigenerare un circuito:
+1. Aggiungi una riga a `tools/circuits.json` con questi campi:
+   - `key`, `name`, `place`, `description`;
+   - `osm`: `{"relation": id}` oppure `{"around": [lat, lon, raggio]}`;
+   - `length`: lunghezza ufficiale in metri;
+   - `t1`: verso della curva 1 (`L` sinistra, `R` destra);
+   - `width`, `walls`, `round`.
+
+   I campi facoltativi sono:
+   - `cw`: senso orario, per quando la curva 1 è ambigua;
+   - `over`: quale passaggio va sul ponte;
+   - `smooth`: numero di passate di smussatura;
+   - `disabled`.
+2. Esegui `python3 tools/build_circuit.py <chiave> <cartella-cache>`. Con `all` li
+   rigenera tutti.
+3. Esegui `npx vitest run tests/circuits.test.ts`. Il test controlla lunghezza,
+   curve e dislivello, poi fa fare all'autopilota un giro completo su strada.
 
 Larghezza Monaco (8,1–13,5 m, media ~10,8 m): misurata dai marciapiedi mappati in
 OSM (distanza tra i due lati meno mezzo marciapiede) dove ci sono; dove OSM non
@@ -162,6 +237,7 @@ src/
   sim.ts                auto + pista: quota del suolo, erba, muri
   track/track.ts        formato pista (spline + larghezza + quota, muri, gallerie)
   track/monaco.ts       Monaco (generato da tools/build_monaco.py)
+  track/circuits/       circuiti F1 (generati da tools/build_circuit.py + tools/circuits.json)
   ai/autopilot.ts       pilota automatico (demo, base per avversari)
   drivers.ts            piloti: tratti e bonus sull'auto
   render/               stile vettoriale, auto, pista, galleria, scenario Monaco, camera
@@ -212,5 +288,5 @@ condividere il gioco per qualsiasi scopo **non commerciale** (uso personale,
 studio, hobby, scuole, enti no-profit). L'uso commerciale richiede un accordo
 separato con l'autore.
 
-I dati delle piste ricavati da OpenStreetMap (Monaco, Monza, sopraelevata) sono
+I dati delle piste ricavati da OpenStreetMap (Monaco, Monza, sopraelevata, circuiti F1) sono
 © OpenStreetMap contributors, licenza [ODbL](https://www.openstreetmap.org/copyright).

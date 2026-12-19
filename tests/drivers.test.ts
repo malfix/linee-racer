@@ -52,9 +52,12 @@ describe('drivers', () => {
   });
 });
 
+/** the tracks the driver bonuses are balanced on */
+const BALANCE_TRACKS = ['anello', 'monaco', 'monza'];
+
 /** flying lap of the autopilot (s) */
-function lap(trackIdx: number, params: CarParams): number {
-  const track = new Track(TRACKS[trackIdx].data);
+function lap(trackKey: string, params: CarParams): number {
+  const track = new Track(TRACKS.find((t) => t.key === trackKey)!.data);
   const car = new Car(params);
   const sim = new Sim(car, track);
   const i0 = track.indexAtS(track.length - 30);
@@ -96,7 +99,7 @@ describe('braking bonus', () => {
 describe('downforce-aware autopilot', () => {
   it('Linea 500 (with downforce) still laps every built-in track', () => {
     const c = CARS.find((x) => x.id === 'linea-500')!;
-    const laps = [0, 1, 2].map((ti) => lap(ti, c.params));
+    const laps = BALANCE_TRACKS.map((key) => lap(key, c.params));
     console.log(`Linea 500 autopilot: ${laps.map((l) => l.toFixed(2)).join(' / ')}`);
     for (const l of laps) expect(Number.isFinite(l)).toBe(true);
   }, 60_000);
@@ -104,7 +107,7 @@ describe('downforce-aware autopilot', () => {
 
 describe('driver balance', () => {
   it('every bonus is worth about the same lap time, and no driver is best everywhere', () => {
-    const tracks = [0, 1, 2]; // anello, monaco, monza
+    const tracks = BALANCE_TRACKS;
     const base = tracks.map((ti) => lap(ti, DEFAULT_CAR));
     const gains = DRIVERS.map((d) => tracks.map((ti, k) => ((base[k] - lap(ti, withDriver(DEFAULT_CAR, d))) / base[k]) * 100));
     const avg = (g: number[]) => g.reduce((a, b) => a + b, 0) / g.length;

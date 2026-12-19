@@ -1,6 +1,9 @@
 import type { Car, CarInput } from '../physics/car';
 import type { Track } from '../track/track';
 
+/** extra look-ahead (m) per m/s above 55 m/s (~200 km/h), see target() */
+const HIGH_SPEED_LOOK = 10;
+
 /**
  * Simple driver: pure-pursuit steering on the centerline + target speed from
  * the curvature ahead (v = sqrt(mu*g / k)). Used for `?demo` and as the seed
@@ -58,7 +61,18 @@ export class Autopilot {
     // never inside the turning circle — otherwise the car circles on the grass
     const offRoad = Math.max(0, Math.abs((car.x - here.x) * here.nx + (car.z - here.z) * here.nz) - here.hw);
     // pure pursuit: look ahead proportional to speed
-    const look = Math.round((8 + car.speed * 0.6 + Math.min(25, 3 * offRoad)) / spacing);
+    const base = 8 + car.speed * 0.6 + Math.min(25, 3 * offRoad);
+    // ...and further still above ~200 km/h, but never past the start of the next bend
+    // (R < 400 m): with the tyres' lag a short look-ahead makes the car weave, more and
+    // more, on long flat-out straights (Las Vegas Strip) until it hits a wall; a far
+    // target inside a bend would cut it. Shrinks smoothly as the bend gets closer.
+    let lookDist = base;
+    const full = base + (this.out.brake > 0 ? 0 : HIGH_SPEED_LOOK * Math.max(0, car.speed - 55)); // not while braking for a corner
+    for (let i = Math.round(base / spacing); i * spacing < full; i++) {
+      lookDist = i * spacing;
+      if (this.kSmooth[(trackIndex + i) % n] > 1 / 400) break;
+    }
+    const look = Math.round(lookDist / spacing);
     const tgt = S[(trackIndex + look) % n];
     // the line followed can be shifted sideways (racing variety, overtaking)
     const off = Math.max(-tgt.hw + 1.4, Math.min(tgt.hw - 1.4, this.offset));
