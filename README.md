@@ -5,6 +5,8 @@
 A driving game in the browser: white vector lines on black, realistic physics,
 50 legendary real cars and 23 real circuits.
 
+**▶ Play it: <https://malfix.github.io/linee-racer/>**
+
 > The game's interface is in **Italian** (menus, HUD, help). The code, comments
 > and this README are in English.
 

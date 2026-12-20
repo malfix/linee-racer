@@ -5,6 +5,8 @@
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
 50 auto reali leggendarie e 23 circuiti reali.
 
+**▶ Gioca: <https://malfix.github.io/linee-racer/>**
+
 ## Avvio
 
 ```bash
