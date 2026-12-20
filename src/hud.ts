@@ -1,4 +1,5 @@
 import type { Car } from './physics/car';
+import { DRAFT_MAX } from './slipstream';
 
 export interface HudState {
   car: Car;
@@ -17,6 +18,8 @@ export interface HudState {
   /** race against the AI: position and lap, null in free practice */
   race: { pos: number; total: number; lap: number; laps: number } | null;
   onGrass: boolean;
+  /** 0..1 drag reduction from a car ahead (slipstream) */
+  draft: number;
   steerAssist: boolean;
   tyres: string;
   diff: string;
@@ -68,7 +71,8 @@ export class Hud {
   update(s: HudState): void {
     const c = s.car;
     // speed, gear and rpm live in the analog tachometer (gauges.ts)
-    this.left.textContent = `${c.manual ? 'CAMBIO MANUALE' : ''}\n${s.onGrass ? 'ERBA' : ''}`;
+    const draft = s.draft > 0.04 ? `SCIA ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}` : '';
+    this.left.textContent = `${c.manual ? 'CAMBIO MANUALE' : ''}\n${s.onGrass ? 'ERBA' : ''}\n${draft}`;
     this.right.textContent =
       (s.race ? `POSIZIONE  ${s.race.pos} / ${s.race.total}\nGIRO N.    ${s.race.lap} / ${s.race.laps}\n` : '') +
       `GIRO       ${fmt(s.lapTime)}\n` +

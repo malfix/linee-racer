@@ -4,6 +4,7 @@ import { Autopilot } from './ai/autopilot';
 import { CARS, type CarEntry } from './cars';
 import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
+import { applySlipstream } from './slipstream';
 
 /**
  * A race against AI cars: grid + countdown, overtaking decisions,
@@ -178,7 +179,9 @@ export class RaceField {
   step(dt: number): void {
     if (this.started) this.t += dt;
     for (const r of this.racers) if (r.ai) r.sim.step(dt, r.ctl);
-    collideCars(this.racers.map((r) => r.car));
+    const cars = this.racers.map((r) => r.car);
+    collideCars(cars);
+    applySlipstream(cars);
   }
 
   /** advance the countdown clock while nobody moves */

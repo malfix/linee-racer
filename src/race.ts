@@ -613,6 +613,7 @@ export function startRace(params: URLSearchParams): void {
     hud.update({
       car,
       source: drv.source,
+      draft: car.draft,
       lapTime: lapT,
       lastLap,
       bestLap,

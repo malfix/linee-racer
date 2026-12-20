@@ -12,7 +12,7 @@ import type { CarPerformance } from './carStats';
  * situations (cold tyres, off the asphalt) and are not part of the lap budget.
  *
  * Traits are character only for now: they have no effect in the race yet, and
- * their texts only name things the game has (no fuel, slipstream, weather…).
+ * their texts only name things the game has (no fuel, no tyre wear…).
  */
 export interface DriverTrait {
   name: string;

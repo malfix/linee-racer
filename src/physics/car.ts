@@ -1,3 +1,4 @@
+import { DIRTY_AIR } from '../slipstream';
 import { alphaPeakOf, combinedSlip, tyreTempFactor } from './tyre';
 
 /**
@@ -511,7 +512,8 @@ export class Car {
     // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
     if (p.downforce !== 0) {
       // negative = lift (1960s–70s bodies)
-      const D = p.downforce * this.vx * this.vx;
+      // in another car's wake the turbulent air costs downforce (dirty air)
+      const D = p.downforce * this.vx * this.vx * (1 - DIRTY_AIR * this.draft);
       heave -= D;
       pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
     }
@@ -560,6 +562,9 @@ export class Car {
 
   /** manual gearbox (paddles). When false the gearbox is automatic. */
   manual = false;
+
+  /** 0..1 drag reduction from another car's wake, set each step by applySlipstream */
+  draft = 0;
 
   /** tyre temperature at spawn/reset (°C). null = warmed (bottom of the working window) */
   startTemp: number | null = null;
@@ -784,8 +789,10 @@ export class Car {
     // rolling resistance per wheel (its load and its surface: grass drags more)
     let rollF = 0;
     for (const w of this.wheels) rollF += (p.rollingCoef + this.surfaceRoll + w.surfRoll) * w.Fz;
-    Fx += -p.dragCoef * this.vx * speed - rollF * Math.tanh(this.vx * 2);
-    Fy += -p.dragCoef * this.vy * speed;
+    // slipstream: less drag in another car's wake (see slipstream.ts)
+    const cd = p.dragCoef * (1 - this.draft);
+    Fx += -cd * this.vx * speed - rollF * Math.tanh(this.vx * 2);
+    Fy += -cd * this.vy * speed;
 
     // ---------- gravity on slopes (ground plane under the four wheels) ----------
     const slopeX = ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * L); // rise per m forward
