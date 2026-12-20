@@ -376,6 +376,7 @@ export const UI_EN: [string, string][] = [
   ['{n}/{n} GIRI', '{n}/{n} LAPS'],
   ['{n} GIRI', '{n} LAPS'],
   ['TU', 'YOU'],
+  ['BRAVURA {n}%', 'SKILL {n}%'],
 
   // ---- race messages (shown upper-case) ----
   ['via!', 'go!'],

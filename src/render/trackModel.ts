@@ -4,7 +4,15 @@ import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
-import { hiddenRoad, lookOf, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
+import { hiddenRoad, lookOf, MOUNTAIN_BROWN, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
+
+/** kerb blocks: red, white, green (linear RGB for vertex colours) */
+const KERB_COLORS: [number, number, number][] = [0xff3b30, 0xffffff, 0x2fd35a].map((h) => {
+  const c = new THREE.Color(h);
+  return [c.r, c.g, c.b];
+});
+/** barrier and post lines: grey, apart from the white road edges */
+export const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
 import { buildMonzaScenery } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 
@@ -26,6 +34,9 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const edges: number[] = [];
   const dashes: number[] = [];
   const kerbs: number[] = [];
+  const kerbColors: number[] = [];
+  const kerbFill: number[] = [];
+  const kerbFillColors: number[] = [];
   const posts: number[] = [];
 
   for (let i = 0; i < n; i++) {
@@ -37,6 +48,14 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       for (const side of [1, -1]) {
         const out = i % 2 === 0 ? track.kerbWidth : 0;
         kerbs.push(...edge(i, side), ...edge(i + 1, side, out));
+        // red, white and green blocks, 4 m each
+        const c = KERB_COLORS[Math.floor(i / 2) % KERB_COLORS.length];
+        kerbColors.push(...c, ...c);
+        // and a solid block of the same colour, just outside the road edge
+        const p0 = edge(i, side, 0, 0.015), p1 = edge(i + 1, side, 0, 0.015);
+        const q0 = edge(i, side, track.kerbWidth, 0.015), q1 = edge(i + 1, side, track.kerbWidth, 0.015);
+        kerbFill.push(...p0, ...p1, ...q1, ...p0, ...q1, ...q0);
+        for (let v = 0; v < 6; v++) kerbFillColors.push(c[0] * 0.55, c[1] * 0.55, c[2] * 0.55);
       }
     }
     // marker posts every 20 m (open tracks only — street circuits have barriers)
@@ -44,9 +63,18 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       for (const side of [1, -1]) posts.push(...edge(i, side, 5, -lift), ...edge(i, side, 5, 1.2));
     }
   }
-  g.add(segments(edges), segments(dashes), segments(kerbs));
+  const kerbGeom = new THREE.BufferGeometry();
+  kerbGeom.setAttribute('position', new THREE.Float32BufferAttribute(kerbs, 3));
+  kerbGeom.setAttribute('color', new THREE.Float32BufferAttribute(kerbColors, 3));
+  g.add(segments(edges), segments(dashes), new THREE.LineSegments(kerbGeom, new THREE.LineBasicMaterial({ vertexColors: true })));
+  if (kerbFill.length) {
+    const kf = new THREE.BufferGeometry();
+    kf.setAttribute('position', new THREE.Float32BufferAttribute(kerbFill, 3));
+    kf.setAttribute('color', new THREE.Float32BufferAttribute(kerbFillColors, 3));
+    g.add(new THREE.Mesh(kf, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+  }
   if (showsHiddenRoad(style)) g.add(hiddenRoad(edges));
-  if (posts.length) g.add(segments(posts));
+  if (posts.length) { const pl = segments(posts); pl.material = BARRIER_LINE; g.add(pl); }
   g.add(buildRoadSurface(track));
 
   if (track.hasWalls) g.add(buildBarriers(track, at));
@@ -97,12 +125,15 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
 
   // mountain range on the horizon; on Monaco the sea side (south-east) stays flat
   const ridge: number[] = [];
+  const mountains = lookOf(style).mountain;
   const R = 3000;
   const N = 240;
   let prev: V3 | null = null;
   for (let i = 0; i <= N; i++) {
     const t = (i / N) * Math.PI * 2;
     let h = 60 + 90 * Math.abs(Math.sin(t * 3.0) * Math.cos(t * 7.0)) + 50 * Math.abs(Math.sin(t * 11.0 + 1.3)) * Math.sin(t * 2 + 0.5) ** 2;
+    // brown mountains: taller, so the range reads as a solid band above the horizon
+    if (mountains) h *= 2.5;
     if (track.data.scenery === 'monaco') {
       // game coords: x = -east, z = north. The sea lies to the south-east.
       const east = -Math.sin(t), north = Math.cos(t);
@@ -115,8 +146,20 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     prev = p;
   }
   const ridgeLines = segments(ridge);
-  // with the mountain look the range on the horizon is brown too
-  if (lookOf(style).mountain) ridgeLines.material = new THREE.LineBasicMaterial({ color: 0xa8743f });
+  // with the mountain look the range on the horizon is solid brown, its crest a lighter line
+  if (mountains) {
+    ridgeLines.material = new THREE.LineBasicMaterial({ color: 0xa8743f });
+    const tris: number[] = [];
+    for (let k = 0; k < ridge.length; k += 6) {
+      const a: V3 = [ridge[k], ridge[k + 1], ridge[k + 2]], b: V3 = [ridge[k + 3], ridge[k + 4], ridge[k + 5]];
+      const a0: V3 = [a[0], -1, a[2]], b0: V3 = [b[0], -1, b[2]];
+      tris.push(...a0, ...b0, ...b, ...a0, ...b, ...a);
+    }
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+    const brown = new THREE.Color(MOUNTAIN_BROWN).multiplyScalar(0.85);
+    g.add(new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: brown, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
+  }
   g.add(ridgeLines);
 
   return g;
@@ -166,7 +209,10 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(fill, 3));
-  g.add(new THREE.Mesh(geom, FILL), segments(rails));
+  // grey, so the barriers don't read as more road edges
+  const railLines = segments(rails);
+  railLines.material = BARRIER_LINE;
+  g.add(new THREE.Mesh(geom, FILL), railLines);
   return g;
 }
 

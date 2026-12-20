@@ -29,7 +29,7 @@ import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
-import { RaceField } from './opponents';
+import { RaceField, RIVAL_COLORS, SKILL_MAX } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
 import { applyNight, buildSky, headlights, Rain } from './render/weather';
@@ -436,7 +436,13 @@ export function startRace(params: URLSearchParams): void {
   let lastCount = 99;
   const rivalCars = field
     ? field.racers.slice(1).map((r) => {
-        const m = new LoftCarModel(r.car, r.entry.shape, { color: colorOf(r.entry.id) });
+        // same model as yours, each in its own colour (none close to yours)
+        const own = colorOf(carEntry.id);
+        const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
+        const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
+        const k = field.racers.indexOf(r) - 1;
+        r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
+        const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color });
         scene.add(m.root);
         models.push(m);
         r.car.rain = rain;
@@ -453,7 +459,7 @@ export function startRace(params: URLSearchParams): void {
     if (!field) return;
     const fmt = (t: number | null) => (t === null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
     const rows = field.standings().map((r, i) =>
-      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r === field.player ? `TU · ${r.driver.short}` : r.name}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
+      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r === field.player ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round((r.skill ?? 0) * 100 / SKILL_MAX)}%`}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
     ).join('');
     paused = true;
     audio.suspend(true);
@@ -683,7 +689,7 @@ export function startRace(params: URLSearchParams): void {
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
     else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
     particles.update(dt, camera);
-    gauges.draw(car, ghostModel.root.visible && pose ? pose : null, rivalCars.map(({ r }) => r.car));
+    gauges.draw(car, ghostModel.root.visible && pose ? pose : null, rivalCars.map(({ r }) => ({ x: r.car.x, z: r.car.z, color: r.color })));
     hud.update({
       car,
       source: drv.source,

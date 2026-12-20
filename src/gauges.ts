@@ -65,7 +65,7 @@ export class Gauges {
     g.shadowBlur = 4;
   }
 
-  draw(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number }[] = []): void {
+  draw(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number; color?: number }[] = []): void {
     this.drawTach(car);
     this.drawMap(car, ghost, others);
   }
@@ -128,7 +128,7 @@ export class Gauges {
     }
   }
 
-  private drawMap(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number }[]): void {
+  private drawMap(car: Car, ghost: { x: number; z: number } | null, others: { x: number; z: number; color?: number }[]): void {
     const g = this.map;
     g.clearRect(0, 0, 200, 200);
     this.style(g);
@@ -138,10 +138,15 @@ export class Gauges {
     for (const [ax, ay, bx, by] of this.sectorMarks) {
       g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
     }
-    // other cars: small hollow squares
+    // other cars: small squares in the colour of their car
     for (const o of others) {
       const [ox2, oy2] = this.toMap(o.x, o.z);
-      g.strokeRect(ox2 - 3, oy2 - 3, 6, 6);
+      if (o.color !== undefined) {
+        g.save();
+        g.strokeStyle = g.fillStyle = `#${o.color.toString(16).padStart(6, '0')}`;
+        g.fillRect(ox2 - 4, oy2 - 4, 8, 8);
+        g.restore();
+      } else g.strokeRect(ox2 - 3, oy2 - 3, 6, 6);
     }
     if (ghost) {
       const [gx, gy] = this.toMap(ghost.x, ghost.z);

@@ -1,7 +1,7 @@
 import { Car, type CarInput } from './physics/car';
 import { Sim } from './sim';
 import { Autopilot } from './ai/autopilot';
-import { CARS, type CarEntry } from './cars';
+import type { CarEntry } from './cars';
 import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
 import { applySlipstream } from './slipstream';
@@ -32,11 +32,21 @@ export interface Racer {
   finished: number | null;
   /** line offset this AI prefers (variety) */
   baseOffset: number;
+  /** AI skill, 0..1 of the autopilot's full pace (null = the player) */
+  skill: number | null;
+  /** line colour of the opponent's car (they all drive the player's model) */
+  color?: number;
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 export const COUNTDOWN = 3.5;
+
+/** AI skill range: share of the autopilot's full pace (1 = on the limit) */
+export const SKILL_MIN = 0.56;
+export const SKILL_MAX = 0.72;
+/** opponents' line colours: bright and different from each other */
+export const RIVAL_COLORS = [0x7fd0ff, 0xffd23f, 0xb6ff4a, 0xc58bff, 0xff9a3c, 0xff7ab8];
 
 export class RaceField {
   readonly racers: Racer[] = [];
@@ -55,28 +65,30 @@ export class RaceField {
   ) {
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
-      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset,
+      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset, skill: null,
     });
-    // AI cars: the other models of the catalogue, slightly different skill and lines
-    // same category first (an F1 against city cars is no race), then the rest
-    const others = CARS.filter((c) => c.id !== player.entry.id);
-    const same = others.filter((c) => c.category === player.entry.category);
-    const pool = same.concat(others.filter((c) => c.category !== player.entry.category), CARS);
-    // each AI gets a different driver (not the player's), with its car bonus
+    // AI cars: all the player's own model, so the race is about the drivers:
+    // each with a different skill (share of the autopilot's pace), spread from
+    // the slowest to the fastest, and its own colour
     const playerDriver = player.driver ?? DRIVERS[0];
+    // each AI gets a different driver (not the player's), with its car bonus
     const drivers = aiDrivers ?? DRIVERS.filter((d) => d !== playerDriver)
       .map((d) => ({ d, r: Math.random() }))
       .sort((a, b) => a.r - b.r)
       .map((x) => x.d);
+    const entry = player.entry;
     for (let k = 0; k < opponents; k++) {
-      const entry = pool[k % pool.length];
       const driver = drivers[k % drivers.length];
       const car = new Car(entry.params);
       applyDriver(car, driver);
       const sim = new Sim(car, track);
       const ai = new Autopilot(track);
-      ai.aggression = (0.6 + 0.07 * ((k * 7) % 3) / 2) * (entry.aiPace ?? 1); // 0.60 … 0.67
-      this.racers.push(mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2));
+      const skill = SKILL_MIN + (SKILL_MAX - SKILL_MIN) * (opponents > 1 ? k / (opponents - 1) : 0.5);
+      ai.aggression = skill * (entry.aiPace ?? 1);
+      const r = mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2);
+      r.skill = skill;
+      r.color = RIVAL_COLORS[k % RIVAL_COLORS.length];
+      this.racers.push(r);
     }
     this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null, 0));
     // the player starts at the back of the grid
