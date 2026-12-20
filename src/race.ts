@@ -33,6 +33,8 @@ import { RaceField } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
 import { applyNight, headlights, Rain } from './render/weather';
+import { LoftCarModel } from './render/carLoft';
+import { CarSprite } from './render/carSprite';
 
 const PHYSICS_DT = 1 / 1000;
 
@@ -102,6 +104,31 @@ export function startRace(params: URLSearchParams): void {
   scene.add(carModel.root);
   const beams = (c: Car) => headlights(c.p.a + 0.9, c.p.trackWidth / 2 + 0.15, 0.65);
   if (night) carModel.attach(beams(car));
+
+  // prototype (?modello=nuovo|sprite): the lofted model and its 2D sprite; V cycles old / new / sprite
+  const looks = params.has('modello')
+    ? (() => {
+        const loft = new LoftCarModel(car, carEntry.shape);
+        scene.add(loft.root);
+        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'));
+        scene.add(sprite.object);
+        const names = ['vecchio 3D', 'nuovo 3D', 'sprite 2D'];
+        let mode = params.get('modello') === 'sprite' ? 2 : params.get('modello') === 'vecchio' ? 0 : 1;
+        const apply = () => {
+          carModel.root.visible = mode === 0;
+          loft.root.visible = mode === 1;
+          sprite.object.visible = mode === 2;
+        };
+        apply();
+        return {
+          next: () => { mode = (mode + 1) % 3; apply(); return names[mode]; },
+          frame: () => {
+            if (mode === 1) { loft.update(car); loft.refresh(camera.position); }
+            if (mode === 2) sprite.update(car, camera);
+          },
+        };
+      })()
+    : null;
 
   const chase = new ChaseCamera(camera);
   chase.preset = setup.camera % CAMERA_PRESETS.length;
@@ -477,6 +504,7 @@ export function startRace(params: URLSearchParams): void {
       location.search = params.toString();
     }
     if (input.consume('KeyC')) hud.flash(`camera: ${chase.cycle()}`);
+    if (looks && input.consume('KeyV')) hud.flash(`modello: ${looks.next()}`);
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
     if (input.consume('KeyM')) hud.flash(audio.toggleMute() ? 'audio muto' : 'audio on');
@@ -635,6 +663,7 @@ export function startRace(params: URLSearchParams): void {
       chase.update(car, dt);
     }
     if (rainFx) { const [vx, vz] = car.velocityWorld(); rainFx.update(dt, camera.position, vx, vz); }
+    looks?.frame();
 
     // sparks: a burst on each wall hit, a trickle while grinding along the barrier
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }

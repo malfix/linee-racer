@@ -15,6 +15,12 @@ export interface CarShape {
   wings?: Wing[];
   /** extra extrusions drawn on top of the body */
   parts?: ShapePart[];
+  /** the greenhouse / cockpit alone (also among `parts`), for the lofted model */
+  cabin?: ShapePart;
+  /** category of the car, for the lofted model's plan shape */
+  style?: 'formula' | 'hyper' | 'sport' | 'muscle' | 'rally' | 'classic';
+  /** open-wheel car (formula): no fenders over the wheels */
+  openWheel?: boolean;
   /** real tyre sizes (m): radius and width front/rear. Default: the physics radius */
   wheels?: { rF: number; rR: number; wF: number; wR: number };
   /** visual-only axles (u in body coordinates), spinning with the rear wheels: 6x6 */

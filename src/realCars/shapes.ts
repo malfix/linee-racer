@@ -305,7 +305,8 @@ export function realShape(s: RealCarSpec): CarShape {
   const map = (pts: P): [number, number][] => pts.map(([x, y]) => [+(tail + x * d.length).toFixed(3), +(y * d.height).toFixed(3)]);
   const bw = sil.bw ?? d.width * 0.97;
   const parts: ShapePart[] = [];
-  if (sil.c) parts.push({ profile: map(sil.c), width: bw * (sil.cw ?? 0.8) });
+  const cabin = sil.c ? { profile: map(sil.c), width: bw * (sil.cw ?? 0.8) } : undefined;
+  if (cabin) parts.push(cabin);
   for (const p of sil.parts ?? []) parts.push({ profile: map(p.p), width: p.w });
   const wings: Wing[] = (sil.wings ?? []).map((w) => ({ z: tail + w.x * d.length, y: w.y * d.height, chord: w.c, width: w.s }));
   const ws = wheelSizes(s);
@@ -316,6 +317,9 @@ export function realShape(s: RealCarSpec): CarShape {
     wing: null,
     wings,
     parts,
+    cabin,
+    style: s.category,
+    openWheel: !!s.openWheel,
     wheels: { rF: ws.rF, rR: ws.rR, wF: ws.wF, wR: ws.wR },
     // 6x6: the physics rear axle is the middle of the two real ones (±0.675 m)
     extraAxles: sixWheel ? [-d.wheelbase / 2 - 0.675, -d.wheelbase / 2 + 0.675] : undefined,

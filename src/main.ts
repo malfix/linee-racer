@@ -1,4 +1,5 @@
 import { startRace } from './race';
+import { startShowroom } from './vetrina';
 import { showMenu } from './menu/menu';
 import './menu/menu.css';
 import { trackPage } from './analytics';
@@ -12,7 +13,11 @@ import { watchTranslate } from './i18n';
 watchTranslate(document.body);
 
 const params = new URLSearchParams(location.search);
-if (params.has('pista')) {
+if (params.has('vetrina')) {
+  // prototype: old vs lofted vs sprite car shapes
+  document.body.classList.add('race-mode');
+  startShowroom(params);
+} else if (params.has('pista')) {
   document.body.classList.add('race-mode');
   startRace(params);
 } else {

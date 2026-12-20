@@ -1,0 +1,361 @@
+import * as THREE from 'three';
+import type { Car } from '../physics/car';
+import { FILL, LINE, vectorSolid } from './vector';
+import { allWings, bodyOffset, type CarShape } from './carShape';
+
+/**
+ * Lofted car (prototype, ?modello): the body is built from cross-sections
+ * along its length instead of extruding the side outline across the width.
+ *
+ *  - heights from the car's real side silhouette (body + greenhouse)
+ *  - plan view tapered towards nose and tail (rounder on sports cars, squarer
+ *    on muscle and rally cars); sections with rounded sills, tumblehome and
+ *    a greenhouse narrower than the shoulders
+ *  - wheel arches cut over each wheel, fenders raised where the wheel is
+ *    taller than the body (open-wheel cars keep their wheels in the open)
+ *  - lines: beltline, sills (they trace the arches), window frames and
+ *    pillars, nose/tail outlines, lamps and grille, plus the silhouette seen
+ *    from the camera, recomputed every frame (a black body on a black
+ *    background shows only through its lines)
+ *  - round wheels: 24-sided tyres with rim and five spokes
+ *
+ * Same frame and API as CarModel: faces +z, origin = centre of mass on the
+ * ground; update(car) poses it, refresh(camera) redraws the silhouettes.
+ */
+
+const STATIONS = 48;
+
+type P2 = [number, number];
+
+/** lowest and highest point of a closed outline on the vertical line x = u */
+function envelope(poly: P2[], u: number): { lo: number; hi: number } | null {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const [x0, y0] = poly[i], [x1, y1] = poly[(i + 1) % poly.length];
+    if ((u < Math.min(x0, x1)) || (u > Math.max(x0, x1)) || x0 === x1) continue;
+    const y = y0 + ((u - x0) / (x1 - x0)) * (y1 - y0);
+    lo = Math.min(lo, y); hi = Math.max(hi, y);
+  }
+  return lo <= hi ? { lo, hi } : null;
+}
+
+/** a mesh whose outline, as seen from a point, is drawn as lines */
+export class SilhouetteMesh {
+  readonly mesh: THREE.Mesh;
+  readonly lines: THREE.LineSegments;
+  private edges: Int32Array; // a, b, f1, f2
+  private normals: Float32Array; // per face
+  private centers: Float32Array; // per face
+  private pos: Float32Array;
+  private out: Float32Array;
+  private tmp = new THREE.Vector3();
+
+  constructor(geom: THREE.BufferGeometry) {
+    this.mesh = new THREE.Mesh(geom, FILL);
+    const pos = (this.pos = geom.attributes.position.array as Float32Array);
+    const idx = geom.index!.array;
+    const faces = idx.length / 3;
+    this.normals = new Float32Array(faces * 3);
+    this.centers = new Float32Array(faces * 3);
+    const map = new Map<string, number[]>();
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (let f = 0; f < faces; f++) {
+      const i0 = idx[f * 3], i1 = idx[f * 3 + 1], i2 = idx[f * 3 + 2];
+      a.fromArray(pos, i0 * 3); b.fromArray(pos, i1 * 3); c.fromArray(pos, i2 * 3);
+      const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+      if (n.lengthSq() > 0) n.normalize();
+      n.toArray(this.normals, f * 3);
+      this.centers[f * 3] = (a.x + b.x + c.x) / 3; this.centers[f * 3 + 1] = (a.y + b.y + c.y) / 3; this.centers[f * 3 + 2] = (a.z + b.z + c.z) / 3;
+      for (const [p, q] of [[i0, i1], [i1, i2], [i2, i0]]) {
+        // merge by position: sections share vertices only by value
+        const kp = `${pos[p * 3].toFixed(4)},${pos[p * 3 + 1].toFixed(4)},${pos[p * 3 + 2].toFixed(4)}`;
+        const kq = `${pos[q * 3].toFixed(4)},${pos[q * 3 + 1].toFixed(4)},${pos[q * 3 + 2].toFixed(4)}`;
+        const key = kp < kq ? `${kp}|${kq}` : `${kq}|${kp}`;
+        const e = map.get(key);
+        if (e) e.push(f); else map.set(key, [p, q, f]);
+      }
+    }
+    const list: number[] = [];
+    for (const e of map.values()) if (e.length >= 4) list.push(e[0], e[1], e[2], e[3]);
+    this.edges = Int32Array.from(list);
+    this.out = new Float32Array((list.length / 4) * 6);
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.BufferAttribute(this.out, 3));
+    lg.setDrawRange(0, 0);
+    this.lines = new THREE.LineSegments(lg, LINE);
+    this.lines.frustumCulled = false;
+  }
+
+  /** redraw the outline as seen from `eye` (world space) */
+  refresh(eye: THREE.Vector3): void {
+    const local = this.mesh.worldToLocal(this.tmp.copy(eye));
+    const n = this.normals, c = this.centers, e = this.edges, p = this.pos, o = this.out;
+    let k = 0;
+    for (let i = 0; i < e.length; i += 4) {
+      const f1 = e[i + 2] * 3, f2 = e[i + 3] * 3;
+      const s1 = n[f1] * (local.x - c[f1]) + n[f1 + 1] * (local.y - c[f1 + 1]) + n[f1 + 2] * (local.z - c[f1 + 2]) > 0;
+      const s2 = n[f2] * (local.x - c[f2]) + n[f2 + 1] * (local.y - c[f2 + 1]) + n[f2 + 2] * (local.z - c[f2 + 2]) > 0;
+      if (s1 === s2) continue;
+      const a = e[i] * 3, b = e[i + 1] * 3;
+      o[k++] = p[a]; o[k++] = p[a + 1]; o[k++] = p[a + 2];
+      o[k++] = p[b]; o[k++] = p[b + 1]; o[k++] = p[b + 2];
+    }
+    const g = this.lines.geometry;
+    g.setDrawRange(0, k / 3);
+    (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+  }
+}
+
+/** the lofted body: fill mesh + silhouette + feature lines, in body coordinates */
+function buildBody(shape: CarShape, wheels: { u: number; r: number }[]): { sil: SilhouetteMesh; features: THREE.LineSegments } {
+  const prof = shape.profile as P2[];
+  const cab = shape.cabin?.profile as P2[] | undefined;
+  const W = shape.width / 2;
+  const cabW = shape.cabin ? shape.cabin.width / 2 : W * 0.7;
+  const xs = prof.map((p) => p[0]);
+  const u0 = Math.min(...xs), u1 = Math.max(...xs), uc = (u0 + u1) / 2, half = (u1 - u0) / 2;
+  // plan shape: superellipse exponent (higher = squarer nose and tail)
+  const pe = shape.style === 'muscle' || shape.style === 'rally' ? 6 : shape.style === 'classic' ? 3.5 : 3;
+  const plan = (u: number) => W * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(u - uc) / half), pe)), 1 / pe);
+
+  const rings: P2[][] = []; // per station: right side points 0..9 (x, y)
+  const us: number[] = [];
+  const cabinAt: boolean[] = [];
+  const K = 10;
+  for (let s = 0; s < STATIONS; s++) {
+    const t = s / (STATIONS - 1);
+    const u = u0 + 0.004 + t * (u1 - u0 - 0.008);
+    const env = envelope(prof, u) ?? { lo: 0.25, hi: 0.5 };
+    let lo = env.lo, hi = env.hi;
+    // wheel arches: the floor rises over each wheel; fenders bulge above it
+    if (!shape.openWheel) {
+      for (const w of wheels) {
+        const R = w.r * 1.12, d = u - w.u;
+        if (Math.abs(d) < R) {
+          const arch = w.r + Math.sqrt(R * R - d * d) * 0.96;
+          lo = Math.max(lo, Math.min(arch, hi - 0.04));
+          const fender = w.r + Math.sqrt(R * R - d * d) + 0.07;
+          if (fender > hi) hi = hi + (fender - hi) * 0.9;
+        }
+      }
+    }
+    const h = Math.max(0.05, hi - lo);
+    const hw = Math.max(0.12, plan(u));
+    const cEnv = cab ? envelope(cab, u) : null;
+    const hasCab = !!cEnv && cEnv.hi > hi + 0.03;
+    const top = hasCab ? cEnv!.hi : hi + 0.015 * W;
+    const gx = hasCab ? Math.min(cabW, hw * 0.82) : hw * 0.6;
+    const crown = 0.03 * W;
+    rings.push([
+      [0, lo], [hw * 0.86, lo], [hw * 0.985, lo + 0.13 * h], [hw, lo + 0.42 * h], [hw * 0.97, lo + 0.78 * h],
+      [hw * 0.87, hi], [gx, hi + 0.01], [gx * 0.8, top], [gx * 0.38, top + crown * 0.7], [0, top + crown],
+    ]);
+    us.push(u);
+    cabinAt.push(hasCab);
+  }
+
+  // vertices: each ring = right side 0..9 then left side 8..1 (18 points)
+  const RING = 2 * K - 2;
+  const verts: number[] = [];
+  const ringPt = (s: number, j: number): [number, number, number] => {
+    const r = rings[s];
+    const [x, y] = j < K ? r[j] : r[2 * K - 2 - j];
+    // model: x = left; the right side is −x
+    return [j < K ? -x : x, y, us[s]];
+  };
+  for (let s = 0; s < STATIONS; s++) for (let j = 0; j < RING; j++) verts.push(...ringPt(s, j));
+  const idx: number[] = [];
+  for (let s = 0; s < STATIONS - 1; s++) {
+    for (let j = 0; j < RING; j++) {
+      const a = s * RING + j, b = s * RING + ((j + 1) % RING), c = (s + 1) * RING + j, d = (s + 1) * RING + ((j + 1) % RING);
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  // end caps: fan from the centre of the first / last ring
+  for (const [s, flip] of [[0, true], [STATIONS - 1, false]] as const) {
+    const ctr = verts.length / 3;
+    let cx = 0, cy = 0;
+    for (let j = 0; j < RING; j++) { cy += ringPt(s, j)[1]; }
+    cy /= RING;
+    verts.push(cx, cy, us[s]);
+    for (let j = 0; j < RING; j++) {
+      const a = s * RING + j, b = s * RING + ((j + 1) % RING);
+      if (flip) idx.push(ctr, a, b); else idx.push(ctr, b, a);
+    }
+    void cx;
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geom.setIndex(idx);
+
+  // ---- feature lines ----
+  const L: number[] = [];
+  const seg = (p: number[], q: number[]) => L.push(p[0], p[1], p[2], q[0], q[1], q[2]);
+  const along = (j: number, from = 0, to = STATIONS - 1, only?: (s: number) => boolean) => {
+    for (let s = from; s < to; s++) if (!only || (only(s) && only(s + 1))) seg(ringPt(s, j), ringPt(s + 1, j));
+  };
+  for (const side of [0, 1]) {
+    const J = (j: number) => (side === 0 ? j : 2 * K - 2 - j);
+    along(J(5)); // beltline / shoulder
+    along(J(2)); // sill: traces the wheel arches
+    along(J(6), 0, STATIONS - 1, (s) => cabinAt[s]); // window bottom
+    along(J(7), 0, STATIONS - 1, (s) => cabinAt[s]); // roof edge
+  }
+  // window frames: pillars at the ends and in the middle of the greenhouse
+  const cabS = cabinAt.map((c, s) => (c ? s : -1)).filter((s) => s >= 0);
+  if (cabS.length > 2) {
+    const first = cabS[0], last = cabS[cabS.length - 1], mid = Math.round((first + last) / 2 + (last - first) * 0.1);
+    for (const s of [first, mid, last]) {
+      for (const j of [6, 2 * K - 2 - 6]) seg(ringPt(s, j), ringPt(s, j === 6 ? 7 : 2 * K - 2 - 7));
+    }
+    // windscreen and rear window: across the roof at both ends, and their base
+    for (const s of [first, last]) {
+      for (let j = 6; j < 2 * K - 2 - 6; j++) seg(ringPt(s, j), ringPt(s, j + 1));
+    }
+  }
+  // nose and tail outlines
+  for (const s of [0, STATIONS - 1]) for (let j = 0; j < RING; j++) seg(ringPt(s, j), ringPt(s, (j + 1) % RING));
+  // headlights on the front corners, tail lights on the rear corners
+  const lamp = (s0: number, s1: number, j0: number, j1: number) => {
+    for (const side of [0, 1]) {
+      const J = (j: number) => (side === 0 ? j : 2 * K - 2 - j);
+      const a = ringPt(s0, J(j0)), b = ringPt(s0, J(j1)), c = ringPt(s1, J(j1)), d = ringPt(s1, J(j0));
+      seg(a, b); seg(b, c); seg(c, d); seg(d, a);
+    }
+  };
+  lamp(STATIONS - 4, STATIONS - 2, 4, 5);
+  lamp(1, 2, 3, 4);
+  // grille: a slot low on the nose
+  const nose = rings[STATIONS - 1], zN = us[STATIONS - 1] + 0.005;
+  const gy0 = nose[1][1] + 0.12 * (nose[5][1] - nose[1][1]), gy1 = nose[1][1] + 0.4 * (nose[5][1] - nose[1][1]), gx0 = nose[3][0] * 0.55;
+  seg([-gx0, gy0, zN], [gx0, gy0, zN]); seg([gx0, gy0, zN], [gx0, gy1, zN]); seg([gx0, gy1, zN], [-gx0, gy1, zN]); seg([-gx0, gy1, zN], [-gx0, gy0, zN]);
+
+  const fg = new THREE.BufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
+  return { sil: new SilhouetteMesh(geom), features: new THREE.LineSegments(fg, LINE) };
+}
+
+/** a round wheel: tyre (silhouette) + both sidewall circles, rim and spokes */
+function buildWheel(r: number, width: number): { group: THREE.Group; sil: SilhouetteMesh } {
+  const g = new THREE.CylinderGeometry(r, r, width, 24, 1, false);
+  g.rotateZ(Math.PI / 2);
+  const sil = new SilhouetteMesh(g.index ? g : g);
+  const L: number[] = [];
+  const circle = (x: number, rr: number, n = 24) => {
+    for (let i = 0; i < n; i++) {
+      const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
+      L.push(x, Math.cos(a0) * rr, Math.sin(a0) * rr, x, Math.cos(a1) * rr, Math.sin(a1) * rr);
+    }
+  };
+  for (const side of [-1, 1]) {
+    const x = (side * width) / 2;
+    circle(x, r);
+    circle(x * 1.01, r * 0.64);
+    circle(x * 1.01, r * 0.14, 8);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      L.push(x * 1.01, Math.cos(a) * r * 0.14, Math.sin(a) * r * 0.14, x * 1.01, Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62);
+    }
+  }
+  const lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
+  const group = new THREE.Group();
+  group.add(sil.mesh, sil.lines, new THREE.LineSegments(lg, LINE));
+  return { group, sil };
+}
+
+export class LoftCarModel {
+  readonly root = new THREE.Group();
+  private body = new THREE.Group();
+  private pivots: THREE.Object3D[] = [];
+  private spinners: THREE.Object3D[] = [];
+  private radii: number[] = [];
+  private sils: SilhouetteMesh[] = [];
+
+  constructor(car: Car, shape: CarShape) {
+    const p = car.p;
+    const dz = bodyOffset(p.a, p.b);
+    const ws = shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
+    // wheel centres in body coordinates (for the arches)
+    const axles = car.wheels.filter((w, i) => i % 2 === 0 && (w.front || !shape.hideRearAxle)).map((w) => ({ u: w.x - dz, r: w.front ? ws.rF : ws.rR }));
+    for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
+    const { sil, features } = buildBody(shape, axles);
+    const bodyGroup = new THREE.Group();
+    bodyGroup.position.z = dz;
+    bodyGroup.add(sil.mesh, sil.lines, features);
+    this.sils.push(sil);
+    // parts that are not the greenhouse (sidepods, scoops, roll hoops) and wings stay extruded
+    for (const part of shape.parts ?? []) {
+      if (part === shape.cabin) continue;
+      const sh = new THREE.Shape(part.profile.map(([u, v]) => new THREE.Vector2(u, v)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: part.width, bevelEnabled: false });
+      g.rotateY(-Math.PI / 2);
+      g.translate(part.width / 2, 0, 0);
+      bodyGroup.add(vectorSolid(g, 20));
+    }
+    for (const w of allWings(shape)) {
+      const wingGeom = new THREE.BoxGeometry(w.width, 0.04, w.chord);
+      wingGeom.translate(0, w.y, w.z);
+      bodyGroup.add(vectorSolid(wingGeom, 20));
+      // endplates
+      for (const side of [-1, 1]) {
+        const ep = new THREE.BoxGeometry(0.02, 0.22, w.chord * 1.1);
+        ep.translate((side * w.width) / 2, w.y - 0.08, w.z);
+        bodyGroup.add(vectorSolid(ep, 20));
+      }
+    }
+    this.body.add(bodyGroup);
+    this.root.add(this.body);
+
+    for (const w of car.wheels) {
+      const r = w.front ? ws.rF : ws.rR;
+      const pivot = new THREE.Group();
+      pivot.position.set(w.y, r, w.x);
+      const spin = new THREE.Group();
+      const wh = buildWheel(r, w.front ? ws.wF : ws.wR);
+      spin.add(wh.group);
+      this.sils.push(wh.sil);
+      pivot.add(spin);
+      pivot.visible = w.front || !shape.hideRearAxle;
+      this.root.add(pivot);
+      this.spinners.push(spin);
+      this.pivots.push(pivot);
+      this.radii.push(r);
+    }
+    // visual-only axles (6x6), on the ground at rest
+    for (const u of shape.extraAxles ?? []) {
+      for (const side of [1, -1]) {
+        const pivot = new THREE.Group();
+        pivot.position.set((side * p.trackWidth) / 2, ws.rR, u + dz);
+        const wh = buildWheel(ws.rR, ws.wR);
+        pivot.add(wh.group);
+        this.sils.push(wh.sil);
+        this.root.add(pivot);
+      }
+    }
+  }
+
+  attach(o: THREE.Object3D): void {
+    this.body.add(o);
+  }
+
+  update(car: Car): void {
+    this.root.position.set(car.x, 0, car.z);
+    this.root.rotation.y = car.heading;
+    const VIS = 1.5;
+    this.body.position.y = car.bodyY;
+    this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch);
+    this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll;
+    car.wheels.forEach((w, i) => {
+      this.pivots[i].position.y = w.ground + this.radii[i];
+      this.pivots[i].rotation.y = w.steer;
+      this.spinners[i].rotation.x = w.angle;
+    });
+  }
+
+  /** redraw the silhouettes for this camera (call after update, before rendering) */
+  refresh(eye: THREE.Vector3): void {
+    this.root.updateMatrixWorld(true);
+    for (const s of this.sils) s.refresh(eye);
+  }
+}
