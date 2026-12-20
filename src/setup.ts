@@ -58,11 +58,20 @@ export const DEFAULT_SETUP: Setup = {
 
 const KEY = 'linee-racer:setup';
 
+/**
+ * Version of the RILIEVO choice in the saved setup. Setups saved before the
+ * dark green look became the default carry an old default, not a choice made
+ * on purpose: they move to the current default once; later choices are kept.
+ */
+const ELEVATION_VERSION = 2;
+
 export function loadSetup(): Setup {
   try {
     const s = localStorage.getItem(KEY);
-    const out: Setup = s ? { ...DEFAULT_SETUP, ...JSON.parse(s) } : { ...DEFAULT_SETUP };
-    if (!isElevationStyle(out.elevation)) out.elevation = DEFAULT_SETUP.elevation;
+    if (!s) return { ...DEFAULT_SETUP };
+    const { elevationVersion, ...saved } = JSON.parse(s) as Partial<Setup> & { elevationVersion?: number };
+    const out: Setup = { ...DEFAULT_SETUP, ...saved };
+    if (elevationVersion !== ELEVATION_VERSION || !isElevationStyle(out.elevation)) out.elevation = DEFAULT_SETUP.elevation;
     return out;
   } catch {
     return { ...DEFAULT_SETUP };
@@ -71,7 +80,7 @@ export function loadSetup(): Setup {
 
 export function saveSetup(s: Setup): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(s));
+    localStorage.setItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION }));
   } catch {
     /* storage disabled: setup lasts for this session */
   }
