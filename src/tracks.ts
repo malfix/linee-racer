@@ -41,7 +41,10 @@ export const TRACKS: TrackEntry[] = CALENDAR.map(({ round: _round, ...entry }) =
  * Tracks of the car lap rankings (precomputed by `npm run cars:data`, every car
  * must lap them clean). The F1 circuits are not ranked yet.
  */
-export const RANKED_TRACKS: TrackEntry[] = ['monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
+/** tracks with precomputed AI lap times for every car (rankings): all the built-in ones */
+export const RANKED_TRACKS: TrackEntry[] = TRACKS;
+/** the garage order and the car cards use these two (a street circuit and a fast one) */
+export const GARAGE_TRACKS: TrackEntry[] = ['monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
 
 /** built-in tracks + the ones made in the editor / imported from photos */
 export function allTracks(): TrackEntry[] {

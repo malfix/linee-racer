@@ -5,7 +5,7 @@ import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
-import { allTracks, RANKED_TRACKS, type TrackEntry } from '../tracks';
+import { allTracks, GARAGE_TRACKS, RANKED_TRACKS, type TrackEntry } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import { trackStats, type TrackGeometryStats } from '../trackStats';
 import { loadStats } from '../stats';
@@ -110,7 +110,7 @@ export function showMenu(root: HTMLElement): void {
     const p = rec.perf;
     const r = c.real;
     const cv = p.powerKw * 1.36;
-    const ranks = RANKED_TRACKS.map((t) => {
+    const ranks = GARAGE_TRACKS.map((t) => {
       const rk = lapRanking(CARS, t.key);
       const i = rk.findIndex((x) => x.car.id === c.id);
       const lap = rec.laps[t.key];
@@ -214,7 +214,7 @@ export function showMenu(root: HTMLElement): void {
     const rows = rk.map(({ car, lap }, i) => `
       <tr><td>${i + 1}</td><td>${car.name.toUpperCase()}</td><td>${car.real?.year ?? ''}</td>
       <td>${fmtLap(lap.lap)}${lap.clean ? '' : ' *'}</td><td>${i ? `+${(lap.lap! - best).toFixed(2)}` : ''}</td><td>${lap.vmax}</td></tr>`).join('');
-    const tabs = RANKED_TRACKS.map((x, k) => `<span class="tab${k === trackIdx ? ' on' : ''}" data-t="${k}">${x.name.toUpperCase()}</span>`).join('');
+    const tabs = `<span class="tab" data-t="${trackIdx - 1}">◀</span><span class="tab on">${t.name.toUpperCase()} <span class="count">${trackIdx + 1} / ${RANKED_TRACKS.length}</span></span><span class="tab" data-t="${trackIdx + 1}">▶</span>`;
     const cats = groups.map((x, k) => `<span class="tab${k === catIdx ? ' on' : ''}" data-c="${k}">${x.name.toUpperCase()}</span>`).join('');
     const el = screen(`
       <div class="heading">CLASSIFICHE <span class="count">GIRO IA</span></div>
@@ -650,13 +650,14 @@ export function showMenu(root: HTMLElement): void {
     nav.set([{ el: items(el)[0], select: () => title(5) }], { back: () => title(5) });
   }
 
-  // ?schermata=auto|piloti|piste|assetto|comandi opens a screen directly (debug/screenshots)
+  // ?schermata=auto|piloti|piste|assetto|classifiche|comandi opens a screen directly (debug/screenshots)
   const direct = new URLSearchParams(location.search).get('schermata');
   const directIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
   if (direct === 'auto') carSelect(0, directIdx);
   else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
   else if (direct === 'piste') trackSelect(directIdx);
   else if (direct === 'assetto') setupScreen();
+  else if (direct === 'classifiche') rankingScreen(directIdx);
   else if (direct === 'comandi') controlsScreen();
   else if (direct === 'editor') editorScreen();
   else if (direct === 'foto') photoScreen();

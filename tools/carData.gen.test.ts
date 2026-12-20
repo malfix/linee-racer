@@ -37,7 +37,9 @@ describe.runIf(process.env.GEN_CARS)('car data', () => {
       out[c.id] = { perf: round({ ...perf }), scores: carScores(perf), laps };
       console.log(`${c.name.padEnd(38)} ${Object.entries(laps).map(([k, l]) => `${k} ${l.lap ?? '—'}${l.clean ? '' : '!'}`).join('  ')}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     }
-    mkdirSync('src/data', { recursive: true });
-    writeFileSync('src/data/carData.json', JSON.stringify(out, null, 1) + '\n');
+    // CARS_OUT: write a partial file (parallel runs over subsets, merged afterwards)
+    const file = process.env.CARS_OUT ?? 'src/data/carData.json';
+    if (!process.env.CARS_OUT) mkdirSync('src/data', { recursive: true });
+    writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
   }, 3_600_000);
 });

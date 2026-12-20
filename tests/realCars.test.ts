@@ -7,7 +7,7 @@ import { aiLap } from '../src/lapSim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { REAL_CARS } from '../src/realCars/data';
 import { hasSilhouette } from '../src/realCars/shapes';
-import { RANKED_TRACKS } from '../src/tracks';
+import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
@@ -25,14 +25,31 @@ describe('legendary cars', () => {
     for (const c of CARS) expect(hasCarData(c.id), c.id).toBe(true);
   });
 
-  it('every car laps every built-in track on the road, with the same AI driver', () => {
+  it('every car laps the garage tracks on the road, with the same AI driver', () => {
     for (const c of CARS) {
-      for (const t of RANKED_TRACKS) {
+      for (const t of GARAGE_TRACKS) {
         const l = carRecord(c).laps[t.key];
         expect(l?.lap, `${c.name} @ ${t.key}`).toBeGreaterThan(0);
         expect(l.clean, `${c.name} @ ${t.key}: off track or wall`).toBe(true);
       }
     }
+  });
+
+  it('rankings cover every built-in track, nearly all laps clean', () => {
+    let laps = 0, done = 0, clean = 0;
+    for (const c of CARS) {
+      for (const t of RANKED_TRACKS) {
+        const l = carRecord(c).laps[t.key];
+        expect(l, `${c.name} @ ${t.key}: run npm run cars:data`).toBeDefined();
+        laps++;
+        if (l.lap !== null) done++;
+        if (l.lap !== null && l.clean) clean++;
+      }
+    }
+    // the AI driver is the same for every car: a few tricky car + track pairs
+    // (wide cars on Jeddah's walls, Spa's fast kinks) touch a wall or a kerb
+    expect(done / laps).toBeGreaterThan(0.99);
+    expect(clean / laps).toBeGreaterThan(0.95);
   });
 
   it('simulated top speed matches the real one, 0-100 is not faster than the real one', () => {

@@ -42,7 +42,7 @@ Mouse, keyboard or gamepad (d-pad/stick, A confirm, B back). From the title scre
   - **Mode**: free practice, or a 3- or 5-lap race against 3 AI opponents. This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
-- **CLASSIFICHE** (rankings): autopilot lap times by track (Monaco, Monza) and category.
+- **CLASSIFICHE** (rankings): autopilot lap times of every car on each of the 23 tracks, by category.
 - **ASSETTO** (setup) of the last car: tyres, differential, brake bias, springs,
   anti-roll balance, TC, ABS, steering assist, stick curve, camera, terrain style.
 - **EDITOR PISTE**: draw your own track. **PISTA DA FOTO**: photograph a track

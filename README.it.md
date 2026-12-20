@@ -39,7 +39,7 @@ Mouse, tastiera o joypad (d-pad/stick, A conferma, B indietro). Dal titolo:
   - **Modalità**: prova libera, o gara da 3 o 5 giri contro 3 avversari IA. Qui ci
     sono anche i tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
-- **CLASSIFICHE**: tempi del pilota automatico per pista (Monaco, Monza) e categoria.
+- **CLASSIFICHE**: tempi del pilota automatico di ogni auto su ciascuna delle 23 piste, per categoria.
 - **ASSETTO** dell'ultima auto: gomme, differenziale, ripartizione frenata, molle,
   bilanciamento, TC, ABS, sterzo assistito, curva stick, camera, stile del rilievo.
 - **EDITOR PISTE**: disegna una pista. **PISTA DA FOTO**: fotografa una pista
