@@ -1,6 +1,8 @@
 import {
   boostTarget, engineTone, idleWobble, onLimiter, popsPerSecond, whistleHz, type EngineSound,
 } from './engineSound';
+import type { EngineDspConfig } from './engineDsp';
+import engineWorkletUrl from './engineWorklet.ts?worker&url';
 
 /**
  * Synthesized car sound (Web Audio, no samples):
@@ -63,9 +65,11 @@ export class CarAudio {
   private noise!: AudioBuffer;
   private lastGear = 1;
   private muted = false;
+  /** the physical engine (AudioWorklet), once loaded; until then the oscillator engine plays */
+  private physical: AudioWorkletNode | null = null;
   private paused = false;
 
-  constructor(private volume: number, private sound: EngineSound) {
+  constructor(private volume: number, private sound: EngineSound, private dspCfg?: EngineDspConfig) {
     // Build the graph right away: Chrome/Edge remember a click or key in the
     // menu across the same-site navigation that starts the race, so the
     // context is already running. Elsewhere it starts suspended and the first
@@ -82,6 +86,12 @@ export class CarAudio {
     for (const ev of GESTURES) addEventListener(ev, resume, true);
     // hook for the browser smoke test
     (window as unknown as { __lineeAudioState?: () => string }).__lineeAudioState = () => this.ctx?.state ?? 'none';
+    (window as unknown as { __lineeEnginePhysical?: () => boolean }).__lineeEnginePhysical = () => this.physical !== null;
+  }
+
+  /** the audio context (music plays on it too); null before the first gesture on old browsers */
+  get context(): AudioContext | null {
+    return this.ctx;
   }
 
   get started(): boolean {
@@ -170,6 +180,20 @@ export class CarAudio {
     this.engineGain.gain.value = 0;
     this.engineOsc.connect(shaper).connect(body).connect(rasp).connect(this.engineFilter)
       .connect(limiter).connect(this.engineGain).connect(this.master);
+
+    // ---- the physical engine (engineDsp.ts) in the audio thread; it takes over when loaded ----
+    if (this.dspCfg && ctx.audioWorklet) {
+      const cfg = this.dspCfg;
+      ctx.audioWorklet.addModule(engineWorkletUrl).then(() => {
+        const node = new AudioWorkletNode(ctx, 'linee-engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cfg } });
+        const g = ctx.createGain();
+        g.gain.value = 2.2 * this.sound.loudness;
+        node.connect(g).connect(this.master);
+        this.physical = node;
+        this.engineGain.gain.cancelScheduledValues(ctx.currentTime);
+        this.engineGain.gain.setValueAtTime(0, ctx.currentTime);
+      }).catch(() => { /* no AudioWorklet: the oscillator engine stays */ });
+    }
 
     // ---- turbo whistle (silent on aspirated engines) ----
     this.whistle = ctx.createOscillator();
@@ -280,14 +304,17 @@ export class CarAudio {
     this.whistleGain.gain.setTargetAtTime(0.045 * this.boost ** 2, t, 0.05);
     this.lastThrottle = s.throttle;
 
-    // overrun pops (random, Poisson-like)
-    if (Math.random() < popsPerSecond(snd, s.rpm, s.throttle) * dt) {
+    if (this.physical) {
+      this.physical.port.postMessage({ rpm: s.rpm, throttle: s.throttle, limiter: onLimiter(snd, s.rpm, s.throttle), shifting: s.shifting });
+    }
+    // overrun pops (random, Poisson-like); the physical engine makes its own
+    if (!this.physical && Math.random() < popsPerSecond(snd, s.rpm, s.throttle) * dt) {
       this.burst(0.3 + 0.3 * Math.random(), 'lowpass', 700 + Math.random() * 900, 0.09);
     }
     // gear change: brief dip, the next gear comes in at lower revs
     const dip = s.shifting || s.gear !== this.lastGear ? 0.35 : 1;
     this.lastGear = s.gear;
-    this.engineGain.gain.setTargetAtTime(tone.gain * dip, t, s.shifting ? 0.01 : 0.05);
+    this.engineGain.gain.setTargetAtTime(this.physical ? 0 : tone.gain * dip, t, s.shifting ? 0.01 : 0.05);
 
     this.squeal.gain.setTargetAtTime(squealGain(s.slip, s.speed), t, 0.04);
     this.squealFilter.frequency.setTargetAtTime(1150 + Math.min(1, s.slip - 0.9) * 700, t, 0.05);

@@ -45,6 +45,8 @@ export interface Setup {
   carColor: 'colori' | 'bianco';
   /** daytime sky: light blue, or black like the classic vector display */
   sky: Sky;
+  /** music volume 0..10 */
+  music: number;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -67,6 +69,7 @@ export const DEFAULT_SETUP: Setup = {
   time: 'giorno',
   carColor: 'colori',
   sky: 'azzurro',
+  music: 5,
 };
 
 const KEY = 'linee-racer:setup';

@@ -13,6 +13,7 @@ import { loadStats } from '../stats';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
+import { Music, seedOf, songFor } from '../music';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { trackEvent } from '../analytics';
@@ -29,7 +30,25 @@ import { engineLabel } from '../engineSound';
  * Menus: title → GAREGGIA (track → car → driver → mode → race) · CLASSIFICHE · ASSETTO · COMANDI.
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
+/** the menu's music: starts at the first key or click (browsers need a gesture) */
+let menuMusic: Music | null = null;
+function startMenuMusic(): void {
+  const go = () => {
+    for (const ev of ['keydown', 'pointerdown'] as const) removeEventListener(ev, go, true);
+    if (menuMusic) return;
+    try {
+      const ctx = new AudioContext();
+      menuMusic = new Music(ctx);
+      menuMusic.setVolume(loadSetup().music);
+      menuMusic.start(songFor(seedOf('menu'), 'menu'));
+      void ctx.resume();
+    } catch { /* no Web Audio */ }
+  };
+  for (const ev of ['keydown', 'pointerdown'] as const) addEventListener(ev, go, true);
+}
+
 export function showMenu(root: HTMLElement): void {
+  startMenuMusic();
   const nav = new Nav();
   new NavInput(nav);
   // built-in + custom tracks; rebuilt when the list may have changed (editor)
@@ -546,6 +565,9 @@ export function showMenu(root: HTMLElement): void {
       { label: 'RILIEVO', value: () => ELEVATION_LABEL[s.elevation],
         step: (d) => (s.elevation = cycle(ELEVATION_STYLES, s.elevation, d)),
         help: () => ELEVATION_HELP[s.elevation] },
+      { label: 'MUSICA', value: () => (s.music === 0 ? 'OFF' : '▮'.repeat(s.music) + '▯'.repeat(10 - s.music)),
+        step: (d) => { s.music = Math.max(0, Math.min(10, s.music + d)); menuMusic?.setVolume(s.music); },
+        help: 'Synthwave composta dal gioco in tempo reale: un brano diverso per ogni pista, uno più tranquillo nel menu.' },
       { label: 'VOLUME', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
         step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },

@@ -25,6 +25,8 @@ import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
 import { CarAudio } from './audio';
+import { engineDspConfig } from './engineDsp';
+import { Music, seedOf, songFor } from './music';
 import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
@@ -145,7 +147,14 @@ export function startRace(params: URLSearchParams): void {
   const input = new Input();
   const touch = new TouchControls((code) => input.press(code));
   input.touch = touch.state;
-  const audio = new CarAudio(setup.volume, engineSound(carEntry.engine, carEntry.params));
+  const audio = new CarAudio(setup.volume, engineSound(carEntry.engine, carEntry.params),
+    engineDspConfig(carEntry.engine, carEntry.params.idleRpm, carEntry.params.redlineRpm));
+  // music: a song of its own for each track, a little under the engine
+  const music = audio.context ? new Music(audio.context, audio.context.destination, 0.7) : null;
+  if (music) {
+    music.setVolume(setup.music);
+    music.start(songFor(seedOf(trackEntry.key), 'gara'));
+  }
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
@@ -527,7 +536,7 @@ export function startRace(params: URLSearchParams): void {
     if (looks && input.consume('KeyV')) hud.flash(`modello: ${looks.next()}`);
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
-    if (input.consume('KeyM')) hud.flash(audio.toggleMute() ? 'audio muto' : 'audio on');
+    if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); hud.flash(m ? 'audio muto' : 'audio on'); }
     if (input.consume('KeyE') && car.manual && !car.shiftUp()) hud.flash('marcia massima');
     if (input.consume('KeyQ') && car.manual && !car.shiftDown()) hud.flash(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata');
     if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }

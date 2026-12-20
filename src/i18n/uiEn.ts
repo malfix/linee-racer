@@ -267,6 +267,8 @@ export const UI_EN: [string, string][] = [
   ['LINGUA', 'LANGUAGE'],
   ['COLORE AUTO', 'CAR COLOUR'],
   ['CIELO', 'SKY'],
+  ['MUSICA', 'MUSIC'],
+  ['Synthwave composta dal gioco in tempo reale: un brano diverso per ogni pista, uno più tranquillo nel menu.', 'Synthwave composed by the game in real time: a different song for every track, a quieter one in the menu.'],
   ['AZZURRO', 'LIGHT BLUE'],
   ['NERO', 'BLACK'],
   ['Azzurro: cielo di giorno, grigio con la pioggia; edifici, alberi e tribune si stagliano neri contro di esso. Nero: il look classico del display vettoriale. Di notte il cielo è sempre nero.', 'Light blue: a daytime sky, grey in the rain; buildings, trees and stands stand out black against it. Black: the classic vector-display look. At night the sky is always black.'],
