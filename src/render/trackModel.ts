@@ -3,6 +3,7 @@ import type { Track } from '../track/track';
 import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
+import { buildBrakeBoards } from './brakeBoards';
 import { hiddenRoad, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 import { buildMonzaScenery } from './monzaScenery';
 
@@ -51,6 +52,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
 
   g.add(buildStartLine(track, at));
+  g.add(buildBrakeBoards(track));
 
   // bounds
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
