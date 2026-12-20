@@ -22,7 +22,11 @@ npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 ```
 
 Requirements: Node 24 (as in CI). The smoke test (`npm run smoke`, after
-`npx vite preview --port 4173`) needs a Chrome/Chromium path in `CHROME`.
+`npx vite preview --port 4173`) needs a Chrome/Chromium path in `CHROME`; so
+does the performance budget (`npm run perf`, after a build): peak draw calls,
+triangles and lines per frame on Monaco, Monza and a race at Spa, CPU of the
+game logic and bundle size, against `tools/perf-budget.json` (CI fails above it;
+`node tools/perf.mjs <url> --write` re-bases it when the growth is wanted).
 
 ## How to play
 

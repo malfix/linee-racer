@@ -1,0 +1,23 @@
+{
+  "monaco": {
+    "calls": 85,
+    "triangles": 82850,
+    "lines": 29478,
+    "logicMsPerSec": 36
+  },
+  "monza": {
+    "calls": 70,
+    "triangles": 172648,
+    "lines": 39423,
+    "logicMsPerSec": 28
+  },
+  "spa-race": {
+    "calls": 109,
+    "triangles": 159000,
+    "lines": 28448,
+    "logicMsPerSec": 51
+  },
+  "bundle": {
+    "jsGzipKb": 456
+  }
+}

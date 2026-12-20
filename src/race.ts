@@ -425,10 +425,19 @@ export function startRace(params: URLSearchParams): void {
   // ---------- loop ----------
   let acc = 0;
   let lastT: number | null = null;
+  // per-frame cost, read by the performance budget check (tools/perf.mjs):
+  // draw counts of all render passes (bloom included) and CPU time of the
+  // game logic and of the render call, last 600 driving frames
+  renderer.info.autoReset = false;
+  const perf = { logicMs: [] as number[], renderMs: [] as number[], dtMs: [] as number[], calls: 0, triangles: 0, lines: 0 };
+  (window as unknown as { __lineePerf?: typeof perf }).__lineePerf = perf;
+  const keep = (a: number[], v: number) => { a.push(v); if (a.length > 600) a.shift(); };
 
   function frame(now: number): void {
     const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
     lastT = now;
+    const tStart = performance.now();
+    renderer.info.reset();
 
     if (replay) {
       input.read(0); // poll the gamepad (Start → Escape)
@@ -645,8 +654,16 @@ export function startRace(params: URLSearchParams): void {
       camera: CAMERA_PRESETS[chase.preset].name,
     });
 
+    const tRender = performance.now();
     if (bloomOn) composer.render();
     else renderer.render(scene, camera);
+    keep(perf.logicMs, tRender - tStart);
+    keep(perf.renderMs, performance.now() - tRender);
+    keep(perf.dtMs, dt * 1000);
+    // peaks over the run: steadier than one frame (what is in view changes)
+    perf.calls = Math.max(perf.calls, renderer.info.render.calls);
+    perf.triangles = Math.max(perf.triangles, renderer.info.render.triangles);
+    perf.lines = Math.max(perf.lines, renderer.info.render.lines);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

@@ -39,6 +39,11 @@ jobs:
           npx --yes wait-on http://localhost:4173 --timeout 30000
           node tools/smoke.mjs "http://localhost:4173/?nopad" .
 
+      - name: Performance budget (draw calls, triangles, logic CPU, bundle size)
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node tools/perf.mjs "http://localhost:4173/"
+
       - name: Upload smoke screenshots
         if: always()
         uses: actions/upload-artifact@v4
