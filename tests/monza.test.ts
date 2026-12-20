@@ -20,10 +20,12 @@ describe('Monza', () => {
   });
 
   it('scene builds in reasonable time', () => {
-    const t0 = performance.now();
+    // CPU time, not wall time: other test files run in parallel and share the CPU
+    const c0 = process.cpuUsage();
     buildTrackModel(track);
-    const ms = performance.now() - t0;
-    console.log(`Monza scene build: ${ms.toFixed(0)} ms`);
+    const c = process.cpuUsage(c0);
+    const ms = (c.user + c.system) / 1000;
+    console.log(`Monza scene build: ${ms.toFixed(0)} ms CPU`);
     expect(ms).toBeLessThan(3000);
   });
 
