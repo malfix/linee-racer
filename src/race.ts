@@ -202,9 +202,9 @@ export function startRace(params: URLSearchParams): void {
           if (!lapCounted && !autopilot) {
             lapCounted = true;
             trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
-            // garage: a valid lap with this car opens the next one
-            const unlocked = markCompleted(carEntry.id);
-            if (unlocked) window.setTimeout(() => hud.flash(`nuova auto sbloccata: ${unlocked.name}`), 2500);
+            // garage: a valid lap with this car opens the next one, on this track only
+            const unlocked = markCompleted(trackEntry.key, carEntry.id);
+            if (unlocked) window.setTimeout(() => hud.flash(`nuova auto sbloccata su questa pista: ${unlocked.name}`), 2500);
           }
           const isBest = bestLap === null || lastLap < bestLap;
           const ev = sectors.finishLap(lastLap, isBest);

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARS } from '../src/cars';
 import { carRecord } from '../src/carData';
-import { completedCars, FREE_CARS, GARAGE, isUnlocked, markCompleted, unlockedCount } from '../src/garage';
+import { completedCars, FREE_CARS, GARAGE, isUnlocked, markCompleted, parseStatsKey, trackTotals, unlockedCount } from '../src/garage';
 import { TRACKS } from '../src/tracks';
 import { TRACK_GEO } from '../src/track/geo';
 import { globeSvg } from '../src/menu/globe';
@@ -32,31 +32,55 @@ describe('garage', () => {
     expect(GARAGE[GARAGE.length - 1].category).toBe('formula');
   });
 
-  it('opens the 10 slowest cars at the start', () => {
-    expect(unlockedCount()).toBe(FREE_CARS);
-    expect(isUnlocked(GARAGE[9].id)).toBe(true);
-    expect(isUnlocked(GARAGE[10].id)).toBe(false);
+  it('opens the 10 slowest cars at the start, on every track', () => {
+    for (const t of ['monaco', 'monza']) {
+      expect(unlockedCount(t)).toBe(FREE_CARS);
+      expect(isUnlocked(t, GARAGE[9].id)).toBe(true);
+      expect(isUnlocked(t, GARAGE[10].id)).toBe(false);
+    }
   });
 
   it('a lap with the last open car opens the next one, one at a time', () => {
-    expect(markCompleted(GARAGE[0].id)).toBeNull(); // already open: nothing new
-    expect(unlockedCount()).toBe(FREE_CARS);
-    expect(markCompleted(GARAGE[9].id)?.id).toBe(GARAGE[10].id);
-    expect(unlockedCount()).toBe(11);
-    expect(markCompleted(GARAGE[9].id)).toBeNull(); // counted once
+    expect(markCompleted('monaco', GARAGE[0].id)).toBeNull(); // already open: nothing new
+    expect(unlockedCount('monaco')).toBe(FREE_CARS);
+    expect(markCompleted('monaco', GARAGE[9].id)?.id).toBe(GARAGE[10].id);
+    expect(unlockedCount('monaco')).toBe(11);
+    expect(markCompleted('monaco', GARAGE[9].id)).toBeNull(); // counted once
     // a lap with a car further on does not skip the chain
-    markCompleted(GARAGE[20].id);
-    expect(unlockedCount()).toBe(11);
-    expect(markCompleted(GARAGE[10].id)?.id).toBe(GARAGE[11].id);
-    expect(completedCars().has(GARAGE[20].id)).toBe(true);
+    markCompleted('monaco', GARAGE[20].id);
+    expect(unlockedCount('monaco')).toBe(11);
+    expect(markCompleted('monaco', GARAGE[10].id)?.id).toBe(GARAGE[11].id);
+    expect(completedCars('monaco').has(GARAGE[20].id)).toBe(true);
   });
 
-  it('laps saved before the garage existed count (per-track stats)', () => {
-    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[9].id}#nauda`, JSON.stringify({ laps: 2 }));
+  it('unlocks are per track: a lap at Monaco opens nothing at Monza', () => {
+    markCompleted('monaco', GARAGE[9].id);
+    expect(isUnlocked('monaco', GARAGE[10].id)).toBe(true);
+    expect(isUnlocked('monza', GARAGE[10].id)).toBe(false);
+    expect(unlockedCount('monza')).toBe(FREE_CARS);
+    expect(completedCars('monza').size).toBe(0);
+  });
+
+  it('laps saved before the garage existed count, on their own track', () => {
+    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[9].id}#nauda`, JSON.stringify({ laps: 2, distanceKm: 11.6, minutes: 4, bestLap: 101.5 }));
+    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[3].id}`, JSON.stringify({ laps: 1, distanceKm: 5.8, minutes: 2, bestLap: 120 }));
     localStorage.setItem(`linee-racer:stats:monaco@${GARAGE[10].id}`, JSON.stringify({ laps: 0 }));
-    expect(completedCars().has(GARAGE[9].id)).toBe(true);
-    expect(completedCars().has(GARAGE[10].id)).toBe(false);
-    expect(unlockedCount()).toBe(11);
+    expect(completedCars('monza').has(GARAGE[9].id)).toBe(true);
+    expect(unlockedCount('monza')).toBe(11);
+    expect(unlockedCount('monaco')).toBe(FREE_CARS);
+    expect(completedCars('monaco').has(GARAGE[10].id)).toBe(false);
+    const tot = trackTotals('monza');
+    expect(tot.laps).toBe(3);
+    expect(tot.distanceKm).toBeCloseTo(17.4, 5);
+    expect(tot.best).toEqual({ lap: 101.5, carId: GARAGE[9].id });
+    expect(trackTotals('monaco').best).toBeNull();
+  });
+
+  it('reads the statistics keys of every format', () => {
+    expect(parseStatsKey('linee-racer:stats:monza')).toEqual({ track: 'monza', car: null });
+    expect(parseStatsKey('linee-racer:stats:monza@ferrari-f40')).toEqual({ track: 'monza', car: 'ferrari-f40' });
+    expect(parseStatsKey('linee-racer:stats:custom-abc@ferrari-f40#nauda')).toEqual({ track: 'custom-abc', car: 'ferrari-f40' });
+    expect(parseStatsKey('linee-racer:setup')).toBeNull();
   });
 });
 

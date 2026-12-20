@@ -190,3 +190,7 @@ svg.globe .g-dot { fill: #fff; }
 svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: fill-box; transform-origin: center; animation: globe-ping 1.6s ease-out infinite; }
 @keyframes globe-ping { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { svg.globe .g-ring { animation: none; } }
+
+/* mode screen: records of this track + car + driver */
+.mode-data { width: min(420px, 80vw); }
+.mode-data table.specs { font-size: 11px; }

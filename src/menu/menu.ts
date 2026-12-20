@@ -1,7 +1,7 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { Track } from '../track/track';
 import { CARS, carsByCategory, legacyRecordKey, recordKey, type CarEntry } from '../cars';
-import { completedCars, GARAGE, unlockedCount } from '../garage';
+import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
@@ -25,7 +25,7 @@ import { TRACK_GEO } from '../track/geo';
 import { engineLabel } from '../engineSound';
 
 /**
- * Menus: title → GAREGGIA (car → driver → track → race) · CLASSIFICHE · ASSETTO · COMANDI.
+ * Menus: title → GAREGGIA (track → car → driver → mode → race) · CLASSIFICHE · ASSETTO · COMANDI.
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
 export function showMenu(root: HTMLElement): void {
@@ -84,7 +84,7 @@ export function showMenu(root: HTMLElement): void {
     const [race, ranking, setup, editor, photo, controls] = items(el);
     nav.set(
       [
-        { el: race, select: () => carSelect(Math.max(0, Math.min(unlockedCount() - 1, GARAGE.findIndex((c) => c.id === lastCarId())))) },
+        { el: race, select: () => trackSelect(lastTrackIndex()) },
         { el: ranking, select: () => rankingScreen() },
         { el: setup, select: () => setupScreen() },
         { el: editor, select: () => editorScreen() },
@@ -151,18 +151,27 @@ export function showMenu(root: HTMLElement): void {
       </div>`;
   }
 
-  function carSelect(start = 0): void {
-    // the garage: slowest to fastest; locked cars are shown, not selectable
-    const done = completedCars();
-    const open = unlockedCount(done);
+  /** where the car list opens: the last car used, if open on this track, else the last open one */
+  const carStart = (trackKey: string): number => {
+    const open = unlockedCount(trackKey);
+    const last = GARAGE.findIndex((c) => c.id === lastCarId());
+    return last >= 0 && last < open ? last : open - 1;
+  };
+
+  function carSelect(ti: number, start = carStart(tracks[ti].entry.key)): void {
+    // the garage, slowest to fastest; unlocks are per track; locked cars are shown, not selectable
+    const t = tracks[ti].entry;
+    const done = completedCars(t.key);
+    const open = unlockedCount(t.key, done);
+    const where = t.name.toUpperCase();
     const cards = GARAGE.map((c, i) => {
       const lock = i >= open
-        ? `<div class="lock">BLOCCATA · completa un giro con ${GARAGE[i - 1].name.toUpperCase()} per sbloccarla</div>`
-        : done.has(c.id) ? '<div class="lock done">GIRO COMPLETATO ✓</div>' : '';
+        ? `<div class="lock">BLOCCATA · completa un giro di ${where} con ${GARAGE[i - 1].name.toUpperCase()}</div>`
+        : done.has(c.id) ? `<div class="lock done">GIRO COMPLETATO A ${where} ✓</div>` : '';
       return carCard(c, `${i + 1}`, lock, i >= open);
     }).join('');
     const el = screen(`
-      <div class="heading">SCEGLI L'AUTO <span class="count">DALLA PIÙ LENTA ALLA PIÙ VELOCE · ${open} / ${GARAGE.length} SBLOCCATE</span></div>
+      <div class="heading">SCEGLI L'AUTO <span class="count">${where} · DALLA PIÙ LENTA ALLA PIÙ VELOCE · ${open} / ${GARAGE.length} SBLOCCATE SU QUESTA PISTA</span></div>
       <div class="carousel">
         <span class="arrow" data-dir="left">◀</span>
         <div class="row single">${cards}</div>
@@ -178,14 +187,14 @@ export function showMenu(root: HTMLElement): void {
         el: card,
         select: () => {
           const c = GARAGE[i];
-          if (i >= open) { toast(`bloccata: completa un giro con ${GARAGE[i - 1].name}`); return; }
+          if (i >= open) { toast(`bloccata: completa un giro di ${t.name} con ${GARAGE[i - 1].name}`); return; }
           saveLastCarId(c.id);
-          driverSelect(c);
+          driverSelect(ti, c);
         },
       })),
       {
         horizontal: true,
-        back: () => title(0),
+        back: () => trackSelect(ti),
         start: Math.max(0, Math.min(GARAGE.length - 1, start)),
         onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${GARAGE.length}`; },
       },
@@ -247,7 +256,7 @@ export function showMenu(root: HTMLElement): void {
   };
   const driverPerfCache = new Map<string, CarPerformance>();
 
-  function driverSelect(car: CarEntry, start = lastDriver()): void {
+  function driverSelect(ti: number, car: CarEntry, start = lastDriver()): void {
     const cards = DRIVERS.map((d) => `
         <div class="card driver-card" data-item>
           <div class="card-title">${d.name}</div>
@@ -267,7 +276,7 @@ export function showMenu(root: HTMLElement): void {
           </div>
         </div>`).join('');
     const el = screen(`
-      <div class="heading">SCEGLI IL PILOTA <span class="count">${car.name}</span></div>
+      <div class="heading">SCEGLI IL PILOTA <span class="count">${tracks[ti].entry.name} · ${car.name}</span></div>
       <div class="carousel">
         <span class="arrow" data-dir="left">◀</span>
         <div class="row single">${cards}</div>
@@ -297,12 +306,12 @@ export function showMenu(root: HTMLElement): void {
         el: card,
         select: () => {
           try { localStorage.setItem(DRIVER_KEY, DRIVERS[i].id); } catch { /* storage disabled */ }
-          trackSelect(car, DRIVERS[i]);
+          modeSelect(ti, car, DRIVERS[i]);
         },
       })),
       {
         horizontal: true,
-        back: () => carSelect(CARS.indexOf(car)),
+        back: () => carSelect(ti, GARAGE.indexOf(car)),
         start,
         onFocus: (i) => {
           el.querySelector('#driver-count')!.textContent = `${i + 1} / ${DRIVERS.length}`;
@@ -313,22 +322,24 @@ export function showMenu(root: HTMLElement): void {
   }
 
   // ---------------- track selection ----------------
-  function trackSelect(car: CarEntry, driver: DriverEntry, start = 0): void {
+  const TRACK_KEY = 'linee-racer:ultima-pista';
+  const lastTrackIndex = (): number => {
     refreshTracks();
-    const fmtLap = (t: number | null) => {
-      if (t === null) return '--:--.---';
-      const m = Math.floor(t / 60);
-      return `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
-    };
+    try { return Math.max(0, tracks.findIndex((t) => t.entry.key === localStorage.getItem(TRACK_KEY))); } catch { return 0; }
+  };
+  const fmtLap3 = (t: number | null | undefined) => {
+    if (t == null) return '--:--.---';
+    const m = Math.floor(t / 60);
+    return `${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`;
+  };
+
+  function trackSelect(start = 0): void {
+    refreshTracks();
     const cards = tracks.map(({ entry, track, geo }) => {
-      const rk = recordKey(entry.key, car.id, driver.id);
-      const st = loadStats(rk);
-      const best = loadGhost(rk)?.lapTime ?? st.bestLap;
-      // best lap made before drivers existed: shown, but not counted as this driver's
-      const lk = legacyRecordKey(entry.key, car.id);
-      const legacy = loadGhost(lk)?.lapTime ?? loadStats(lk).bestLap;
       const g: TrackGeometryStats = geo;
       const width = g.minWidth === g.maxWidth ? `${g.minWidth.toFixed(0)} M` : `${g.minWidth.toFixed(1)}–${g.maxWidth.toFixed(1)} M`;
+      const tot = trackTotals(entry.key);
+      const bestCar = tot.best?.carId ? CARS.find((c) => c.id === tot.best!.carId) : undefined;
       return `
         <div class="card track-card" data-item>
           <div class="card-head">
@@ -355,83 +366,64 @@ export function showMenu(root: HTMLElement): void {
             ${g.tunnelLength ? `<tr><td>GALLERIA</td><td>${g.tunnelLength.toFixed(0)} M</td></tr>` : ''}
           </table>
           <div class="mine">
-            <div class="mine-title">I TUOI DATI · ${driver.short}</div>
+            <div class="mine-title">I TUOI DATI SU QUESTA PISTA</div>
             <table class="specs">
-              <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap(best)}</td></tr>
-              <tr><td>GIRO IDEALE</td><td>${fmtLap(idealOf(rk))}</td></tr>
-              <tr><td>GIRI</td><td>${st.laps}</td></tr>
-              <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
-              <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
-              <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
-              <tr><td>CONTATTI MURO</td><td>${g.walls ? st.wallHits : '—'}</td></tr>
-              <tr><td>GHOST RIVALE</td><td>${fmtLap(loadRival(rk)?.lapTime ?? null)}</td></tr>
-              ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap(legacy)}</td></tr>` : ''}
+              <tr><td>AUTO SBLOCCATE</td><td class="big">${unlockedCount(entry.key)} / ${GARAGE.length}</td></tr>
+              <tr><td>GIRO MIGLIORE</td><td>${fmtLap3(tot.best?.lap)}</td></tr>
+              ${bestCar ? `<tr><td>CON</td><td>${bestCar.name.toUpperCase()}</td></tr>` : ''}
+              <tr><td>GIRI</td><td>${tot.laps}</td></tr>
+              <tr><td>KM PERCORSI</td><td>${tot.distanceKm.toFixed(1)}</td></tr>
+              <tr><td>TEMPO IN PISTA</td><td>${Math.round(tot.minutes)} MIN</td></tr>
             </table>
-            <div class="card-actions">
-              <span data-act="export">ESPORTA GHOST</span>
-              <span data-act="import">IMPORTA RIVALE</span>
-              <span data-act="clear">RIMUOVI RIVALE</span>
-            </div>
           </div>
           </div>
         </div>`;
     }).join('');
     const el = screen(`
-      <div class="heading">SCEGLI LA PISTA <span class="count">${car.name} · ${driver.name}</span></div>
+      <div class="heading">SCEGLI LA PISTA</div>
       <div class="carousel">
         <span class="arrow" data-dir="left">◀</span>
         <div class="row single">${cards}</div>
         <span class="arrow" data-dir="right">▶</span>
       </div>
       <div class="count" id="track-count"></div>
-      <div class="hint">◀ ▶ SCEGLI · INVIO / A GAREGGIA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
+      <div class="hint">◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
     el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
       a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
     );
-
-    // ghost file actions (mouse on the buttons, or E / I on the focused card)
-    const act = async (i: number, what: string) => {
-      const key = tracks[i].entry.key;
-      const rk = recordKey(key, car.id, driver.id);
-      if (what === 'export') toast(downloadGhost(rk, key, car.id, driver.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
-      if (what === 'import') { const msg = await pickRivalFile(rk, key, car.id, driver.id); trackSelect(car, driver, i); toast(msg); }
-      if (what === 'clear') { clearRival(rk); trackSelect(car, driver, i); }
-    };
-    items(el).forEach((card, i) =>
-      card.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
-        b.addEventListener('click', (e) => { e.stopPropagation(); void act(i, b.dataset.act!); }),
-      ),
-    );
-    const onKey = (e: KeyboardEvent) => {
-      if (!el.isConnected) { removeEventListener('keydown', onKey); return; }
-      if (e.code === 'KeyE') void act(nav.index, 'export');
-      if (e.code === 'KeyI') void act(nav.index, 'import');
-    };
-    addEventListener('keydown', onKey);
-
     nav.set(
       items(el).map((card, i) => ({
         el: card,
-        select: () => modeSelect(car, driver, i),
+        select: () => {
+          try { localStorage.setItem(TRACK_KEY, tracks[i].entry.key); } catch { /* storage disabled */ }
+          carSelect(i);
+        },
       })),
       {
         horizontal: true,
-        back: () => driverSelect(car, DRIVERS.indexOf(driver)),
-        start,
+        back: () => title(0),
+        start: Math.max(0, Math.min(tracks.length - 1, start)),
         onFocus: (i) => { el.querySelector('#track-count')!.textContent = `${i + 1} / ${tracks.length}`; },
       },
     );
   }
 
-  // ---------------- mode: free practice or race against the AI ----------------
-  function modeSelect(car: CarEntry, driver: DriverEntry, trackIndex: number): void {
-    const t = tracks[trackIndex].entry;
+  // ---------------- mode: free practice or race against the AI, with this car and driver's records ----------------
+  function modeSelect(ti: number, car: CarEntry, driver: DriverEntry, start = 0): void {
+    const t = tracks[ti].entry;
     const go = (laps: number) => {
       const q = new URLSearchParams({ pista: t.key, auto: car.id, pilota: driver.id });
       if (laps > 0) q.set('gara', String(laps));
       if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
       location.search = q.toString();
     };
+    const rk = recordKey(t.key, car.id, driver.id);
+    const st = loadStats(rk);
+    const best = loadGhost(rk)?.lapTime ?? st.bestLap;
+    // best lap made before drivers existed: shown, but not counted as this driver's
+    const lk = legacyRecordKey(t.key, car.id);
+    const legacy = loadGhost(lk)?.lapTime ?? loadStats(lk).bestLap;
+    const walls = tracks[ti].geo.walls;
     const el = screen(`
       <div class="heading">MODALITA <span class="count">${t.name.toUpperCase()} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
       <div class="list">
@@ -441,22 +433,60 @@ export function showMenu(root: HTMLElement): void {
         <div class="item" data-item>INDIETRO</div>
       </div>
       <div class="desc" id="mode-help"></div>
-      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+      <div class="mine mode-data">
+        <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short}</div>
+        <table class="specs">
+          <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap3(best)}</td></tr>
+          <tr><td>GIRO IDEALE</td><td>${fmtLap3(idealOf(rk))}</td></tr>
+          <tr><td>GIRI</td><td>${st.laps}</td></tr>
+          <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
+          <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
+          <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
+          <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
+          <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
+          ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
+        </table>
+        <div class="card-actions">
+          <span data-act="export">ESPORTA GHOST</span>
+          <span data-act="import">IMPORTA RIVALE</span>
+          <span data-act="clear">RIMUOVI RIVALE</span>
+        </div>
+      </div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
     const help = [
       'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
       'Partenza da griglia (tu in fondo) con semaforo. Avversari con auto e piloti diversi che sorpassano e si difendono; i contatti sono fisici.',
       'Come sopra, su 5 giri: conta anche come gestisci la temperatura delle gomme.',
       '',
     ];
+
+    // ghost file actions (mouse on the buttons, or E / I)
+    const act = async (what: string) => {
+      if (what === 'export') toast(downloadGhost(rk, t.key, car.id, driver.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
+      if (what === 'import') { const msg = await pickRivalFile(rk, t.key, car.id, driver.id); modeSelect(ti, car, driver, nav.index); toast(msg); }
+      if (what === 'clear') { clearRival(rk); modeSelect(ti, car, driver, nav.index); }
+    };
+    el.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
+      b.addEventListener('click', (e) => { e.stopPropagation(); void act(b.dataset.act!); }),
+    );
+    const onKey = (e: KeyboardEvent) => {
+      if (!el.isConnected) { removeEventListener('keydown', onKey); return; }
+      if (e.code === 'KeyE') void act('export');
+      if (e.code === 'KeyI') void act('import');
+    };
+    addEventListener('keydown', onKey);
+
+    const back = () => driverSelect(ti, car, DRIVERS.indexOf(driver));
     nav.set(
       [
         { el: items(el)[0], select: () => go(0) },
         { el: items(el)[1], select: () => go(3) },
         { el: items(el)[2], select: () => go(5) },
-        { el: items(el)[3], select: () => trackSelect(car, driver, trackIndex) },
+        { el: items(el)[3], select: back },
       ],
       {
-        back: () => trackSelect(car, driver, trackIndex),
+        back,
+        start,
         onFocus: (k) => { el.querySelector('#mode-help')!.textContent = help[k]; },
       },
     );
@@ -622,9 +652,10 @@ export function showMenu(root: HTMLElement): void {
 
   // ?schermata=auto|piloti|piste|assetto|comandi opens a screen directly (debug/screenshots)
   const direct = new URLSearchParams(location.search).get('schermata');
-  if (direct === 'auto') carSelect(Number(new URLSearchParams(location.search).get('i') ?? 0));
-  else if (direct === 'piloti') driverSelect(CARS[0], Number(new URLSearchParams(location.search).get('i') ?? 0));
-  else if (direct === 'piste') trackSelect(CARS[0], DRIVERS[0], Number(new URLSearchParams(location.search).get('i') ?? 0));
+  const directIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
+  if (direct === 'auto') carSelect(0, directIdx);
+  else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
+  else if (direct === 'piste') trackSelect(directIdx);
   else if (direct === 'assetto') setupScreen();
   else if (direct === 'comandi') controlsScreen();
   else if (direct === 'editor') editorScreen();

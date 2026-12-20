@@ -25,10 +25,23 @@ await step('menu loads', async () => {
   await page.goto(base);
   await page.waitForSelector('.logo', { timeout: 10000 });
 });
-await step('menu → car → driver → track', async () => {
+await step('menu → track (Monaco) → car → driver', async () => {
   await human();
   await page.keyboard.press('Enter'); // GAREGGIA
-  await page.waitForSelector('.car-card', { timeout: 10000 });
+  await page.waitForSelector('.track-card', { timeout: 10000 });
+  await page.screenshot({ path: `${out}/smoke_tracks.png` });
+  await human();
+  // tracks are in calendar order: browse the carousel to Monaco
+  for (let i = 0; i < 30; i++) {
+    const name = await page.$eval('.track-card.focus .card-title', (e) => e.textContent);
+    if (name === 'Monaco') break;
+    await page.keyboard.press('ArrowRight');
+  }
+  if ((await page.$eval('.track-card.focus .card-title', (e) => e.textContent)) !== 'Monaco') throw new Error('Monaco not found in the carousel');
+  await human();
+  await page.keyboard.press('Enter'); // track → cars
+  await page.waitForSelector('.car-card.focus', { timeout: 10000 }); // opens on the last open car
+  await page.screenshot({ path: `${out}/smoke_cars.png` });
   await human();
   await page.keyboard.press('Enter'); // car
   await page.waitForSelector('.driver-card', { timeout: 10000 });
@@ -39,21 +52,10 @@ await step('menu → car → driver → track', async () => {
     return c && c.textContent && c.textContent !== '…';
   }, null, { timeout: 10000 });
   await page.screenshot({ path: `${out}/smoke_drivers.png` });
-  await page.keyboard.press('Enter'); // driver
-  await page.waitForSelector('.track-card', { timeout: 10000 });
-  await page.screenshot({ path: `${out}/smoke_tracks.png` });
 });
 await step('start race (Monaco)', async () => {
   await human();
-  // tracks are in calendar order: browse the carousel to Monaco
-  for (let i = 0; i < 30; i++) {
-    const name = await page.$eval('.track-card.focus .card-title', (e) => e.textContent);
-    if (name === 'Monaco') break;
-    await page.keyboard.press('ArrowRight');
-  }
-  if ((await page.$eval('.track-card.focus .card-title', (e) => e.textContent)) !== 'Monaco') throw new Error('Monaco not found in the carousel');
-  await human();
-  await page.keyboard.press('Enter'); // track → mode screen
+  await page.keyboard.press('Enter'); // driver → mode screen
   await page.waitForSelector('#mode-help', { timeout: 10000 });
   await human();
   await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); // PROVA LIBERA
