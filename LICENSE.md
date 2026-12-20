@@ -4,9 +4,41 @@ Linee Racer is licensed under the PolyForm Noncommercial License 1.0.0 (below):
 you may use, copy, modify and share it for any noncommercial purpose.
 Commercial use is not permitted without a separate license from the licensor.
 
-Track data derived from OpenStreetMap (src/track/monaco.ts, src/track/monza.ts
-and the Monza banking geometry) is (c) OpenStreetMap contributors and is
-available under the Open Database License (ODbL): https://www.openstreetmap.org/copyright
+The PolyForm license covers the code and the original content of the game.
+The third-party data below keeps its own license, and its notices must be kept
+in any copy or derivative work.
+
+## Third-party data
+
+**Track layouts: OpenStreetMap.** The centrelines, widths and features of the
+real circuits are derived from OpenStreetMap data:
+`src/track/monaco.ts`, `src/track/monza.ts`, `src/track/banking.ts`,
+`src/track/circuits/*.ts` and the circuit list in `tools/circuits.json`.
+Map data (c) OpenStreetMap contributors, available under the Open Database
+License (ODbL) 1.0: https://www.openstreetmap.org/copyright
+These derived track data are made available under the ODbL as well.
+
+**Elevation: Copernicus DEM GLO-90, via Open-Meteo.** The elevation profiles of
+the circuits in `src/track/circuits/` and of Monza (`src/track/monza.ts`) were sampled from
+the Copernicus DEM GLO-90 through the Open-Meteo Elevation API.
+Contains modified Copernicus DEM data: (c) DLR e.V. 2010-2014 and (c) Airbus
+Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European
+Union and ESA; all rights reserved. Elevation API by Open-Meteo.com, data
+licensed under CC BY 4.0: https://open-meteo.com/en/license
+
+**World map: Natural Earth.** The coastlines and land borders of the globe in
+the track menu (`src/data/world.json`) are simplified from Natural Earth 1:110m
+data, which is in the public domain: https://www.naturalearthdata.com
+
+## Trademarks and names
+
+Linee Racer is an independent hobby project. It is not affiliated with,
+endorsed or sponsored by any car maker, racing team, circuit, championship or
+driver. Car makes and models, circuit names and other trademarks belong to
+their respective owners and are used only to identify the real cars and places
+the game simulates. The car drawings are original line art. The drivers in the
+game are fictional characters whose names are playful anagrams; any resemblance
+to real people is a parody and implies no endorsement.
 
 ---
 
