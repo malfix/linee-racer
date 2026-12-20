@@ -14,6 +14,7 @@ import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { Music, seedOf, songFor } from '../music';
+import { AUTO_KEYS, type SetupGroup } from '../setup';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { trackEvent } from '../analytics';
@@ -27,7 +28,8 @@ import { TRACK_GEO } from '../track/geo';
 import { engineLabel } from '../engineSound';
 
 /**
- * Menus: title → GAREGGIA (track → car → driver → mode → race) · CLASSIFICHE · ASSETTO · COMANDI.
+ * Menus: title → GARA RAPIDA (last choices → mode) · GIOCA (track → car → driver → mode + conditions → race)
+ *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
 /** the menu's music: starts at the first key or click (browsers need a gesture) */
@@ -88,31 +90,76 @@ export function showMenu(root: HTMLElement): void {
   const items = (el: HTMLElement, sel = '[data-item]') => [...el.querySelectorAll<HTMLElement>(sel)];
 
   // ---------------- title ----------------
+  // GARA RAPIDA (last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
   function title(start = 0): void {
+    const ti = lastTrackIndex();
+    const quickCar = GARAGE[carStart(tracks[ti].entry.key)];
+    const quickDriver = DRIVERS[lastDriver()];
     const el = screen(`
       <div class="logo">LINEE RACER</div>
-      <div class="car-hero">${carSideSvg(GARAGE[0].params, GARAGE[0].shape, 5.2)}<div class="speedlines"></div></div>
-      <div class="list">
-        <div class="item" data-item>GAREGGIA</div>
+      <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
+      <div class="list main-menu">
+        <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${tracks[ti].entry.name} · ${quickCar.name} · ${quickDriver.short}</span></div>
+        <div class="item" data-item>GIOCA</div>
         <div class="item" data-item>CLASSIFICHE</div>
-        <div class="item" data-item>ASSETTO</div>
-        <div class="item" data-item>EDITOR PISTE</div>
-        <div class="item" data-item>PISTA DA FOTO</div>
-        <div class="item" data-item>COMANDI</div>
+        <div class="item" data-item>LE MIE PISTE</div>
+        <div class="item" data-item>IMPOSTAZIONI</div>
       </div>
+      <div class="lang-switch"><span data-lang="it" class="${lang === 'it' ? 'on' : ''}">IT</span> · <span data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</span></div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
-    const [race, ranking, setup, editor, photo, controls] = items(el);
+    el.querySelectorAll<HTMLElement>('[data-lang]').forEach((x) =>
+      x.addEventListener('click', () => { setLang(x.dataset.lang as 'it' | 'en'); title(start); }));
+    const [quick, play, ranking, mine, settings] = items(el);
     nav.set(
       [
-        { el: race, select: () => trackSelect(lastTrackIndex()) },
+        { el: quick, select: () => modeSelect(ti, quickCar, quickDriver) },
+        { el: play, select: () => trackSelect(ti) },
         { el: ranking, select: () => rankingScreen() },
-        { el: setup, select: () => setupScreen() },
-        { el: editor, select: () => editorScreen() },
-        { el: photo, select: () => photoScreen() },
-        { el: controls, select: () => controlsScreen() },
+        { el: mine, select: () => myTracksScreen() },
+        { el: settings, select: () => settingsMenu() },
       ],
       { start },
     );
+  }
+
+  // ---------------- my tracks: editor + photo ----------------
+  function myTracksScreen(start = 0): void {
+    const el = screen(`
+      <div class="heading">LE MIE PISTE</div>
+      <div class="list">
+        <div class="item" data-item>EDITOR PISTE<span class="sub-line">Disegna una pista punto per punto</span></div>
+        <div class="item" data-item>PISTA DA FOTO<span class="sub-line">Fotografa una pista disegnata su carta</span></div>
+        <div class="item" data-item>INDIETRO</div>
+      </div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    const [ed, ph, back] = items(el);
+    nav.set([{ el: ed, select: () => editorScreen() }, { el: ph, select: () => photoScreen() }, { el: back, select: () => title(3) }], { start, back: () => title(3) });
+  }
+
+  // ---------------- settings: sections ----------------
+  const SECTIONS: { key: SetupGroup | 'comandi' | 'lingua'; name: string; sub: string }[] = [
+    { key: 'auto', name: 'ASSETTO AUTO', sub: 'Gomme, freni, sospensioni, differenziale' },
+    { key: 'guida', name: 'GUIDA E AIUTI', sub: 'Cambio, controllo trazione, ABS, sterzo, joypad' },
+    { key: 'grafica', name: 'GRAFICA', sub: 'Camera, rilievo, cielo, colori' },
+    { key: 'audio', name: 'AUDIO', sub: 'Effetti e musica' },
+    { key: 'comandi', name: 'COMANDI', sub: 'Tastiera e joypad' },
+  ];
+  function settingsMenu(start = 0): void {
+    const el = screen(`
+      <div class="heading">IMPOSTAZIONI</div>
+      <div class="list">
+        ${SECTIONS.map((x) => `<div class="item" data-item>${x.name}<span class="sub-line">${x.sub}</span></div>`).join('')}
+        <div class="item setup-row" data-item><span class="label">LINGUA</span><span class="value"><span data-arrow="left">◀</span><span class="v">${lang === 'en' ? 'ENGLISH' : 'ITALIANO'}</span><span data-arrow="right">▶</span></span></div>
+        <div class="item" data-item>INDIETRO</div>
+      </div>
+      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    const list = items(el);
+    const switchLang = () => { setLang(lang === 'en' ? 'it' : 'en'); settingsMenu(SECTIONS.length); };
+    nav.set([
+      ...SECTIONS.map((x, i) => ({ el: list[i], select: () => (x.key === 'comandi' ? controlsScreen() : setupScreen(x.key as SetupGroup)) })),
+      { el: list[SECTIONS.length], select: switchLang, left: switchLang, right: switchLang },
+      { el: list[SECTIONS.length + 1], select: () => title(4) },
+    ], { start, back: () => title(4) });
   }
 
   // ---------------- car selection ----------------
@@ -248,9 +295,9 @@ export function showMenu(root: HTMLElement): void {
       <div class="hint">◀ ▶ PISTA · ↑↓ CATEGORIA · ESC / B INDIETRO</div>`);
     el.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => x.addEventListener('click', () => rankingScreen(Number(x.dataset.t), catIdx)));
     el.querySelectorAll<HTMLElement>('[data-c]').forEach((x) => x.addEventListener('click', () => rankingScreen(trackIdx, Number(x.dataset.c))));
-    nav.set([{ el: items(el)[0], select: () => title(1), left: () => rankingScreen(trackIdx - 1, catIdx), right: () => rankingScreen(trackIdx + 1, catIdx) }], {
+    nav.set([{ el: items(el)[0], select: () => title(2), left: () => rankingScreen(trackIdx - 1, catIdx), right: () => rankingScreen(trackIdx + 1, catIdx) }], {
       horizontal: true,
-      back: () => title(1),
+      back: () => title(2),
       up: () => rankingScreen(trackIdx, catIdx - 1),
       down: () => rankingScreen(trackIdx, catIdx + 1),
     });
@@ -421,7 +468,7 @@ export function showMenu(root: HTMLElement): void {
       })),
       {
         horizontal: true,
-        back: () => title(0),
+        back: () => title(1),
         start: Math.max(0, Math.min(tracks.length - 1, start)),
         onFocus: (i) => { el.querySelector('#track-count')!.textContent = `${i + 1} / ${tracks.length}`; },
       },
@@ -444,15 +491,30 @@ export function showMenu(root: HTMLElement): void {
     const lk = legacyRecordKey(t.key, car.id);
     const legacy = loadGhost(lk)?.lapTime ?? loadStats(lk).bestLap;
     const walls = tracks[ti].geo.walls;
+    // race conditions: chosen here, for this race (saved for the next one)
+    const cs = loadSetup();
+    const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
+    const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
+      { label: 'DIFFICOLTA', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
+        help: 'Gli avversari in gara. Facile: ritmo tranquillo. Medio: più veloci, sorpassano prima e cambiano traiettoria più rapidi. Difficile: al limite del loro grip, frenano più tardi, si attaccano in scia e attaccano da lontano.' },
+      { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
+        help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
+      { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),
+        help: 'Notte: si vede solo fin dove arrivano i fari, circa 150 m; le linee svaniscono nel buio con la distanza. Non cambia la fisica.' },
+    ];
     const el = screen(`
       <div class="heading">MODALITA <span class="count">${t.name.toUpperCase()} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
+      <div class="mode-cols"><div class="mode-left">
       <div class="list">
         <div class="item" data-item>PROVA LIBERA</div>
         <div class="item" data-item>GARA · 3 GIRI · 3 AVVERSARI</div>
         <div class="item" data-item>GARA · 5 GIRI · 3 AVVERSARI</div>
+        <div class="mine-title cond-title">CONDIZIONI</div>
+        ${conds.map((c) => `<div class="item setup-row" data-item><span class="label">${c.label}</span><span class="value"><span data-arrow="left">◀</span><span class="v">${c.value()}</span><span data-arrow="right">▶</span></span></div>`).join('')}
         <div class="item" data-item>INDIETRO</div>
       </div>
       <div class="desc" id="mode-help"></div>
+      </div>
       <div class="mine mode-data">
         <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short}</div>
         <table class="specs">
@@ -471,7 +533,7 @@ export function showMenu(root: HTMLElement): void {
           <span data-act="import">IMPORTA RIVALE</span>
           <span data-act="clear">RIMUOVI RIVALE</span>
         </div>
-      </div>
+      </div></div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
     const help = [
       'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
@@ -497,107 +559,106 @@ export function showMenu(root: HTMLElement): void {
     addEventListener('keydown', onKey);
 
     const back = () => driverSelect(ti, car, DRIVERS.indexOf(driver));
+    const its = items(el);
+    const condItems = conds.map((c, i) => {
+      const row = its[3 + i];
+      const change = (d: number) => { c.step(d); row.querySelector('.v')!.textContent = c.value(); saveSetup(cs); el.querySelector('#mode-help')!.textContent = c.help; };
+      return { el: row, left: () => change(-1), right: () => change(1), select: () => change(1) };
+    });
     nav.set(
       [
-        { el: items(el)[0], select: () => go(0) },
-        { el: items(el)[1], select: () => go(3) },
-        { el: items(el)[2], select: () => go(5) },
-        { el: items(el)[3], select: back },
+        { el: its[0], select: () => go(0) },
+        { el: its[1], select: () => go(3) },
+        { el: its[2], select: () => go(5) },
+        ...condItems,
+        { el: its[3 + conds.length], select: back },
       ],
       {
         back,
         start,
-        onFocus: (k) => { el.querySelector('#mode-help')!.textContent = help[k]; },
+        onFocus: (k) => { el.querySelector('#mode-help')!.textContent = k < 3 ? help[k] : k < 3 + conds.length ? conds[k - 3].help : ''; },
       },
     );
   }
 
   // ---------------- setup (ASSETTO) ----------------
-  function setupScreen(start = 0): void {
+  function setupScreen(group: SetupGroup = 'auto', start = 0): void {
     const s: Setup = loadSetup();
     const car0 = CARS.find((c) => c.id === lastCarId()) ?? CARS[0];
     const aidName = (m: AidMode, serie: boolean) => (m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
-    type Row = { label: string; value: () => string; step: (d: number) => void; help: string | (() => string) };
+    type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
     const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
     const cycle = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
     const balanceName = ['SOTTOSTERZO ++', 'SOTTOSTERZO +', 'NEUTRO', 'SOVRASTERZO +', 'SOVRASTERZO ++'];
     const rows: Row[] = [
-      { label: 'GOMME', value: () => tyreChoiceName(s.tyreChoice).toUpperCase(),
+      { label: 'GOMME', group: 'auto', value: () => tyreChoiceName(s.tyreChoice).toUpperCase(),
         step: (d) => (s.tyreChoice = ((s.tyreChoice + 1 + d + TYRES.length + 1) % (TYRES.length + 1)) - 1),
         help: 'Di serie: la mescola e la misura reali dell\'auto. Più grip = curve più veloci e frenate più corte. Le semi-slick perdono meno aderenza quando scivolano.' },
-      { label: 'DIFFICOLTA', value: () => s.difficulty.toUpperCase(),
-        step: (d) => (s.difficulty = cycle(['facile', 'medio', 'difficile'] as const, s.difficulty, d)),
-        help: 'Gli avversari in gara. Facile: ritmo tranquillo. Medio: più veloci, sorpassano prima e cambiano traiettoria più rapidi. Difficile: al limite del loro grip, frenano più tardi, si attaccano in scia e attaccano da lontano.' },
-      { label: 'METEO', value: () => s.weather.toUpperCase(), step: () => (s.weather = s.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
-        help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
-      { label: 'ORA', value: () => s.time.toUpperCase(), step: () => (s.time = s.time === 'giorno' ? 'notte' : 'giorno'),
-        help: 'Notte: si vede solo fin dove arrivano i fari, circa 150 m; le linee svaniscono nel buio con la distanza. Non cambia la fisica.' },
-      { label: 'CIELO', value: () => s.sky.toUpperCase(), step: () => (s.sky = s.sky === 'azzurro' ? 'nero' : 'azzurro'),
+      { label: 'CIELO', group: 'grafica', value: () => s.sky.toUpperCase(), step: () => (s.sky = s.sky === 'azzurro' ? 'nero' : 'azzurro'),
         help: 'Azzurro: cielo di giorno, grigio con la pioggia; edifici, alberi e tribune si stagliano neri contro di esso. Nero: il look classico del display vettoriale. Di notte il cielo è sempre nero.' },
-      { label: 'COLORE AUTO', value: () => s.carColor.toUpperCase(), step: () => (s.carColor = s.carColor === 'colori' ? 'bianco' : 'colori'),
+      { label: 'COLORE AUTO', group: 'grafica', value: () => s.carColor.toUpperCase(), step: () => (s.carColor = s.carColor === 'colori' ? 'bianco' : 'colori'),
         help: 'Colori: le linee di ogni auto nel suo colore più famoso (rosso Ferrari, blu Gulf…), ruote in grigio. Bianco: tutte bianche, come un vecchio display vettoriale.' },
-      { label: 'TERMOCOPERTE', value: () => (s.warmers ? 'ON' : 'OFF'), step: () => (s.warmers = !s.warmers),
+      { label: 'TERMOCOPERTE', group: 'auto', value: () => (s.warmers ? 'ON' : 'OFF'), step: () => (s.warmers = !s.warmers),
         help: 'Gomme scaldate prima del via. Spente: si parte a 20 °C con circa il 10% di grip in meno; le gomme si scaldano strisciando e flettendo. Ogni mescola ha la sua finestra di temperatura.' },
-      { label: 'CAMBIO', value: () => s.gearbox.toUpperCase(),
+      { label: 'CAMBIO', group: 'guida', value: () => s.gearbox.toUpperCase(),
         step: () => (s.gearbox = s.gearbox === 'automatico' ? 'manuale' : 'automatico'),
         help: 'Manuale: E/Q o RB/LB. Le scalate fuori giri vengono rifiutate; la retromarcia entra solo da fermi (scala dalla prima). Spia ▲▲▲ = cambia.' },
-      { label: 'DIFFERENZIALE', value: () => (s.diff === 'serie' ? 'DI SERIE' : s.diff.toUpperCase()), step: (d) => (s.diff = cycle(['serie', ...DIFFS] as const, s.diff, d)),
+      { label: 'DIFFERENZIALE', group: 'auto', value: () => (s.diff === 'serie' ? 'DI SERIE' : s.diff.toUpperCase()), step: (d) => (s.diff = cycle(['serie', ...DIFFS] as const, s.diff, d)),
         help: 'Aperto: la ruota interna pattina in uscita di curva. Autobloccante: più trazione. Bloccato: massima trazione ma sottosterzo in inserimento.' },
-      { label: 'RIPARTIZIONE FRENATA',
+      { label: 'RIPARTIZIONE FRENATA', group: 'auto',
         value: () => `${Math.round(Math.max(0.45, Math.min(0.85, car0.params.brakeBias + s.brakeShift)) * 100)}% ANT${s.brakeShift === 0 ? ' (SERIE)' : ''}`,
         step: (d) => (s.brakeShift = Math.max(-0.1, Math.min(0.1, Math.round((s.brakeShift + d * 0.02) * 100) / 100))),
         help: 'Più freno davanti = stabile ma sottosterzante in frenata. Più dietro = l\'auto ruota in ingresso curva, rischio testacoda.' },
-      { label: 'MOLLE', value: () => s.springs.toUpperCase(),
+      { label: 'MOLLE', group: 'auto', value: () => s.springs.toUpperCase(),
         step: (d) => (s.springs = cycle(['morbide', 'standard', 'rigide'] as const, s.springs, d)),
         help: 'Morbide: più beccheggio e rollio, assorbono dossi e cordoli. Rigide: risposta pronta, meno trasferimento di carico lento.' },
-      { label: 'BILANCIAMENTO', value: () => balanceName[s.balance + 2],
+      { label: 'BILANCIAMENTO', group: 'auto', value: () => balanceName[s.balance + 2],
         step: (d) => (s.balance = Math.max(-2, Math.min(2, s.balance + d))),
         help: 'Barre antirollio. Verso sottosterzo: l\'auto allarga di muso, più sicura. Verso sovrasterzo: il posteriore gira di più, più agile ma più nervosa.' },
-      { label: 'CONTROLLO TRAZIONE', value: () => aidName(s.tcMode, car0.aids.tc), step: (d) => (s.tcMode = cycle(['serie', 'on', 'off'] as const, s.tcMode, d)),
+      { label: 'CONTROLLO TRAZIONE', group: 'guida', value: () => aidName(s.tcMode, car0.aids.tc), step: (d) => (s.tcMode = cycle(['serie', 'on', 'off'] as const, s.tcMode, d)),
         help: 'Taglia la coppia quando le ruote motrici pattinano. Di serie: solo se l\'auto vera lo aveva. Spento: devi dosare il gas in uscita di curva.' },
-      { label: 'ABS', value: () => aidName(s.absMode, car0.aids.abs), step: (d) => (s.absMode = cycle(['serie', 'on', 'off'] as const, s.absMode, d)),
+      { label: 'ABS', group: 'guida', value: () => aidName(s.absMode, car0.aids.abs), step: (d) => (s.absMode = cycle(['serie', 'on', 'off'] as const, s.absMode, d)),
         help: 'Impedisce il bloccaggio delle ruote in frenata. Di serie: solo se l\'auto vera lo aveva. Spento: frenata a fondo = ruote bloccate e l\'auto non sterza.' },
-      { label: 'STERZO ASSISTITO', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
+      { label: 'STERZO ASSISTITO', group: 'guida', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
         help: 'Tiene le gomme anteriori al massimo grip anche con lo sterzo a fondo. Consigliato con tastiera e joypad.' },
-      { label: 'CURVA STICK', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,
+      { label: 'CURVA STICK', group: 'guida', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,
         step: (d) => (s.stickExp = cycle([1.0, 1.4, 1.8, 2.2], s.stickExp, d)),
         help: 'Joypad: valori alti = centro meno sensibile per correzioni fini, a fondo sterza comunque tutto.' },
-      { label: 'CAMERA', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
+      { label: 'CAMERA', group: 'grafica', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
         step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
         help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad).' },
-      { label: 'RILIEVO', value: () => ELEVATION_LABEL[s.elevation],
+      { label: 'RILIEVO', group: 'grafica', value: () => ELEVATION_LABEL[s.elevation],
         step: (d) => (s.elevation = cycle(ELEVATION_STYLES, s.elevation, d)),
         help: () => ELEVATION_HELP[s.elevation] },
-      { label: 'MUSICA', value: () => (s.music === 0 ? 'OFF' : '▮'.repeat(s.music) + '▯'.repeat(10 - s.music)),
+      { label: 'MUSICA', group: 'audio', value: () => (s.music === 0 ? 'OFF' : '▮'.repeat(s.music) + '▯'.repeat(10 - s.music)),
         step: (d) => { s.music = Math.max(0, Math.min(10, s.music + d)); menuMusic?.setVolume(s.music); },
         help: 'Synthwave composta dal gioco in tempo reale: un brano diverso per ogni pista, uno più tranquillo nel menu.' },
-      { label: 'VOLUME', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
+      { label: 'VOLUME', group: 'audio', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
         step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
-      { label: 'VIBRAZIONE', value: () => (s.rumble === 0 ? 'OFF' : '▮'.repeat(s.rumble) + '▯'.repeat(10 - s.rumble)),
+      { label: 'VIBRAZIONE', group: 'guida', value: () => (s.rumble === 0 ? 'OFF' : '▮'.repeat(s.rumble) + '▯'.repeat(10 - s.rumble)),
         step: (d) => (s.rumble = Math.max(0, Math.min(10, s.rumble + d))),
         help: 'Joypad: motore pesante su urti, dossi e cordoli; motore leggero quando le gomme scivolano, l\'ABS pulsa o le ruote pattinano.' },
-      { label: 'LINGUA', value: () => (lang === 'en' ? 'ENGLISH' : 'ITALIANO'), step: () => setLang(lang === 'en' ? 'it' : 'en'),
-        help: 'Lingua dei menu e dei messaggi in gara.' },
     ];
-    const rowHtml = rows.map((r) => `
+    const shown = rows.filter((r) => r.group === group);
+    const rowHtml = shown.map((r) => `
       <div class="item setup-row" data-item>
         <span class="label">${r.label}</span>
         <span class="value"><span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span></span>
       </div>`).join('');
     const el = screen(`
-      <div class="heading">ASSETTO <span class="count">${car0.name}</span></div>
+      <div class="heading">${SECTIONS.find((x) => x.key === group)!.name}${group === 'auto' || group === 'guida' ? ` <span class="count">${car0.name}</span>` : ''}</div>
       <div class="setup">
         <div class="list wide">${rowHtml}
-          <div class="item" data-item>RIPRISTINA ASSETTO DI SERIE</div>
+          ${group === 'auto' ? '<div class="item" data-item>RIPRISTINA ASSETTO DI SERIE</div>' : ''}
           <div class="item" data-item>INDIETRO</div>
         </div>
         <div class="side">
           <div class="help" id="setup-help"></div>
-          <div class="effect">
+          ${group === 'auto' || group === 'guida' ? `<div class="effect">
             <div class="mine-title">EFFETTO</div>
             <table class="specs" id="effect"></table>
-          </div>
+          </div>` : ''}
         </div>
       </div>
       <div class="hint">↑↓ VOCE · ◀ ▶ CAMBIA · ESC / B SALVA E ESCI</div>`);
@@ -606,6 +667,7 @@ export function showMenu(root: HTMLElement): void {
     const base = carRecord(car0).perf;
     let timer = 0;
     const updateEffect = () => {
+      if (!el.querySelector('#effect')) return;
       clearTimeout(timer);
       timer = window.setTimeout(() => {
         const car = new Car(car0.params);
@@ -625,7 +687,7 @@ export function showMenu(root: HTMLElement): void {
 
     const list = items(el);
     const save = () => saveSetup(s);
-    const navItems: NavItem[] = rows.map((r, i) => {
+    const navItems: NavItem[] = shown.map((r, i) => {
       const change = (d: number) => {
         r.step(d);
         list[i].querySelector('.v')!.textContent = r.value();
@@ -635,16 +697,26 @@ export function showMenu(root: HTMLElement): void {
       };
       return { el: list[i], left: () => change(-1), right: () => change(1), select: () => change(1) };
     });
-    navItems.push({
-      el: list[rows.length],
-      select: () => { Object.assign(s, DEFAULT_SETUP); save(); setupScreen(rows.length); },
-    });
-    navItems.push({ el: list[rows.length + 1], select: () => title(2) });
+    const secIdx = SECTIONS.findIndex((x) => x.key === group);
+    if (group === 'auto') {
+      navItems.push({
+        el: list[shown.length],
+        // factory setup: the car setup only (aids, graphics, audio are kept)
+        select: () => {
+          const keep = { ...s };
+          Object.assign(s, DEFAULT_SETUP);
+          for (const k of Object.keys(keep) as (keyof Setup)[]) if (!AUTO_KEYS.includes(k)) (s as unknown as Record<string, unknown>)[k] = keep[k];
+          save();
+          setupScreen(group, shown.length);
+        },
+      });
+    }
+    navItems.push({ el: list[list.length - 1], select: () => { save(); settingsMenu(secIdx); } });
     nav.set(navItems, {
-      back: () => { save(); title(2); },
+      back: () => { save(); settingsMenu(secIdx); },
       start,
       onFocus: (i) => {
-        el.querySelector('#setup-help')!.textContent = helpOf(rows[i]) ?? (i === rows.length ? 'Torna ai valori di fabbrica.' : '');
+        el.querySelector('#setup-help')!.textContent = helpOf(shown[i]) ?? (group === 'auto' && i === shown.length ? 'Torna ai valori di fabbrica.' : '');
       },
     });
     updateEffect();
@@ -655,13 +727,13 @@ export function showMenu(root: HTMLElement): void {
   function editorScreen(): void {
     trackEvent('editor', 'Editor piste aperto');
     nav.active = false; // the editor has its own mouse/keyboard controls
-    showEditor(root, () => { nav.active = true; title(3); });
+    showEditor(root, () => { nav.active = true; myTracksScreen(0); });
   }
 
   function photoScreen(): void {
     trackEvent('foto', 'Import da foto aperto');
     nav.active = false;
-    showPhotoImport(root, () => { nav.active = true; title(4); });
+    showPhotoImport(root, () => { nav.active = true; myTracksScreen(1); });
   }
 
   function controlsScreen(): void {
@@ -683,7 +755,7 @@ export function showMenu(root: HTMLElement): void {
       </table>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
       <div class="hint">ESC / B INDIETRO</div>`);
-    nav.set([{ el: items(el)[0], select: () => title(5) }], { back: () => title(5) });
+    nav.set([{ el: items(el)[0], select: () => settingsMenu(4) }], { back: () => settingsMenu(4) });
   }
 
   // ?schermata=auto|piloti|piste|assetto|classifiche|comandi opens a screen directly (debug/screenshots)
@@ -692,7 +764,9 @@ export function showMenu(root: HTMLElement): void {
   if (direct === 'auto') carSelect(0, directIdx);
   else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
   else if (direct === 'piste') trackSelect(directIdx);
-  else if (direct === 'assetto') setupScreen();
+  else if (direct === 'assetto') setupScreen((new URLSearchParams(location.search).get('sezione') as SetupGroup) || 'auto');
+  else if (direct === 'impostazioni') settingsMenu();
+  else if (direct === 'modo') modeSelect(lastTrackIndex(), GARAGE[0], DRIVERS[0]);
   else if (direct === 'classifiche') rankingScreen(directIdx);
   else if (direct === 'comandi') controlsScreen();
   else if (direct === 'editor') editorScreen();

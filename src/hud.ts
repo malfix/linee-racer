@@ -74,24 +74,41 @@ export class Hud {
     this.msgTimer = window.setTimeout(() => (this.msg.style.opacity = '0'), 1200);
   }
 
+  /** when the last lap changed (it is shown for a few seconds after the line) */
+  private lastLapSeen: number | null = null;
+  private lastLapAt = -Infinity;
+  private speedEl = document.getElementById('hud-speed');
+
   update(s: HudState): void {
     const c = s.car;
-    // speed, gear and rpm live in the analog tachometer (gauges.ts)
-    const draft = s.draft > 0.04 ? `${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}` : '';
-    this.left.textContent = `${c.manual ? tr('CAMBIO MANUALE') : ''}\n${s.onGrass ? tr('ERBA') : ''}\n${draft}`;
-    // HTML: the tyre temperatures are coloured by how much grip they give (status.ts)
-    this.right.innerHTML =
-      (s.race ? `${L('POSIZIONE')}${s.race.pos} / ${s.race.total}\n${L('GIRO N.')}${s.race.lap} / ${s.race.laps}\n` : '') +
-      `${L('GIRO')}${fmt(s.lapTime)}\n` +
-      `${L('ULTIMO')}${fmt(s.lastLap)}\n` +
-      `${L('MIGLIORE')}${fmt(s.bestLap)}\n` +
-      `${L('DELTA')}${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
-      `${L('SETTORI')}${[0, 1, 2].map((i) => (s.sectors[i] !== undefined ? s.sectors[i].toFixed(1).padStart(5) : ' --.-')).join(' ')}\n` +
-      `${L('IDEALE')}${fmt(s.ideal)}\n` +
-      (s.rival ? `${L('RIVALE')}${fmt(s.rival.lap)} ${s.rival.delta === null ? '' : `${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}\n` : '') +
-      `${L('GOMME')}${tr(s.tyres).toUpperCase()}\n` +
-      `${L('TEMP °C')}${c.wheels.map((w) => colored(`${Math.round(w.temp)}${w.temp < c.p.tyreTempLo ? '↓' : w.temp > c.p.tyreTempHi ? '↑' : ' '}`, tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi))).join(' ')}\n` +
-      `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`.replace('STERZO', tr('STERZO'));
+    const now = performance.now();
+    // ---- left: badges only when they mean something ----
+    const badges: string[] = [];
+    if (s.onGrass) badges.push(`<span class="badge warn">${tr('ERBA')}</span>`);
+    if (s.draft > 0.04) badges.push(`<span class="badge draft">${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}</span>`);
+    this.left.innerHTML = badges.join('');
+
+    // ---- right: what matters now ----
+    if (s.lastLap !== this.lastLapSeen) { this.lastLapSeen = s.lastLap; if (s.lastLap !== null) this.lastLapAt = now; }
+    const rows: string[] = [];
+    if (s.race) rows.push(`<div class="h-pos">P${s.race.pos}<small>/${s.race.total}</small> <span class="h-lap">${tr('GIRO')} ${s.race.lap}/${s.race.laps}</span></div>`);
+    rows.push(`<div class="h-time">${fmt(s.lapTime)}</div>`);
+    if (s.delta !== null) {
+      const col = s.delta <= 0 ? LEVEL_COLOR.ok : s.delta < 0.5 ? LEVEL_COLOR.warn : LEVEL_COLOR.bad;
+      rows.push(`<div class="h-delta" style="color:${col}">${s.delta >= 0 ? '+' : '−'}${Math.abs(s.delta).toFixed(2)}</div>`);
+    }
+    if (now - this.lastLapAt < 8000 && s.lastLap !== null) rows.push(`<div class="h-small">${tr('ULTIMO')} ${fmt(s.lastLap)}</div>`);
+    if (s.bestLap !== null) rows.push(`<div class="h-small">${tr('MIGLIORE')} ${fmt(s.bestLap)}</div>`);
+    if (s.rival) rows.push(`<div class="h-small">${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}</div>`);
+    // tyres: only when one of them is out of its window (or with the telemetry open)
+    const levels = c.wheels.map((w) => tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi));
+    if (this.showTele || levels.some((l) => l !== 'ok')) {
+      const cell = (i: number) => colored(`${Math.round(c.wheels[i].temp)}°`, levels[i]);
+      rows.push(`<div class="h-tyres"><div class="h-small">${tr('GOMME')} · ${tr(s.tyres).toUpperCase()}</div><div class="tyre-grid">${cell(0)}${cell(1)}${cell(2)}${cell(3)}</div></div>`);
+    }
+    this.right.innerHTML = rows.join('');
+    // phones: a small digital speedometer instead of the dial (see index.html)
+    if (this.speedEl) this.speedEl.textContent = `${Math.round(Math.abs(c.vx) * 3.6)} KM/H · ${c.gear < 0 ? 'R' : c.gear}`;
 
     if (!this.showTele) return;
     const t = c.tel;

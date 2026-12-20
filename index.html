@@ -48,48 +48,73 @@
       #minimap { left: 22px; bottom: 22px; }
       body.race-mode #menu { display: none; }
 
+      /* ---- HUD: only what matters now (src/hud.ts) ---- */
+      #hud-right { text-align: right; white-space: normal; }
+      #hud-left { white-space: normal; top: 140px; }
+      .h-pos { font-size: 30px; line-height: 1.1; }
+      .h-pos small { font-size: 16px; opacity: 0.7; }
+      .h-lap { font-size: 14px; margin-left: 10px; opacity: 0.85; vertical-align: middle; }
+      .h-time { font-size: 28px; letter-spacing: 0.08em; line-height: 1.25; }
+      .h-delta { font-size: 20px; line-height: 1.2; }
+      .h-small { font-size: 12px; opacity: 0.8; }
+      .h-tyres { margin-top: 8px; }
+      .tyre-grid { display: grid; grid-template-columns: auto auto; gap: 0 14px; justify-content: end; font-size: 15px; }
+      .badge { display: inline-block; padding: 3px 9px; border: 1px solid; margin: 0 0 6px; font-size: 13px; }
+      .badge.warn { color: #ffa53c; border-color: #ffa53c; }
+      .badge.draft { color: #7fd0ff; border-color: #7fd0ff; }
+      #hud-speed { display: none; }
+
       /* daytime sky: white texts need a dark outline to read against it */
       body.sky-day .hud, body.sky-day #flash, body.sky-day #help {
         text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,0.6);
       }
 
-      /* ---- touch controls (src/touch.ts) ---- */
+      /* ---- touch controls (src/touch.ts): as little on screen as possible ---- */
       #touch { display: none; }
       body.touch-mode.race-mode #touch { display: block; }
       body.replay-mode #touch { display: none !important; }
       body.touch-mode, body.touch-mode canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       #touch > * { position: fixed; z-index: 5; box-sizing: border-box; color: #fff;
         font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em; }
-      .t-pedal { border: 2px solid #fff; border-radius: 14px; display: flex; align-items: flex-end;
-        justify-content: center; padding-bottom: 10px; background: rgba(0,0,0,0.25); opacity: 0.55; }
-      .t-pedal.on { opacity: 1; background: rgba(255,255,255,0.15); box-shadow: 0 0 12px rgba(255,255,255,0.5); }
-      .t-gas { right: max(14px, env(safe-area-inset-right)); bottom: 14px; width: 104px; height: 52vh; }
-      .t-brake { right: calc(max(14px, env(safe-area-inset-right)) + 116px); bottom: 14px; width: 92px; height: 40vh; }
-      .t-hand { right: calc(max(14px, env(safe-area-inset-right)) + 116px); bottom: calc(40vh + 26px); width: 92px; height: 44px;
-        align-items: center; padding: 0; font-size: 9px; text-align: center; }
-      .t-steer { left: 0; bottom: 0; width: 42vw; height: 62vh; }
-      .t-steer span { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); opacity: 0.45; }
-      .t-knob { position: absolute; left: 50%; top: 60%; width: 64px; height: 64px; border: 2px solid #fff;
-        border-radius: 50%; transform: translate(-50%, -50%); opacity: 0.35; pointer-events: none; }
-      .t-steer.on .t-knob { opacity: 0.9; }
-      #touch.tilt .t-steer .t-knob { display: none; }
-      #touch.tilt .t-steer span::after { content: ' · TILT (TOCCA PER CENTRARE)'; }
-      .t-buttons { top: 8px; left: 128px; display: flex; gap: 8px; }
-      .t-buttons button { background: #000; color: #fff; border: 1.5px solid #fff; border-radius: 8px;
-        min-width: 44px; height: 36px; font: inherit; opacity: 0.7; }
-      .t-buttons button.on { background: #fff; color: #000; opacity: 1; }
-      body.touch-mode #help { display: none; }
-      body.touch-mode #tach { width: 124px !important; height: 124px !important; right: 50%; bottom: auto; top: 4px; transform: translateX(50%); }
-      body.touch-mode #minimap { width: 110px !important; height: 110px !important; left: 8px; bottom: auto; top: 8px; }
-      body.touch-mode .hud { font-size: 10px; top: 8px; }
+      .t-pedal { border: 1.5px solid rgba(255,255,255,0.28); border-radius: 18px; display: flex;
+        align-items: center; justify-content: center; transition: opacity 0.15s; }
+      .t-pedal i { font-style: normal; opacity: 0.35; font-size: 14px; }
+      .t-pedal.on { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.08); }
+      .t-gas { right: max(10px, env(safe-area-inset-right)); bottom: 12px; width: 76px; height: 44vh; }
+      .t-brake { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: 12px; width: 70px; height: 32vh; }
+      .t-hand { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: calc(32vh + 22px); width: 70px; height: 34px; border-radius: 10px; }
+      .t-hand i { font-size: 10px; }
+      .t-steer { left: 0; bottom: 0; width: 45vw; height: 70vh; }
+      .t-knob { position: absolute; left: 50%; top: 60%; width: 58px; height: 58px; border: 1.5px solid #fff;
+        border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+      .t-steer.on .t-knob { opacity: 0.6; }
+      #touch.tilt .t-knob { display: none; }
+      .t-pause { top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 40px; height: 30px;
+        background: rgba(0,0,0,0.35); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 8px; font: inherit; }
+      .t-hint { left: 0; right: 0; bottom: 38%; display: flex; justify-content: space-between; padding: 0 9vw 0 12vw;
+        opacity: 0.6; transition: opacity 1s; pointer-events: none; text-shadow: 0 0 4px #000; }
+      #touch.hint-off .t-hint { opacity: 0; }
+      /* phones: no dial, no minimap, a compact HUD */
+      body.touch-mode #help, body.touch-mode #tach, body.touch-mode #minimap { display: none !important; }
+      body.touch-mode #hud-speed { display: block; position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px;
+        font-size: 15px; letter-spacing: 0.1em; }
+      body.touch-mode .hud { top: 8px; }
       body.touch-mode #hud-right { right: 12px; }
-      body.touch-mode #hud-left { left: 128px; top: 52px; }
+      body.touch-mode .h-pos { font-size: 20px; }
+      body.touch-mode .h-time { font-size: 18px; }
+      body.touch-mode .h-delta { font-size: 14px; }
+      body.touch-mode .h-small { font-size: 10px; }
+      body.touch-mode .tyre-grid { font-size: 11px; }
+      body.touch-mode #hud-left { left: 12px; top: 34px; }
+      body.touch-mode .badge { font-size: 10px; padding: 2px 6px; }
+      body.touch-mode #telemetry { display: none !important; }
     </style>
   </head>
   <body>
     <div id="app"></div>
     <pre id="hud-left" class="hud"></pre>
     <pre id="hud-right" class="hud"></pre>
+    <div id="hud-speed" class="hud"></div>
     <div id="flash"></div>
     <div id="telemetry">
       <pre id="tele-text" class="hud"></pre>

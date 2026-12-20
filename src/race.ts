@@ -331,39 +331,48 @@ export function startRace(params: URLSearchParams): void {
     persistStats();
     location.href = location.pathname;
   };
+  /** back on the track where the car left it (R / Back / pause menu); the lap is void */
+  function resetToTrack(): void {
+    placeOnTrack(track.closest(car.x, car.z, trackHint).s);
+    lastS = null;
+    lapClean = false;
+    sectors.invalidate();
+  }
   const pause = () => {
     paused = true;
     audio.suspend(true);
     rumble.stop();
     pauseEl.style.display = 'flex';
+    // the race's quick actions live here too: on a phone they have no key
+    const entries: { label: () => string; select: () => void; stay?: boolean }[] = [
+      { label: () => 'RIPRENDI', select: resume },
+      { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
+      { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
+      ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
+      { label: () => `REPLAY ${lastLapRange ? 'ULTIMO GIRO' : 'ULTIMI 60 S'}`, select: startReplay },
+      { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
+      {
+        label: () => 'CAMBIA PISTA',
+        select: () => {
+          persistStats();
+          const keys = allTracks().map((t) => t.key);
+          params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
+          location.search = params.toString();
+        },
+      },
+      { label: () => 'MENU PRINCIPALE', select: toMenu },
+    ];
     pauseEl.innerHTML = `
       <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
-      <div class="list">
-        <div class="item" data-item>RIPRENDI</div>
-        <div class="item" data-item>REPLAY ${lastLapRange ? 'ULTIMO GIRO' : 'ULTIMI 60 S'}</div>
-        <div class="item" data-item>RICOMINCIA</div>
-        <div class="item" data-item>CAMBIA PISTA</div>
-        <div class="item" data-item>MENU PRINCIPALE</div>
-      </div>
+      <div class="list">${entries.map((e) => `<div class="item" data-item>${e.label()}</div>`).join('')}</div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI</div>`;
-    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')].filter((_e, i) => i !== 1);
-    const replayEl = pauseEl.querySelectorAll<HTMLElement>('[data-item]')[1];
+    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
     pauseNav.set(
-      [
-        { el: els[0], select: resume },
-        { el: replayEl, select: startReplay },
-        { el: els[1], select: () => { restart(); resume(); } },
-        {
-          el: els[2],
-          select: () => {
-            persistStats();
-            const keys = allTracks().map((t) => t.key);
-            params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
-            location.search = params.toString();
-          },
-        },
-        { el: els[3], select: toMenu },
-      ],
+      entries.map((e, i) => ({
+        el: els[i],
+        // toggles stay in the menu and show their new value
+        select: () => { e.select(); if (e.stay) setTimeout(() => (els[i].textContent = e.label()), 50); },
+      })),
       { back: resume },
     );
     pauseNav.active = true;
@@ -524,7 +533,7 @@ export function startRace(params: URLSearchParams): void {
     }
 
     if (input.consume('Escape')) pause();
-    if (input.consume('KeyR')) { placeOnTrack(track.closest(car.x, car.z, trackHint).s); lastS = null; lapClean = false; sectors.invalidate(); }
+    if (input.consume('KeyR')) resetToTrack();
     if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
     if (input.consume('KeyN')) {
       persistStats();

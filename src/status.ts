@@ -5,7 +5,7 @@ import { tyreTempFactor } from './physics/tyre';
  * costing a lot. Used to colour the HUD, the telemetry and the tachometer.
  *
  * Thresholds (from the physics, not by eye):
- *  - tyre temperature: green inside the compound's window; orange while the
+ *  - tyre temperature: green inside the compound's window (±3 °C); orange while the
  *    grip lost to temperature is at most 4% (about 23 °C below or 15 °C
  *    above the window); red beyond
  *  - slip (longitudinal or lateral), as a share of the peak-grip slip: green
@@ -21,7 +21,8 @@ export type Level = 'ok' | 'warn' | 'bad';
 export const LEVEL_COLOR: Record<Level, string> = { ok: '#3ddc5a', warn: '#ffa53c', bad: '#ff3b30' };
 
 export function tyreTempLevel(t: number, lo: number, hi: number): Level {
-  if (t >= lo && t <= hi) return 'ok';
+  // a 3 °C margin: tyres sitting on the edge of the window (they start there) stay green
+  if (t >= lo - 3 && t <= hi + 3) return 'ok';
   return tyreTempFactor(t, lo, hi) >= 0.96 ? 'warn' : 'bad';
 }
 

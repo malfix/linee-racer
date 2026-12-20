@@ -52,6 +52,11 @@ export interface Setup {
   difficulty: Difficulty;
 }
 
+/** settings sections (IMPOSTAZIONI) */
+export type SetupGroup = 'auto' | 'guida' | 'grafica' | 'audio';
+/** what "factory setup" resets: the car setup only */
+export const AUTO_KEYS: (keyof Setup)[] = ['tyreChoice', 'warmers', 'diff', 'brakeShift', 'springs', 'balance'];
+
 export const DEFAULT_SETUP: Setup = {
   tyreChoice: -1,
   diff: 'serie',

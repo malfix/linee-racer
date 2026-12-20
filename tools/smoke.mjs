@@ -29,7 +29,9 @@ await step('menu loads', async () => {
 });
 await step('menu → track (Monaco) → car → driver', async () => {
   await human();
-  await page.keyboard.press('Enter'); // GAREGGIA
+  await page.keyboard.press('ArrowDown'); // GARA RAPIDA → GIOCA
+  await human();
+  await page.keyboard.press('Enter'); // GIOCA
   await page.waitForSelector('.track-card', { timeout: 10000 });
   await page.screenshot({ path: `${out}/smoke_tracks.png` });
   await human();
@@ -91,7 +93,7 @@ await step('race vs AI: countdown, start, position in the HUD', async () => {
   await page.waitForTimeout(2000);
   await page.keyboard.up('ArrowUp');
   const hud = await page.locator('#hud-right').innerText();
-  if (!hud.includes('POSIZIONE')) throw new Error('no position in HUD');
+  if (!/P\d/.test(hud)) throw new Error('no position in HUD');
   await page.screenshot({ path: `${out}/smoke_race.png` });
   void sep;
 });

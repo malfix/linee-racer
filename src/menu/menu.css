@@ -209,3 +209,19 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .track-card svg.map { height: 120px; }
   .overlay { gap: 10px; }
 }
+
+/* --- main menu --- */
+.main-menu { min-width: 320px; }
+.item .sub-line {
+  display: block; font-size: 10px; opacity: 0.55; letter-spacing: 0.1em; margin-top: 3px;
+  text-transform: none;
+}
+.item.primary { font-size: 17px; letter-spacing: 0.22em; border-color: rgba(255, 255, 255, 0.35); padding: 12px 22px; }
+.item.primary.focus { border-color: #fff; }
+.lang-switch { font-size: 12px; letter-spacing: 0.2em; opacity: 0.7; }
+.lang-switch span { cursor: pointer; padding: 2px 6px; opacity: 0.5; }
+.lang-switch span.on { opacity: 1; border-bottom: 1px solid #fff; }
+.cond-title { margin: 12px 0 2px; text-align: center; }
+.mode-cols { display: flex; gap: 48px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+.mode-left { display: flex; flex-direction: column; gap: 18px; align-items: center; }
+.mode-left .desc { min-height: 5.5em; max-width: 40ch; }
