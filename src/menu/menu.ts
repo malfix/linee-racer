@@ -13,6 +13,7 @@ import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
+import { trackEvent } from '../analytics';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevation';
 import { Nav, NavInput, type NavItem } from './nav';
 import { showEditor } from '../editor/editor';
@@ -575,11 +576,13 @@ export function showMenu(root: HTMLElement): void {
   // ---------------- controls ----------------
   // ---------------- track editor ----------------
   function editorScreen(): void {
+    trackEvent('editor', 'Editor piste aperto');
     nav.active = false; // the editor has its own mouse/keyboard controls
     showEditor(root, () => { nav.active = true; title(3); });
   }
 
   function photoScreen(): void {
+    trackEvent('foto', 'Import da foto aperto');
     nav.active = false;
     showPhotoImport(root, () => { nav.active = true; title(4); });
   }

@@ -15,6 +15,7 @@ import { loadRival } from './ghostFile';
 import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { parseLook } from './render/elevation';
+import { trackEvent, trackLabel, trackPage } from './analytics';
 import { CarModel } from './render/carModel';
 import { Particles } from './render/particles';
 import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
@@ -64,6 +65,8 @@ export function startRace(params: URLSearchParams): void {
   // ---------- world ----------
   const trackEntry = trackByKey(params.get('pista'));
   const trackKey = trackEntry.key;
+  const statsTrack = trackLabel(trackEntry);
+  let lapCounted = false; // the first valid lap is counted once per session
   const track = new Track(trackEntry.data);
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
   scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? loadSetup().elevation));
@@ -195,6 +198,7 @@ export function startRace(params: URLSearchParams): void {
           lastLap = simTime - lapStart;
           lastLapRange = { t0: lapStart, t1: simTime };
           stats.laps++;
+          if (!lapCounted && !autopilot) { lapCounted = true; trackEvent(`giro-${statsTrack}`, 'Primo giro valido'); }
           const isBest = bestLap === null || lastLap < bestLap;
           const ev = sectors.finishLap(lastLap, isBest);
           if (isBest) {
@@ -363,6 +367,12 @@ export function startRace(params: URLSearchParams): void {
 
   // ---------- race against the AI (?gara=laps) ----------
   const raceLaps = Number(params.get('gara') ?? 0);
+  {
+    const mode = autopilot ? 'demo' : raceLaps > 0 ? 'gara' : 'prova';
+    const modeName = { demo: 'Demo', gara: 'Gara', prova: 'Prova libera' }[mode];
+    trackPage(`/${mode}/${statsTrack}`, `${modeName} · ${trackEntry.custom ? 'pista personale' : trackEntry.name}`);
+    if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
+  }
   const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps) : null;
   let lastCount = 99;
   const rivalCars = field
@@ -493,7 +503,7 @@ export function startRace(params: URLSearchParams): void {
       }
       for (const ev of field.frame(dt)) {
         if (ev.startsWith('lap:')) hud.flash(`giro ${ev.slice(4)} / ${field.totalLaps}`);
-        if (ev === 'player-finish') showResults();
+        if (ev === 'player-finish') { showResults(); trackEvent(`gara-finita-${statsTrack}`, 'Gara finita'); }
       }
     }
 

@@ -1,6 +1,7 @@
 import { startRace } from './race';
 import { showMenu } from './menu/menu';
 import './menu/menu.css';
+import { trackPage } from './analytics';
 
 /**
  * Entry point: ?pista=… starts a race directly (the menu links there);
@@ -12,5 +13,6 @@ if (params.has('pista')) {
   startRace(params);
 } else {
   document.body.classList.add('menu-mode');
+  trackPage('/', 'Menu');
   showMenu(document.getElementById('menu')!);
 }
