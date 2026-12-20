@@ -5,6 +5,7 @@ import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
+import { carDescription, carTrait, lang, setLang } from '../i18n';
 import { allTracks, GARAGE_TRACKS, RANKED_TRACKS, type TrackEntry } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import { trackStats, type TrackGeometryStats } from '../trackStats';
@@ -124,9 +125,9 @@ export function showMenu(root: HTMLElement): void {
       <div class="card car-card${locked ? ' locked' : ''}" data-item>
         <div class="card-title">${badge ? `<span class="pos">${badge}</span>` : ''}${c.name}</div>
         ${lock}
-        <div class="sub">${c.layout}${r ? ` · ${r.trait.toLowerCase()}` : ''}</div>
+        <div class="sub">${c.layout}${r ? ` · ${lang === 'en' ? carTrait(c) : carTrait(c).toLowerCase()}` : ''}</div>
         <div class="car-draw">${carSideSvg(c.params, c.shape, drawSpan)}</div>
-        <div class="desc">${c.description}</div>
+        <div class="desc">${carDescription(c)}</div>
         <div class="car-cols">
           <table class="specs">
             <tr><td>MOTORE</td><td>${(r ? r.engine.desc : engineLabel(c.engine)).toUpperCase()}</td></tr>
@@ -547,6 +548,8 @@ export function showMenu(root: HTMLElement): void {
       { label: 'VIBRAZIONE', value: () => (s.rumble === 0 ? 'OFF' : '▮'.repeat(s.rumble) + '▯'.repeat(10 - s.rumble)),
         step: (d) => (s.rumble = Math.max(0, Math.min(10, s.rumble + d))),
         help: 'Joypad: motore pesante su urti, dossi e cordoli; motore leggero quando le gomme scivolano, l\'ABS pulsa o le ruote pattinano.' },
+      { label: 'LINGUA', value: () => (lang === 'en' ? 'ENGLISH' : 'ITALIANO'), step: () => setLang(lang === 'en' ? 'it' : 'en'),
+        help: 'Lingua dei menu e dei messaggi in gara.' },
     ];
     const rowHtml = rows.map((r) => `
       <div class="item setup-row" data-item>

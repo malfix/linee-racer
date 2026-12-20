@@ -27,7 +27,7 @@ describe('elevation styles (ASSETTO → RILIEVO)', () => {
       return n;
     };
     for (const s of ELEVATION_STYLES) expect(ghosts(s)).toBe(showsHiddenRoad(s) ? 1 : 0);
-  });
+  }, 20_000); // eight full track models (scenery included)
 });
 
 describe('saved setup and the RILIEVO default', () => {

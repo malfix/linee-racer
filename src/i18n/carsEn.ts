@@ -1,0 +1,237 @@
+/** English texts of the cars (src/realCars/data.ts), by car id. */
+export const CARS_EN: Record<string, { trait: string; description: string; notes?: string }> = {
+  'ferrari-f2004': {
+    trait: 'Balance and aerodynamics',
+    description: 'The most successful Formula 1 car of its era: a 19,000 rpm V10, 605 kg with the driver and loads of downforce. In fast corners it is on another planet; under braking too.',
+    notes: 'Cd·A and downforce: estimated for a medium setup. Torque: estimated.',
+  },
+  'mclaren-mp4-4': {
+    trait: 'Efficiency and agility',
+    description: 'Won 15 races out of 16 with Senna and Prost. Honda turbo V6 limited to 2.5 bar: lag low down, a violent push above 9,000 rpm. Very low, manual H-pattern gearbox.',
+    notes: 'Torque and aerodynamics: estimated.',
+  },
+  'lotus-79': {
+    trait: 'Ground effect',
+    description: 'The first winning ground-effect F1: the sidepods are upside-down wings sealed by skirts. Cosworth DFV, little power but huge downforce for 1978.',
+    notes: '1978 tyres: less grip than modern slicks. Aerodynamics: estimated.',
+  },
+  'audi-s1-e2': {
+    trait: 'All-wheel drive and acceleration',
+    description: 'Group B: turbo five-cylinder, four-wheel drive and a very short wheelbase. The long, heavy nose makes it understeer; the traction out of corners is stunning.',
+    notes: '600 CV: 1986 evolution (homologated at 476 CV). Torque: estimated. Short rally gearing.',
+  },
+  'lancia-delta-evo': {
+    trait: 'Agility and all-wheel drive',
+    description: 'The road version of the Delta, six times world rally champion. All-wheel drive with a rear Torsen, compact and precise: little power, but it never loses traction.',
+  },
+  'porsche-917k': {
+    trait: 'Speed and stability',
+    description: 'Le Mans winner: flat-twelve, 800 kg, short tail with fins. Very fast on the straight, on 1970 tyres: it must be driven gently.',
+    notes: '0-100 and downforce: estimated.',
+  },
+  'ford-gt40-mk2': {
+    trait: 'Power and endurance',
+    description: 'The 7-litre that beat Ferrari at Le Mans. Huge torque, four-speed gearbox, a body that lifts a little at high speed: stable only if you respect it.',
+    notes: 'Lift (negative Cl) and Cd: estimated.',
+  },
+  'mercedes-clk-gtr': {
+    trait: 'Racing aerodynamics',
+    description: 'FIA championship GT1 with a mid-mounted 6-litre V12 and a big wing. Heavy for a prototype, but downforce glues it down in fast corners.',
+    notes: 'Torque and aerodynamics: estimated.',
+  },
+  'peugeot-905-evo1bis': {
+    trait: 'Aerodynamic efficiency',
+    description: 'Group C with a 3.5-litre V10 derived from F1, double rear wing and a wing above the nose. Won Le Mans 1992: another F1 with covered wheels.',
+    notes: 'Torque and aerodynamics: estimated.',
+  },
+  'porsche-956': {
+    trait: 'Ground effect and cornering speed',
+    description: 'The first ground-effect Porsche prototype: twin-turbo flat-six, aluminium chassis. Dominated Le Mans for years; the boost arrives all at once.',
+    notes: 'Aerodynamics: estimated.',
+  },
+  'ferrari-f40': {
+    trait: 'Lightness and turbo',
+    description: 'The last Ferrari approved by Enzo: twin-turbo V8, kevlar, no aids. The boost kicks in hard above 4,000 rpm and the rear feels it.',
+    notes: '1,100 kg dry: 1,250 kg ready to drive in the simulation.',
+  },
+  'mclaren-f1': {
+    trait: 'Power-to-weight ratio',
+    description: 'Central driving seat, naturally aspirated BMW V12, carbon chassis. No electronic aids and no wing: top speed limited only by the rev limiter.',
+  },
+  'bugatti-veyron-ss': {
+    trait: 'Top speed',
+    description: 'Quad-turbo W16 with 1,200 CV and all-wheel drive: the fastest of its time, 431 km/h. Almost two tonnes: in tight corners you feel the weight.',
+    notes: 'Aerodynamics in top-speed configuration.',
+  },
+  'koenigsegg-agera-rs': {
+    trait: 'Acceleration and speed',
+    description: 'Production car speed record in 2017 (447 km/h average). Twin-turbo V8, rear-wheel drive, carbon everywhere: an enormous amount of power on just two wheels.',
+    notes: '1,395 kg dry: 1,470 kg in the simulation. Downforce: estimated.',
+  },
+  'porsche-918': {
+    trait: 'Hybrid and all-wheel drive',
+    description: 'A racing V8 plus two electric motors: the electric torque comes at once, the electric front axle makes it all-wheel drive. Heavy but very precise.',
+  },
+  'ferrari-laferrari': {
+    trait: 'Hybrid power',
+    description: 'Naturally aspirated V12 revving to 9,250 rpm with F1 HY-KERS. Rear-wheel drive and active aerodynamics: almost a thousand horsepower to meter out with your right foot.',
+    notes: '1,255 kg dry: 1,480 kg in the simulation. Active downforce: estimated.',
+  },
+  'lamborghini-aventador-svj': {
+    trait: 'Active aerodynamics',
+    description: 'Naturally aspirated V12 revving to 8,700 rpm, all-wheel drive, ALA active aerodynamics. Nürburgring record in 2018: big, wide and planted.',
+    notes: '1,525 kg dry: 1,700 kg in the simulation.',
+  },
+  'mercedes-amg-one': {
+    trait: 'F1-derived technology',
+    description: 'The F1 hybrid turbo V6 in a road-legal car: 11,000 rpm, four electric motors, electric front axle. Prototype-level downforce.',
+    notes: 'Combined torque and downforce: estimated.',
+  },
+  'pagani-zonda-cinque': {
+    trait: 'Aerodynamics and lightness',
+    description: 'Five made: 7.3-litre AMG V12, carbo-titanium, roof scoop and a big wing. Torque everywhere, behaves like a race car.',
+    notes: 'Declared downforce 750 kg at 300 km/h.',
+  },
+  'rimac-nevera': {
+    trait: 'Electric acceleration',
+    description: 'Four electric motors, one per wheel, 1,914 CV and 2,360 Nm. Instant thrust and torque vectoring; the batteries make it the heaviest of its class.',
+    notes: 'Homologated weight 2,300 kg.',
+  },
+  'porsche-911-gt3-rs': {
+    trait: 'Cornering precision',
+    description: 'A 9,000 rpm naturally aspirated flat-six behind the rear wheels and a wing higher than the roof: 860 kg of downforce at 285 km/h. Superb traction, light nose.',
+  },
+  'nissan-skyline-r34': {
+    trait: 'All-wheel drive and turbo',
+    description: 'Twin-turbo RB26 and ATTESA all-wheel drive that sends torque to the front only when needed: it is rear-driven at heart. Declared at 280 CV by a makers’ agreement, really about 330.',
+    notes: 'Without the Japanese 180 km/h limiter.',
+  },
+  'toyota-supra-mk4': {
+    trait: '2JZ engine and tuning potential',
+    description: 'The sequential twin-turbo 2JZ, practically indestructible. A rear-wheel-drive grand tourer: stable, plenty of torque, a bit heavy in quick direction changes.',
+    notes: 'European version, 330 CV, no limiter.',
+  },
+  'mazda-rx7-fd': {
+    trait: 'Rotary engine and agility',
+    description: 'Sequential twin-turbo twin-rotor Wankel, 50/50 weight distribution and a low centre of gravity. Light and responsive: turns in like few others.',
+  },
+  'honda-nsx': {
+    trait: 'Balance and mid engine',
+    description: 'The supercar for every day, with Senna among its testers. Mid-mounted VTEC V6, aluminium monocoque: balanced and predictable at the limit.',
+  },
+  'bmw-m3-e30': {
+    trait: 'Agility and predictable handling',
+    description: 'Born to homologate the touring car: a racing four-cylinder, limited-slip differential, dog-leg first gear. Little power, but you can use all of it.',
+  },
+  'dodge-viper-gts': {
+    trait: 'Brutal torque and power',
+    description: '8-litre V10 with 664 Nm, no traction control, no ABS. The torque comes low in the revs: out of slow corners the rear needs a careful right foot.',
+  },
+  'corvette-c8-z06': {
+    trait: 'Naturally aspirated performance',
+    description: 'Flat-plane V8 revving to 8,600 rpm, the most powerful naturally aspirated production engine. Mid-engined, dual-clutch gearbox: American with a European soul.',
+    notes: '1,560 kg dry: 1,660 kg in the simulation.',
+  },
+  'lotus-elise-s1': {
+    trait: 'Extreme lightness',
+    description: 'Bonded aluminium chassis, 725 kg, 120 CV. Unassisted steering and no aids: very slow on the straights, but hard to keep up with in tight corners.',
+  },
+  'alpine-a110': {
+    trait: 'Agility and lightness',
+    description: 'Aluminium, mid engine and just over a tonne. Soft springs and narrow tyres: it slides early but progressively, and changes direction in a flash.',
+  },
+  'shelby-gt500-1967': {
+    trait: 'Power and torque',
+    description: 'The 428 Police Interceptor in the fastback Mustang. Huge torque, 1967 tyres, rear drum brakes and slow steering: fast in a straight line, a challenge in corners.',
+    notes: 'Gross SAE power (about 300 CV net). Weight measured by the press of the time ~1,600 kg.',
+  },
+  'dodge-challenger-redeye': {
+    trait: 'Acceleration and power',
+    description: 'Supercharged Hemi V8 with 797 CV in a two-tonne coupé. Accelerates like a supercar, brakes and corners like… a two-tonne coupé.',
+  },
+  'camaro-zl1-1le': {
+    trait: 'Aerodynamics and grip',
+    description: 'The muscle car made for the track: supercharger, racing dampers, wing and semi-slick tyres. Heavy, but quick around a lap.',
+    notes: 'Top speed: estimated.',
+  },
+  'mustang-boss-302': {
+    trait: 'V8 engine and sporty driving',
+    description: 'Born for the Trans-Am: a small, high-revving V8, stiff suspension for its time, spoilers and rear window louvres. The Mustang that can also turn.',
+    notes: 'Gross SAE power.',
+  },
+  'shelby-cobra-427': {
+    trait: 'Explosive power-to-weight ratio',
+    description: 'A 7-litre in a one-tonne English roadster. Brick aerodynamics, narrow tyres, endless torque: the hardest one to keep on the road.',
+    notes: 'Gross SAE power. Cd of an open roadster: estimated. Differential simulated as open: the model’s limited-slip, with this torque, made the car unstable above 200 km/h.',
+  },
+  'lancia-stratos': {
+    trait: 'Short wheelbase and agility',
+    description: 'Born to win rallies: mid-mounted Dino V6, 2.18 m wheelbase, visor windscreen. It spins around in an instant; even when you don’t want it to.',
+  },
+  'subaru-impreza-22b': {
+    trait: 'All-wheel drive',
+    description: '400 made to celebrate the world rally titles: turbo flat-four, widened tracks, adjustable wing. Permanent all-wheel drive, always composed.',
+    notes: 'Without the Japanese 180 km/h limiter.',
+  },
+  'mitsubishi-evo6-tme': {
+    trait: 'Traction and precision',
+    description: 'Dedicated to Tommi Mäkinen: quick-response turbo, all-wheel drive with AYC splitting the torque between the rear wheels. Precise and easy to rotate.',
+    notes: 'Without the Japanese 180 km/h limiter.',
+  },
+  'mercedes-g63-6x6': {
+    trait: 'Mass and extreme traction',
+    description: 'Six driven wheels, portal axles, 37-inch tyres, almost four tonnes. On track it is a fast truck: brake late at your own risk.',
+    notes: 'Simulated wheelbase 4.0 m (from the front axle to the middle of the two rear ones: 3.32 + 1.35 m).',
+  },
+  'porsche-959-dakar': {
+    trait: 'Technology and all-wheel drive',
+    description: 'Won the Paris-Dakar 1986: the 959 twin-turbo detuned for desert fuel, all-wheel drive with variable split, raised suspension and knobbly tyres.',
+    notes: 'Torque, 0-100 and top speed: estimated. Knobbly tyres on tarmac: the AI driver drives it with a margin.',
+  },
+  'jaguar-e-type': {
+    trait: 'Elegance and speed',
+    description: 'For Enzo Ferrari “the most beautiful car in the world”. XK six-cylinder, disc brakes and independent rear suspension: very modern in 1961, on 1961 tyres.',
+    notes: 'Gross SAE power.',
+  },
+  'ferrari-250-gto': {
+    trait: 'Balance and racing tradition',
+    description: 'A racing grand tourer: Colombo V12 with six carburettors, 950 kg, Kamm tail. Balanced and communicative, on 1962 racing tyres.',
+  },
+  'mercedes-300sl': {
+    trait: 'Innovation and speed',
+    description: 'The first production car with direct injection, a spaceframe chassis and gullwing doors. Drum brakes and a swing-axle rear: at the limit the rear lets go.',
+    notes: 'Gross SAE power. Swing axles: reduced rear grip.',
+  },
+  'lamborghini-miura-sv': {
+    trait: 'Mid engine and power',
+    description: 'The first mid-engined supercar: transverse V12, one metre tall. Famous for its nose going light at high speed.',
+    notes: 'Front lift: estimated.',
+  },
+  'detomaso-pantera': {
+    trait: 'American engine and Italian chassis',
+    description: 'Ghia design, mid-mounted Ford Cleveland V8, ZF gearbox. American torque and a low centre of gravity: abrupt but effective.',
+    notes: 'Gross SAE power.',
+  },
+  'bmw-m1-procar': {
+    trait: 'Racing DNA',
+    description: 'The one-make series before the F1 Grands Prix, with Lauda, Piquet and Stuck. A 9,000 rpm six-cylinder, slicks, big wing: a real race car.',
+    notes: 'Aerodynamics: estimated.',
+  },
+  'renault-5-turbo-2': {
+    trait: 'Mid engine and rear-wheel drive',
+    description: 'A city car with a turbo engine where the rear seats were and blistered flanks. Short wheelbase, 80s turbo that comes in all at once: oversteer guaranteed.',
+  },
+  'mini-cooper-s': {
+    trait: 'Agility and lightness',
+    description: '10-inch wheels at the corners, 635 kg, front-wheel drive. Won the Monte Carlo: very slow on the straights, irresistible on hairpins.',
+  },
+  'vw-golf-gti-mk1': {
+    trait: 'Front-wheel drive and versatility',
+    description: 'The founder of the hot hatches: 1.6 with injection, 810 kg, four gears. Honest understeer and a rear that helps if you lift off.',
+  },
+  'tesla-model-s-plaid': {
+    trait: 'Electric acceleration',
+    description: 'A family saloon with three electric motors and 1,020 CV: 0 to 100 like an F1. Over two tonnes: in corners and under braking you feel the mass.',
+    notes: 'Combined torque: estimated.',
+  },
+};

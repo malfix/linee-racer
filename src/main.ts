@@ -2,11 +2,15 @@ import { startRace } from './race';
 import { showMenu } from './menu/menu';
 import './menu/menu.css';
 import { trackPage } from './analytics';
+import { watchTranslate } from './i18n';
 
 /**
  * Entry point: ?pista=… starts a race directly (the menu links there);
  * otherwise show the menus.
  */
+// English on top of the Italian texts, when chosen (ASSETTO → LINGUA, ?lang=en)
+watchTranslate(document.body);
+
 const params = new URLSearchParams(location.search);
 if (params.has('pista')) {
   document.body.classList.add('race-mode');

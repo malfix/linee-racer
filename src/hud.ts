@@ -1,5 +1,9 @@
 import type { Car } from './physics/car';
 import { DRAFT_MAX } from './slipstream';
+import { t as tr } from './i18n';
+
+/** a HUD label in the current language, padded to the value column */
+const L = (it: string, w = 11) => tr(it).padEnd(w);
 
 export interface HudState {
   car: Car;
@@ -71,42 +75,42 @@ export class Hud {
   update(s: HudState): void {
     const c = s.car;
     // speed, gear and rpm live in the analog tachometer (gauges.ts)
-    const draft = s.draft > 0.04 ? `SCIA ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}` : '';
-    this.left.textContent = `${c.manual ? 'CAMBIO MANUALE' : ''}\n${s.onGrass ? 'ERBA' : ''}\n${draft}`;
+    const draft = s.draft > 0.04 ? `${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}` : '';
+    this.left.textContent = `${c.manual ? tr('CAMBIO MANUALE') : ''}\n${s.onGrass ? tr('ERBA') : ''}\n${draft}`;
     this.right.textContent =
-      (s.race ? `POSIZIONE  ${s.race.pos} / ${s.race.total}\nGIRO N.    ${s.race.lap} / ${s.race.laps}\n` : '') +
-      `GIRO       ${fmt(s.lapTime)}\n` +
-      `ULTIMO     ${fmt(s.lastLap)}\n` +
-      `MIGLIORE   ${fmt(s.bestLap)}\n` +
-      `DELTA      ${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
-      `SETTORI    ${[0, 1, 2].map((i) => (s.sectors[i] !== undefined ? s.sectors[i].toFixed(1).padStart(5) : ' --.-')).join(' ')}\n` +
-      `IDEALE     ${fmt(s.ideal)}\n` +
-      (s.rival ? `RIVALE     ${fmt(s.rival.lap)} ${s.rival.delta === null ? '' : `${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}\n` : '') +
-      `GOMME      ${s.tyres.toUpperCase()}\n` +
-      `TEMP °C    ${c.wheels.map((w) => `${Math.round(w.temp)}${w.temp < c.p.tyreTempLo - 10 ? '↓' : w.temp > c.p.tyreTempHi + 5 ? '↑' : ' '}`).join(' ')}\n` +
-      `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`;
+      (s.race ? `${L('POSIZIONE')}${s.race.pos} / ${s.race.total}\n${L('GIRO N.')}${s.race.lap} / ${s.race.laps}\n` : '') +
+      `${L('GIRO')}${fmt(s.lapTime)}\n` +
+      `${L('ULTIMO')}${fmt(s.lastLap)}\n` +
+      `${L('MIGLIORE')}${fmt(s.bestLap)}\n` +
+      `${L('DELTA')}${s.delta === null ? '   --.--' : `${s.delta >= 0 ? '+' : '-'}${Math.abs(s.delta).toFixed(2).padStart(6)}`}\n` +
+      `${L('SETTORI')}${[0, 1, 2].map((i) => (s.sectors[i] !== undefined ? s.sectors[i].toFixed(1).padStart(5) : ' --.-')).join(' ')}\n` +
+      `${L('IDEALE')}${fmt(s.ideal)}\n` +
+      (s.rival ? `${L('RIVALE')}${fmt(s.rival.lap)} ${s.rival.delta === null ? '' : `${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}\n` : '') +
+      `${L('GOMME')}${tr(s.tyres).toUpperCase()}\n` +
+      `${L('TEMP °C')}${c.wheels.map((w) => `${Math.round(w.temp)}${w.temp < c.p.tyreTempLo - 10 ? '↓' : w.temp > c.p.tyreTempHi + 5 ? '↑' : ' '}`).join(' ')}\n` +
+      `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`.replace('STERZO', tr('STERZO'));
 
     if (!this.showTele) return;
     const t = c.tel;
     this.teleText.textContent =
-      `INPUT      ${s.source.toUpperCase()}\n` +
-      `CAMERA     ${s.camera.toUpperCase()}\n` +
-      `STERZO     ${deg(c.steerAngle)} DEG\n` +
-      `ALFA ANT   ${deg(t.alphaF)} DEG\n` +
-      `ALFA POST  ${deg(t.alphaR)} DEG\n` +
-      `CARICO ANT ${t.FzF.toFixed(0).padStart(6)} N\n` +
-      `CARICO POS ${t.FzR.toFixed(0).padStart(6)} N\n` +
-      `ACC LONG   ${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
-      `ACC LAT    ${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
-      `IMBARDATA  ${deg(c.yawRate)} DEG/S\n` +
-      `DERIVA     ${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
-      `BECCHEGGIO ${deg(c.bodyPitch)} DEG\n` +
-      `ROLLIO     ${deg(c.bodyRoll)} DEG\n` +
-      `QUOTA      ${c.bodyY.toFixed(1).padStart(6)} M\n` +
-      `SLIP RL/RR ${c.wheels[2].kappa.toFixed(2).padStart(6)} ${c.wheels[3].kappa.toFixed(2).padStart(6)}\n` +
-      `TC TAGLIO  ${Math.round((1 - t.tc) * 100).toString().padStart(5)} %\n` +
-      `DIFF       ${s.diff.toUpperCase()}\n` +
-      `STICK EXP  ${s.stickExp.toFixed(1)}`;
+      `${L('INPUT')}${tr(s.source).toUpperCase()}\n` +
+      `${L('CAMERA')}${tr(s.camera).toUpperCase()}\n` +
+      `${L('STERZO')}${deg(c.steerAngle)} DEG\n` +
+      `${L('ALFA ANT')}${deg(t.alphaF)} DEG\n` +
+      `${L('ALFA POST')}${deg(t.alphaR)} DEG\n` +
+      `${L('CARICO ANT')}${t.FzF.toFixed(0).padStart(6)} N\n` +
+      `${L('CARICO POS')}${t.FzR.toFixed(0).padStart(6)} N\n` +
+      `${L('ACC LONG')}${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
+      `${L('ACC LAT')}${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
+      `${L('IMBARDATA')}${deg(c.yawRate)} DEG/S\n` +
+      `${L('DERIVA')}${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
+      `${L('BECCHEGGIO')}${deg(c.bodyPitch)} DEG\n` +
+      `${L('ROLLIO')}${deg(c.bodyRoll)} DEG\n` +
+      `${L('QUOTA')}${c.bodyY.toFixed(1).padStart(6)} M\n` +
+      `${L('SLIP RL/RR')}${c.wheels[2].kappa.toFixed(2).padStart(6)} ${c.wheels[3].kappa.toFixed(2).padStart(6)}\n` +
+      `${L('TC TAGLIO')}${Math.round((1 - t.tc) * 100).toString().padStart(5)} %\n` +
+      `${L('DIFF')}${tr(s.diff).toUpperCase()}\n` +
+      `${L('STICK EXP')}${s.stickExp.toFixed(1)}`;
 
     // Four friction circles laid out like the car seen from above/behind.
     // Circle size = grip available on that wheel (shows load transfer);

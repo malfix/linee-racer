@@ -7,6 +7,10 @@ Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
+> Il gioco parla **italiano** e **inglese**: segue la lingua del browser, e
+> ASSETTO → LINGUA (o `?lang=en`) la cambia. I testi italiani sono l'originale;
+> l'inglese è applicato sopra da `src/i18n/`.
+
 ## Avvio
 
 ```bash
