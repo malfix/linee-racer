@@ -102,6 +102,7 @@ export function startRace(params: URLSearchParams): void {
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
+  let lastGear = car.gear;
   setTimeout(() => { if (!audio.started) hud.flash('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
   const hud = new Hud();
 
@@ -540,6 +541,12 @@ export function startRace(params: URLSearchParams): void {
       slip: worstSlip, impact: hitNow ? sim.lastImpact : 0, kerb: Math.min(1, sim.onKerb * 2),
     });
     if (hitNow) rumble.hit(sim.lastImpact);
+    if (field && field.playerHit > 0.3) rumble.hit(field.playerHit * 2);
+    if (field) field.playerHit = 0;
+    // the knock of a gear change under load
+    if (car.gear !== lastGear && car.gear > 0 && lastGear > 0) rumble.kick(ctl.throttle > 0.5 ? 0.45 : 0.2);
+    lastGear = car.gear;
+    rumble.phone = touch.visible;
     let dFz = 0;
     car.wheels.forEach((w, i) => { dFz += Math.abs(w.Fz - prevFz[i]); prevFz[i] = w.Fz; });
     const dir = car.gear > 0 ? 1 : -1;
@@ -550,6 +557,8 @@ export function startRace(params: URLSearchParams): void {
       bump: dt > 0 ? Math.max(0, (dFz / (car.p.mass * 9.81) / dt) * 0.1 - 0.06) : 0,
       kerb: Math.min(1, sim.onKerb * 2),
       speed: car.speed,
+      grass: onGrass,
+      limiter: car.rpm > car.p.redlineRpm - 60 && ctl.throttle > 0.5,
     }, simTime);
 
     replayBuf.push({

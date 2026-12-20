@@ -22,4 +22,22 @@ describe('rumble mapping', () => {
     expect(rumbleLevels({ ...calm, bump: 0.5 }, 0).strong).toBeGreaterThan(0.3);
     expect(rumbleLevels({ ...calm, kerb: 1 }, 0.01).strong).toBeGreaterThan(0.4);
   });
+  it('grass rumbles more the faster you go, asphalt not at all', () => {
+    const peak = (speed: number, grass: boolean) =>
+      Math.max(...Array.from({ length: 200 }, (_, i) => rumbleLevels({ ...calm, speed, grass }, i / 200).strong));
+    expect(peak(30, false)).toBe(0);
+    expect(peak(5, true)).toBeGreaterThan(0.15);
+    expect(peak(30, true)).toBeGreaterThan(peak(5, true));
+  });
+  it('rev limiter buzzes the weak motor', () => {
+    const levels = Array.from({ length: 100 }, (_, i) => rumbleLevels({ ...calm, limiter: true }, i / 100).weak);
+    expect(Math.max(...levels)).toBeGreaterThan(0.25);
+    expect(rumbleLevels(calm, 0.01).weak).toBe(0);
+  });
+  it('triggers: ABS in the brake, wheelspin in the throttle', () => {
+    expect(rumbleLevels({ ...calm, abs: true }, 0.01).left).toBeGreaterThan(0.5);
+    expect(rumbleLevels({ ...calm, abs: true }, 0.01).right).toBe(0);
+    expect(rumbleLevels({ ...calm, spin: true }, 0).right).toBeGreaterThan(0.3);
+    expect(rumbleLevels(calm, 0).left + rumbleLevels(calm, 0).right).toBe(0);
+  });
 });

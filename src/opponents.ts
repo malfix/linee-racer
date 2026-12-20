@@ -42,6 +42,8 @@ export class RaceField {
   readonly racers: Racer[] = [];
   /** race clock (s); negative during the countdown */
   t = -COUNTDOWN;
+  /** hardest contact the player took since last read (m/s of speed change) */
+  playerHit = 0;
 
   constructor(
     readonly track: Track,
@@ -180,7 +182,8 @@ export class RaceField {
     if (this.started) this.t += dt;
     for (const r of this.racers) if (r.ai) r.sim.step(dt, r.ctl);
     const cars = this.racers.map((r) => r.car);
-    collideCars(cars);
+    const me = this.player.car;
+    collideCars(cars, (a, b, dv) => { if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv); });
     applySlipstream(cars);
   }
 
@@ -195,7 +198,7 @@ export class RaceField {
  * pushed apart and the normal velocities exchanged with low restitution
  * (mass-weighted), plus a small yaw kick from the off-centre hit.
  */
-export function collideCars(cars: Car[]): number {
+export function collideCars(cars: Car[], onHit?: (a: Car, b: Car, dv: number) => void): number {
   const R = 0.95, OFF = 1.15, e = 0.2;
   let contacts = 0;
   for (let i = 0; i < cars.length; i++) {
@@ -221,6 +224,8 @@ export function collideCars(cars: Car[]): number {
           const J = (-(1 + e) * vrel) / (1 / ma + 1 / mb);
           a.setVelocityWorld(vax - (J / ma) * nx, vaz - (J / ma) * nz);
           b.setVelocityWorld(vbx + (J / mb) * nx, vbz + (J / mb) * nz);
+          // speed change felt by the lighter car (for the gamepad rumble)
+          onHit?.(a, b, J / Math.min(ma, mb));
           // yaw kick: lever arm along the car × impulse (scaled down: tyres resist)
           a.yawRate -= (0.3 * oa * J * (Math.sin(a.heading) * nz - Math.cos(a.heading) * nx)) / a.p.Iz;
           b.yawRate += (0.3 * ob * J * (Math.sin(b.heading) * nz - Math.cos(b.heading) * nx)) / b.p.Iz;
