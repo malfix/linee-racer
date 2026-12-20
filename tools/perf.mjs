@@ -9,10 +9,11 @@
 //  - CPU cost of the game logic (physics 1 kHz + AI + HUD) per second of
 //    driving, in ms: independent of the frame rate (CI renders in software,
 //    slowly, and runs more physics steps per frame). CI machines vary, so the
-//    budget is loose (it catches a 3-4x regression). The render call time is
+//    budget is loose: 4x this machine, and never under 80 ms per second (8% of
+//    a core), since a fast machine would set it too tight for CI. The render call time is
 //    shown for information only.
 //  - JS bundle size, gzipped
-// --write rewrites the budget from this run (counts +25%, logic ×4, bundle +15%).
+// --write rewrites the budget from this run (counts +25%, logic ×4 min 80, bundle +15%).
 import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -59,7 +60,7 @@ if (write) {
   const budget = {};
   for (const [k, m] of Object.entries(measured)) {
     budget[k] = Object.fromEntries(Object.entries(m).map(([n, v]) => [n,
-      n === 'logicMsPerSec' ? +(v * 4).toFixed(0) : n === 'jsGzipKb' ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
+      n === 'logicMsPerSec' ? Math.max(80, +(v * 4).toFixed(0)) : n === 'jsGzipKb' ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
   }
   writeFileSync(BUDGET, JSON.stringify(budget, null, 2) + '\n');
   console.log('budget written');

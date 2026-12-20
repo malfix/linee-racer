@@ -3,19 +3,19 @@
     "calls": 99,
     "triangles": 86020,
     "lines": 30934,
-    "logicMsPerSec": 26
+    "logicMsPerSec": 80
   },
   "monza": {
     "calls": 84,
     "triangles": 175818,
     "lines": 40868,
-    "logicMsPerSec": 20
+    "logicMsPerSec": 80
   },
   "spa-race": {
     "calls": 165,
     "triangles": 178500,
     "lines": 45920,
-    "logicMsPerSec": 44
+    "logicMsPerSec": 80
   },
   "bundle": {
     "jsGzipKb": 486
