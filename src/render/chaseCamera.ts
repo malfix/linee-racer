@@ -45,6 +45,11 @@ export class ChaseCamera {
     this.update(car, 0);
   }
 
+  /** the camera is inside the car (bonnet view): the car's own body must not be drawn */
+  get inside(): boolean {
+    return CAMERA_PRESETS[this.preset].dist < 0;
+  }
+
   /** max camera height above the car (e.g. tunnel ceiling); Infinity = free */
   ceiling = Infinity;
 

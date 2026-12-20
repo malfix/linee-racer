@@ -2,6 +2,7 @@ import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
 import { isElevationStyle, type ElevationStyle } from './render/elevation';
 import type { Sky, TimeOfDay, Weather } from './render/weather';
+import type { Difficulty } from './opponents';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -47,6 +48,8 @@ export interface Setup {
   sky: Sky;
   /** music volume 0..10 */
   music: number;
+  /** opponents' pace and racecraft */
+  difficulty: Difficulty;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -70,6 +73,7 @@ export const DEFAULT_SETUP: Setup = {
   carColor: 'colori',
   sky: 'azzurro',
   music: 5,
+  difficulty: 'facile',
 };
 
 const KEY = 'linee-racer:setup';

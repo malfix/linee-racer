@@ -57,4 +57,29 @@ describe('opponents', () => {
     for (const r of field.racers) expect(r.laps).toBeGreaterThanOrEqual(1);
     void contacts;
   });
+
+  it('difficulty: the AI laps faster from easy to medium to hard, and finishes the race', () => {
+    const track = new Track(TRACK_ANELLO);
+    const best: Record<string, number> = {};
+    for (const level of ['facile', 'medio', 'difficile'] as const) {
+      const pCar = new Car(CARS[0].params);
+      const pSim = new Sim(pCar, track);
+      const field = new RaceField(track, { car: pCar, sim: pSim, entry: CARS[0] }, 3, 2, ['arost', 'soeb', 'lamilton'].map(driverById), level);
+      const DT = 1 / 1000;
+      // the player waits on the grid: only the AI race
+      for (let f = 0; f < 60 * 200; f++) {
+        const dt = 1 / 60;
+        if (!field.started) field.tickCountdown(dt);
+        field.frame(dt);
+        for (let k = 0; k < 16; k++) { pSim.step(DT, { throttle: 0, brake: 1, steer: 0, handbrake: 1 }); field.step(DT); }
+        if (field.racers.filter((r) => r.ai).every((r) => r.finished !== null)) break;
+      }
+      const ai = field.racers.filter((r) => r.ai);
+      for (const r of ai) expect(r.laps, `${level} ${r.name}`).toBeGreaterThanOrEqual(2);
+      best[level] = Math.min(...ai.map((r) => r.best ?? Infinity));
+    }
+    console.log(`best AI lap: easy ${best.facile.toFixed(2)} · medium ${best.medio.toFixed(2)} · hard ${best.difficile.toFixed(2)}`);
+    expect(best.medio).toBeLessThan(best.facile);
+    expect(best.difficile).toBeLessThan(best.medio);
+  }, 120_000);
 });

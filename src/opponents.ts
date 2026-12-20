@@ -36,15 +36,31 @@ export interface Racer {
   skill: number | null;
   /** line colour of the opponent's car (they all drive the player's model) */
   color?: number;
+  /** racecraft 0..1 (difficulty) */
+  craft: number;
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 export const COUNTDOWN = 3.5;
 
-/** AI skill range: share of the autopilot's full pace (1 = on the limit) */
-export const SKILL_MIN = 0.56;
-export const SKILL_MAX = 0.72;
+export type Difficulty = 'facile' | 'medio' | 'difficile';
+
+/**
+ * Difficulty: the opponents' pace (share of the theoretical grip they use,
+ * spread from the slowest to the fastest) and their racecraft (0..1): how
+ * far ahead they plan an overtake, how quickly they change line, how close
+ * they follow. Past ~0.82 the autopilot only crashes more (measured: laps
+ * get slower, wall hits multiply), so the hard level is mostly racecraft
+ * and later straight-line braking.
+ */
+export const DIFFICULTY: Record<Difficulty, { min: number; max: number; craft: number; straightBrakingG: number }> = {
+  facile: { min: 0.56, max: 0.72, craft: 0, straightBrakingG: 0.85 },
+  medio: { min: 0.64, max: 0.78, craft: 0.5, straightBrakingG: 0.9 },
+  difficile: { min: 0.72, max: 0.82, craft: 1, straightBrakingG: 0.98 },
+};
+/** the fastest pace of any level (100% in the results) */
+export const SKILL_MAX = DIFFICULTY.difficile.max;
 /** opponents' line colours: bright and different from each other */
 export const RIVAL_COLORS = [0x7fd0ff, 0xffd23f, 0xb6ff4a, 0xc58bff, 0xff9a3c, 0xff7ab8];
 
@@ -62,10 +78,12 @@ export class RaceField {
     readonly totalLaps: number,
     /** AI drivers in grid order; default: random, all different from the player's */
     aiDrivers?: DriverEntry[],
+    readonly difficulty: Difficulty = 'facile',
   ) {
+    const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
-      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset, skill: null,
+      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset, skill: null, craft: 0,
     });
     // AI cars: all the player's own model, so the race is about the drivers:
     // each with a different skill (share of the autopilot's pace), spread from
@@ -83,10 +101,12 @@ export class RaceField {
       applyDriver(car, driver);
       const sim = new Sim(car, track);
       const ai = new Autopilot(track);
-      const skill = SKILL_MIN + (SKILL_MAX - SKILL_MIN) * (opponents > 1 ? k / (opponents - 1) : 0.5);
+      const skill = level.min + (level.max - level.min) * (opponents > 1 ? k / (opponents - 1) : 0.5);
       ai.aggression = skill * (entry.aiPace ?? 1);
+      ai.straightBrakingG = level.straightBrakingG;
       const r = mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2);
       r.skill = skill;
+      r.craft = level.craft;
       r.color = RIVAL_COLORS[k % RIVAL_COLORS.length];
       this.racers.push(r);
     }
@@ -174,7 +194,8 @@ export class RaceField {
       let ahead = o.s - r.s;
       if (ahead < -L / 2) ahead += L;
       if (ahead > L / 2) ahead -= L;
-      if (ahead <= 2 || ahead > 28) continue;
+      // better racecraft: sees the move coming from further back
+      if (ahead <= 2 || ahead > 28 + 17 * r.craft) continue;
       if (Math.abs(o.lateral - ai.offset) > 2.6) continue; // not in our way
       if (o.car.speed > r.car.speed + 1.5) continue; // pulling away anyway
       // pass on the side with more room
@@ -182,9 +203,9 @@ export class RaceField {
       const roomRight = passLeft > -hw + 1.4, roomLeft = passRight < hw - 1.4;
       if (roomLeft && (o.lateral <= 0 || !roomRight)) target = passRight;
       else if (roomRight) target = passLeft;
-      else ai.speedCap = Math.max(5, o.car.speed - 0.5); // no room: follow
+      else ai.speedCap = Math.max(5, o.car.speed - 0.5 + 0.4 * r.craft); // no room: follow (closer with racecraft, in the slipstream)
     }
-    const rate = 1.2 * dt; // m per frame: smooth lane change
+    const rate = (1.2 + 1.2 * r.craft) * dt; // m per frame: smooth lane change, quicker with racecraft
     ai.offset += Math.max(-rate, Math.min(rate, target - ai.offset));
     r.ctl = this.started && r.finished === null ? ai.drive(r.car, r.hint, dt) : r.finished !== null ? ai.drive(r.car, r.hint, dt) : IDLE;
   }

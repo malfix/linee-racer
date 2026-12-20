@@ -31,7 +31,7 @@ import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
-import { RaceField, RIVAL_COLORS, SKILL_MAX } from './opponents';
+import { RaceField, RIVAL_COLORS, SKILL_MAX, type Difficulty } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
 import { applyNight, buildSky, headlights, Rain } from './render/weather';
@@ -441,7 +441,7 @@ export function startRace(params: URLSearchParams): void {
     trackPage(`/${mode}/${statsTrack}`, `${modeName} · ${trackEntry.custom ? 'pista personale' : trackEntry.name}`);
     if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
   }
-  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps) : null;
+  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, (params.get('difficolta') ?? setup.difficulty) as Difficulty) : null;
   let lastCount = 99;
   const rivalCars = field
     ? field.racers.slice(1).map((r) => {
@@ -475,7 +475,7 @@ export function startRace(params: URLSearchParams): void {
     rumble.stop();
     pauseEl.style.display = 'flex';
     pauseEl.innerHTML = `
-      <div class="heading">ARRIVO <span class="count">${trackEntry.name.toUpperCase()} · ${field.totalLaps} GIRI</span></div>
+      <div class="heading">ARRIVO <span class="count">${trackEntry.name.toUpperCase()} · ${field.totalLaps} GIRI · ${field.difficulty.toUpperCase()}</span></div>
       <table class="specs results"><tr><th>POS</th><th>PILOTA</th><th>AUTO</th><th>TEMPO</th><th>GIRO MIGLIORE</th></tr>${rows}</table>
       <div class="list">
         <div class="item" data-item>RIGIOCA</div>
@@ -692,6 +692,8 @@ export function startRace(params: URLSearchParams): void {
       chase.update(car, dt);
     }
     if (rainFx) { const [vx, vz] = car.velocityWorld(); rainFx.update(dt, camera.position, vx, vz); }
+    // bonnet view: the camera sits inside the body, which would black out the road
+    carModel.setShellVisible(!chase.inside || !!aerial);
     looks?.frame();
 
     // sparks: a burst on each wall hit, a trickle while grinding along the barrier

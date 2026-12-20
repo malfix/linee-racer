@@ -285,6 +285,8 @@ export class LoftCarModel {
   private radii: number[] = [];
   private sils: SilhouetteMesh[] = [];
   private extra: { pivot: THREE.Object3D; r: number }[] = [];
+  /** the body itself (not what is attached to it, like the headlight beams) */
+  private shell!: THREE.Group;
   /** line colours: body in the car's colour, tyres grey, rims light grey */
   private bodyMat: THREE.LineBasicMaterial;
   private tyreMat: THREE.LineBasicMaterial;
@@ -302,7 +304,7 @@ export class LoftCarModel {
     const axles = car.wheels.filter((w, i) => i % 2 === 0 && (w.front || !shape.hideRearAxle)).map((w) => ({ u: w.x - dz, r: w.front ? ws.rF : ws.rR }));
     for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
     const { sil, features } = buildBody(shape, axles, this.bodyMat);
-    const bodyGroup = new THREE.Group();
+    const bodyGroup = (this.shell = new THREE.Group());
     bodyGroup.position.z = dz;
     bodyGroup.add(sil.mesh, sil.lines, features);
     this.sils.push(sil);
@@ -362,6 +364,16 @@ export class LoftCarModel {
 
   attach(o: THREE.Object3D): void {
     this.body.add(o);
+  }
+
+  /**
+   * Show or hide the car itself, keeping what is attached to it (headlight
+   * beams): from a camera inside the car the body would black out the road.
+   */
+  setShellVisible(v: boolean): void {
+    this.shell.visible = v;
+    for (const p of this.pivots) p.visible = v;
+    for (const e of this.extra) e.pivot.visible = v;
   }
 
   /**
