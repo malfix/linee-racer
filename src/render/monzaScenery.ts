@@ -85,7 +85,7 @@ function nearBanking(lines: [number, number][][], x: number, z: number, d: numbe
 }
 
 /** a long stepped grandstand with a roof line, facing −x (towards the track) */
-function buildStand(length: number): THREE.Group {
+export function buildStand(length: number): THREE.Group {
   const g = new THREE.Group();
   const prof = [[0, 0], [0, 2], [3, 2], [3, 4.5], [6, 4.5], [6, 7], [9, 7], [9, 0]].map(([u, v]) => new THREE.Vector2(u, v));
   const geo = new THREE.ExtrudeGeometry(new THREE.Shape(prof), { depth: length, bevelEnabled: false });

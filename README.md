@@ -145,7 +145,9 @@ the ghost at the same point of the lap. A reset (R) during the lap voids it.
 All 23 are real circuits from the 2026 Formula 1 calendar (Madrid is missing:
 its OpenStreetMap layout does not close yet), plus the ones you draw or
 photograph. Monaco and Monza have hand-built scenery (harbour, casino, tunnel,
-the old Monza banking).
+the old Monza banking); the others get scenery generated from the layout:
+the pit building, grandstands at the big corners, city blocks on the street
+circuits, floodlights at the night races, trees elsewhere.
 
 | GP | Track | Length | Climb | Width | Notes |
 |---|---|---|---|---|---|

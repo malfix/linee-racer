@@ -2,22 +2,22 @@
   "monaco": {
     "calls": 85,
     "triangles": 82850,
-    "lines": 29478,
-    "logicMsPerSec": 36
+    "lines": 29490,
+    "logicMsPerSec": 44
   },
   "monza": {
     "calls": 70,
     "triangles": 172648,
-    "lines": 39423,
-    "logicMsPerSec": 28
+    "lines": 39419,
+    "logicMsPerSec": 33
   },
   "spa-race": {
-    "calls": 109,
-    "triangles": 159000,
-    "lines": 28448,
-    "logicMsPerSec": 51
+    "calls": 115,
+    "triangles": 165850,
+    "lines": 39910,
+    "logicMsPerSec": 56
   },
   "bundle": {
-    "jsGzipKb": 456
+    "jsGzipKb": 458
   }
 }

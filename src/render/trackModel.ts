@@ -6,6 +6,7 @@ import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
 import { hiddenRoad, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 import { buildMonzaScenery } from './monzaScenery';
+import { buildCircuitScenery } from './circuitScenery';
 
 type V3 = [number, number, number];
 
@@ -79,6 +80,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     g.add(buildMonzaScenery(track, bounds));
   } else {
     g.add(buildTerrain(track, bounds, { style }));
+    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds));
     // ground crosses on a grid, away from the road — parallax on the grass
     const crosses: number[] = [];
     const grid = 40;

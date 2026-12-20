@@ -144,7 +144,9 @@ giro lo invalida.
 Sono i 23 circuiti reali del calendario di Formula 1 2026 (manca Madrid: in
 OpenStreetMap il tracciato non si chiude ancora), più quelli che disegni o
 fotografi. Monaco e Monza hanno uno scenario fatto a mano (porto, casinò,
-galleria, la vecchia sopraelevata di Monza).
+galleria, la vecchia sopraelevata di Monza); le altre hanno uno scenario
+generato dal tracciato: box, tribune alle curve principali, palazzi sui circuiti
+cittadini, riflettori nelle gare in notturna, alberi altrove.
 
 | GP | Pista | Lunghezza | Dislivello | Larghezza | Note |
 |---|---|---|---|---|---|
