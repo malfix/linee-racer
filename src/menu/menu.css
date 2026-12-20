@@ -194,3 +194,18 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
 /* mode screen: records of this track + car + driver */
 .mode-data { width: min(420px, 80vw); }
 .mode-data table.specs { font-size: 11px; }
+
+/* --- phones in landscape: short screens --- */
+@media (max-height: 520px) {
+  #menu, .overlay { font-size: 12px; }
+  .screen { padding: 14px 16px; gap: 12px; }
+  .logo { font-size: 28px; }
+  .car-hero { width: min(240px, 40vw); }
+  .heading { font-size: 16px; }
+  .item { padding: 7px 18px; }
+  .list.wide { min-width: 0; width: min(460px, 92vw); }
+  .card { padding: 10px 12px; }
+  .card-title { font-size: 15px; }
+  .track-card svg.map { height: 120px; }
+  .overlay { gap: 10px; }
+}

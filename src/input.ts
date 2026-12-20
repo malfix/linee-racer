@@ -1,4 +1,5 @@
 import { activePad } from './gamepad';
+import type { TouchState } from './touch';
 /**
  * Keyboard + Gamepad input.
  *
@@ -12,7 +13,7 @@ export interface DriverInput {
   /** -1..1, positive = left */
   steer: number;
   handbrake: number;
-  source: 'tastiera' | 'gamepad';
+  source: 'tastiera' | 'gamepad' | 'touch';
 }
 
 function approach(cur: number, target: number, rate: number, dt: number): number {
@@ -46,6 +47,8 @@ export class Input {
   private kbThrottle = 0;
   private kbBrake = 0;
   private padPrev: boolean[] = [];
+  /** on-screen controls (phones), merged like a gamepad */
+  touch: TouchState | null = null;
 
   constructor() {
     addEventListener('keydown', (e) => {
@@ -55,6 +58,11 @@ export class Input {
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => this.keys.clear());
+  }
+
+  /** a virtual key press (touch buttons) */
+  press(code: string): void {
+    this.pressed.add(code);
   }
 
   /** forget pending key presses (e.g. the Esc that closed the pause menu) */
@@ -98,6 +106,16 @@ export class Input {
       handbrake: this.down('Space') ? 1 : 0,
       source: 'tastiera',
     };
+
+    // ---- touch ----
+    const t = this.touch;
+    if (t && (t.throttle > 0 || t.brake > 0 || t.steer !== 0 || t.handbrake > 0)) {
+      out.source = 'touch';
+      if (Math.abs(t.steer) > Math.abs(out.steer)) out.steer = t.steer;
+      out.throttle = Math.max(out.throttle, t.throttle);
+      out.brake = Math.max(out.brake, t.brake);
+      out.handbrake = Math.max(out.handbrake, t.handbrake);
+    }
 
     // ---- gamepad (standard mapping) ----
     const pad = activePad();

@@ -31,6 +31,7 @@ import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
 import { RaceField } from './opponents';
 import { Nav, NavInput } from './menu/nav';
+import { TouchControls } from './touch';
 
 const PHYSICS_DT = 1 / 1000;
 
@@ -95,6 +96,8 @@ export function startRace(params: URLSearchParams): void {
   const chase = new ChaseCamera(camera);
   chase.preset = setup.camera % CAMERA_PRESETS.length;
   const input = new Input();
+  const touch = new TouchControls((code) => input.press(code));
+  input.touch = touch.state;
   const audio = new CarAudio(setup.volume, engineSound(carEntry.engine, carEntry.params));
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
