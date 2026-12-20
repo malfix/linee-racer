@@ -20,8 +20,9 @@ export interface AiLap {
  * Headless AI lap: starts just before the line, drives an out-lap and times
  * the next (flying) lap. Same physics, track surface, walls and AI driver as the race.
  */
-export function aiLap(params: CarParams, track: Track, aiPace = 1, maxSimSeconds = 900): AiLap {
+export function aiLap(params: CarParams, track: Track, aiPace = 1, maxSimSeconds = 900, rain = false): AiLap {
   const car = new Car(params);
+  car.rain = rain;
   const sim = new Sim(car, track);
   const i0 = track.indexAtS(track.length - 40);
   car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));

@@ -91,6 +91,7 @@ vary by brand. No force feedback in the browser.
 ### URL parameters
 
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race
+- `&meteo=pioggia` wet track, `&ora=notte` night (override the ASSETTO choice); `&touch` forces the on-screen controls
 - `?schermata=auto|piloti|piste|assetto|comandi` — open a menu screen (debug)
 - `?demo` — the car drives itself (autopilot)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — terrain style (see [docs/RILIEVO.md](docs/RILIEVO.md))

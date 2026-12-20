@@ -305,6 +305,17 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
   };
 }
 
+/**
+ * Share of the dry grip left on a wet track. Treaded road tyres clear the
+ * water and keep about 3/4 of their grip; the stickier the compound (the
+ * fewer the grooves) the more it loses: semi-slicks keep about half, racing
+ * slicks well under half. So in the rain every compound ends up close, and
+ * road tyres are the safe choice.
+ */
+export function wetFactor(mu: number): number {
+  return 0.75 - 0.35 * Math.max(0, Math.min(1, (mu - 1.0) / 0.6)) - 0.1 * Math.max(0, Math.min(1, (mu - 1.6) / 0.4));
+}
+
 export class Car {
   x = 0;
   z = 0;
@@ -566,6 +577,14 @@ export class Car {
   /** 0..1 drag reduction from another car's wake, set each step by applySlipstream */
   draft = 0;
 
+  /** wet track (rain): grip depends on the tyre, see wetFactor */
+  rain = false;
+
+  /** grip multiplier from the weather for the tyres fitted now */
+  get weatherGrip(): number {
+    return this.rain ? wetFactor(this.p.mu) : 1;
+  }
+
   /** tyre temperature at spawn/reset (°C). null = warmed (bottom of the working window) */
   startTemp: number | null = null;
 
@@ -711,7 +730,7 @@ export class Car {
     const Fz0F = p.axleLoadRef ? (m * G * p.b) / (2 * L) : Fz0;
     const Fz0R = p.axleLoadRef ? (m * G * p.a) / (2 * L) : Fz0;
     // braking skill: more grip while the brake pedal is pressed
-    const mu = p.mu * this.surfaceMu * (brake > 0.05 ? p.brakeGrip : 1);
+    const mu = p.mu * this.surfaceMu * this.weatherGrip * (brake > 0.05 ? p.brakeGrip : 1);
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
     const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
     const nDriven = this.wheels.filter((w) => w.driven).length;

@@ -1,6 +1,7 @@
 import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
 import { isElevationStyle, type ElevationStyle } from './render/elevation';
+import type { TimeOfDay, Weather } from './render/weather';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -36,6 +37,10 @@ export interface Setup {
   rumble: number;
   /** how hills and crests are drawn */
   elevation: ElevationStyle;
+  /** wet track: less grip (more for sticky tyres), rain drawn */
+  weather: Weather;
+  /** night: only what the headlights reach */
+  time: TimeOfDay;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -54,6 +59,8 @@ export const DEFAULT_SETUP: Setup = {
   warmers: true,
   rumble: 6,
   elevation: 'verde',
+  weather: 'asciutto',
+  time: 'giorno',
 };
 
 const KEY = 'linee-racer:setup';

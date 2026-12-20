@@ -32,6 +32,7 @@ import { Autopilot } from './ai/autopilot';
 import { RaceField } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
+import { applyNight, headlights, Rain } from './render/weather';
 
 const PHYSICS_DT = 1 / 1000;
 
@@ -87,11 +88,20 @@ export function startRace(params: URLSearchParams): void {
   // the driver's bonus goes on top of the setup (tyres included)
   const driver = driverById(params.get('pilota'));
   applyDriver(car, driver);
-  // records (ghost, sectors, stats, rival) are per track, car AND driver
-  const recKey = recordKey(trackKey, carEntry.id, driver.id);
+  // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
+  const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
+  const night = (params.get('ora') ?? setup.time) === 'notte';
+  car.rain = rain;
+  if (night) applyNight(scene);
+  const rainFx = rain ? new Rain() : null;
+  if (rainFx) scene.add(rainFx.object);
+  // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
+  const recKey = recordKey(trackKey, carEntry.id, driver.id) + (rain ? '@pioggia' : '');
   const sim = new Sim(car, track);
   const carModel = new CarModel(car, carEntry.shape);
   scene.add(carModel.root);
+  const beams = (c: Car) => headlights(c.p.a + 0.9, c.p.trackWidth / 2 + 0.15, 0.65);
+  if (night) carModel.attach(beams(car));
 
   const chase = new ChaseCamera(camera);
   chase.preset = setup.camera % CAMERA_PRESETS.length;
@@ -390,6 +400,8 @@ export function startRace(params: URLSearchParams): void {
     ? field.racers.slice(1).map((r) => {
         const m = new CarModel(r.car, r.entry.shape);
         scene.add(m.root);
+        r.car.rain = rain;
+        if (night) m.attach(beams(r.car));
         return { r, m };
       })
     : [];
@@ -622,6 +634,7 @@ export function startRace(params: URLSearchParams): void {
     } else {
       chase.update(car, dt);
     }
+    if (rainFx) { const [vx, vz] = car.velocityWorld(); rainFx.update(dt, camera.position, vx, vz); }
 
     // sparks: a burst on each wall hit, a trickle while grinding along the barrier
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }

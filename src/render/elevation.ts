@@ -130,7 +130,9 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
   const g = Math.pow(look.grey, 2.2); // sRGB → linear
   const lineColor = look.blue ? new THREE.Vector3(g * 0.75, g * 0.95, g * 1.25) : new THREE.Vector3(g, g, g);
   return new THREE.ShaderMaterial({
+    fog: true, // night (render/weather.ts): the ground fades into the dark too
     uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       uBase: { value: BASE_MODE[look.base] },
       uFill: { value: new THREE.Color(look.fill) },
       uSea: { value: new THREE.Color(SEA) },
@@ -144,6 +146,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uRangeH: { value: Math.max(1, maxH - minH) },
     },
     vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
       attribute float sea;
       varying vec3 vWorld;
       varying float vDist;
@@ -152,11 +155,13 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
         vSea = sea;
         vec4 w = modelMatrix * vec4(position, 1.0);
         vWorld = w.xyz;
-        vec4 mv = viewMatrix * w;
-        vDist = -mv.z;
-        gl_Position = projectionMatrix * mv;
+        vec4 mvPosition = viewMatrix * w;
+        vDist = -mvPosition.z;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
       uniform int uBase;
       uniform float uGrid, uContour, uSlope, uGridStep, uContourStep, uMinH, uRangeH;
       uniform vec3 uLine;
@@ -199,6 +204,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
         c = mix(c, uLine, line * (0.3 + 0.7 * fade));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }`,
     polygonOffset: true,
     polygonOffsetFactor: 1,
@@ -216,23 +222,29 @@ export function hiddenRoad(flat: number[]): THREE.LineSegments {
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
   const lines = new THREE.LineSegments(geom, new THREE.ShaderMaterial({
+    fog: true,
+    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     vertexShader: /* glsl */ `
+      #include <fog_pars_vertex>
       attribute float lineDistance;
       varying float vLine;
       varying float vDist;
       void main() {
         vLine = lineDistance;
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vDist = -mv.z;
-        gl_Position = projectionMatrix * mv;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        vDist = -mvPosition.z;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
+      #include <fog_pars_fragment>
       varying float vLine;
       varying float vDist;
       void main() {
         if (vDist < 30.0 || mod(vLine, 6.0) > 3.0) discard;
         gl_FragColor = vec4(vec3(0.15, 0.18, 0.22), 1.0);
         #include <colorspace_fragment>
+        #include <fog_fragment>
       }`,
     depthFunc: THREE.GreaterDepth,
     depthWrite: false,

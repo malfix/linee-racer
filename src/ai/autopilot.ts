@@ -101,7 +101,7 @@ export class Autopilot {
     // the car's own grip: tyre compound (relative to the sporty 1.2 the AI was tuned on)
     // and downforce, which grows with speed² (a = mu·(g + dk·v²)); braking is planned
     // at the same fraction of the car's limit: more braking grip (driver) → brakes later
-    const gripScale = car.p.mu / 1.2;
+    const gripScale = (car.p.mu * car.weatherGrip) / 1.2; // weatherGrip: wet track
     const dk = Math.max(0, car.p.downforce) / car.p.mass;
     const aeroNow = 1 + (0.6 * dk * car.speed * car.speed) / 9.81;
     const bG = car.p.brakeGrip;
@@ -110,7 +110,7 @@ export class Autopilot {
     const reach = Math.round((40 + (car.speed * car.speed) / (2 * straightG * 9.81) * 1.3) / spacing);
     let vTarget = 200;
     let bendSoFar = 0;
-    const am = this.aggression * car.p.mu;
+    const am = this.aggression * car.p.mu * car.weatherGrip;
     for (let i = 0; i < reach; i++) {
       const k = this.kCorner[(trackIndex + i) % n];
       if (k > 1e-4) {

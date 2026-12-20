@@ -89,6 +89,7 @@ i pedali variano per marca. Niente force feedback nel browser.
 ### Parametri URL
 
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara
+- `&meteo=pioggia` pista bagnata, `&ora=notte` notte (scavalcano la scelta in ASSETTO); `&touch` forza i comandi a schermo
 - `?schermata=auto|piloti|piste|assetto|comandi` — apri una schermata del menu (debug)
 - `?demo` — l'auto guida da sola (autopilota)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — stile del rilievo (vedi [docs/RILIEVO.md](docs/RILIEVO.md))

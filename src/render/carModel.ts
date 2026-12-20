@@ -90,6 +90,11 @@ export class CarModel {
     return this;
   }
 
+  /** attach something that moves with the body (pitch, roll, height): headlights */
+  attach(o: THREE.Object3D): void {
+    this.body.add(o);
+  }
+
   /** place the model from a recorded pose (ghost playback) */
   updatePose(
     pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number },
