@@ -626,7 +626,12 @@ export class Car {
     if (this.shiftTimer > 0) {
       this.shiftTimer -= dt;
     } else if (this.gear > 0 && !this.manual) {
-      if (wheelRpm > p.shiftUpRpm && this.gear < p.gears.length) {
+      // upshift only when the car's road speed is near the shift point too: on
+      // wheelspin (a full-throttle launch without TC) the spinning wheels would
+      // otherwise trigger the upshift, the next gear lands far below the
+      // downshift point and the box hunts 1↔2 with the car stuck at ~20 km/h
+      const roadRpm = (Math.abs(this.vx) / R) * ratio * 60 / (2 * Math.PI);
+      if (wheelRpm > p.shiftUpRpm && roadRpm > p.shiftUpRpm * 0.85 && this.gear < p.gears.length) {
         this.gear++; this.shiftTimer = p.shiftTime;
       } else if (this.gear > 1 && wheelRpm < p.shiftDownRpm) {
         this.gear--; this.shiftTimer = p.shiftTime;
