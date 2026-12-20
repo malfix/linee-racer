@@ -5,7 +5,11 @@ import {
   type EngineSpec,
 } from '../src/engineSound';
 
-const LINEA = CARS.filter((c) => c.category === 'linea');
+// stand-ins for the retired Linea cars, one per engine kind
+const V8 = 'mustang-boss-302'; // V8 aspirated, open exhaust
+const FIVE = 'audi-s1-e2'; // 5 cylinders turbo
+const V12 = 'mclaren-f1';
+const SMALL_TURBO = 'alpine-a110'; // 4 cylinders turbo, quiet exhaust
 
 const mag = (h: { real: Float32Array; imag: Float32Array }, k: number) => Math.hypot(h.real[k], h.imag[k]);
 
@@ -24,9 +28,9 @@ const sound = (id: string) => { const c = carById(id); return engineSound(c.engi
 
 describe('engine sound from the engine spec', () => {
   it('pitch: one firing per cylinder every two revolutions', () => {
-    expect(engineTone(sound('linea-gt'), 3000, 0).firingHz).toBe(200); // V8
-    expect(engineTone(sound('linea-r4'), 3000, 0).firingHz).toBe(125); // 5 cylinders
-    expect(engineTone(sound('linea-500'), 3000, 0).firingHz).toBe(300); // V12
+    expect(engineTone(sound(V8), 3000, 0).firingHz).toBe(200);
+    expect(engineTone(sound(FIVE), 3000, 0).firingHz).toBe(125);
+    expect(engineTone(sound(V12), 3000, 0).firingHz).toBe(300);
   });
 
   it('every layout fires evenly on the crank, one pulse per cylinder', () => {
@@ -59,37 +63,40 @@ describe('engine sound from the engine spec', () => {
   });
 
   it('turbo: whistles only with throttle and revs, spools where the torque reaches its plateau', () => {
-    const hatch = sound('linea-hatch'), gt = sound('linea-gt');
-    expect(hatch.turboSpoolRpm).toBe(1800);
-    expect(sound('linea-r4').turboSpoolRpm).toBe(2500);
+    const turbo = sound(SMALL_TURBO), gt = sound(V8);
+    const spool = turbo.turboSpoolRpm!;
+    expect(spool).toBeGreaterThan(1000);
+    expect(spool).toBeLessThan(turbo.redlineRpm);
+    expect(sound(FIVE).turboSpoolRpm).toBeGreaterThan(1000);
     expect(gt.turboSpoolRpm).toBeNull();
     expect(boostTarget(gt, 6000, 1)).toBe(0);
-    expect(boostTarget(hatch, 800, 1)).toBe(0);
-    expect(boostTarget(hatch, 4000, 1)).toBe(1);
-    expect(boostTarget(hatch, 4000, 0)).toBe(0);
+    expect(boostTarget(turbo, 0.4 * spool, 1)).toBe(0);
+    expect(boostTarget(turbo, spool, 1)).toBe(1);
+    expect(boostTarget(turbo, spool, 0)).toBe(0);
   });
 
   it('pops only on a closed throttle at high revs, and only with a sporty exhaust', () => {
-    const gt = sound('linea-gt'), hatch = sound('linea-hatch');
-    expect(popsPerSecond(gt, 6500, 0)).toBeGreaterThan(1);
-    expect(popsPerSecond(gt, 6500, 1)).toBe(0);
+    const gt = sound(V8), quiet = sound(SMALL_TURBO);
+    expect(popsPerSecond(gt, 0.95 * gt.redlineRpm, 0)).toBeGreaterThan(1);
+    expect(popsPerSecond(gt, 0.95 * gt.redlineRpm, 1)).toBe(0);
     expect(popsPerSecond(gt, 1500, 0)).toBe(0);
-    expect(popsPerSecond(hatch, 6000, 0)).toBe(0);
+    expect(popsPerSecond(quiet, 0.95 * quiet.redlineRpm, 0)).toBe(0);
   });
 
   it('limiter cuts in at the redline with the throttle open', () => {
-    const r4 = sound('linea-r4');
-    expect(onLimiter(r4, 7200, 1)).toBe(true);
-    expect(onLimiter(r4, 6500, 1)).toBe(false);
-    expect(onLimiter(r4, 7200, 0)).toBe(false);
+    const r4 = sound(FIVE), red = r4.redlineRpm;
+    expect(onLimiter(r4, red, 1)).toBe(true);
+    expect(onLimiter(r4, red - 700, 1)).toBe(false);
+    expect(onLimiter(r4, red, 0)).toBe(false);
   });
 
-  it('every Linea car sounds different', () => {
+  it('different engines sound different', () => {
     const sig = (c: (typeof CARS)[number]) => {
       const s = engineSound(c.engine, c.params);
       return `${c.engine.cylinders}${c.engine.layout}${c.engine.crossplane ? 'x' : ''}${s.turboSpoolRpm ? 't' : ''}${Math.round(s.bodyHz / 15)}`;
     };
-    expect(new Set(LINEA.map(sig)).size).toBe(LINEA.length);
+    const sample = [V8, FIVE, V12, SMALL_TURBO].map(carById);
+    expect(new Set(sample.map(sig)).size).toBe(sample.length);
   });
 
   it('real cars: the engine comes from the published spec and gives a usable sound', () => {
@@ -102,18 +109,6 @@ describe('engine sound from the engine spec', () => {
       const s = engineSound(c.engine, c.params);
       const ok = [...s.real, ...s.imag].every(Number.isFinite) && Number.isFinite(s.bodyHz);
       expect(ok, c.id).toBe(true);
-      expect(c.engine.exhaust).toBeGreaterThanOrEqual(0);
-      expect(c.engine.exhaust).toBeLessThanOrEqual(1);
-    }
-  });
-
-  it('displacement is believable for the torque the physics gives (rule for invented cars)', () => {
-    for (const c of LINEA) {
-      const peak = Math.max(...c.params.torqueCurve.map(([, t]) => t));
-      const perLitre = peak / c.engine.displacement;
-      const [lo, hi] = c.engine.aspiration === 'turbo' ? [130, 210] : [80, 120];
-      expect(perLitre, `${c.id}: ${perLitre.toFixed(0)} Nm/l`).toBeGreaterThanOrEqual(lo);
-      expect(perLitre, `${c.id}: ${perLitre.toFixed(0)} Nm/l`).toBeLessThanOrEqual(hi);
       expect(c.engine.exhaust).toBeGreaterThanOrEqual(0);
       expect(c.engine.exhaust).toBeLessThanOrEqual(1);
     }

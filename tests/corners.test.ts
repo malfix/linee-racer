@@ -29,7 +29,7 @@ describe('corners and brake boards', () => {
         const gap = (c: { startS: number }) => Math.abs(c.startS - target);
         expect(big.some((c) => gap(c) < 1 || gap(c) > track.length - 1)).toBe(true);
       }
-      if (entry.key !== 'anello') expect(boards.length, entry.key).toBeGreaterThan(3);
+      expect(boards.length, entry.key).toBeGreaterThan(3);
     }
   });
 

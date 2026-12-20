@@ -14,14 +14,15 @@ import { measureCar } from '../src/carStats';
 import { carScores } from '../src/carScores';
 import { aiLap } from '../src/lapSim';
 import { RANKED_TRACKS } from '../src/tracks';
-import { Track } from '../src/track/track';
+import { Track, TRACK_ANELLO } from '../src/track/track';
 
 const round = (o: Record<string, number>, d = 3) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' && !isNaN(v) ? +v.toFixed(d) : null]));
 
 describe.runIf(process.env.GEN_CARS)('car data', () => {
   it('measures every car', () => {
-    const tracks = RANKED_TRACKS.map((t) => ({ key: t.key, track: new Track(t.data) }));
+    // the flat test ring (a fixture, not in the game) checks the data is current in realCars.test.ts
+    const tracks = [{ key: 'anello', track: new Track(TRACK_ANELLO) }, ...RANKED_TRACKS.map((t) => ({ key: t.key, track: new Track(t.data) }))];
     const only = process.env.CARS?.split(',');
     const out: Record<string, unknown> = {};
     for (const c of CARS) {

@@ -1,6 +1,7 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { Track } from '../track/track';
 import { CARS, carsByCategory, legacyRecordKey, recordKey, type CarEntry } from '../cars';
+import { completedCars, GARAGE, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
@@ -19,6 +20,8 @@ import { Nav, NavInput, type NavItem } from './nav';
 import { showEditor } from '../editor/editor';
 import { showPhotoImport } from '../photo/photoImport';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
+import { globeSvg } from './globe';
+import { TRACK_GEO } from '../track/geo';
 import { engineLabel } from '../engineSound';
 
 /**
@@ -68,7 +71,7 @@ export function showMenu(root: HTMLElement): void {
   function title(start = 0): void {
     const el = screen(`
       <div class="logo">LINEE RACER</div>
-      <div class="car-hero">${carSideSvg(CARS[0].params, CARS[0].shape, 5.2)}<div class="speedlines"></div></div>
+      <div class="car-hero">${carSideSvg(GARAGE[0].params, GARAGE[0].shape, 5.2)}<div class="speedlines"></div></div>
       <div class="list">
         <div class="item" data-item>GAREGGIA</div>
         <div class="item" data-item>CLASSIFICHE</div>
@@ -81,7 +84,7 @@ export function showMenu(root: HTMLElement): void {
     const [race, ranking, setup, editor, photo, controls] = items(el);
     nav.set(
       [
-        { el: race, select: () => carSelect(Math.max(0, CARS.findIndex((c) => c.id === lastCarId()))) },
+        { el: race, select: () => carSelect(Math.max(0, Math.min(unlockedCount() - 1, GARAGE.findIndex((c) => c.id === lastCarId())))) },
         { el: ranking, select: () => rankingScreen() },
         { el: setup, select: () => setupScreen() },
         { el: editor, select: () => editorScreen() },
@@ -102,7 +105,7 @@ export function showMenu(root: HTMLElement): void {
   };
   const bar = (v: number) => `<span class="bar"><span style="width:${v}%"></span></span><span class="bar-v">${v}</span>`;
 
-  function carCard(c: CarEntry): string {
+  function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
     const rec = carRecord(c);
     const p = rec.perf;
     const r = c.real;
@@ -118,8 +121,9 @@ export function showMenu(root: HTMLElement): void {
     const scores = (Object.keys(SCORE_NAMES) as (keyof CarScores)[])
       .map((k) => `<tr><td>${SCORE_NAMES[k].toUpperCase()}</td><td>${bar(rec.scores[k])}</td></tr>`).join('');
     return `
-      <div class="card car-card" data-item>
-        <div class="card-title">${c.name}</div>
+      <div class="card car-card${locked ? ' locked' : ''}" data-item>
+        <div class="card-title">${badge ? `<span class="pos">${badge}</span>` : ''}${c.name}</div>
+        ${lock}
         <div class="sub">${c.layout}${r ? ` · ${r.trait.toLowerCase()}` : ''}</div>
         <div class="car-draw">${carSideSvg(c.params, c.shape, drawSpan)}</div>
         <div class="desc">${c.description}</div>
@@ -148,40 +152,44 @@ export function showMenu(root: HTMLElement): void {
   }
 
   function carSelect(start = 0): void {
-    const groups = carsByCategory();
-    const startCar = CARS[Math.max(0, Math.min(CARS.length - 1, start))];
-    let gi = Math.max(0, groups.findIndex((g) => g.key === startCar.category));
-    const show = (g: number, ci: number) => {
-      gi = (g + groups.length) % groups.length;
-      const group = groups[gi];
-      const tabs = groups.map((x, k) => `<span class="tab${k === gi ? ' on' : ''}" data-tab="${k}">${x.name.toUpperCase()}</span>`).join('');
-      const el = screen(`
-        <div class="heading">SCEGLI L'AUTO</div>
-        <div class="tabs">${tabs}</div>
-        <div class="carousel">
-          <span class="arrow" data-dir="left">◀</span>
-          <div class="row single">${group.cars.map(carCard).join('')}</div>
-          <span class="arrow" data-dir="right">▶</span>
-        </div>
-        <div class="count" id="car-count"></div>
-        <div class="hint">◀ ▶ AUTO · ↑↓ CATEGORIA · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
-      el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
-        a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
-      );
-      el.querySelectorAll<HTMLElement>('[data-tab]').forEach((t) => t.addEventListener('click', () => show(Number(t.dataset.tab), 0)));
-      nav.set(
-        items(el).map((card, i) => ({ el: card, select: () => { saveLastCarId(group.cars[i].id); driverSelect(group.cars[i]); } })),
-        {
-          horizontal: true,
-          back: () => title(0),
-          start: Math.max(0, ci),
-          up: () => show(gi - 1, 0),
-          down: () => show(gi + 1, 0),
-          onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${group.cars.length}`; },
+    // the garage: slowest to fastest; locked cars are shown, not selectable
+    const done = completedCars();
+    const open = unlockedCount(done);
+    const cards = GARAGE.map((c, i) => {
+      const lock = i >= open
+        ? `<div class="lock">BLOCCATA · completa un giro con ${GARAGE[i - 1].name.toUpperCase()} per sbloccarla</div>`
+        : done.has(c.id) ? '<div class="lock done">GIRO COMPLETATO ✓</div>' : '';
+      return carCard(c, `${i + 1}`, lock, i >= open);
+    }).join('');
+    const el = screen(`
+      <div class="heading">SCEGLI L'AUTO <span class="count">DALLA PIÙ LENTA ALLA PIÙ VELOCE · ${open} / ${GARAGE.length} SBLOCCATE</span></div>
+      <div class="carousel">
+        <span class="arrow" data-dir="left">◀</span>
+        <div class="row single">${cards}</div>
+        <span class="arrow" data-dir="right">▶</span>
+      </div>
+      <div class="count" id="car-count"></div>
+      <div class="hint">◀ ▶ AUTO · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
+    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
+      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
+    );
+    nav.set(
+      items(el).map((card, i) => ({
+        el: card,
+        select: () => {
+          const c = GARAGE[i];
+          if (i >= open) { toast(`bloccata: completa un giro con ${GARAGE[i - 1].name}`); return; }
+          saveLastCarId(c.id);
+          driverSelect(c);
         },
-      );
-    };
-    show(gi, groups[gi].cars.indexOf(startCar));
+      })),
+      {
+        horizontal: true,
+        back: () => title(0),
+        start: Math.max(0, Math.min(GARAGE.length - 1, start)),
+        onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${GARAGE.length}`; },
+      },
+    );
   }
 
   // ---------------- lap-time rankings ----------------
@@ -324,9 +332,12 @@ export function showMenu(root: HTMLElement): void {
       return `
         <div class="card track-card" data-item>
           <div class="card-head">
-            <div class="card-title">${entry.name}</div>
-            <div class="sub">${entry.place}</div>
-            <div class="desc">${entry.description}</div>
+            <div class="head-text">
+              <div class="card-title">${entry.name}</div>
+              <div class="sub">${entry.place}</div>
+              <div class="desc">${entry.description}</div>
+            </div>
+            ${TRACK_GEO[entry.key] ? globeSvg(...TRACK_GEO[entry.key]) : ''}
           </div>
           <div class="col">
             <div class="map">${trackMapSvg(track)}</div>

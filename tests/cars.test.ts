@@ -1,41 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { CARS } from '../src/cars';
-import { measureCar } from '../src/carStats';
+import { CARS, carById } from '../src/cars';
 import { Car } from '../src/physics/car';
 
 describe('car catalog', () => {
-  // the game's own Linea cars (the real ones are checked against src/data/carData.json in realCars.test.ts)
-  const LINEA = CARS.filter((c) => c.category === 'linea');
-  const perf = Object.fromEntries(LINEA.map((c) => [c.id, measureCar(c.params)]));
-  for (const c of LINEA) {
-    const p = perf[c.id];
-    console.log(
-      `${c.name.padEnd(12)} ${c.params.drive} ${(p.powerKw * 1.36).toFixed(0)} CV, ${p.massKg} kg: 0-100 ${p.zeroTo100.toFixed(1)} s, ` +
-        `vmax ${p.topSpeed.toFixed(0)}, 100-0 ${p.brake100.toFixed(1)} m, ${p.lateralG.toFixed(2)} g`,
-    );
-  }
-
-  it('each car is plausible and different', () => {
-    expect(perf['linea-hatch'].zeroTo100).toBeGreaterThan(7);
-    expect(perf['linea-hatch'].zeroTo100).toBeLessThan(10.5);
-    expect(perf['linea-r4'].zeroTo100).toBeLessThan(perf['linea-gt'].zeroTo100);
-    expect(perf['linea-500'].topSpeed).toBeGreaterThan(perf['linea-gt'].topSpeed + 20);
-    expect(perf['linea-500'].zeroTo100).toBeLessThan(5);
+  it('only the real cars: 50, each with its published specs', () => {
+    expect(CARS).toHaveLength(50);
+    for (const c of CARS) expect(c.real, c.id).toBeDefined();
+    expect(CARS.some((c) => c.id.startsWith('linea-'))).toBe(false);
   });
 
   it('driven wheels follow the layout', () => {
-    expect(new Car(CARS[1].params).wheels.map((w) => w.driven)).toEqual([true, true, false, false]); // FWD
-    expect(new Car(CARS[2].params).wheels.every((w) => w.driven)).toBe(true); // AWD
+    expect(new Car(carById('mini-cooper-s').params).wheels.map((w) => w.driven)).toEqual([true, true, false, false]); // FWD
+    expect(new Car(carById('lancia-delta-evo').params).wheels.every((w) => w.driven)).toBe(true); // AWD
+    expect(new Car(carById('ferrari-f40').params).wheels.map((w) => w.driven)).toEqual([false, false, true, true]); // RWD
   });
 
   it('downforce loads the tyres at speed', () => {
-    const car = new Car(CARS[3].params);
+    const car = new Car(carById('ferrari-f2004').params);
     car.setSpeed(70);
     car.gear = 6;
     for (let i = 0; i < 2000; i++) car.step(1 / 1000, { throttle: 0.6, brake: 0, steer: 0, handbrake: 0 });
     const load = car.wheels.reduce((a, w) => a + w.Fz, 0);
-    console.log(`Linea 500 at ${(car.vx * 3.6).toFixed(0)} km/h: total load ${(load / 9.81).toFixed(0)} kg-f vs mass ${car.p.mass}`);
+    console.log(`F2004 at ${(car.vx * 3.6).toFixed(0)} km/h: total load ${(load / 9.81).toFixed(0)} kg-f vs mass ${car.p.mass}`);
     expect(load).toBeGreaterThan(car.p.mass * 9.81 * 1.15);
   });
-
 });

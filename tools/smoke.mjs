@@ -80,7 +80,7 @@ await step('pause and resume', async () => {
 });
 await step('race vs AI: countdown, start, position in the HUD', async () => {
   const sep = base.includes('?') ? '&' : '?';
-  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=anello&auto=linea-gt&pilota=nauda&gara=3`);
+  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=monza&auto=mini-cooper-s&pilota=nauda&gara=3`);
   await page.waitForSelector('canvas', { timeout: 15000 });
   await page.waitForTimeout(5000); // countdown 3.5 s
   await page.keyboard.down('ArrowUp');

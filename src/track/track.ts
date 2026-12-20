@@ -328,7 +328,11 @@ export class Track {
   }
 }
 
-/** First hand-made circuit (~1.8 km, flat). Start/finish at the first point. */
+/**
+ * First hand-made circuit (~1.8 km, flat), start/finish at the first point.
+ * Not offered in the game any more: kept as a simple fixture for the physics
+ * tests and the precomputed car data.
+ */
 export const TRACK_ANELLO: TrackData = {
   name: 'Anello',
   width: 12,

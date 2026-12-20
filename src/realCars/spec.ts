@@ -6,7 +6,7 @@ import { DEFAULT_CAR, type CarParams, type DiffType } from '../physics/car';
  * the physics measures those from these inputs.
  */
 
-export type Category = 'linea' | 'formula' | 'hyper' | 'sport' | 'muscle' | 'rally' | 'classic';
+export type Category = 'formula' | 'hyper' | 'sport' | 'muscle' | 'rally' | 'classic';
 
 export const CATEGORIES: { key: Category; name: string }[] = [
   { key: 'formula', name: 'Formula e competizioni' },
@@ -15,7 +15,6 @@ export const CATEGORIES: { key: Category; name: string }[] = [
   { key: 'muscle', name: 'Muscle car e americane' },
   { key: 'rally', name: 'Rally e fuoristrada' },
   { key: 'classic', name: 'Storiche e fuori dagli schemi' },
-  { key: 'linea', name: 'Linea (originali del gioco)' },
 ];
 
 /**
@@ -233,7 +232,7 @@ export function gearing(s: RealCarSpec, rRear: number): { gears: number[]; final
   return { gears, finalDrive, topKmh };
 }
 
-const RIDE: Record<Category, number> = { linea: 1.5, formula: 3.2, hyper: 1.8, sport: 1.6, muscle: 1.25, rally: 1.6, classic: 1.3 };
+const RIDE: Record<Category, number> = { formula: 3.2, hyper: 1.8, sport: 1.6, muscle: 1.25, rally: 1.6, classic: 1.3 };
 
 /** smallest ratio between consecutive gears (rpm drop after an upshift) */
 function minStep(gears: number[]): number {

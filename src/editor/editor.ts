@@ -1,5 +1,7 @@
 import { Track, type TrackData } from '../track/track';
 import { trackStats } from '../trackStats';
+import { CARS } from '../cars';
+import { lastCarId } from '../setup';
 import { deleteCustomTrack, loadCustomTracks, newCustomKey, saveCustomTrack, type CustomTrack } from '../customTracks';
 
 type Pt = { x: number; z: number; y?: number; w?: number };
@@ -341,7 +343,7 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
       if (a === 'oval') { pts = oval(); selected = -1; dirty = true; fit(); rebuild(true); }
       if (a === 'save') save();
       if (a === 'test' && save()) {
-        const q = new URLSearchParams({ pista: cur.key, auto: 'linea-gt' });
+        const q = new URLSearchParams({ pista: cur.key, auto: lastCarId() ?? CARS[0].id });
         if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
         location.search = q.toString();
       }

@@ -1,4 +1,4 @@
-import { TRACK_ANELLO, type TrackData } from './track/track';
+import type { TrackData } from './track/track';
 import { TRACK_MONACO } from './track/monaco';
 import { TRACK_MONZA } from './track/monza';
 import { CIRCUITS } from './track/circuits';
@@ -34,22 +34,14 @@ const CALENDAR: (TrackEntry & { round: number })[] = [
   ...CIRCUITS.map(({ key, name, place, description, data, round }) => ({ key, name, place, description, data, round })),
 ].sort((a, b) => a.round - b.round);
 
-export const TRACKS: TrackEntry[] = [
-  {
-    key: 'anello',
-    name: 'Anello',
-    place: 'circuito di prova',
-    description: 'Pista piatta e larga con erba ai lati: per imparare la macchina.',
-    data: TRACK_ANELLO,
-  },
-  ...CALENDAR.map(({ round: _round, ...entry }) => entry),
-];
+/** the real circuits only, in calendar order */
+export const TRACKS: TrackEntry[] = CALENDAR.map(({ round: _round, ...entry }) => entry);
 
 /**
  * Tracks of the car lap rankings (precomputed by `npm run cars:data`, every car
  * must lap them clean). The F1 circuits are not ranked yet.
  */
-export const RANKED_TRACKS: TrackEntry[] = ['anello', 'monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
+export const RANKED_TRACKS: TrackEntry[] = ['monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
 
 /** built-in tracks + the ones made in the editor / imported from photos */
 export function allTracks(): TrackEntry[] {

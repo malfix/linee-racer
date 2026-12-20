@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Car, DEFAULT_CAR, TYRES, type CarParams } from '../src/physics/car';
-import { Track } from '../src/track/track';
+import { Track, TRACK_ANELLO } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { Autopilot } from '../src/ai/autopilot';
 import { Sim } from '../src/sim';
@@ -52,12 +52,12 @@ describe('drivers', () => {
   });
 });
 
-/** the tracks the driver bonuses are balanced on */
+/** the tracks the driver bonuses are balanced on (anello: the flat test ring, a fixture) */
 const BALANCE_TRACKS = ['anello', 'monaco', 'monza'];
 
 /** flying lap of the autopilot (s) */
 function lap(trackKey: string, params: CarParams): number {
-  const track = new Track(TRACKS.find((t) => t.key === trackKey)!.data);
+  const track = new Track(trackKey === 'anello' ? TRACK_ANELLO : TRACKS.find((t) => t.key === trackKey)!.data);
   const car = new Car(params);
   const sim = new Sim(car, track);
   const i0 = track.indexAtS(track.length - 30);
@@ -97,10 +97,10 @@ describe('braking bonus', () => {
 });
 
 describe('downforce-aware autopilot', () => {
-  it('Linea 500 (with downforce) still laps every built-in track', () => {
-    const c = CARS.find((x) => x.id === 'linea-500')!;
+  it('a car with downforce (Porsche 956) still laps every balance track', () => {
+    const c = CARS.find((x) => x.id === 'porsche-956')!;
     const laps = BALANCE_TRACKS.map((key) => lap(key, c.params));
-    console.log(`Linea 500 autopilot: ${laps.map((l) => l.toFixed(2)).join(' / ')}`);
+    console.log(`Porsche 956 autopilot: ${laps.map((l) => l.toFixed(2)).join(' / ')}`);
     for (const l of laps) expect(Number.isFinite(l)).toBe(true);
   }, 60_000);
 });

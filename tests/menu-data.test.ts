@@ -8,9 +8,11 @@ import { Car } from '../src/physics/car';
 import { applySetup, DEFAULT_SETUP } from '../src/setup';
 
 describe('menu data', () => {
+  const NSX = CARS.find((c) => c.id === 'honda-nsx')!; // a road car
+
   it('car performance is measured from the physics', () => {
     const t0 = performance.now();
-    const p = measureCar(CARS[0].params);
+    const p = measureCar(NSX.params);
     const ms = performance.now() - t0;
     console.log(
       `measure ${ms.toFixed(0)} ms: ${p.powerKw.toFixed(0)} kW @${p.powerRpm}, ${p.torqueNm} Nm @${p.torqueRpm}, ` +
@@ -40,12 +42,12 @@ describe('menu data', () => {
   });
 
   it('setup changes the car', () => {
-    const car = new Car(CARS[0].params);
+    const car = new Car(NSX.params);
     applySetup(car, { ...DEFAULT_SETUP, tyreChoice: 2, springs: 'rigide', balance: 2, brakeShift: -0.06, tcMode: 'off' });
     expect(car.p.mu).toBe(1.4);
-    expect(car.p.springFront).toBeGreaterThan(CARS[0].params.springFront);
-    expect(car.p.arbRear).toBeGreaterThan(CARS[0].params.arbRear);
-    expect(car.p.brakeBias).toBeCloseTo(CARS[0].params.brakeBias - 0.06, 6);
+    expect(car.p.springFront).toBeGreaterThan(NSX.params.springFront);
+    expect(car.p.arbRear).toBeGreaterThan(NSX.params.arbRear);
+    expect(car.p.brakeBias).toBeCloseTo(NSX.params.brakeBias - 0.06, 6);
     expect(car.assists.tc).toBe(false);
   });
 

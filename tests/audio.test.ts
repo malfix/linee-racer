@@ -3,7 +3,7 @@ import { squealGain } from '../src/audio';
 import { engineSound, engineTone } from '../src/engineSound';
 import { carById } from '../src/cars';
 
-const hatch = carById('linea-hatch');
+const hatch = carById('mini-cooper-s'); // 4 cylinders
 const hatchSound = engineSound(hatch.engine, hatch.params);
 
 describe('audio mapping', () => {
