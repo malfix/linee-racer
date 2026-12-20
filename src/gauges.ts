@@ -1,4 +1,6 @@
 import type { Car } from './physics/car';
+import { plateauRpm } from './engineSound';
+import { LEVEL_COLOR, rpmLevel } from './status';
 import type { Track } from './track/track';
 
 /**
@@ -70,6 +72,14 @@ export class Gauges {
     this.drawMap(car, ghost, others);
   }
 
+  private plateauCache = new WeakMap<object, number>();
+  /** rpm where the torque reaches its plateau (cached per car parameters) */
+  private plateau(car: Car): number {
+    let v = this.plateauCache.get(car.p);
+    if (v === undefined) { v = plateauRpm(car.p); this.plateauCache.set(car.p, v); }
+    return v;
+  }
+
   private drawTach(car: Car): void {
     const g = this.tach;
     g.clearRect(0, 0, 230, 230);
@@ -110,7 +120,11 @@ export class Gauges {
 
     // gear + speed
     g.font = '40px ui-monospace, Menlo, monospace';
+    // the gear in the colour of the rpm: in the torque band, a little low, or lugging / on the limiter
+    g.save();
+    g.fillStyle = LEVEL_COLOR[rpmLevel(car.rpm, this.plateau(car), car.p.redlineRpm)];
     g.fillText(car.gear < 0 ? 'R' : String(car.gear), cx, cy + 40);
+    g.restore();
     g.font = '13px ui-monospace, Menlo, monospace';
     g.fillText(`${Math.round(Math.abs(car.vx) * 3.6)} KM/H`, cx, cy + 72);
     g.font = '10px ui-monospace, Menlo, monospace';

@@ -1,5 +1,7 @@
 import type { Car } from './physics/car';
 import { DRAFT_MAX } from './slipstream';
+import { alphaPeakOf } from './physics/tyre';
+import { colored, LEVEL_COLOR, slipLevel, tcLevel, tyreTempLevel } from './status';
 import { t as tr } from './i18n';
 
 /** a HUD label in the current language, padded to the value column */
@@ -77,7 +79,8 @@ export class Hud {
     // speed, gear and rpm live in the analog tachometer (gauges.ts)
     const draft = s.draft > 0.04 ? `${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}` : '';
     this.left.textContent = `${c.manual ? tr('CAMBIO MANUALE') : ''}\n${s.onGrass ? tr('ERBA') : ''}\n${draft}`;
-    this.right.textContent =
+    // HTML: the tyre temperatures are coloured by how much grip they give (status.ts)
+    this.right.innerHTML =
       (s.race ? `${L('POSIZIONE')}${s.race.pos} / ${s.race.total}\n${L('GIRO N.')}${s.race.lap} / ${s.race.laps}\n` : '') +
       `${L('GIRO')}${fmt(s.lapTime)}\n` +
       `${L('ULTIMO')}${fmt(s.lastLap)}\n` +
@@ -87,17 +90,19 @@ export class Hud {
       `${L('IDEALE')}${fmt(s.ideal)}\n` +
       (s.rival ? `${L('RIVALE')}${fmt(s.rival.lap)} ${s.rival.delta === null ? '' : `${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}\n` : '') +
       `${L('GOMME')}${tr(s.tyres).toUpperCase()}\n` +
-      `${L('TEMP °C')}${c.wheels.map((w) => `${Math.round(w.temp)}${w.temp < c.p.tyreTempLo - 10 ? '↓' : w.temp > c.p.tyreTempHi + 5 ? '↑' : ' '}`).join(' ')}\n` +
+      `${L('TEMP °C')}${c.wheels.map((w) => colored(`${Math.round(w.temp)}${w.temp < c.p.tyreTempLo ? '↓' : w.temp > c.p.tyreTempHi ? '↑' : ' '}`, tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi))).join(' ')}\n` +
       `TC ${c.assists.tc ? 'ON ' : 'OFF'} ABS ${c.assists.abs ? 'ON ' : 'OFF'} STERZO ${s.steerAssist ? 'ON ' : 'OFF'}`.replace('STERZO', tr('STERZO'));
 
     if (!this.showTele) return;
     const t = c.tel;
-    this.teleText.textContent =
+    const aPkF = alphaPeakOf(c.p.tyreB, c.p.tyreC), aPkR = alphaPeakOf(c.p.tyreB * c.p.rearStiffness, c.p.tyreC);
+    const kap = (k: number) => colored(k.toFixed(2).padStart(6), slipLevel(k / c.p.kappaPeak));
+    this.teleText.innerHTML =
       `${L('INPUT')}${tr(s.source).toUpperCase()}\n` +
       `${L('CAMERA')}${tr(s.camera).toUpperCase()}\n` +
       `${L('STERZO')}${deg(c.steerAngle)} DEG\n` +
-      `${L('ALFA ANT')}${deg(t.alphaF)} DEG\n` +
-      `${L('ALFA POST')}${deg(t.alphaR)} DEG\n` +
+      `${L('ALFA ANT')}${colored(deg(t.alphaF), slipLevel(t.alphaF / aPkF))} DEG\n` +
+      `${L('ALFA POST')}${colored(deg(t.alphaR), slipLevel(t.alphaR / aPkR))} DEG\n` +
       `${L('CARICO ANT')}${t.FzF.toFixed(0).padStart(6)} N\n` +
       `${L('CARICO POS')}${t.FzR.toFixed(0).padStart(6)} N\n` +
       `${L('ACC LONG')}${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
@@ -107,8 +112,8 @@ export class Hud {
       `${L('BECCHEGGIO')}${deg(c.bodyPitch)} DEG\n` +
       `${L('ROLLIO')}${deg(c.bodyRoll)} DEG\n` +
       `${L('QUOTA')}${c.bodyY.toFixed(1).padStart(6)} M\n` +
-      `${L('SLIP RL/RR')}${c.wheels[2].kappa.toFixed(2).padStart(6)} ${c.wheels[3].kappa.toFixed(2).padStart(6)}\n` +
-      `${L('TC TAGLIO')}${Math.round((1 - t.tc) * 100).toString().padStart(5)} %\n` +
+      `${L('SLIP RL/RR')}${kap(c.wheels[2].kappa)} ${kap(c.wheels[3].kappa)}\n` +
+      `${L('TC TAGLIO')}${colored(Math.round((1 - t.tc) * 100).toString().padStart(5), tcLevel(1 - t.tc))} %\n` +
       `${L('DIFF')}${tr(s.diff).toUpperCase()}\n` +
       `${L('STICK EXP')}${s.stickExp.toFixed(1)}`;
 
@@ -133,9 +138,12 @@ export class Hud {
       const max = w.maxF || 1;
       // screen: up = forward force, left = left force
       const px = cx - (w.fy / max) * R, py = cy - (w.fx / max) * R;
+      // the force vector in the colour of how far past the peak the tyre is
+      g.strokeStyle = g.fillStyle = LEVEL_COLOR[slipLevel(w.slip)];
       g.beginPath(); g.moveTo(cx, cy); g.lineTo(px, py); g.stroke();
       g.beginPath(); g.arc(px, py, w.sliding ? 5 : 3, 0, Math.PI * 2);
       if (w.sliding) g.fill(); else g.stroke();
+      g.strokeStyle = g.fillStyle = '#fff';
       g.fillText(w.name, cx - 64 * (i % 2 === 0 ? 1 : -0.62), cy + 4);
     });
   }
