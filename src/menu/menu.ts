@@ -510,6 +510,8 @@ export function showMenu(root: HTMLElement): void {
         help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
       { label: 'ORA', value: () => s.time.toUpperCase(), step: () => (s.time = s.time === 'giorno' ? 'notte' : 'giorno'),
         help: 'Notte: si vede solo fin dove arrivano i fari, circa 150 m; le linee svaniscono nel buio con la distanza. Non cambia la fisica.' },
+      { label: 'COLORE AUTO', value: () => s.carColor.toUpperCase(), step: () => (s.carColor = s.carColor === 'colori' ? 'bianco' : 'colori'),
+        help: 'Colori: le linee di ogni auto nel suo colore più famoso (rosso Ferrari, blu Gulf…), ruote in grigio. Bianco: tutte bianche, come un vecchio display vettoriale.' },
       { label: 'TERMOCOPERTE', value: () => (s.warmers ? 'ON' : 'OFF'), step: () => (s.warmers = !s.warmers),
         help: 'Gomme scaldate prima del via. Spente: si parte a 20 °C con circa il 10% di grip in meno; le gomme si scaldano strisciando e flettendo. Ogni mescola ha la sua finestra di temperatura.' },
       { label: 'CAMBIO', value: () => s.gearbox.toUpperCase(),

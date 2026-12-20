@@ -28,12 +28,12 @@ export class CarSprite {
   private tmp = new THREE.Vector3();
   readonly texture: THREE.Texture;
 
-  constructor(renderer: THREE.WebGLRenderer, params: Car['p'], shape: CarShape, cell = 256, pixelated = false) {
+  constructor(renderer: THREE.WebGLRenderer, params: Car['p'], shape: CarShape, cell = 256, pixelated = false, color?: number) {
     // a resting model at the origin
     const car = new Car(params);
     car.reset(0, 0, 0);
     for (let i = 0; i < 400; i++) car.step(1 / 1000, { throttle: 0, brake: 0, steer: 0, handbrake: 1 });
-    const model = new LoftCarModel(car, shape);
+    const model = new LoftCarModel(car, shape, { color });
     model.update(car);
     const scene = new THREE.Scene();
     scene.add(model.root);

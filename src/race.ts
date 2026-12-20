@@ -17,7 +17,7 @@ import { buildTrackModel, SkidMarks } from './render/trackModel';
 import { parseLook } from './render/elevation';
 import { trackEvent, trackLabel, trackPage } from './analytics';
 import { markCompleted } from './garage';
-import { CarModel } from './render/carModel';
+import { CAR_COLORS } from './realCars/colors';
 import { Particles } from './render/particles';
 import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
 import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
@@ -100,32 +100,30 @@ export function startRace(params: URLSearchParams): void {
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
   const recKey = recordKey(trackKey, carEntry.id, driver.id) + (rain ? '@pioggia' : '');
   const sim = new Sim(car, track);
-  const carModel = new CarModel(car, carEntry.shape);
+  // line colour of a car: its own paint, or white (ASSETTO → COLORE AUTO)
+  const colorOf = (id: string) => (setup.carColor === 'bianco' ? undefined : CAR_COLORS[id]);
+  const carModel = new LoftCarModel(car, carEntry.shape, { color: colorOf(carEntry.id) });
   scene.add(carModel.root);
+  /** every car model drawn this frame: their silhouettes follow the camera */
+  const models: LoftCarModel[] = [carModel];
+  const refreshModels = () => { for (const m of models) if (m.root.visible) m.refresh(camera.position); };
   const beams = (c: Car) => headlights(c.p.a + 0.9, c.p.trackWidth / 2 + 0.15, 0.65);
   if (night) carModel.attach(beams(car));
 
-  // prototype (?modello=nuovo|sprite): the lofted model and its 2D sprite; V cycles old / new / sprite
+  // the car as a 2D sprite (prototype, ?modello=sprite): V switches 3D / sprite
   const looks = params.has('modello')
     ? (() => {
-        const loft = new LoftCarModel(car, carEntry.shape);
-        scene.add(loft.root);
-        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'));
+        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'), colorOf(carEntry.id));
         scene.add(sprite.object);
-        const names = ['vecchio 3D', 'nuovo 3D', 'sprite 2D'];
-        let mode = params.get('modello') === 'sprite' ? 2 : params.get('modello') === 'vecchio' ? 0 : 1;
+        let useSprite = params.get('modello') === 'sprite';
         const apply = () => {
-          carModel.root.visible = mode === 0;
-          loft.root.visible = mode === 1;
-          sprite.object.visible = mode === 2;
+          carModel.root.visible = !useSprite;
+          sprite.object.visible = useSprite;
         };
         apply();
         return {
-          next: () => { mode = (mode + 1) % 3; apply(); return names[mode]; },
-          frame: () => {
-            if (mode === 1) { loft.update(car); loft.refresh(camera.position); }
-            if (mode === 2) sprite.update(car, camera);
-          },
+          next: () => { useSprite = !useSprite; apply(); return useSprite ? 'sprite 2D' : '3D'; },
+          frame: () => { if (useSprite) sprite.update(car, camera); },
         };
       })()
     : null;
@@ -187,10 +185,11 @@ export function startRace(params: URLSearchParams): void {
   let bestLap: number | null = ghost?.lapTime ?? null;
   let ghostVisible = true;
   const recorder = new GhostRecorder();
-  const ghostModel = new CarModel(car, carEntry.shape).makeGhost();
+  const ghostModel = new LoftCarModel(car, carEntry.shape).makeGhost();
   // rival ghost imported from a file: dotted instead of dashed
   const rival = loadRival(recKey);
-  const rivalModel = new CarModel(car, carEntry.shape).makeGhost(0.05, 0.12);
+  const rivalModel = new LoftCarModel(car, carEntry.shape).makeGhost(0.05, 0.12);
+  models.push(ghostModel, rivalModel);
   rivalModel.root.visible = false;
   scene.add(rivalModel.root);
   ghostModel.root.visible = false;
@@ -425,8 +424,9 @@ export function startRace(params: URLSearchParams): void {
   let lastCount = 99;
   const rivalCars = field
     ? field.racers.slice(1).map((r) => {
-        const m = new CarModel(r.car, r.entry.shape);
+        const m = new LoftCarModel(r.car, r.entry.shape, { color: colorOf(r.entry.id) });
         scene.add(m.root);
+        models.push(m);
         r.car.rain = rain;
         if (night) m.attach(beams(r.car));
         return { r, m };
@@ -481,14 +481,16 @@ export function startRace(params: URLSearchParams): void {
     if (replay) {
       input.read(0); // poll the gamepad (Start → Escape)
       replayFrame(dt);
-      if (bloomOn) composer.render();
+      refreshModels();
+    if (bloomOn) composer.render();
       else renderer.render(scene, camera);
       requestAnimationFrame(frame);
       return;
     }
 
     if (paused) {
-      if (bloomOn) composer.render();
+      refreshModels();
+    if (bloomOn) composer.render();
       else renderer.render(scene, camera);
       requestAnimationFrame(frame);
       return;
@@ -697,6 +699,7 @@ export function startRace(params: URLSearchParams): void {
     });
 
     const tRender = performance.now();
+    refreshModels();
     if (bloomOn) composer.render();
     else renderer.render(scene, camera);
     keep(perf.logicMs, tRender - tStart);

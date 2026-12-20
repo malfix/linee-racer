@@ -23,7 +23,7 @@ import { allWings, bodyOffset, type CarShape } from './carShape';
  * ground; update(car) poses it, refresh(camera) redraws the silhouettes.
  */
 
-const STATIONS = 48;
+const STATIONS = 64;
 
 type P2 = [number, number];
 
@@ -50,7 +50,10 @@ export class SilhouetteMesh {
   private out: Float32Array;
   private tmp = new THREE.Vector3();
 
-  constructor(geom: THREE.BufferGeometry) {
+  /** true on a ghost: dashed lines need their distances after each redraw */
+  dashed = false;
+
+  constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE) {
     this.mesh = new THREE.Mesh(geom, FILL);
     const pos = (this.pos = geom.attributes.position.array as Float32Array);
     const idx = geom.index!.array;
@@ -82,7 +85,7 @@ export class SilhouetteMesh {
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.BufferAttribute(this.out, 3));
     lg.setDrawRange(0, 0);
-    this.lines = new THREE.LineSegments(lg, LINE);
+    this.lines = new THREE.LineSegments(lg, lineMat);
     this.lines.frustumCulled = false;
   }
 
@@ -103,11 +106,12 @@ export class SilhouetteMesh {
     const g = this.lines.geometry;
     g.setDrawRange(0, k / 3);
     (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    if (this.dashed) this.lines.computeLineDistances();
   }
 }
 
 /** the lofted body: fill mesh + silhouette + feature lines, in body coordinates */
-function buildBody(shape: CarShape, wheels: { u: number; r: number }[]): { sil: SilhouetteMesh; features: THREE.LineSegments } {
+function buildBody(shape: CarShape, wheels: { u: number; r: number }[], lineMat: THREE.Material): { sil: SilhouetteMesh; features: THREE.LineSegments } {
   const prof = shape.profile as P2[];
   const cab = shape.cabin?.profile as P2[] | undefined;
   const W = shape.width / 2;
@@ -126,20 +130,26 @@ function buildBody(shape: CarShape, wheels: { u: number; r: number }[]): { sil: 
     const t = s / (STATIONS - 1);
     const u = u0 + 0.004 + t * (u1 - u0 - 0.008);
     const env = envelope(prof, u) ?? { lo: 0.25, hi: 0.5 };
-    let lo = env.lo, hi = env.hi;
-    // wheel arches: the floor rises over each wheel; fenders bulge above it
+    // hi = the deck (bonnet, boot) in the middle; hiS = the shoulder on the sides
+    let lo = env.lo;
+    const hi = env.hi;
+    let hiS = hi;
     if (!shape.openWheel) {
+      // fenders: where the wheel would poke above the deck, only the sides rise
+      // over it, blending in with a cosine over 1.6 radii (no steps, no humps
+      // across the bonnet)
       for (const w of wheels) {
-        const R = w.r * 1.12, d = u - w.u;
-        if (Math.abs(d) < R) {
-          const arch = w.r + Math.sqrt(R * R - d * d) * 0.96;
-          lo = Math.max(lo, Math.min(arch, hi - 0.04));
-          const fender = w.r + Math.sqrt(R * R - d * d) + 0.07;
-          if (fender > hi) hi = hi + (fender - hi) * 0.9;
-        }
+        const need = 2 * w.r + 0.05 - hi;
+        const f = Math.abs(u - w.u) / (w.r * 1.1 * 1.6);
+        if (need > 0 && f < 1) hiS = Math.max(hiS, hi + need * 0.5 * (1 + Math.cos(Math.PI * f)));
+      }
+      // wheel arches: a round cut in the side above each wheel
+      for (const w of wheels) {
+        const R = w.r * 1.1, d = u - w.u;
+        if (Math.abs(d) < R) lo = Math.max(lo, Math.min(w.r + Math.sqrt(R * R - d * d), hiS - 0.06));
       }
     }
-    const h = Math.max(0.05, hi - lo);
+    const h = Math.max(0.05, hiS - lo);
     const hw = Math.max(0.12, plan(u));
     const cEnv = cab ? envelope(cab, u) : null;
     const hasCab = !!cEnv && cEnv.hi > hi + 0.03;
@@ -148,7 +158,7 @@ function buildBody(shape: CarShape, wheels: { u: number; r: number }[]): { sil: 
     const crown = 0.03 * W;
     rings.push([
       [0, lo], [hw * 0.86, lo], [hw * 0.985, lo + 0.13 * h], [hw, lo + 0.42 * h], [hw * 0.97, lo + 0.78 * h],
-      [hw * 0.87, hi], [gx, hi + 0.01], [gx * 0.8, top], [gx * 0.38, top + crown * 0.7], [0, top + crown],
+      [hw * 0.87, hiS], [gx, hi + 0.01], [gx * 0.8, top], [gx * 0.38, top + crown * 0.7], [0, top + crown],
     ]);
     us.push(u);
     cabinAt.push(hasCab);
@@ -232,24 +242,25 @@ function buildBody(shape: CarShape, wheels: { u: number; r: number }[]): { sil: 
 
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  return { sil: new SilhouetteMesh(geom), features: new THREE.LineSegments(fg, LINE) };
+  return { sil: new SilhouetteMesh(geom, lineMat), features: new THREE.LineSegments(fg, lineMat) };
 }
 
 /** a round wheel: tyre (silhouette) + both sidewall circles, rim and spokes */
-function buildWheel(r: number, width: number): { group: THREE.Group; sil: SilhouetteMesh } {
+function buildWheel(r: number, width: number, tyreMat: THREE.Material, rimMat: THREE.Material): { group: THREE.Group; sil: SilhouetteMesh } {
   const g = new THREE.CylinderGeometry(r, r, width, 24, 1, false);
   g.rotateZ(Math.PI / 2);
-  const sil = new SilhouetteMesh(g.index ? g : g);
-  const L: number[] = [];
-  const circle = (x: number, rr: number, n = 24) => {
+  const sil = new SilhouetteMesh(g, tyreMat);
+  const T: number[] = []; // tyre: sidewall circles
+  const L: number[] = []; // rim, hub, spokes
+  const circle = (x: number, rr: number, n = 24, out = L) => {
     for (let i = 0; i < n; i++) {
       const a0 = (i / n) * Math.PI * 2, a1 = ((i + 1) / n) * Math.PI * 2;
-      L.push(x, Math.cos(a0) * rr, Math.sin(a0) * rr, x, Math.cos(a1) * rr, Math.sin(a1) * rr);
+      out.push(x, Math.cos(a0) * rr, Math.sin(a0) * rr, x, Math.cos(a1) * rr, Math.sin(a1) * rr);
     }
   };
   for (const side of [-1, 1]) {
     const x = (side * width) / 2;
-    circle(x, r);
+    circle(x, r, 24, T);
     circle(x * 1.01, r * 0.64);
     circle(x * 1.01, r * 0.14, 8);
     for (let k = 0; k < 5; k++) {
@@ -259,8 +270,10 @@ function buildWheel(r: number, width: number): { group: THREE.Group; sil: Silhou
   }
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.Float32BufferAttribute(T, 3));
   const group = new THREE.Group();
-  group.add(sil.mesh, sil.lines, new THREE.LineSegments(lg, LINE));
+  group.add(sil.mesh, sil.lines, new THREE.LineSegments(tg, tyreMat), new THREE.LineSegments(lg, rimMat));
   return { group, sil };
 }
 
@@ -271,15 +284,24 @@ export class LoftCarModel {
   private spinners: THREE.Object3D[] = [];
   private radii: number[] = [];
   private sils: SilhouetteMesh[] = [];
+  private extra: { pivot: THREE.Object3D; r: number }[] = [];
+  /** line colours: body in the car's colour, tyres grey, rims light grey */
+  private bodyMat: THREE.LineBasicMaterial;
+  private tyreMat: THREE.LineBasicMaterial;
+  private rimMat: THREE.LineBasicMaterial;
 
-  constructor(car: Car, shape: CarShape) {
+  constructor(car: Car, shape: CarShape, opts: { color?: number } = {}) {
     const p = car.p;
+    const color = opts.color ?? 0xffffff;
+    this.bodyMat = new THREE.LineBasicMaterial({ color });
+    this.tyreMat = new THREE.LineBasicMaterial({ color: opts.color === undefined ? 0xffffff : 0x6a6a6a });
+    this.rimMat = new THREE.LineBasicMaterial({ color: opts.color === undefined ? 0xffffff : 0x9a9a9a });
     const dz = bodyOffset(p.a, p.b);
     const ws = shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
     // wheel centres in body coordinates (for the arches)
     const axles = car.wheels.filter((w, i) => i % 2 === 0 && (w.front || !shape.hideRearAxle)).map((w) => ({ u: w.x - dz, r: w.front ? ws.rF : ws.rR }));
     for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
-    const { sil, features } = buildBody(shape, axles);
+    const { sil, features } = buildBody(shape, axles, this.bodyMat);
     const bodyGroup = new THREE.Group();
     bodyGroup.position.z = dz;
     bodyGroup.add(sil.mesh, sil.lines, features);
@@ -304,6 +326,8 @@ export class LoftCarModel {
         bodyGroup.add(vectorSolid(ep, 20));
       }
     }
+    // the extruded parts and wings take the body colour too
+    bodyGroup.traverse((o) => { if (o instanceof THREE.LineSegments && o.material === LINE) o.material = this.bodyMat; });
     this.body.add(bodyGroup);
     this.root.add(this.body);
 
@@ -312,7 +336,7 @@ export class LoftCarModel {
       const pivot = new THREE.Group();
       pivot.position.set(w.y, r, w.x);
       const spin = new THREE.Group();
-      const wh = buildWheel(r, w.front ? ws.wF : ws.wR);
+      const wh = buildWheel(r, w.front ? ws.wF : ws.wR, this.tyreMat, this.rimMat);
       spin.add(wh.group);
       this.sils.push(wh.sil);
       pivot.add(spin);
@@ -327,16 +351,54 @@ export class LoftCarModel {
       for (const side of [1, -1]) {
         const pivot = new THREE.Group();
         pivot.position.set((side * p.trackWidth) / 2, ws.rR, u + dz);
-        const wh = buildWheel(ws.rR, ws.wR);
+        const wh = buildWheel(ws.rR, ws.wR, this.tyreMat, this.rimMat);
         pivot.add(wh.group);
         this.sils.push(wh.sil);
         this.root.add(pivot);
+        this.extra.push({ pivot, r: ws.rR });
       }
     }
   }
 
   attach(o: THREE.Object3D): void {
     this.body.add(o);
+  }
+
+  /**
+   * Turn this model into a ghost: no black fill (you see through it) and
+   * dashed white lines.
+   */
+  makeGhost(dashSize = 0.18, gapSize = 0.14): this {
+    const dashed = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize, gapSize });
+    const toRemove: THREE.Object3D[] = [];
+    this.root.traverse((o) => {
+      if (o instanceof THREE.Mesh) toRemove.push(o);
+      if (o instanceof THREE.LineSegments) {
+        o.material = dashed;
+        o.computeLineDistances();
+      }
+    });
+    for (const o of toRemove) o.parent?.remove(o);
+    for (const s of this.sils) s.dashed = true;
+    return this;
+  }
+
+  /** place the model from a recorded pose (ghost and replay playback) */
+  updatePose(
+    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number },
+    _wheelRadius?: number,
+  ): void {
+    this.root.position.set(pose.x, 0, pose.z);
+    this.root.rotation.y = pose.h;
+    this.body.position.y = pose.y;
+    this.body.rotation.x = -pose.p;
+    this.body.rotation.z = pose.r;
+    this.pivots.forEach((pv, i) => {
+      pv.position.y = pose.y + this.radii[i];
+      if (pose.steer !== undefined && i < 2) pv.rotation.y = pose.steer;
+    });
+    for (const e of this.extra) e.pivot.position.y = pose.y + e.r;
+    if (pose.wheel !== undefined) for (const sp of this.spinners) sp.rotation.x = pose.wheel;
   }
 
   update(car: Car): void {
@@ -351,6 +413,8 @@ export class LoftCarModel {
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
+    const [, , RL] = car.wheels;
+    for (const e of this.extra) e.pivot.position.y = RL.ground + e.r;
   }
 
   /** redraw the silhouettes for this camera (call after update, before rendering) */

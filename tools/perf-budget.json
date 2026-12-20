@@ -1,23 +1,23 @@
 {
   "monaco": {
-    "calls": 85,
-    "triangles": 82850,
-    "lines": 29490,
-    "logicMsPerSec": 44
+    "calls": 99,
+    "triangles": 86020,
+    "lines": 30934,
+    "logicMsPerSec": 26
   },
   "monza": {
-    "calls": 70,
-    "triangles": 172648,
-    "lines": 39419,
-    "logicMsPerSec": 33
+    "calls": 84,
+    "triangles": 175818,
+    "lines": 40868,
+    "logicMsPerSec": 20
   },
   "spa-race": {
-    "calls": 115,
-    "triangles": 165850,
-    "lines": 39910,
-    "logicMsPerSec": 56
+    "calls": 165,
+    "triangles": 178500,
+    "lines": 45920,
+    "logicMsPerSec": 44
   },
   "bundle": {
-    "jsGzipKb": 458
+    "jsGzipKb": 486
   }
 }

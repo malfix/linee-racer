@@ -8,6 +8,7 @@ import { CARS, carById } from './cars';
 import { CarModel } from './render/carModel';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
+import { CAR_COLORS } from './realCars/colors';
 import { segments } from './render/vector';
 
 /**
@@ -61,8 +62,9 @@ export function startShowroom(params: URLSearchParams): void {
     };
     const cars = [mk(-SPACING), mk(0), mk(SPACING)];
     const old = new CarModel(cars[0], entry.shape);
-    const loft = new LoftCarModel(cars[1], entry.shape);
-    const sprite = new CarSprite(renderer, entry.params, entry.shape, Number(params.get('cella') ?? 256), pixel);
+    const color = params.has('bianco') ? undefined : CAR_COLORS[entry.id];
+    const loft = new LoftCarModel(cars[1], entry.shape, { color });
+    const sprite = new CarSprite(renderer, entry.params, entry.shape, Number(params.get('cella') ?? 256), pixel, color);
     const group = new THREE.Group();
     group.add(old.root, loft.root);
     scene.add(group, sprite.object);
@@ -95,7 +97,8 @@ export function startShowroom(params: URLSearchParams): void {
     last = now;
     if (turning) heading += dt * 0.35;
     const e = (elev * Math.PI) / 180;
-    camera.position.set(0, 2 + Math.sin(e) * 22, 22 * Math.cos(e));
+    const D = Number(params.get('dist') ?? 22);
+    camera.position.set(0, 2 + Math.sin(e) * D, D * Math.cos(e));
     camera.lookAt(0, 0.7, 0);
     if (cur) {
       for (const c of cur.cars) c.heading = heading;

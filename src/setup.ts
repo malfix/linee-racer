@@ -41,6 +41,8 @@ export interface Setup {
   weather: Weather;
   /** night: only what the headlights reach */
   time: TimeOfDay;
+  /** car lines in the car's own colour, or all white */
+  carColor: 'colori' | 'bianco';
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -61,6 +63,7 @@ export const DEFAULT_SETUP: Setup = {
   elevation: 'verde',
   weather: 'asciutto',
   time: 'giorno',
+  carColor: 'colori',
 };
 
 const KEY = 'linee-racer:setup';
