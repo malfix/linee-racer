@@ -22,7 +22,7 @@ export const ELEVATION_LABEL: Record<ElevationStyle, string> = {
 };
 
 export const ELEVATION_HELP: Record<ElevationStyle, string> = {
-  verde: 'Suolo verde scuro con una griglia grigia ogni 20 m, più la pista nascosta tratteggiata: colline, pendenze e dossi si leggono a colpo d\'occhio. Consigliato.',
+  verde: 'Suolo verde scuro con una griglia grigia ogni 20 m; i pendii oltre i 12-18° diventano montagne marroni; la pista nascosta si vede tratteggiata: colline, pendenze e dossi si leggono a colpo d\'occhio. Consigliato.',
   nero: 'Il suolo è nero come il cielo: colline e dossi nascondono la pista senza vedersi.',
   sagoma: 'Il suolo è grigio-blu scuro: le colline si stagliano contro il cielo nero e si capisce cosa copre la pista.',
   griglia: 'Suolo nero con una griglia grigia tenue ogni 20 m sul suolo: pendenze e dossi si leggono dalla deformazione delle maglie.',
@@ -57,6 +57,8 @@ export interface ElevationLook {
   blue: boolean;
   gridStep: number;
   contourStep: number;
+  /** steep ground (mountains) turns brown */
+  mountain: boolean;
 }
 
 /** ground colours for the silhouette base */
@@ -64,13 +66,17 @@ export const SLATE = 0x10161c;
 export const DARK_GREEN = 0x0c1f12;
 /** the sea (Monaco) under the silhouette styles */
 export const SEA = 0x0a1a3a;
+/** steep ground: mountains, rock and bare earth */
+export const MOUNTAIN_BROWN = 0x4a3018;
+/** slope (degrees) where the ground starts turning brown, and where it is fully brown */
+export const MOUNTAIN_SLOPE: [number, number] = [12, 18];
 
 const BASE_LOOK: ElevationLook = {
-  base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, fill: SLATE, blue: false, gridStep: 20, contourStep: 2,
+  base: 'nero', grid: false, contour: false, xray: false, slope: false, grey: 0.18, fill: SLATE, blue: false, gridStep: 20, contourStep: 2, mountain: false,
 };
 
 const PRESETS: Record<ElevationStyle, Partial<ElevationLook>> = {
-  verde: { base: 'sagoma', fill: DARK_GREEN, grid: true, xray: true },
+  verde: { base: 'sagoma', fill: DARK_GREEN, grid: true, xray: true, mountain: true },
   nero: {},
   sagoma: { base: 'sagoma' },
   griglia: { grid: true },
@@ -105,6 +111,7 @@ export function parseLook(text: string | null): ElevationLook | null {
     else if (k === 'curve') { look.contour = true; if (v) look.contourStep = n; }
     else if (k === 'xray') look.xray = true;
     else if (k === 'pendenza') look.slope = true;
+    else if (k === 'montagne') look.mountain = true;
     else if (k === 'blu') look.blue = true;
     else if (k === 'grigio' && n >= 0) look.grey = n;
     else if (k === 'passo' && n > 0) look.gridStep = n;
@@ -144,6 +151,10 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uContourStep: { value: look.contourStep },
       uMinH: { value: minH },
       uRangeH: { value: Math.max(1, maxH - minH) },
+      uMountain: { value: look.mountain && look.base === 'sagoma' ? 1 : 0 },
+      uBrown: { value: new THREE.Color(MOUNTAIN_BROWN) },
+      // as |normal.y| = cos(slope): steeper = smaller
+      uSteep: { value: new THREE.Vector2(Math.cos((MOUNTAIN_SLOPE[0] * Math.PI) / 180), Math.cos((MOUNTAIN_SLOPE[1] * Math.PI) / 180)) },
     },
     vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
@@ -167,6 +178,9 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
       uniform vec3 uLine;
       uniform vec3 uFill;
       uniform vec3 uSea;
+      uniform float uMountain;
+      uniform vec3 uBrown;
+      uniform vec2 uSteep;
       varying vec3 vWorld;
       varying float vSea;
       varying float vDist;
@@ -182,6 +196,12 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
         vec3 c = vec3(0.0);
         if (uBase == 1) {
           c = uFill * (0.75 + 0.5 * fade);
+          // mountains: the steep ground turns brown, blending in over a few degrees
+          if (uMountain > 0.5) {
+            vec3 nn = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+            float m = 1.0 - smoothstep(uSteep.y, uSteep.x, abs(nn.y));
+            c = mix(c, uBrown * (0.75 + 0.5 * fade), m);
+          }
         } else if (uBase == 2) {
           float t = clamp((vWorld.y - uMinH) / uRangeH, 0.0, 1.0) * 3.0;
           vec3 a = vec3(0.0018, 0.0042, 0.029), b = vec3(0.0018, 0.018, 0.018);

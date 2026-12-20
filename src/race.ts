@@ -32,7 +32,7 @@ import { Autopilot } from './ai/autopilot';
 import { RaceField } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
-import { applyNight, headlights, Rain } from './render/weather';
+import { applyNight, buildSky, headlights, Rain } from './render/weather';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
 
@@ -56,7 +56,8 @@ export function startRace(params: URLSearchParams): void {
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.2, 0.1));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.2, 0.1);
+  composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
   let bloomOn = true;
 
@@ -95,6 +96,14 @@ export function startRace(params: URLSearchParams): void {
   const night = (params.get('ora') ?? setup.time) === 'notte';
   car.rain = rain;
   if (night) applyNight(scene);
+  // daytime sky (ASSETTO → CIELO); at night the sky stays black
+  const sky = !night && (params.get('cielo') ?? setup.sky) === 'azzurro' ? buildSky(rain) : null;
+  if (sky) {
+    scene.add(sky);
+    // only the brightest (white) lines glow: a low threshold would light up the whole sky
+    bloomPass.threshold = 0.7;
+    document.body.classList.add('sky-day');
+  }
   const rainFx = rain ? new Rain() : null;
   if (rainFx) scene.add(rainFx.object);
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
@@ -106,7 +115,10 @@ export function startRace(params: URLSearchParams): void {
   scene.add(carModel.root);
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: LoftCarModel[] = [carModel];
-  const refreshModels = () => { for (const m of models) if (m.root.visible) m.refresh(camera.position); };
+  const refreshModels = () => {
+    for (const m of models) if (m.root.visible) m.refresh(camera.position);
+    sky?.position.copy(camera.position);
+  };
   const beams = (c: Car) => headlights(c.p.a + 0.9, c.p.trackWidth / 2 + 0.15, 0.65);
   if (night) carModel.attach(beams(car));
 

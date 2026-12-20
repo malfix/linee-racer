@@ -1,7 +1,7 @@
 import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
 import { isElevationStyle, type ElevationStyle } from './render/elevation';
-import type { TimeOfDay, Weather } from './render/weather';
+import type { Sky, TimeOfDay, Weather } from './render/weather';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -43,6 +43,8 @@ export interface Setup {
   time: TimeOfDay;
   /** car lines in the car's own colour, or all white */
   carColor: 'colori' | 'bianco';
+  /** daytime sky: light blue, or black like the classic vector display */
+  sky: Sky;
 }
 
 export const DEFAULT_SETUP: Setup = {
@@ -64,6 +66,7 @@ export const DEFAULT_SETUP: Setup = {
   weather: 'asciutto',
   time: 'giorno',
   carColor: 'colori',
+  sky: 'azzurro',
 };
 
 const KEY = 'linee-racer:setup';

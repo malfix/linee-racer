@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Track, TrackQuery } from '../track/track';
 import { FILL, segments } from './vector';
-import { groundMaterial, isPlainBlack, lookOf, type ElevationLook, type ElevationStyle } from './elevation';
+import { groundMaterial, isPlainBlack, lookOf, SEA, type ElevationLook, type ElevationStyle } from './elevation';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -148,7 +148,11 @@ export function buildTerrain(
   const far = new THREE.CircleGeometry(3600, 48);
   far.rotateX(-Math.PI / 2);
   far.translate((b.minX + b.maxX) / 2, -0.6, (b.minZ + b.maxZ) / 2);
-  g.add(new THREE.Mesh(far, FILL));
+  // the far ground has the colour the near ground fades to (black on the
+  // black looks; seen against a light sky it must not be a black band)
+  const lk = lookOf(opt.style ?? 'nero');
+  const farColor = lk.base === 'sagoma' ? new THREE.Color(opt.isSea ? SEA : lk.fill).multiplyScalar(0.75) : null;
+  g.add(new THREE.Mesh(far, farColor ? new THREE.MeshBasicMaterial({ color: farColor, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }) : FILL));
 
   return g;
 }

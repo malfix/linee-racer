@@ -4,7 +4,7 @@ import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
-import { hiddenRoad, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
+import { hiddenRoad, lookOf, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 import { buildMonzaScenery } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 
@@ -114,7 +114,10 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     if (prev) ridge.push(...prev, ...p);
     prev = p;
   }
-  g.add(segments(ridge));
+  const ridgeLines = segments(ridge);
+  // with the mountain look the range on the horizon is brown too
+  if (lookOf(style).mountain) ridgeLines.material = new THREE.LineBasicMaterial({ color: 0xa8743f });
+  g.add(ridgeLines);
 
   return g;
 }

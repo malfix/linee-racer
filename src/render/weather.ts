@@ -109,3 +109,38 @@ function mulberry(seed: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+export type Sky = 'azzurro' | 'nero';
+
+/**
+ * Daytime sky: a dome around the camera, light blue at the horizon fading to
+ * a deeper blue overhead (grey-blue in the rain). Everything solid is a black
+ * fill, so buildings, trees and stands stand out against it as silhouettes.
+ * Follow the camera with sky.position.copy(camera.position).
+ */
+export function buildSky(rain: boolean): THREE.Mesh {
+  const horizon = new THREE.Color(rain ? 0x8a98a4 : 0x9fd0ee);
+  const zenith = new THREE.Color(rain ? 0x52606d : 0x3f8fd6);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uHorizon: { value: horizon }, uZenith: { value: zenith } },
+    vertexShader: /* glsl */ `
+      varying vec3 vDir;
+      void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uHorizon; uniform vec3 uZenith;
+      varying vec3 vDir;
+      void main() {
+        float t = pow(clamp(vDir.y, 0.0, 1.0), 0.55);
+        gl_FragColor = vec4(mix(uHorizon, uZenith, t), 1.0);
+        #include <colorspace_fragment>
+      }`,
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 16), mat);
+  sky.renderOrder = -1000;
+  sky.frustumCulled = false;
+  return sky;
+}

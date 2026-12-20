@@ -48,6 +48,11 @@
       #minimap { left: 22px; bottom: 22px; }
       body.race-mode #menu { display: none; }
 
+      /* daytime sky: white texts need a dark outline to read against it */
+      body.sky-day .hud, body.sky-day #flash, body.sky-day #help {
+        text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,0.6);
+      }
+
       /* ---- touch controls (src/touch.ts) ---- */
       #touch { display: none; }
       body.touch-mode.race-mode #touch { display: block; }
