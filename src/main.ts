@@ -16,3 +16,11 @@ if (params.has('pista')) {
   trackPage('/', 'Menu');
   showMenu(document.getElementById('menu')!);
 }
+
+// offline play + "install app": service worker in production builds only
+// (in dev it would cache Vite's live modules)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => { /* unavailable (private mode, file://) */ });
+  });
+}

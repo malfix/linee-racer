@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#000"/>
+  <g fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
+    <!-- a circuit: two edges of the asphalt -->
+    <path stroke-width="14" d="M120 360 C80 330 80 250 120 210 L210 130 C250 95 300 100 320 140 C335 170 310 200 330 225 C350 250 400 230 420 265 C445 310 410 380 350 390 L190 395 C160 396 140 378 120 360 Z"/>
+    <path stroke-width="8" opacity="0.55" d="M152 338 C125 318 125 262 152 235 L232 164 C258 141 285 145 293 168 C303 198 282 222 306 252 C330 282 376 262 390 285 C405 315 380 352 345 357 L195 362 C176 362 165 350 152 338 Z"/>
+    <!-- start line -->
+    <path stroke-width="10" d="M268 350 L268 404"/>
+  </g>
+</svg>
