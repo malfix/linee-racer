@@ -26,7 +26,7 @@ import { Hud } from './hud';
 import { Gauges } from './gauges';
 import { CarAudio } from './audio';
 import { engineDspConfig } from './engineDsp';
-import { Music, seedOf, songFor } from './music';
+import { Music, seedOf } from './music';
 import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
@@ -153,7 +153,7 @@ export function startRace(params: URLSearchParams): void {
   const music = audio.context ? new Music(audio.context, audio.context.destination, 0.7) : null;
   if (music) {
     music.setVolume(setup.music);
-    music.start(songFor(seedOf(trackEntry.key), 'gara'));
+    music.play(seedOf(trackEntry.key), 'gara');
   }
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
@@ -350,6 +350,7 @@ export function startRace(params: URLSearchParams): void {
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
       ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
       { label: () => `REPLAY ${lastLapRange ? 'ULTIMO GIRO' : 'ULTIMI 60 S'}`, select: startReplay },
+      ...(music ? [{ label: () => `MUSICA: ${music.current} ▶`, select: () => { music.next(); }, stay: true }] : []),
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
       {
         label: () => 'CAMBIA PISTA',
@@ -545,6 +546,7 @@ export function startRace(params: URLSearchParams): void {
     if (looks && input.consume('KeyV')) hud.flash(`modello: ${looks.next()}`);
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
+    if (music && input.consume('KeyJ')) hud.flash(`musica: ${music.next()}`);
     if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); hud.flash(m ? 'audio muto' : 'audio on'); }
     if (input.consume('KeyE') && car.manual && !car.shiftUp()) hud.flash('marcia massima');
     if (input.consume('KeyQ') && car.manual && !car.shiftDown()) hud.flash(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata');

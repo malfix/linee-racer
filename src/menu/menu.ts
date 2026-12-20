@@ -13,7 +13,7 @@ import { loadStats } from '../stats';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
-import { Music, seedOf, songFor } from '../music';
+import { Music, seedOf } from '../music';
 import { AUTO_KEYS, type SetupGroup } from '../setup';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
@@ -42,7 +42,8 @@ function startMenuMusic(): void {
       const ctx = new AudioContext();
       menuMusic = new Music(ctx);
       menuMusic.setVolume(loadSetup().music);
-      menuMusic.start(songFor(seedOf('menu'), 'menu'));
+      // a different calm song at each visit
+      menuMusic.play(seedOf('menu') + Date.now() % 100000, 'menu');
       void ctx.resume();
     } catch { /* no Web Audio */ }
   };
@@ -632,7 +633,7 @@ export function showMenu(root: HTMLElement): void {
         help: () => ELEVATION_HELP[s.elevation] },
       { label: 'MUSICA', group: 'audio', value: () => (s.music === 0 ? 'OFF' : '▮'.repeat(s.music) + '▯'.repeat(10 - s.music)),
         step: (d) => { s.music = Math.max(0, Math.min(10, s.music + d)); menuMusic?.setVolume(s.music); },
-        help: 'Synthwave composta dal gioco in tempo reale: un brano diverso per ogni pista, uno più tranquillo nel menu.' },
+        help: 'Musica anni 80 e 90 composta dal gioco in tempo reale: in gara outrun, eurobeat, italo disco, chiptune e big beat (un brano per pista, J o il menu di pausa per cambiarlo); nel menu synthwave, chillwave e ambient.' },
       { label: 'VOLUME', group: 'audio', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
         step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
@@ -750,6 +751,7 @@ export function showMenu(root: HTMLElement): void {
         <tr><td>GHOST ON/OFF</td><td>F</td><td>X</td></tr>
         <tr><td>TELEMETRIA</td><td>T</td><td></td></tr>
         <tr><td>AUDIO MUTO</td><td>M</td><td></td></tr>
+        <tr><td>BRANO SUCCESSIVO</td><td>J</td><td></td></tr>
         <tr><td>MARCIA SU / GIU (MANUALE)</td><td>E / Q</td><td>RB / LB</td></tr>
         <tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr>
       </table>

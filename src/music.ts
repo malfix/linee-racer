@@ -1,22 +1,60 @@
 /**
- * Synthwave, composed by the code (no recordings, nothing to download).
+ * 80s and 90s music, composed by the code (no recordings, nothing to download).
  *
- * songFor(seed, mood) writes a song: a minor key, a tempo, a four-chord
- * progression of the genre and a form of 8-bar sections that build up and
- * break down. Each track gets its own song (seeded by its key); the menu gets
- * a quieter one (no drums). Music plays it with Web Audio: detuned-saw pad,
- * saw bass with a filter pluck, square arpeggio through a dotted-eighth
- * delay, a triangle lead in the big sections, analog-style drums (kick,
- * snare, hats) and a shared reverb. The scheduler looks 120 ms ahead, so the
- * timing holds even when the game stutters.
+ * Styles: for driving, rhythmic ones (outrun synthwave, 90s eurobeat, italo
+ * disco, 16-bit chiptune, 90s big beat); for the menus, calm ones
+ * (synthwave, chillwave, ambient). songFor(seed, mood) writes a song: a
+ * style, a minor key, a tempo in the style's range, a four-chord
+ * progression and 8-bar sections that build up and break down. Each track
+ * gets its own song; Music.next() moves on to another one.
+ *
+ * Music plays it with Web Audio: pad, bass, arpeggio through a dotted-eighth
+ * delay, chord stabs, lead, drums (analog or chip) and a shared reverb. The
+ * scheduler looks 120 ms ahead, so the timing holds when the game stutters.
  */
 
 export type Mood = 'menu' | 'gara';
+export type StyleKey = 'outrun' | 'eurobeat' | 'italo' | 'chiptune' | 'bigbeat' | 'synthwave' | 'chillwave' | 'ambient';
+
+/**
+ * A style: tempo range, 16-step patterns (x = hit; bass: x root, o octave
+ * up, 5 fifth, . rest; hats: o = open) and its sounds.
+ */
+export interface Style {
+  name: string;
+  mood: Mood;
+  bpm: [number, number];
+  bass: string;
+  kick: string;
+  snare: string;
+  hat: string;
+  /** chord stabs on these steps ('' = none) */
+  stab: string;
+  /** arpeggio rate: every 16th, every 8th, or none */
+  arp: '16' | '8' | 'off';
+  arpWave: OscillatorType;
+  leadWave: OscillatorType;
+  bassWave: OscillatorType;
+  pad: boolean;
+  chip: boolean;
+}
+
+export const STYLES: Record<StyleKey, Style> = {
+  outrun: { name: 'OUTRUN', mood: 'gara', bpm: [112, 124], bass: 'xxxxxxxxxxxxxxxx', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', stab: '', arp: '16', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: true, chip: false },
+  eurobeat: { name: 'EUROBEAT', mood: 'gara', bpm: [150, 158], bass: '.o.o.o.o.o.o.o.o', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..o...o...o...o.', stab: '..x...x...x...x.', arp: '8', arpWave: 'sawtooth', leadWave: 'square', bassWave: 'sawtooth', pad: false, chip: false },
+  italo: { name: 'ITALO DISCO', mood: 'gara', bpm: [118, 126], bass: 'x.o.x.o.x.o.x.o.', kick: 'x...x...x...x...', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', stab: '', arp: '16', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: true, chip: false },
+  chiptune: { name: 'CHIPTUNE 16-BIT', mood: 'gara', bpm: [140, 150], bass: 'x.x.o.x.x.x.o.x.', kick: 'x.....x...x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', stab: '', arp: '16', arpWave: 'square', leadWave: 'square', bassWave: 'triangle', pad: false, chip: true },
+  bigbeat: { name: 'BIG BEAT', mood: 'gara', bpm: [132, 138], bass: 'x..x..x.x..x....', kick: 'x.....x...x.....', snare: '....x..x....x...', hat: 'x.xxx.xxx.xxx.x.', stab: '...x......x.....', arp: 'off', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: true, chip: false },
+  synthwave: { name: 'SYNTHWAVE', mood: 'menu', bpm: [84, 96], bass: 'x.x.x.x.x.x.x.x.', kick: '', snare: '', hat: '...x...x...x...x', stab: '', arp: '16', arpWave: 'square', leadWave: 'triangle', bassWave: 'sawtooth', pad: true, chip: false },
+  chillwave: { name: 'CHILLWAVE', mood: 'menu', bpm: [78, 90], bass: 'x.......x.......', kick: 'x.......x.......', snare: '', hat: '....x.......x...', stab: '', arp: '8', arpWave: 'triangle', leadWave: 'triangle', bassWave: 'sawtooth', pad: true, chip: false },
+  ambient: { name: 'AMBIENT', mood: 'menu', bpm: [66, 76], bass: '', kick: '', snare: '', hat: '', stab: '', arp: '8', arpWave: 'sine', leadWave: 'sine', bassWave: 'sine', pad: true, chip: false },
+};
 
 /** what plays in a section */
-export interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; kick: boolean; snare: boolean; hats: boolean }
+export interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; drums: boolean; stab: boolean }
 
 export interface Song {
+  style: StyleKey;
   /** MIDI note of the key's root (bass octave) */
   root: number;
   bpm: number;
@@ -30,17 +68,18 @@ export interface Song {
 
 /** natural minor scale (semitones) */
 export const MINOR = [0, 2, 3, 5, 7, 8, 10];
-/** triads on the degrees of the minor scale: i, iv, v, VI, VII, III */
+/** triads on the degrees of the minor scale */
 const TRIADS: Record<string, number[]> = {
   i: [0, 3, 7], iv: [5, 8, 12], v: [7, 10, 14], VI: [-4, 0, 3], VII: [-2, 2, 5], III: [3, 7, 10],
 };
-/** the progressions of the genre */
+/** the progressions of the genres */
 const PROGRESSIONS = [
   ['i', 'VI', 'III', 'VII'],
   ['i', 'VII', 'VI', 'VII'],
   ['VI', 'VII', 'i', 'i'],
   ['i', 'iv', 'VI', 'v'],
   ['i', 'VI', 'iv', 'VII'],
+  ['VI', 'III', 'VII', 'i'],
 ];
 
 function rng(seed: number): () => number {
@@ -60,40 +99,48 @@ export function seedOf(text: string): number {
   return h >>> 0;
 }
 
+export function stylesFor(mood: Mood): StyleKey[] {
+  return (Object.keys(STYLES) as StyleKey[]).filter((k) => STYLES[k].mood === mood);
+}
+
 export function songFor(seed: number, mood: Mood): Song {
   const r = rng(seed);
+  const choices = stylesFor(mood);
+  const style = choices[Math.floor(r() * choices.length)];
+  const st = STYLES[style];
   const root = 33 + Math.floor(r() * 7); // A1 … D#2
-  const bpm = mood === 'menu' ? 84 + Math.floor(r() * 12) : 100 + Math.floor(r() * 16);
-  const prog = PROGRESSIONS[Math.floor(r() * PROGRESSIONS.length)];
-  const chords = prog.map((d) => TRIADS[d]);
-  const S = (p: Partial<Section>): Section => ({ pad: false, bass: false, arp: false, lead: false, kick: false, snare: false, hats: false, ...p });
+  const bpm = st.bpm[0] + Math.floor(r() * (st.bpm[1] - st.bpm[0] + 1));
+  const chords = PROGRESSIONS[Math.floor(r() * PROGRESSIONS.length)].map((d) => TRIADS[d]);
+  const S = (p: Partial<Section>): Section => ({ pad: false, bass: false, arp: false, lead: false, drums: false, stab: false, ...p });
   const form: Section[] = mood === 'menu'
-    ? [S({ pad: true }), S({ pad: true, arp: true }), S({ pad: true, arp: true, bass: true }), S({ pad: true, arp: true, bass: true, lead: true, hats: true })]
+    ? [S({ pad: true }), S({ pad: true, arp: true }), S({ pad: true, arp: true, bass: true, drums: true }), S({ pad: true, arp: true, bass: true, lead: true, drums: true })]
     : [
         S({ pad: true, arp: true }),
-        S({ pad: true, arp: true, bass: true, hats: true }),
-        S({ pad: true, arp: true, bass: true, kick: true, snare: true, hats: true }),
-        S({ pad: true, arp: true, bass: true, lead: true, kick: true, snare: true, hats: true }),
+        S({ pad: true, arp: true, bass: true, drums: true }),
+        S({ pad: true, arp: true, bass: true, drums: true, stab: true }),
+        S({ pad: true, arp: true, bass: true, lead: true, drums: true, stab: true }),
         S({ pad: true, bass: true }),
-        S({ pad: true, arp: true, bass: true, lead: true, kick: true, snare: true, hats: true }),
+        S({ pad: true, arp: true, bass: true, lead: true, drums: true, stab: true }),
       ];
-  // lead: a random walk on the scale, mostly on the beat, resting often
+  // lead: a random walk on the scale; busier for the fast styles
+  const busy = st.bpm[0] >= 130 ? 0.5 : 0.35;
   const lead: number[] = [];
   let deg = 7;
   for (let i = 0; i < 16 * 8; i++) {
     const onBeat = i % 4 === 0, half = i % 2 === 0;
-    const play = onBeat ? r() < 0.8 : half ? r() < 0.35 : r() < 0.08;
+    const play = onBeat ? r() < 0.8 : half ? r() < busy : r() < 0.08;
     if (!play) { lead.push(-1); continue; }
     deg = Math.max(4, Math.min(12, deg + Math.round((r() - 0.5) * 4)));
     lead.push(deg);
   }
-  return { root, bpm, chords, form, lead };
+  return { style, root, bpm, chords, form, lead };
 }
 
 /** MIDI note → Hz */
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 /** a scale degree (0 = root, 7 = octave…) → semitones */
 const degree = (d: number) => MINOR[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+const at = (pattern: string, step: number) => pattern.length > 0 && pattern[step % pattern.length] !== '.';
 
 export class Music {
   private bus: GainNode;
@@ -103,8 +150,10 @@ export class Music {
   private noise: AudioBuffer;
   private timer = 0;
   private step = 0;
-  private next = 0;
+  private next_ = 0;
   private song: Song | null = null;
+  private seed = 1;
+  private mood: Mood = 'menu';
   private volume = 5;
   private muted = false;
 
@@ -150,11 +199,33 @@ export class Music {
     this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
   }
 
+  /** name of the style playing (pause menu) */
+  get current(): string {
+    return this.song ? STYLES[this.song.style].name : '';
+  }
+
+  /** play the song of this seed */
+  play(seed: number, mood: Mood): void {
+    this.seed = seed;
+    this.mood = mood;
+    this.start(songFor(seed, mood));
+  }
+
+  /** move on to another song (a different style when there is one) */
+  next(): string {
+    const was = this.song?.style;
+    for (let k = 1; k < 20; k++) {
+      const s = songFor(this.seed + k * 7919, this.mood);
+      if (s.style !== was || k === 19) { this.seed += k * 7919; this.start(s); break; }
+    }
+    return this.current;
+  }
+
   start(song: Song): void {
     this.stop();
     this.song = song;
     this.step = 0;
-    this.next = this.ctx.currentTime + 0.15;
+    this.next_ = this.ctx.currentTime + 0.15;
     this.delay.delayTime.value = (60 / song.bpm) * 0.75;
     this.timer = window.setInterval(() => this.schedule(), 25);
   }
@@ -169,34 +240,42 @@ export class Music {
     if (!song || this.ctx.state !== 'running') return;
     const sixteenth = 60 / song.bpm / 4;
     // after a pause the clock jumped: restart from now instead of catching up
-    if (this.next < this.ctx.currentTime - 0.2) this.next = this.ctx.currentTime + 0.05;
-    while (this.next < this.ctx.currentTime + 0.12) {
-      this.play(song, this.step, this.next, sixteenth);
+    if (this.next_ < this.ctx.currentTime - 0.2) this.next_ = this.ctx.currentTime + 0.05;
+    while (this.next_ < this.ctx.currentTime + 0.12) {
+      this.playStep(song, this.step, this.next_, sixteenth);
       this.step++;
-      this.next += sixteenth;
+      this.next_ += sixteenth;
     }
   }
 
   /** everything that starts on this sixteenth */
-  private play(song: Song, step: number, t: number, six: number): void {
-    const bar = Math.floor(step / 16), inBar = step % 16;
+  private playStep(song: Song, step: number, t: number, six: number): void {
+    const st = STYLES[song.style];
+    const bar = Math.floor(step / 16), i = step % 16;
     const sec = song.form[Math.floor(bar / 8) % song.form.length];
     const chord = song.chords[Math.floor(bar / 2) % song.chords.length];
     const R = song.root;
-    if (sec.pad && inBar === 0 && bar % 2 === 0) for (const n of chord) this.pad(hz(R + 24 + n), t, six * 32);
-    if (sec.bass && inBar % 2 === 0) this.bass(hz(R + chord[0] + (inBar % 4 === 2 ? 12 : 0)), t, six * 1.8);
-    if (sec.arp) {
-      const tones = [...chord, ...chord.map((n) => n + 12)];
-      const k = inBar % tones.length;
-      this.arp(hz(R + 36 + tones[k]), t, six * 0.9);
+    if (sec.pad && st.pad && i === 0 && bar % 2 === 0) for (const n of chord) this.pad(hz(R + 24 + n), t, six * 32, st.mood === 'menu' ? 0.06 : 0.045);
+    if (sec.bass && at(st.bass, i)) {
+      const c = st.bass[i];
+      const n = R + chord[0] + (c === 'o' ? 12 : c === '5' ? 7 : 0);
+      this.bass(hz(n), t, six * (st.bass.length && st.bass[(i + 1) % 16] === '.' ? 1.8 : 0.9), st.bassWave);
     }
+    if (sec.arp && st.arp !== 'off' && (st.arp === '16' || i % 2 === 0)) {
+      const tones = [...chord, ...chord.map((x) => x + 12)];
+      const k = (st.arp === '16' ? i : i / 2) % tones.length;
+      this.arp(hz(R + 36 + tones[k]), t, six * (st.arp === '16' ? 0.9 : 1.8), st.arpWave);
+    }
+    if (sec.stab && at(st.stab, i)) for (const n of chord) this.stab(hz(R + 36 + n), t, six * 1.2);
     if (sec.lead) {
-      const d = song.lead[(bar % 8) * 16 + inBar];
-      if (d >= 0) this.lead(hz(R + 36 + degree(d)), t, six * 3);
+      const d = song.lead[(bar % 8) * 16 + i];
+      if (d >= 0) this.lead(hz(R + 36 + degree(d)), t, six * 3, st.leadWave);
     }
-    if (sec.kick && inBar % 4 === 0) this.kick(t);
-    if (sec.snare && (inBar === 4 || inBar === 12)) this.snare(t);
-    if (sec.hats && inBar % 2 === 1) this.hat(t, inBar === 15 ? 0.12 : 0.035);
+    if (sec.drums) {
+      if (at(st.kick, i)) this.kick(t, st.chip, st.mood === 'menu' ? 0.3 : 0.5);
+      if (at(st.snare, i)) this.snare(t, st.chip);
+      if (at(st.hat, i)) this.hat(t, st.hat[i] === 'o' ? 0.12 : 0.035, st.chip);
+    }
   }
 
   // ---- instruments ----
@@ -204,8 +283,8 @@ export class Music {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(peak, t + attack);
-    g.gain.setValueAtTime(peak, t + attack + hold);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + hold + release);
+    g.gain.setValueAtTime(peak, t + attack + Math.max(0, hold));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + Math.max(0, hold) + release);
     return g;
   }
 
@@ -216,8 +295,8 @@ export class Music {
     return o;
   }
 
-  private pad(f: number, t: number, len: number): void {
-    const g = this.env(t, 0.05, 0.8, len - 1.2, 1.2);
+  private pad(f: number, t: number, len: number, peak: number): void {
+    const g = this.env(t, peak, 0.8, len - 1.2, 1.2);
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 1300; lp.Q.value = 0.6;
     for (const det of [-9, 9]) this.osc('sawtooth', f, t, len + 0.5, det).connect(lp);
@@ -225,43 +304,52 @@ export class Music {
     g.connect(this.bus); g.connect(this.verb);
   }
 
-  private bass(f: number, t: number, len: number): void {
-    const g = this.env(t, 0.22, 0.005, len * 0.5, len * 0.5);
+  private bass(f: number, t: number, len: number, wave: OscillatorType): void {
+    const g = this.env(t, wave === 'sine' ? 0.3 : 0.22, 0.005, len * 0.5, len * 0.5);
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.Q.value = 5;
     lp.frequency.setValueAtTime(1400, t);
     lp.frequency.exponentialRampToValueAtTime(220, t + len);
-    this.osc('sawtooth', f, t, len).connect(lp).connect(g).connect(this.bus);
+    this.osc(wave, f, t, len).connect(lp).connect(g).connect(this.bus);
   }
 
-  private arp(f: number, t: number, len: number): void {
-    const g = this.env(t, 0.05, 0.003, 0.02, len);
+  private arp(f: number, t: number, len: number, wave: OscillatorType): void {
+    const g = this.env(t, wave === 'sine' ? 0.08 : 0.05, 0.003, 0.02, len);
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 3200;
-    this.osc('square', f, t, len + 0.05).connect(lp).connect(g);
+    this.osc(wave, f, t, len + 0.05).connect(lp).connect(g);
     g.connect(this.bus); g.connect(this.delay);
   }
 
-  private lead(f: number, t: number, len: number): void {
+  /** a short detuned-saw chord hit (eurobeat, big beat) */
+  private stab(f: number, t: number, len: number): void {
+    const g = this.env(t, 0.035, 0.002, len * 0.3, len * 0.7);
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(900, t + len);
+    for (const det of [-14, 0, 14]) this.osc('sawtooth', f, t, len, det).connect(lp);
+    lp.connect(g); g.connect(this.bus); g.connect(this.verb);
+  }
+
+  private lead(f: number, t: number, len: number, wave: OscillatorType): void {
     const g = this.env(t, 0.07, 0.02, len * 0.6, len * 0.6);
-    const o = this.osc('triangle', f, t, len * 1.3);
+    const o = this.osc(wave, f, t, len * 1.3);
     // vibrato
     const lfo = this.osc('sine', 5.5, t, len * 1.3);
     const depth = this.ctx.createGain();
     depth.gain.value = f * 0.006;
     lfo.connect(depth).connect(o.frequency);
-    const o2 = this.osc('sawtooth', f, t, len * 1.3, 7);
     const lp = this.ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 2600;
-    o.connect(lp); o2.connect(lp);
+    o.connect(lp);
+    if (wave !== 'sine') this.osc('sawtooth', f, t, len * 1.3, 7).connect(lp);
     lp.connect(g); g.connect(this.bus); g.connect(this.verb); g.connect(this.delay);
   }
 
-  private kick(t: number): void {
-    const o = this.osc('sine', 150, t, 0.4);
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-    o.connect(this.env(t, 0.5, 0.002, 0.02, 0.32)).connect(this.bus);
+  private kick(t: number, chip: boolean, peak: number): void {
+    const o = this.osc(chip ? 'square' : 'sine', 150, t, 0.4);
+    o.frequency.setValueAtTime(chip ? 220 : 150, t);
+    o.frequency.exponentialRampToValueAtTime(chip ? 55 : 42, t + 0.12);
+    o.connect(this.env(t, chip ? peak * 0.5 : peak, 0.002, 0.02, chip ? 0.15 : 0.32)).connect(this.bus);
   }
 
   private noiseHit(t: number, type: BiquadFilterType, freq: number, peak: number, len: number, verb: boolean): void {
@@ -276,12 +364,12 @@ export class Music {
     src.stop(t + len + 0.05);
   }
 
-  private snare(t: number): void {
-    this.noiseHit(t, 'bandpass', 1900, 0.3, 0.18, true);
-    this.osc('triangle', 190, t, 0.12).connect(this.env(t, 0.15, 0.001, 0.01, 0.1)).connect(this.bus);
+  private snare(t: number, chip: boolean): void {
+    this.noiseHit(t, 'bandpass', chip ? 3000 : 1900, 0.3, chip ? 0.1 : 0.18, !chip);
+    if (!chip) this.osc('triangle', 190, t, 0.12).connect(this.env(t, 0.15, 0.001, 0.01, 0.1)).connect(this.bus);
   }
 
-  private hat(t: number, len: number): void {
-    this.noiseHit(t, 'highpass', 8000, 0.08, len, false);
+  private hat(t: number, len: number, chip: boolean): void {
+    this.noiseHit(t, 'highpass', chip ? 6000 : 8000, 0.08, len, false);
   }
 }
