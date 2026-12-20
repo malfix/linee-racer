@@ -14,8 +14,10 @@ import {
  *  - impacts: noise burst + low thump on wall hits
  *  - gear shifts: short dip of the engine
  *
- * Browsers only allow audio after a user gesture (key or click on the page);
- * a gamepad press doesn't count. Until then `started` is false.
+ * Browsers only allow audio after a user gesture (key, click or touch); a
+ * gamepad press doesn't count. Chrome/Edge carry a gesture made in the menu
+ * over to the race page, so there it starts at once; until it runs `started`
+ * is false.
  */
 
 export interface SoundState {
@@ -33,6 +35,9 @@ export interface SoundState {
   /** wheels on a kerb, 0..1 */
   kerb: number;
 }
+
+/** events that count as a user gesture for the browser's autoplay policy */
+const GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click'] as const;
 
 export function squealGain(slip: number, speed: number): number {
   return Math.max(0, Math.min(1, (slip - 0.95) * 2.2)) * Math.min(1, speed / 8) * 0.28;
@@ -58,11 +63,23 @@ export class CarAudio {
   private noise!: AudioBuffer;
   private lastGear = 1;
   private muted = false;
+  private paused = false;
 
   constructor(private volume: number, private sound: EngineSound) {
-    const start = () => this.init();
-    addEventListener('keydown', start, { once: true });
-    addEventListener('pointerdown', start, { once: true });
+    // Build the graph right away: Chrome/Edge remember a click or key in the
+    // menu across the same-site navigation that starts the race, so the
+    // context is already running. Elsewhere it starts suspended and the first
+    // gesture on this page resumes it.
+    try { this.init(); } catch { /* no Web Audio */ }
+    const resume = () => {
+      if (!this.ctx) { try { this.init(); } catch { return; } }
+      const ctx = this.ctx!;
+      if (ctx.state === 'running') { stop(); return; }
+      if (this.paused) return;
+      void ctx.resume().then(() => { if (ctx.state === 'running') stop(); });
+    };
+    const stop = () => { for (const ev of GESTURES) removeEventListener(ev, resume, true); };
+    for (const ev of GESTURES) addEventListener(ev, resume, true);
     // hook for the browser smoke test
     (window as unknown as { __lineeAudioState?: () => string }).__lineeAudioState = () => this.ctx?.state ?? 'none';
   }
@@ -84,6 +101,7 @@ export class CarAudio {
 
   /** pause: silence everything (keeps the graph) */
   suspend(on: boolean): void {
+    this.paused = on;
     if (!this.ctx) return;
     if (on) void this.ctx.suspend();
     else void this.ctx.resume();

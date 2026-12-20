@@ -99,7 +99,7 @@ export function startRace(params: URLSearchParams): void {
   let soundHits = 0;
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
-  setTimeout(() => { if (!audio.started) hud.flash('premi un tasto per attivare l\u2019audio'); }, 600);
+  setTimeout(() => { if (!audio.started) hud.flash('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
   const hud = new Hud();
 
   let steerAssist = setup.steerAssist;
