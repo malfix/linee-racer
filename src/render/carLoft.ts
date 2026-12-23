@@ -52,6 +52,8 @@ export class SilhouetteMesh {
 
   /** true on a ghost: dashed lines need their distances after each redraw */
   dashed = false;
+  /** distance along the outline, for dashed lines: allocated once, on the first dashed redraw */
+  private dist: THREE.BufferAttribute | null = null;
 
   constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE) {
     this.mesh = new THREE.Mesh(geom, FILL);
@@ -83,7 +85,7 @@ export class SilhouetteMesh {
     this.edges = Int32Array.from(list);
     this.out = new Float32Array((list.length / 4) * 6);
     const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.BufferAttribute(this.out, 3));
+    lg.setAttribute('position', new THREE.BufferAttribute(this.out, 3).setUsage(THREE.DynamicDrawUsage));
     lg.setDrawRange(0, 0);
     this.lines = new THREE.LineSegments(lg, lineMat);
     this.lines.frustumCulled = false;
@@ -91,22 +93,49 @@ export class SilhouetteMesh {
 
   /** redraw the outline as seen from `eye` (world space) */
   refresh(eye: THREE.Vector3): void {
-    const local = this.mesh.worldToLocal(this.tmp.copy(eye));
+    // the lines, not the mesh: they share parent and transform, and on a ghost
+    // the mesh is taken out of the scene (its matrix would be the identity)
+    const local = this.lines.worldToLocal(this.tmp.copy(eye));
     const n = this.normals, c = this.centers, e = this.edges, p = this.pos, o = this.out;
-    let k = 0;
+    const g = this.lines.geometry;
+    let dist: Float32Array | null = null;
+    if (this.dashed) {
+      if (!this.dist) {
+        this.dist = new THREE.BufferAttribute(new Float32Array(o.length / 3), 1).setUsage(THREE.DynamicDrawUsage);
+        g.setAttribute('lineDistance', this.dist);
+      }
+      dist = this.dist.array as Float32Array;
+    }
+    let k = 0, run = 0;
     for (let i = 0; i < e.length; i += 4) {
       const f1 = e[i + 2] * 3, f2 = e[i + 3] * 3;
       const s1 = n[f1] * (local.x - c[f1]) + n[f1 + 1] * (local.y - c[f1 + 1]) + n[f1 + 2] * (local.z - c[f1 + 2]) > 0;
       const s2 = n[f2] * (local.x - c[f2]) + n[f2 + 1] * (local.y - c[f2 + 1]) + n[f2 + 2] * (local.z - c[f2 + 2]) > 0;
       if (s1 === s2) continue;
       const a = e[i] * 3, b = e[i + 1] * 3;
+      if (dist) {
+        // running length along the drawn segments (what computeLineDistances
+        // would give, without a new array and a new GPU buffer every frame)
+        const v = k / 3;
+        dist[v] = run;
+        run += Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]);
+        dist[v + 1] = run;
+      }
       o[k++] = p[a]; o[k++] = p[a + 1]; o[k++] = p[a + 2];
       o[k++] = p[b]; o[k++] = p[b + 1]; o[k++] = p[b + 2];
     }
-    const g = this.lines.geometry;
     g.setDrawRange(0, k / 3);
-    (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    if (this.dashed) this.lines.computeLineDistances();
+    // upload only what is drawn (a few hundred edges of the thousands in the buffer)
+    if (k === 0) return;
+    const attr = g.attributes.position as THREE.BufferAttribute;
+    attr.clearUpdateRanges();
+    attr.addUpdateRange(0, k);
+    attr.needsUpdate = true;
+    if (this.dist) {
+      this.dist.clearUpdateRanges();
+      this.dist.addUpdateRange(0, k / 3);
+      this.dist.needsUpdate = true;
+    }
   }
 }
 

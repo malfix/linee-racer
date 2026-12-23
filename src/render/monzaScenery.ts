@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { FILL, segments, vectorSolid } from './vector';
 import { buildBankingGeometry } from '../track/banking';
+import type { HeightAt } from './terrain';
 
 /**
  * Monza: a few references only — the old high-speed banking (from OSM),
@@ -10,6 +11,7 @@ import { buildBankingGeometry } from '../track/banking';
 export function buildMonzaScenery(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
+  ground?: HeightAt,
 ): THREE.Group {
   const g = new THREE.Group();
   const f = track.data.features ?? {};
@@ -35,6 +37,7 @@ export function buildMonzaScenery(
 
   // ---- grandstands on the main straight, opposite the pits ----
   const side = -(f.pitSide ?? -1);
+  const skirt: number[] = [];
   for (const s of [120, 300, 480]) {
     const i = track.indexAtS(s);
     const smp = track.samples[i];
@@ -43,6 +46,7 @@ export function buildMonzaScenery(
     stand.position.set(smp.x + smp.nx * lat, smp.y, smp.z + smp.nz * lat);
     stand.rotation.y = Math.atan2(smp.tx, smp.tz) + (side > 0 ? 0 : Math.PI);
     g.add(stand);
+    if (ground) standSkirt(skirt, stand, 110, ground);
   }
 
   // ---- park trees: merged into one fill mesh + one line set ----
@@ -56,7 +60,7 @@ export function buildMonzaScenery(
       const q = track.closestFar(tx, tz, track.lastFarDistance + 30);
       if (Math.abs(q.lateral) < track.halfWidth(q.index) + 22) continue;
       if (nearBanking(f.banking ?? [], tx, tz, 20)) continue;
-      const y = track.samples[q.index].y;
+      const y = ground ? ground(tx, tz) : track.samples[q.index].y;
       const h = 6 + rnd() * 5, r = 3.5 + rnd() * 2.5, trunk = 2.5 + rnd() * 1.5;
       lines.push(tx, y, tz, tx, y + trunk, tz);
       const apex: [number, number, number] = [tx, y + trunk + h, tz];
@@ -76,7 +80,33 @@ export function buildMonzaScenery(
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
   g.add(new THREE.Mesh(tg, FILL), segments(lines));
+  if (skirt.length) {
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(skirt, 3));
+    g.add(new THREE.Mesh(sg, FILL));
+  }
   return g;
+}
+
+/** footprint of a grandstand in its own frame: 9 m deep (x), `length` long (z) */
+const STAND_DEPTH = 9;
+
+/**
+ * A grandstand belongs to the road and stays at its height; where the ground
+ * falls away under it, black walls (fill only) go from its base down to the
+ * ground at each corner, so it does not hang in the air. Appends triangles in
+ * world coordinates to `tris`. `stand` must already be placed and rotated.
+ */
+export function standSkirt(tris: number[], stand: THREE.Object3D, length: number, ground: HeightAt): void {
+  stand.updateMatrix();
+  const corners = [[0, -length / 2], [STAND_DEPTH, -length / 2], [STAND_DEPTH, length / 2], [0, length / 2]]
+    .map(([u, w]) => new THREE.Vector3(u, 0, w).applyMatrix4(stand.matrix));
+  const foot = corners.map((p) => Math.min(p.y, ground(p.x, p.z)));
+  for (let k = 0; k < 4; k++) {
+    const a = corners[k], b = corners[(k + 1) % 4], fa = foot[k], fb = foot[(k + 1) % 4];
+    if (a.y - fa < 0.01 && b.y - fb < 0.01) continue;
+    tris.push(a.x, fa, a.z, b.x, fb, b.z, b.x, b.y, b.z, a.x, fa, a.z, b.x, b.y, b.z, a.x, a.y, a.z);
+  }
 }
 
 function nearBanking(lines: [number, number][][], x: number, z: number, d: number): boolean {
