@@ -18,6 +18,7 @@ export function freshField(old: RaceField, player: { car: Car; sim: Sim }): Race
     old.totalLaps,
     rivals.map((r) => r.driver),
     old.difficulty,
+    old.pace,
   );
   field.racers.slice(1).forEach((r, k) => {
     r.color = rivals[k].color;

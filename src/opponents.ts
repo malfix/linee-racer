@@ -1,6 +1,6 @@
 import { Car, type CarInput } from './physics/car';
 import { Sim } from './sim';
-import { Autopilot } from './ai/autopilot';
+import { AI_TICK_STEPS, Autopilot } from './ai/autopilot';
 import type { CarEntry } from './cars';
 import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
@@ -49,19 +49,66 @@ export const COUNTDOWN = 3.5;
 
 export type Difficulty = 'facile' | 'medio' | 'difficile';
 
+export interface Level {
+  /** grip share of the slowest and of the fastest opponent (of the autopilot's theoretical grip) */
+  min: number;
+  max: number;
+  /** racecraft 0..1: how far ahead they plan a pass, how quickly they change line, how close they follow */
+  craft: number;
+  /** deceleration planned on a straight (g at the reference grip): lower = brakes earlier */
+  straightBrakingG: number;
+}
+
 /**
- * Difficulty: the opponents' pace (share of the theoretical grip they use,
- * spread from the slowest to the fastest) and their racecraft (0..1): how
- * far ahead they plan an overtake, how quickly they change line, how close
- * they follow. Past ~0.82 the autopilot only crashes more (measured: laps
- * get slower, wall hits multiply), so the hard level is mostly racecraft
- * and later straight-line braking.
+ * Difficulty: what it takes to win, measured against the car's reference AI
+ * lap of that track (the one in CLASSIFICHE, grip share 0.68). The lap time
+ * moves slowly with the grip share, so the levels are far apart on purpose.
+ * Laps alone on the track at Zandvoort, Monaco, Monza and Albert Park, from
+ * the Mini to the F2004, slower than the reference by:
+ *
+ *   facile      0.26-0.38   23-46% the slowest, 12-25% the fastest: a tidy,
+ *                           unhurried lap wins; they brake early
+ *   medio       0.42-0.58   10-21% the slowest, 3-6% the fastest: it takes a good lap
+ *   difficile   0.60-0.70   2-5% the slowest; the fastest is 1% quicker than
+ *                           the reference: it takes a lap at the reference
+ *
+ * The hard level stops at the reference's own pace and braking on purpose:
+ * past it the autopilot crashes more than it gains (at 0.74 with later
+ * braking 9 cars of 50 touch a wall at Albert Park, 24 at Jeddah, 29 leave the
+ * road at Spa, for 1% of lap time), and a rival in the wall is not a harder
+ * race. What makes it hard besides the pace is racecraft.
+ * tests/difficulty.test.ts keeps these bands true.
  */
-export const DIFFICULTY: Record<Difficulty, { min: number; max: number; craft: number; straightBrakingG: number }> = {
-  facile: { min: 0.56, max: 0.72, craft: 0, straightBrakingG: 0.85 },
-  medio: { min: 0.64, max: 0.78, craft: 0.5, straightBrakingG: 0.9 },
-  difficile: { min: 0.72, max: 0.82, craft: 1, straightBrakingG: 0.98 },
+export const DIFFICULTY: Record<Difficulty, Level> = {
+  facile: { min: 0.26, max: 0.38, craft: 0, straightBrakingG: 0.6 },
+  medio: { min: 0.42, max: 0.58, craft: 0.5, straightBrakingG: 0.8 },
+  difficile: { min: 0.60, max: 0.70, craft: 1, straightBrakingG: 0.85 },
 };
+/** grip share of opponent `k` of `n` on the grid: the slowest starts in front, the fastest right ahead of the player */
+export function rivalSkill(level: Level, k: number, n: number): number {
+  return level.min + (level.max - level.min) * (n > 1 ? k / (n - 1) : 0.5);
+}
+/** the driver of an opponent: the autopilot at that grip share (times the car's own caution) */
+export function tuneRival(ai: Autopilot, level: Level, skill: number, aiPace = 1): void {
+  ai.aggression = skill * aiPace;
+  ai.straightBrakingG = level.straightBrakingG;
+}
+/**
+ * How much of the level's pace the opponents use with a car on a track: all of
+ * it, or 85% where the car's own reference lap there left the road or touched
+ * a wall (measured: easing off cleans up more than half of those laps; the
+ * others are cars the autopilot cannot drive tidily at any pace).
+ */
+export function rivalPace(referenceLap: { lap: number | null; clean: boolean } | undefined): number {
+  return referenceLap && (referenceLap.lap === null || !referenceLap.clean) ? 0.85 : 1;
+}
+/** pace of a car that has taken the flag and is driving round (grip share) */
+const COOL_DOWN = 0.35;
+/** nose to tail of a car, and how far apart two cars must be sideways to pass each other (m) */
+const CAR_LENGTH = 4.4;
+const CAR_CLEAR = 2.3;
+/** the room kept between two cars side by side, centre to centre (m) */
+const ALONGSIDE = 3.2;
 /** the fastest pace of any level (100% in the results) */
 export const SKILL_MAX = DIFFICULTY.difficile.max;
 /** opponents' line colours: bright and different from each other */
@@ -73,6 +120,9 @@ export class RaceField {
   t = -COUNTDOWN;
   /** hardest contact the player took since last read (m/s of speed change) */
   playerHit = 0;
+  private events: string[] = [];
+  /** physics steps left before the next tick */
+  private sinceTick = 0;
 
   constructor(
     readonly track: Track,
@@ -82,6 +132,11 @@ export class RaceField {
     /** AI drivers in grid order; default: random, all different from the player's */
     aiDrivers?: DriverEntry[],
     readonly difficulty: Difficulty = 'facile',
+    /**
+     * Share of the level's pace the opponents drive at (1 = all of it): below 1 where
+     * the autopilot is known to struggle with this car on this track (see `rivalPace`).
+     */
+    readonly pace = 1,
   ) {
     const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
@@ -106,9 +161,8 @@ export class RaceField {
       const sim = new Sim(car, track);
       sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
       const ai = new Autopilot(track);
-      const skill = level.min + (level.max - level.min) * (opponents > 1 ? k / (opponents - 1) : 0.5);
-      ai.aggression = skill * (entry.aiPace ?? 1);
-      ai.straightBrakingG = level.straightBrakingG;
+      const skill = rivalSkill(level, k, opponents);
+      tuneRival(ai, level, skill, (entry.aiPace ?? 1) * pace);
       const r = mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2);
       r.skill = skill;
       r.craft = level.craft;
@@ -154,9 +208,18 @@ export class RaceField {
     return [...this.racers].sort((a, b) => this.progress(b) - this.progress(a));
   }
 
-  /** per rendered frame: AI decisions + lap bookkeeping. Returns events for the HUD. */
-  frame(dt: number): string[] {
-    const events: string[] = [];
+  /** events since the last call, for the HUD: 'lap:N', 'player-finish', 'finish:NAME' */
+  frame(): string[] {
+    return this.events.splice(0);
+  }
+
+  /**
+   * The field's own clock tick, every AI_TICK_STEPS physics steps: where each
+   * car is, laps and flags, and the AI's decisions. It runs on the simulation
+   * clock, not on the rendered frames: the opponents drive the same race at
+   * 30, 60 or 144 Hz, and the same way as in the reference laps.
+   */
+  private tick(dt: number): void {
     const L = this.track.length;
     for (const r of this.racers) {
       const q = this.track.closest(r.car.x, r.car.z, r.hint);
@@ -164,7 +227,7 @@ export class RaceField {
       r.s = q.s;
       r.lateral = q.lateral;
       if (r.lastS > 0.8 * L && q.s < 0.2 * L && this.started) {
-        // the instant the timing line saw, when it belongs to this crossing; else the frame's clock
+        // the instant the timing line saw, when it belongs to this crossing; else the tick's clock
         const seen = r.line.crossedAt;
         const at = seen !== null && this.t - seen < 0.25 && (!r.crossedStart || seen > r.lapStart) ? seen : this.t;
         if (!r.crossedStart) {
@@ -177,9 +240,11 @@ export class RaceField {
           r.lapStart = at;
           if (r.laps >= this.totalLaps) {
             r.finished = at;
-            events.push(r === this.player ? 'player-finish' : `finish:${r.name}`);
+            // the race is over for this car: it drives round at an easy pace
+            if (r.ai) r.ai.aggression = Math.min(r.ai.aggression, COOL_DOWN);
+            this.events.push(r === this.player ? 'player-finish' : `finish:${r.name}`);
           } else if (r === this.player) {
-            events.push(`lap:${r.laps + 1}`);
+            this.events.push(`lap:${r.laps + 1}`);
           }
         }
         r.halfway = false;
@@ -188,51 +253,90 @@ export class RaceField {
       r.lastS = q.s;
     }
     for (const r of this.racers) if (r.ai) this.decide(r, dt);
-    return events;
   }
 
-  /** overtaking: move aside from a slower car ahead, or follow it if there's no room */
+  /**
+   * Traffic, in this order of importance:
+   *  - never drive into the back of a car on our path: brake down to its speed
+   *    within the gap, keeping a driver's reaction time in hand;
+   *  - side by side, hold our side of the other car instead of turning in on it;
+   *  - pick a line clear of every slower car ahead (all of them at once: the way
+   *    round one must not end in the back of another); if there is none, follow.
+   */
   private decide(r: Racer, dt: number): void {
     const ai = r.ai!;
     const L = this.track.length;
-    const hw = this.track.samples[r.hint].hw;
-    let target = r.baseOffset;
+    const lim = this.track.samples[r.hint].hw - 1.4;
+    const v = r.car.speed;
+    // the deceleration to count on behind another car: well inside the one planned for a corner
+    const decel = 0.7 * ai.plannedBraking(r.car);
+    // better racecraft follows closer (in the slipstream) and sees a pass coming from further back
+    const headway = 0.3 - 0.12 * r.craft;
+    const sight = 28 + 17 * r.craft;
+    let hold: number | null = null;
+    /** lateral positions of the slower cars ahead */
+    const slower: number[] = [];
     ai.speedCap = Infinity;
     for (const o of this.racers) {
       if (o === r) continue;
       let ahead = o.s - r.s;
       if (ahead < -L / 2) ahead += L;
       if (ahead > L / 2) ahead -= L;
-      // better racecraft: sees the move coming from further back
-      if (ahead <= 2 || ahead > 28 + 17 * r.craft) continue;
-      if (Math.abs(o.lateral - ai.offset) > 2.6) continue; // not in our way
-      if (o.car.speed > r.car.speed + 1.5) continue; // pulling away anyway
-      // pass on the side with more room
-      const passLeft = o.lateral - 3.2, passRight = o.lateral + 3.2;
-      const roomRight = passLeft > -hw + 1.4, roomLeft = passRight < hw - 1.4;
-      if (roomLeft && (o.lateral <= 0 || !roomRight)) target = passRight;
-      else if (roomRight) target = passLeft;
-      else ai.speedCap = Math.max(5, o.car.speed - 0.5 + 0.4 * r.craft); // no room: follow (closer with racecraft, in the slipstream)
+      // alongside (or just past it: its nose is still there): hold our side, a car's width apart
+      if (ahead < CAR_LENGTH + 1.5 && ahead > -CAR_LENGTH - 3 && Math.abs(r.lateral - o.lateral) < ALONGSIDE) {
+        const side = r.lateral >= o.lateral ? 1 : -1;
+        hold = Math.max(-lim, Math.min(lim, o.lateral + side * ALONGSIDE));
+      }
+      if (ahead <= 0.5) continue;
+      // its speed along the road (a car spun across the track is a standing obstacle)
+      const vo = Math.max(0, o.car.vx);
+      const closing = Math.max(0, v - vo);
+      if (ahead > sight + (closing * closing) / (2 * decel) + 2.5 * closing) continue;
+      // on our path right now: the speed from which we can still slow to its own within the gap
+      if (Math.abs(o.lateral - r.lateral) < CAR_CLEAR) {
+        const gap = ahead - CAR_LENGTH - 1 - headway * v;
+        ai.speedCap = Math.min(ai.speedCap, Math.max(3, Math.sqrt(vo * vo + 2 * decel * Math.max(0, gap))));
+      }
+      // a car to get past, unless it is pulling away anyway
+      if (ahead > 2 && ahead <= sight + 2.5 * closing && o.car.speed <= v + 1.5) slower.push(o.lateral);
     }
-    const rate = (1.2 + 1.2 * r.craft) * dt; // m per frame: smooth lane change, quicker with racecraft
-    ai.offset += Math.max(-rate, Math.min(rate, target - ai.offset));
-    r.ctl = this.started && r.finished === null ? ai.drive(r.car, r.hint, dt) : r.finished !== null ? ai.drive(r.car, r.hint, dt) : IDLE;
+    // the line: our own if it is clear, else the clear one nearest to where we are (a pass
+    // once begun is carried on), else behind the cars ahead, where the gap rule above holds us
+    const clear = (x: number) => slower.every((lat) => Math.abs(lat - x) >= ALONGSIDE - 0.3);
+    let target = r.baseOffset;
+    if (!clear(target)) {
+      target = ai.offset;
+      let best = Infinity;
+      for (const lat of slower) {
+        for (const x of [lat - ALONGSIDE, lat + ALONGSIDE]) {
+          const d = Math.abs(x - r.lateral);
+          if (Math.abs(x) <= lim && clear(x) && d < best) { best = d; target = x; }
+        }
+      }
+    }
+    const rate = (1.2 + 1.2 * r.craft) * dt; // m per tick: smooth lane change, quicker with racecraft
+    ai.offset += Math.max(-rate, Math.min(rate, (hold ?? target) - ai.offset));
+    r.ctl = this.started ? ai.drive(r.car, r.hint, dt) : IDLE;
   }
 
-  /** one physics step for the AI cars (the player is stepped by the game) + contacts */
+  /**
+   * One physics step of the race: the clock (countdown included), the AI cars
+   * (the player's is stepped by the game, before this), contacts, slipstream.
+   */
   step(dt: number): void {
-    if (this.started) this.t += dt;
+    // the countdown ends on a step, not on a frame: everybody leaves at the same instant
+    this.t = this.started ? this.t + dt : Math.min(0, this.t + dt);
+    if (this.sinceTick <= 0) {
+      this.tick(AI_TICK_STEPS * dt);
+      this.sinceTick = AI_TICK_STEPS;
+    }
+    this.sinceTick--;
     for (const r of this.racers) if (r.ai) r.sim.step(dt, r.ctl);
     const cars = this.racers.map((r) => r.car);
     const me = this.player.car;
     collideCars(cars, (a, b, dv) => { if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv); });
     applySlipstream(cars);
     if (this.started) for (const r of this.racers) r.line.step(r.car.x, r.car.z, this.t);
-  }
-
-  /** advance the countdown clock while nobody moves */
-  tickCountdown(dt: number): void {
-    if (!this.started) this.t = Math.min(0, this.t + dt);
   }
 }
 
