@@ -1,7 +1,7 @@
 import { Track, type TrackData } from '../track/track';
 import { trackStats } from '../trackStats';
-import { CARS } from '../cars';
-import { lastCarId } from '../setup';
+import { GARAGE } from '../garage';
+import { carStart } from '../menu/lastChoice';
 import { t } from '../i18n';
 import {
   MAX_WIDTH, MIN_WIDTH, NAME_MAX, cleanName, clearTrackTimes, deleteCustomTrack, escapeHtml, loadCustomTracks, newCustomKey,
@@ -516,7 +516,8 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
       if (a === 'oval') { const view = { k, ox, oz }; pts = oval(); selected = -1; commit(null, view); fit(); rebuild(true); }
       if (a === 'save') save();
       if (a === 'test' && save()) {
-        const q = new URLSearchParams({ pista: cur.key, auto: lastCarId() ?? CARS[0].id });
+        // the car a quick race would take: the last one driven if it is still open, never a locked one
+        const q = new URLSearchParams({ pista: cur.key, auto: GARAGE[carStart()].id });
         if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
         location.search = q.toString();
       }

@@ -100,6 +100,7 @@ export const UI_EN: [string, string][] = [
   ['MANCANO {n} PUNTI', '{n} POINTS TO GO'],
   ['{n} / {n} PUNTI', '{n} / {n} POINTS'],
   ['+{n} PUNTI', '+{n} POINTS'],
+  ['+{n} PUNTO', '+{n} POINT'],
   ['KM DI GARA ×{n}', 'RACE KM ×{n}'],
   ['TUTTE LE AUTO SBLOCCATE', 'ALL CARS UNLOCKED'],
   ['{n} NUOVE AUTO', '{n} NEW CARS'],

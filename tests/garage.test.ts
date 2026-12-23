@@ -5,6 +5,7 @@ import {
   awardPoints, CAR_COST, completedCars, FREE_CARS, GARAGE, GARAGE_SEEN, GARAGE_SEEN_KEY, garageProgress, isUnlocked, lapPoints, markCompleted,
   migrateSave, nextCarLine, pointsGained, parseStatsKey, raceBonusPoints, raceMultiplier, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds,
 } from '../src/garage';
+import { carStart } from '../src/menu/lastChoice';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { TRACK_GEO } from '../src/track/geo';
@@ -265,6 +266,18 @@ describe('garage', () => {
     expect(awardPoints(CAR_COST)).toBeNull();
     expect(unlockedCount()).toBe(FREE_CARS);
     expect(() => markCompleted('monza', GARAGE[0].id)).not.toThrow();
+  });
+
+  it('the car taken without asking (quick race, the editor\'s test drive, the setup screen) is always an open one', () => {
+    // a new player: the fastest of the free cars, not the first of the list of all cars
+    expect(carStart()).toBe(FREE_CARS - 1);
+    // the last car driven, while it is open
+    localStorage.setItem('linee-racer:auto', GARAGE[3].id);
+    expect(carStart()).toBe(3);
+    // a car an older version let the player drive and this one keeps locked
+    localStorage.setItem('linee-racer:auto', GARAGE[40].id);
+    expect(carStart()).toBe(FREE_CARS - 1);
+    expect(isUnlocked(GARAGE[carStart()].id)).toBe(true);
   });
 
   it('the points a session shows are the ones the bar moved by', () => {
