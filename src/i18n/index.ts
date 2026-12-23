@@ -18,15 +18,30 @@ import { CARS_EN } from './carsEn';
 export type Lang = 'it' | 'en';
 const KEY = 'linee-racer:lingua';
 
+const isLang = (v: unknown): v is Lang => v === 'it' || v === 'en';
+
+/**
+ * Which language to start in: the ?lang= parameter, then the saved choice,
+ * then the browser language (Italian for Italian browsers, English for all
+ * the others). `fromQuery` tells the caller that the parameter decided.
+ */
+export function pickLang(query: string | null, saved: string | null, browser: string | null | undefined): { lang: Lang; fromQuery: boolean } {
+  if (isLang(query)) return { lang: query, fromQuery: true };
+  if (isLang(saved)) return { lang: saved, fromQuery: false };
+  return { lang: (browser ?? 'it').toLowerCase().startsWith('it') ? 'it' : 'en', fromQuery: false };
+}
+
 function initialLang(): Lang {
-  try {
-    const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
-    if (q === 'it' || q === 'en') return q;
-    const saved = localStorage.getItem(KEY);
-    if (saved === 'it' || saved === 'en') return saved;
-  } catch { /* no storage */ }
-  const nav = typeof navigator !== 'undefined' ? navigator.language ?? 'it' : 'it';
-  return nav.toLowerCase().startsWith('it') ? 'it' : 'en';
+  let query: string | null = null, saved: string | null = null;
+  try { query = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null; } catch { /* no location */ }
+  try { saved = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null; } catch { /* no storage */ }
+  const pick = pickLang(query, saved, typeof navigator !== 'undefined' ? navigator.language : null);
+  // ?lang= works like the switch: saved, so the race, the editor and the way
+  // back to the menu (pages loaded without the parameter) keep the language
+  if (pick.fromQuery && pick.lang !== saved) {
+    try { localStorage.setItem(KEY, pick.lang); } catch { /* no storage */ }
+  }
+  return pick.lang;
 }
 
 export let lang: Lang = initialLang();
@@ -62,11 +77,14 @@ for (const [it, en] of UI_EN) {
   upper.set(k.toUpperCase(), norm(en).toUpperCase().replace(/\{N\}/g, '{n}'));
 }
 
-/** an Italian number as English: 4,0 → 4.0, 19.000 → 19,000 */
+/**
+ * A number of an Italian text as English: the decimal comma of the data
+ * strings becomes a point (4,0 → 4.0). Numbers printed by the code already
+ * have a decimal point and pass unchanged: "83.456" is a lap time in seconds,
+ * never eighty-three thousand, so a point is never read as a thousands mark.
+ */
 export function enNumber(n: string): string {
-  if (n.includes(':')) return n;
-  if (/^\d{1,3}(\.\d{3})+$/.test(n)) return n.replace(/\./g, ',');
-  return n.replace(',', '.');
+  return n.includes(':') ? n : n.replace(',', '.');
 }
 
 function fill(tpl: string, nums: string[]): string {
@@ -98,7 +116,8 @@ function lookup(s: string): string | null {
 /** English for one text (any surrounding spaces kept); Italian unchanged */
 export function translateText(text: string): string {
   const s = text.trim();
-  if (!s || !/[a-zA-Zàèéìòù]/.test(s)) return text;
+  // nothing to translate without letters, except the Italian ordinal sign of a rank ("49°/50")
+  if (!s || (!/[a-zA-Zàèéìòù]/.test(s) && !s.includes('°/'))) return text;
   const pre = text.slice(0, text.indexOf(s)), post = text.slice(text.indexOf(s) + s.length);
   let out = lookup(s);
   if (out === null && s.startsWith('⚠ ')) out = `⚠ ${translateText(s.slice(2))}`;
@@ -110,7 +129,8 @@ export function translateText(text: string): string {
   if (out === null) {
     let w = s;
     for (const [re, en] of WORDS_EN) w = w.replace(re, en);
-    if (w !== s) out = w.replace(/(\d),(\d)/g, '$1.$2');
+    // upper-case spec lines keep the decimal point even when no word changed ("V6 1,5 TURBO HONDA RA168E")
+    if (w !== s || (s === s.toUpperCase() && /\d,\d/.test(s))) out = w.replace(/(\d),(\d)/g, '$1.$2');
   }
   return out === null ? text : pre + out + post;
 }
