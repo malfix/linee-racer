@@ -24,6 +24,8 @@ export function aiLap(params: CarParams, track: Track, aiPace = 1, maxSimSeconds
   const car = new Car(params);
   car.rain = rain;
   const sim = new Sim(car, track);
+  // an AI car pinned against a wall backs away by itself (never set on the player's Sim)
+  sim.autoReverse = true;
   const i0 = track.indexAtS(track.length - 40);
   car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
   const ai = new Autopilot(track);
