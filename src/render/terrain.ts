@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Track, TrackQuery } from '../track/track';
 import { FILL, segments } from './vector';
 import { groundMaterial, isPlainBlack, lookOf, SEA, type ElevationLook, type ElevationStyle } from './elevation';
-import { SampleGrid } from './sampleGrid';
+import { SampleGrid } from '../track/sampleGrid';
+import { TerrainField } from '../track/terrainField';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -17,8 +18,9 @@ export interface TerrainOptions {
   style?: ElevationStyle | ElevationLook;
 }
 
-const CELL = 10;
-const MARGIN = 400;
+// the grid of the track's own landscape, so the mesh can be made of it
+const CELL = TerrainField.CELL;
+const MARGIN = TerrainField.MARGIN;
 /** height of the far ground plane that reaches the horizon (m) */
 const FAR_Y = -0.6;
 
@@ -73,27 +75,39 @@ export function buildTerrain(
     wsum += w; hsum += w * s.y;
   };
 
+  // Plain land is the track's own landscape (Track.terrain): the ground the
+  // cars drive on off the road, so the drawing and the physics cannot differ
+  // (and a road under a bridge is not buried). Sea and inland hills exist only
+  // on Monaco, where walls keep the cars on the road: those are shaped here.
+  const tf = track.terrain;
+  const field = !opt.isSea && !opt.inlandRise && tf.nx === nx && tf.nz === nz && tf.x0 === x0 && tf.z0 === z0
+    ? tf.heights() : null;
+
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * CELL, z = z0 + j * CELL;
       const q = near.closest(x, z, near.lastDistance + 15);
       const d = Math.abs(q.lateral);
-      const roadY = S[q.index].y;
       const band = track.pavedOffset(q.index); // local paved half-width
-
-      let target: number;
       const sea = opt.isSea?.(q) ?? false;
-      if (sea) {
-        target = 0;
+      let h: number;
+      if (field) {
+        h = field[j * nx + i];
       } else {
-        // smooth average of road heights within ~150 m (gaussian, 60 m)
-        px = x; pz = z; wsum = 0; hsum = 0;
-        near.forEachNear(x, z, 120, weigh);
-        target = wsum > 1e-6 ? hsum / wsum : roadY;
-        if (opt.inlandRise) target += Math.min(opt.inlandMax ?? 100, Math.max(0, d - 60) * opt.inlandRise);
+        const roadY = S[q.index].y;
+        let target: number;
+        if (sea) {
+          target = 0;
+        } else {
+          // smooth average of road heights within ~150 m (gaussian, 60 m)
+          px = x; pz = z; wsum = 0; hsum = 0;
+          near.forEachNear(x, z, 120, weigh);
+          target = wsum > 1e-6 ? hsum / wsum : roadY;
+          if (opt.inlandRise) target += Math.min(opt.inlandMax ?? 100, Math.max(0, d - 60) * opt.inlandRise);
+        }
+        const t = smoothstep(band + 4, band + 44, d);
+        h = (roadY - 0.25) * (1 - t) + target * t;
       }
-      const t = smoothstep(band + 4, band + 44, d);
-      const h = (roadY - 0.25) * (1 - t) + target * t;
       H[j * nx + i] = h;
       land[j * nx + i] = !sea && d > band + 12 ? 1 : 0;
       seaV[j * nx + i] = sea ? 1 : 0;

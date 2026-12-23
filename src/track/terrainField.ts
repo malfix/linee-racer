@@ -1,4 +1,5 @@
 import type { Track } from './track';
+import { SampleGrid } from './sampleGrid';
 
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -97,7 +98,20 @@ export class TerrainField {
   /** all grid heights, row by row (index j * nx + i): what the terrain mesh is made of */
   heights(): Float32Array {
     if (this.pending > 0) {
-      for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) this.at(i, j);
+      // the whole grid at once (a race starting waits for this): a flat index
+      // of the samples gives the same answers as the track's own, much sooner,
+      // and the distance found at the point before tells where to look
+      const near = new SampleGrid(this.track);
+      const nx = this.nx, C = TerrainField.CELL;
+      for (let j = 0; j < this.nz; j++) {
+        for (let i = 0; i < nx; i++) {
+          const k = j * nx + i;
+          if (this.H[k] === this.H[k]) continue;
+          this.pending--;
+          const around = i > 0 ? this.D[k - 1] + 1.5 * C : j > 0 ? this.D[k - nx] + 1.5 * C : undefined;
+          this.H[k] = this.compute(this.x0 + i * C, this.z0 + j * C, k, near, around);
+        }
+      }
     }
     return this.H;
   }
@@ -121,13 +135,19 @@ export class TerrainField {
     return d + (c - d) * (1 - fx) + (b - d) * (1 - fz);
   }
 
-  private compute(x: number, z: number, slot: number): number {
+  private compute(x: number, z: number, slot: number, near?: SampleGrid, around?: number): number {
     const track = this.track, S = track.samples, n = S.length;
-    // closestFar keeps its last distance as a hint for callers that sweep an area: leave it as it was
-    const keep = track.lastFarDistance;
-    const q = track.closestFar(x, z);
-    this.D[slot] = track.lastFarDistance;
-    track.lastFarDistance = keep;
+    let q;
+    if (near) {
+      q = near.closest(x, z, around);
+      this.D[slot] = near.lastDistance;
+    } else {
+      // closestFar keeps its last distance as a hint for callers that sweep an area: leave it as it was
+      const keep = track.lastFarDistance;
+      q = track.closestFar(x, z);
+      this.D[slot] = track.lastFarDistance;
+      track.lastFarDistance = keep;
+    }
 
     let ref = q.index;
     let d = Math.abs(q.lateral);
@@ -154,7 +174,7 @@ export class TerrainField {
     const band = track.pavedOffset(ref);
     // smooth average of the road heights around (gaussian, 60 m)
     let wsum = 0, hsum = 0;
-    track.forEachNear(x, z, 120, (k) => {
+    (near ?? track).forEachNear(x, z, 120, (k) => {
       if (k % 4) return; // every 8 m is plenty
       if (skipFrom >= 0) {
         // in the cutting under a bridge the deck above is not part of the landscape

@@ -58,6 +58,15 @@ export class Sim {
     car.terrain = (x, z) => track.terrainAt(x, z, this.groundHint);
   }
 
+  /**
+   * Tells which part of the lap the car is about to be put on (sample index):
+   * where the lap passes over itself the nearest part is not enough to know
+   * whether the car stands on the bridge or under it.
+   */
+  seedGround(index: number): void {
+    this.groundHint[0] = index;
+  }
+
   /** call once per rendered frame: where the car is (HUD "ERBA", skid marks) */
   updateSurface(): void {
     const q = this.track.closest(this.car.x, this.car.z, this.trackIndex);

@@ -1,8 +1,8 @@
-import type { Track, TrackQuery } from '../track/track';
+import type { Track, TrackQuery } from './track';
 
 /**
- * Flat spatial index of a track's centreline samples, for the builders that
- * ask "nearest road point" tens of thousands of times (terrain, ground marks).
+ * Flat spatial index of a track's centreline samples, for whoever asks
+ * "nearest road point" tens of thousands of times (the landscape, the terrain mesh).
  *
  * Same 40 m cells and the same visiting order as Track.forEachNear and
  * Track.closestFar, so the answers are identical; but the cells live in two
