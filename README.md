@@ -56,12 +56,17 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   - **Track**: the 23 circuits in calendar order, plus your own. Each card shows
     the map, the elevation profile, length, climb, gradients, width, corners,
     straights, a **globe** with where the circuit is, and what you have done
-    there (cars unlocked, best lap and with which car, laps, km, time).
+    there (best lap and with which car, laps, km, time, races, wins and best finish).
   - **Car**: the garage, **slowest to fastest** (AI lap at Monaco + Monza).
-    Unlocks are **per track**: on each track the 10 slowest cars are open from
-    the start, and each next car unlocks when you complete a valid lap *of that
-    track* with the car before it. A lap at Monaco unlocks nothing at Monza.
-    Locked cars are shown, with what it takes to open them.
+    One garage for every track: the 10 slowest cars are open from the start and
+    the others open one at a time, slowest first, **every 15 points**. A point
+    is a km of valid lap, on any track with any open car. In a race taken to the
+    flag the km count again for the result: ×2 for a win on FACILE; ×3 and ×2
+    for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE.
+    The whole garage is 600 points: about 116 clean laps alone, or 13 three-lap
+    wins on MEDIO. The title, the car and mode screens, the pause and the
+    results show the next car and how far it is; locked cars are shown, with
+    the points they still need.
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
   - **Mode**: free practice, or a 1-, 3- or 5-lap race against 3 AI opponents. The
     conditions of the race are chosen here: **difficulty** of the opponents
@@ -271,7 +276,7 @@ src/
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
   ai/autopilot.ts     autopilot (demo, opponents, rankings)
   realCars/           real spec sheets → physics parameters, side silhouettes
-  cars.ts garage.ts   car catalogue, garage order and per-track unlocks
+  cars.ts garage.ts   car catalogue, garage order, points and unlocks
   drivers.ts          drivers: traits and car bonus
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
   data/               precomputed car data, world map for the globe
@@ -320,7 +325,7 @@ The dev server (`npm run dev`) does none of this and registers no service worker
 6. ✅ AI opponents
 7. ✅ Driver choice (balanced car bonuses)
 8. ✅ Track from a photo of the sheet
-9. ✅ Garage with per-track unlocks, globe
+9. ✅ Garage with unlocks by points, globe
 10. Driver character traits in races, steering wheel mapping
 
 ## Privacy

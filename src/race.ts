@@ -17,7 +17,7 @@ import { buildTrackModel, CoverProbe, SkidMarks } from './render/trackModel';
 import { antialiasedComposer, renderPixelRatio } from './render/postfx';
 import { parseLook } from './render/elevation';
 import { trackEvent, trackLabel, trackPage } from './analytics';
-import { markCompleted } from './garage';
+import { awardPoints, markCompleted, lapPoints, nextCarLine, raceBonusPoints, raceMultiplier } from './garage';
 import { CAR_COLORS } from './realCars/colors';
 import { Particles } from './render/particles';
 import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
@@ -297,7 +297,28 @@ function runRace(params: URLSearchParams): void {
   /** driving against the track's direction for a second */
   const wrongWay = new Held(1, 0.5);
   /** what the results screen reports about this session */
-  let session = { record: null as number | null, unlocked: null as string | null };
+  let session = { record: null as number | null, unlocked: [] as string[], points: 0, multiplier: 1 };
+  /** garage points earned by driving: saved at once, and any car they open is announced */
+  const earn = (points: number): void => {
+    const opened = demo ? null : awardPoints(points);
+    if (!opened) return; // a demo, or the storage refused: nothing is promised
+    session.points += points;
+    for (const c of opened) {
+      session.unlocked.push(c.name);
+      say(`nuova auto sbloccata su tutte le piste: ${c.name}`);
+    }
+  };
+  /** what the session earned and how far the next car is, for the pause and results screens */
+  const progressNotes = (): HTMLElement[] => {
+    if (demo) return [];
+    const notes: HTMLElement[] = [];
+    if (session.unlocked.length) notes.push(el('div', 'note news', `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ').toUpperCase()}`));
+    const gained = session.points > 0
+      ? `+${Math.round(session.points)} PUNTI${session.multiplier > 1 ? ` · KM DI GARA ×${session.multiplier}` : ''} · `
+      : '';
+    notes.push(el('div', 'note', gained + nextCarLine()));
+    return notes;
+  };
 
   // ---------- ghost + driving stats (saved per track in the browser) ----------
   let ghost: Ghost | null = loadGhost(recKey);
@@ -378,12 +399,10 @@ function runRace(params: URLSearchParams): void {
     lastLap = lap.time;
     lastLapClip = replayBuf.slice(lap.t0, lap.t1) ?? lastLapClip;
     stats.laps++;
-    let unlocked: string | null = null;
     if (!lapCounted && !demo) {
       lapCounted = true;
       trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
-      // garage: a valid lap with this car opens the next one, on this track only
-      unlocked = markCompleted(trackEntry.key, carEntry.id)?.name ?? null;
+      markCompleted(trackEntry.key, carEntry.id);
     }
     const isBest = isNewBest(lap.time, bestLap);
     const ev = sectors.finishLap(lap.time, isBest);
@@ -399,10 +418,8 @@ function runRace(params: URLSearchParams): void {
     } else if (ev) {
       showSplit(ev);
     }
-    if (unlocked) {
-      session.unlocked = unlocked;
-      say(`nuova auto sbloccata su questa pista: ${unlocked}`);
-    }
+    // garage: every valid lap is worth its kilometres, on any track
+    earn(lapPoints(track.length));
     persistStats();
   }
 
@@ -440,7 +457,7 @@ function runRace(params: URLSearchParams): void {
     offTrack.reset();
     wrongWay.reset();
     flashQ.clear();
-    session = { record: null, unlocked: null };
+    session = { record: null, unlocked: [], points: 0, multiplier: 1 };
     if (field) {
       const fresh = freshField(field, { car, sim });
       field = fresh;
@@ -553,7 +570,7 @@ function runRace(params: URLSearchParams): void {
     audio.suspend(true);
     rumble.stop();
     // the race's quick actions live here too: on a phone they have no key
-    showMenu('PAUSA', trackEntry.name.toUpperCase(), [], [
+    showMenu('PAUSA', trackEntry.name.toUpperCase(), progressNotes(), [
       { label: () => 'RIPRENDI', select: resume },
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
@@ -724,7 +741,7 @@ function runRace(params: URLSearchParams): void {
     const total = field.racers.length, laps = field.totalLaps;
     const notes: HTMLElement[] = [];
     if (session.record !== null) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
-    if (session.unlocked) notes.push(el('div', 'note', `NUOVA AUTO SBLOCCATA SU QUESTA PISTA: ${session.unlocked.toUpperCase()}`));
+    notes.push(...progressNotes());
     resultsTable = el('table', 'specs results');
     const again = () => {
       restart();
@@ -901,6 +918,9 @@ function runRace(params: URLSearchParams): void {
           coolPilot = new Autopilot(track);
           coolPilot.aggression = 0.4;
           recordRace(stats, pos);
+          // garage: the race's kilometres count again for each step of the result (place and difficulty)
+          session.multiplier = raceMultiplier(pos, field.difficulty);
+          earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
           persistStats();
           flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
           trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');

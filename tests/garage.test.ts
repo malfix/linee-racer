@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CARS } from '../src/cars';
 import { carRecord } from '../src/carData';
-import { completedCars, FREE_CARS, GARAGE, isUnlocked, markCompleted, migrateSave, parseStatsKey, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds } from '../src/garage';
+import {
+  awardPoints, CAR_COST, completedCars, FREE_CARS, GARAGE, GARAGE_SEEN, GARAGE_SEEN_KEY, garageProgress, isUnlocked, lapPoints, markCompleted,
+  migrateSave, nextCarLine, parseStatsKey, raceBonusPoints, raceMultiplier, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds,
+} from '../src/garage';
+import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { TRACK_GEO } from '../src/track/geo';
 import { globeSvg } from '../src/menu/globe';
@@ -25,6 +29,11 @@ const pace = (id: string) => {
 describe('garage', () => {
   beforeEach(() => { (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage; });
 
+  /** average length of the 23 circuits (km) */
+  const lengths = TRACKS.map((t) => new Track(t.data).length);
+  const avgKm = lengths.reduce((a, b) => a + b, 0) / lengths.length / 1000;
+  const locked = GARAGE.length - FREE_CARS;
+
   it('holds every car once, slowest first', () => {
     expect(GARAGE).toHaveLength(CARS.length);
     expect(new Set(GARAGE.map((c) => c.id)).size).toBe(CARS.length);
@@ -32,151 +41,254 @@ describe('garage', () => {
     expect(GARAGE[GARAGE.length - 1].category).toBe('formula');
   });
 
-  it('opens the 10 slowest cars at the start, on every track', () => {
-    for (const t of ['monaco', 'monza']) {
-      expect(unlockedCount(t)).toBe(FREE_CARS);
-      expect(isUnlocked(t, GARAGE[9].id)).toBe(true);
-      expect(isUnlocked(t, GARAGE[10].id)).toBe(false);
-    }
+  it('opens the 10 slowest cars at the start, and shows the first locked one as next', () => {
+    expect(unlockedCount()).toBe(FREE_CARS);
+    expect(isUnlocked(GARAGE[9].id)).toBe(true);
+    expect(isUnlocked(GARAGE[10].id)).toBe(false);
+    const g = garageProgress();
+    expect(g.next?.id).toBe(GARAGE[10].id);
+    expect(g.have).toBe(0);
+    expect(g.need).toBe(CAR_COST);
+    expect(nextCarLine(g)).toBe(`PROSSIMA AUTO: ${GARAGE[10].name.toUpperCase()} · 0 / ${CAR_COST} PUNTI`);
   });
 
-  it('a lap with the last open car opens the next one, one at a time', () => {
-    expect(markCompleted('monaco', GARAGE[0].id)).toBeNull(); // already open: nothing new
-    expect(unlockedCount('monaco')).toBe(FREE_CARS);
-    expect(markCompleted('monaco', GARAGE[9].id)?.id).toBe(GARAGE[10].id);
-    expect(unlockedCount('monaco')).toBe(11);
-    expect(markCompleted('monaco', GARAGE[9].id)).toBeNull(); // counted once
-    // a lap with a car further on does not skip the chain
-    markCompleted('monaco', GARAGE[20].id);
-    expect(unlockedCount('monaco')).toBe(11);
-    expect(markCompleted('monaco', GARAGE[10].id)?.id).toBe(GARAGE[11].id);
-    expect(completedCars('monaco').has(GARAGE[20].id)).toBe(true);
+  it('a valid lap is worth its kilometres, and every CAR_COST points open the next car', () => {
+    expect(lapPoints(5793)).toBeCloseTo(5.793, 6);
+    expect(lapPoints(NaN)).toBe(0);
+    expect(awardPoints(CAR_COST - 1)).toEqual([]);
+    expect(unlockedCount()).toBe(FREE_CARS);
+    expect(garageProgress().need).toBeCloseTo(1, 6);
+    expect(awardPoints(1)?.map((c) => c.id)).toEqual([GARAGE[10].id]);
+    expect(garageProgress().next?.id).toBe(GARAGE[11].id);
+    // a big result can open several at once, slowest first
+    expect(awardPoints(CAR_COST * 2.5)?.map((c) => c.id)).toEqual([GARAGE[11].id, GARAGE[12].id]);
+    const g = garageProgress();
+    expect(g.have).toBeCloseTo(CAR_COST / 2, 6);
+    expect(g.need).toBeCloseTo(CAR_COST / 2, 6);
   });
 
-  it('unlocks are per track: a lap at Monaco opens nothing at Monza', () => {
+  it('one garage for every track: the points of a lap at Monaco open the car at Monza too', () => {
     markCompleted('monaco', GARAGE[9].id);
-    expect(isUnlocked('monaco', GARAGE[10].id)).toBe(true);
-    expect(isUnlocked('monza', GARAGE[10].id)).toBe(false);
-    expect(unlockedCount('monza')).toBe(FREE_CARS);
+    awardPoints(CAR_COST);
+    expect(isUnlocked(GARAGE[10].id)).toBe(true);
+    // the tick "lap completed here" stays per track
+    expect(completedCars('monaco').has(GARAGE[9].id)).toBe(true);
     expect(completedCars('monza').size).toBe(0);
   });
 
+  describe('pacing', () => {
+    it('the whole garage costs 600 points: about 116 clean laps alone, against 920 with a lap per car per track', () => {
+      const total = locked * CAR_COST;
+      expect(total).toBe(600);
+      const laps = total / avgKm;
+      expect(laps).toBeGreaterThan(100);
+      expect(laps).toBeLessThan(130);
+      // the rule before: a lap with each locked car, on each of the 23 tracks
+      expect(locked * TRACKS.length).toBe(920);
+      expect(awardPoints(total)).toHaveLength(locked);
+      expect(garageProgress().next).toBeNull();
+      expect(nextCarLine()).toBe('TUTTE LE AUTO SBLOCCATE');
+      expect(awardPoints(50)).toEqual([]); // nothing left to open, nothing breaks
+    });
+
+    it('something new every session: never more than 5 laps from the next car, on any circuit', () => {
+      for (const L of lengths) expect(Math.ceil(CAR_COST / lapPoints(L))).toBeLessThanOrEqual(5);
+      // a 3-lap race on the average circuit opens a car even from last place
+      expect(3 * avgKm).toBeGreaterThan(CAR_COST);
+    });
+
+    it('racing counts more than a lap alone, the more the harder the opponents', () => {
+      const mult = (d: 'facile' | 'medio' | 'difficile') => [1, 2, 3, 4].map((p) => raceMultiplier(p, d));
+      expect(mult('facile')).toEqual([2, 1, 1, 1]);
+      expect(mult('medio')).toEqual([3, 2, 1, 1]);
+      expect(mult('difficile')).toEqual([4, 3, 2, 1]);
+      // a win always beats the same kilometres driven alone, and a harder win beats an easier one
+      expect(raceMultiplier(1, 'facile')).toBeGreaterThan(1);
+      expect(raceMultiplier(1, 'medio')).toBeGreaterThan(raceMultiplier(1, 'facile'));
+      expect(raceMultiplier(1, 'difficile')).toBeGreaterThan(raceMultiplier(1, 'medio'));
+      // junk from a link or a save pays like the easiest level, never more
+      expect(raceMultiplier(1, 'x' as 'facile')).toBe(2);
+      expect(raceMultiplier(0, 'facile')).toBe(2);
+      // whole garage by winning: 3-lap races on the average circuit
+      const perRace = (d: 'facile' | 'medio' | 'difficile') => 3 * avgKm + raceBonusPoints(1, d, 3, avgKm * 1000);
+      expect(Math.ceil(600 / perRace('facile'))).toBe(20);
+      expect(Math.ceil(600 / perRace('medio'))).toBe(13);
+      expect(Math.ceil(600 / perRace('difficile'))).toBe(10);
+    });
+
+    it('a one-lap race is not the cheap way: a race pays per kilometre, whatever its length', () => {
+      const L = 5000;
+      const perKm = (laps: number) => (laps * lapPoints(L) + raceBonusPoints(1, 'medio', laps, L)) / (laps * L / 1000);
+      expect(perKm(1)).toBeCloseTo(perKm(3), 9);
+      expect(perKm(1)).toBeCloseTo(perKm(5), 9);
+      // and five one-lap wins earn exactly one five-lap win
+      expect(5 * raceBonusPoints(1, 'facile', 1, L)).toBeCloseTo(raceBonusPoints(1, 'facile', 5, L), 9);
+      // a short track pays less than a long one: laps of a tiny oval are not a shortcut
+      expect(lapPoints(400) * 10).toBeLessThan(lapPoints(5000));
+      expect(raceBonusPoints(4, 'difficile', 5, L)).toBe(0);
+    });
+  });
+
   it('laps saved before the garage existed count, on their own track', () => {
-    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[9].id}#nauda`, JSON.stringify({ laps: 2, distanceKm: 11.6, minutes: 4, bestLap: 101.5 }));
-    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[3].id}`, JSON.stringify({ laps: 1, distanceKm: 5.8, minutes: 2, bestLap: 120 }));
+    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[9].id}#nauda`, JSON.stringify({ laps: 2, distanceKm: 11.6, minutes: 4, bestLap: 101.5, races: 2, wins: 1, bestFinish: 1 }));
+    localStorage.setItem(`linee-racer:stats:monza@${GARAGE[3].id}`, JSON.stringify({ laps: 1, distanceKm: 5.8, minutes: 2, bestLap: 120, races: 1, wins: 0, bestFinish: 3 }));
     localStorage.setItem(`linee-racer:stats:monaco@${GARAGE[10].id}`, JSON.stringify({ laps: 0 }));
     expect(completedCars('monza').has(GARAGE[9].id)).toBe(true);
-    expect(unlockedCount('monza')).toBe(11);
-    expect(unlockedCount('monaco')).toBe(FREE_CARS);
     expect(completedCars('monaco').has(GARAGE[10].id)).toBe(false);
     const tot = trackTotals('monza');
     expect(tot.laps).toBe(3);
     expect(tot.distanceKm).toBeCloseTo(17.4, 5);
     expect(tot.best).toEqual({ lap: 101.5, carId: GARAGE[9].id });
+    expect([tot.races, tot.wins, tot.bestFinish]).toEqual([3, 1, 1]);
     expect(trackTotals('monaco').best).toBeNull();
+    expect(trackTotals('monaco').bestFinish).toBeNull();
   });
 
   describe('unlocks are kept when the order changes', () => {
-    const ids = (track: string, garage = GARAGE) => unlockedIds(track, completedCars(track), garage);
-    /** a lap at Monza with each of the first n cars, in order */
-    const drive = (n: number) => { for (let i = 0; i < n; i++) markCompleted('monza', GARAGE[i].id); };
     const move = (from: number, to: number) => {
       const g = [...GARAGE];
       g.splice(to, 0, ...g.splice(from, 1));
       return g;
     };
 
-    it('a free car never driven that moves up the order stays open, and so does everything else', () => {
-      drive(3); drive(20); // laps with cars 0-2, then 0-19: car 20 is the last one open, cars 3.. were driven
-      localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ monza: GARAGE.slice(0, 20).filter((_, i) => i !== 3).map((c) => c.id) }));
-      const had = ids('monza');
-      expect(had.size).toBe(21);
-      const g = move(3, 25); // the undriven free car is now beyond the frontier
-      const now = ids('monza', g);
+    it('a free car that moves up the order stays open, and so does everything else', () => {
+      awardPoints(CAR_COST * 10);
+      const had = unlockedIds();
+      expect(had.size).toBe(20);
+      const g = move(3, 25); // a free car is now beyond the frontier
+      const now = unlockedIds(g);
       for (const id of had) expect(now.has(id), id).toBe(true);
-      expect(isUnlocked('monza', GARAGE[3].id, completedCars('monza'), g)).toBe(true);
-      expect(isUnlocked('monza', g[24].id, completedCars('monza'), g)).toBe(false);
+      expect(isUnlocked(GARAGE[3].id, g)).toBe(true);
+      expect(isUnlocked(g[24].id, g)).toBe(false);
     });
 
     it('neighbours swapping at the frontier lock nothing', () => {
-      drive(19); // car 19 is the last one open, not driven yet
-      const had = ids('monza');
-      expect(had.has(GARAGE[19].id)).toBe(true);
-      const g = move(19, 18);
-      const now = ids('monza', g);
+      awardPoints(CAR_COST * 10);
+      const had = unlockedIds();
+      const g = move(19, 20);
+      const now = unlockedIds(g);
       for (const id of had) expect(now.has(id), id).toBe(true);
-      expect(unlockedCount('monza', completedCars('monza'), g)).toBeGreaterThanOrEqual(20);
+      // the car that came forward is the next one to open
+      expect(garageProgress(g).next?.id).toBe(GARAGE[20].id);
     });
 
     it('a new car, wherever it lands, locks nothing that was open', () => {
-      drive(GARAGE.length);
+      awardPoints(CAR_COST * 20);
+      const had = unlockedIds();
       const fresh = { ...GARAGE[0], id: 'new-car', name: 'New car' };
-      for (const at of [0, 5, 30, GARAGE.length]) {
+      for (const at of [0, 5, 25, 30, GARAGE.length]) {
         const g = [...GARAGE];
         g.splice(at, 0, fresh);
-        const now = ids('monza', g);
-        for (const c of GARAGE) expect(now.has(c.id), `${c.id} with the new car at ${at}`).toBe(true);
-        // the new car follows the usual rule: open after a lap with the car before it
-        expect(now.has('new-car')).toBe(true);
+        const now = unlockedIds(g);
+        for (const id of had) expect(now.has(id), `${id} with the new car at ${at}`).toBe(true);
+        // among the free cars it is free; further on it is the next to open, or waits its turn
+        expect(now.has('new-car'), `at ${at}`).toBe(at < FREE_CARS);
+        if (at >= FREE_CARS && at <= 30) expect(garageProgress(g).next?.id).toBe('new-car');
       }
-      // Monaco, never driven: the first ten of the order, the new car among them
-      expect([...ids('monaco', [fresh, ...GARAGE])]).toEqual(['new-car', ...GARAGE.slice(0, FREE_CARS - 1).map((c) => c.id)]);
+    });
+  });
+
+  describe('saves made when each track had its own garage', () => {
+    const v0 = ['mini-cooper-s', 'mercedes-300sl', 'mercedes-g63-6x6', 'porsche-959-dakar', 'mustang-boss-302', 'jaguar-e-type',
+      'shelby-gt500-1967', 'vw-golf-gti-mk1', 'shelby-cobra-427', 'renault-5-turbo-2', 'bmw-m3-e30', 'lancia-stratos', 'detomaso-pantera'];
+
+    it('every car open on any track stays open, on every track, and the next one is a step away', () => {
+      // version 1: 25 cars at Monza, 14 at Spa, with one car at Spa that Monza did not have
+      const monza = GARAGE.slice(0, 25).map((c) => c.id), spa = [...GARAGE.slice(0, 13).map((c) => c.id), GARAGE[40].id];
+      localStorage.setItem('linee-racer:versione', '1');
+      localStorage.setItem('linee-racer:sbloccate-pista', JSON.stringify({ monza, spa }));
+      localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ monza: monza.slice(9, 24), spa: spa.slice(9, 12) }));
+      const g = garageProgress();
+      for (const id of [...monza, ...spa]) expect(g.open.has(id), id).toBe(true);
+      expect(g.open.size).toBe(26);
+      // no statistics to count: the points are what the 16 earned cars cost, so the 27th is 15 points away
+      expect(g.points).toBe(16 * CAR_COST);
+      expect(g.next?.id).toBe(GARAGE[25].id);
+      expect(g.need).toBe(CAR_COST);
+      expect(localStorage.getItem('linee-racer:versione')).toBe(String(SAVE_VERSION));
+      // the old data is left where it was
+      expect(JSON.parse(localStorage.getItem('linee-racer:sbloccate-pista')!)).toEqual({ monza, spa });
+      // nothing new was granted: no news in the garage
+      expect(localStorage.getItem(GARAGE_SEEN_KEY)).toBeNull();
     });
 
-    it('a locked new car in the middle does not hide the cars unlocked after it', () => {
-      drive(15); // cars 0-15 open
-      const g = [...GARAGE];
-      // a new car right after an undriven one: locked, with open cars behind it
-      localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ monza: GARAGE.slice(0, 15).filter((_, i) => i !== 12).map((c) => c.id) }));
-      g.splice(13, 0, { ...GARAGE[0], id: 'new-car', name: 'New car' });
-      const done = completedCars('monza');
-      expect(isUnlocked('monza', 'new-car', done, g)).toBe(false);
-      expect(isUnlocked('monza', GARAGE[15].id, done, g)).toBe(true);
-      expect(unlockedCount('monza', done, g)).toBe(13); // the run without a gap stops at the new car
-      expect(unlockedIds('monza', done, g).size).toBe(16);
+    it('the kilometres already driven and the wins are counted, and what they open is announced', () => {
+      localStorage.setItem('linee-racer:versione', '1');
+      localStorage.setItem('linee-racer:sbloccate-pista', JSON.stringify({ monza: GARAGE.slice(0, 12).map((c) => c.id) }));
+      localStorage.setItem(`linee-racer:stats:monza@${GARAGE[9].id}#nauda`, JSON.stringify({ laps: 20, distanceKm: 118, wins: 2, races: 3 }));
+      localStorage.setItem(`linee-racer:stats:spa@${GARAGE[2].id}#nauda@pioggia`, JSON.stringify({ laps: 4, distanceKm: 30, wins: 'x' }));
+      localStorage.setItem('linee-racer:garage-visto', JSON.stringify({ monza: 12 }));
+      const g = garageProgress();
+      expect(g.points).toBeCloseTo(118 + 30 + 2 * 3, 6); // 154 points: 10 cars
+      expect(g.open.size).toBe(FREE_CARS + 10);
+      for (const c of GARAGE.slice(0, 20)) expect(g.open.has(c.id), c.id).toBe(true);
+      expect(g.need).toBeCloseTo(165 - 154, 6);
+      // the player had 12: the 8 on top are news
+      expect(JSON.parse(localStorage.getItem(GARAGE_SEEN_KEY)!)).toEqual({ monza: 12, [GARAGE_SEEN]: 12 });
     });
 
-    it('data saved before unlocks were stored is brought over once, by the order of that version', () => {
+    it('data from before unlocks were stored comes over too, by the order of that version', () => {
       // version 0: only the laps were saved; the first 12 cars of that order driven at Spa
-      const v0 = ['mini-cooper-s', 'mercedes-300sl', 'mercedes-g63-6x6', 'porsche-959-dakar', 'mustang-boss-302', 'jaguar-e-type',
-        'shelby-gt500-1967', 'vw-golf-gti-mk1', 'shelby-cobra-427', 'renault-5-turbo-2', 'bmw-m3-e30', 'lancia-stratos', 'detomaso-pantera'];
       localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ spa: v0.slice(8, 10) }));
       localStorage.setItem(`linee-racer:stats:spa@${v0[10]}#nauda`, JSON.stringify({ laps: 1 }));
       localStorage.setItem(`linee-racer:stats:spa@${v0[11]}`, JSON.stringify({ laps: 3 }));
       expect(localStorage.getItem('linee-racer:versione')).toBeNull();
       const reversed = [...GARAGE].reverse(); // any order at all
-      const now = unlockedIds('spa', completedCars('spa'), reversed);
+      const now = unlockedIds(reversed);
       for (const id of v0) expect(now.has(id), id).toBe(true);
       expect(localStorage.getItem('linee-racer:versione')).toBe(String(SAVE_VERSION));
       expect(JSON.parse(localStorage.getItem('linee-racer:sbloccate-pista')!)).toEqual({ spa: v0 });
-      // a track never driven gets no entry: its free cars are those of the current order
-      expect(unlockedCount('monza')).toBe(FREE_CARS);
     });
 
-    it('the migration runs once and does not touch newer data', () => {
+    it('a save with nothing in it starts from the free cars; the migration runs once and does not touch newer data', () => {
+      expect(unlockedCount()).toBe(FREE_CARS);
+      expect(localStorage.getItem('linee-racer:versione')).toBe(String(SAVE_VERSION));
+      expect(localStorage.getItem('linee-racer:garage')).toBeNull();
+
+      (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage;
       localStorage.setItem('linee-racer:versione', String(SAVE_VERSION));
-      localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ spa: [GARAGE[9].id] }));
+      localStorage.setItem('linee-racer:garage', JSON.stringify({ punti: 31, auto: [] }));
+      localStorage.setItem('linee-racer:sbloccate-pista', JSON.stringify({ spa: GARAGE.slice(0, 30).map((c) => c.id) }));
       migrateSave();
-      expect(localStorage.getItem('linee-racer:sbloccate-pista')).toBeNull();
-      expect(unlockedCount('spa')).toBe(FREE_CARS + 1);
+      expect(unlockedCount()).toBe(FREE_CARS + 2);
+      expect(garageProgress().points).toBe(31);
     });
   });
 
+  it('progress that cannot be saved is not announced', () => {
+    const full = new MemStorage();
+    full.setItem = () => { throw new Error('QuotaExceededError'); };
+    (globalThis as { localStorage?: Storage }).localStorage = full as unknown as Storage;
+    expect(awardPoints(CAR_COST * 3)).toBeNull();
+    expect(unlockedCount()).toBe(FREE_CARS);
+    (globalThis as { localStorage?: Storage }).localStorage = undefined;
+    expect(awardPoints(CAR_COST)).toBeNull();
+    expect(unlockedCount()).toBe(FREE_CARS);
+    expect(() => markCompleted('monza', GARAGE[0].id)).not.toThrow();
+  });
+
   it('damaged or edited save data never throws', () => {
-    const shapes = ['{"monza":5}', '{"monza":"ferrari-f40"}', '{"monza":{"a":1}}', '{"monza":[1,null,{"x":2}]}', '[]', 'null', '7', '"x"', '{bad', ''];
-    for (const key of ['linee-racer:completate-pista', 'linee-racer:sbloccate-pista']) {
-      for (const shape of shapes) {
-        (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage;
-        localStorage.setItem(key, shape);
-        expect(completedCars('monza').size, shape).toBe(0);
-        expect(unlockedCount('monza'), shape).toBe(FREE_CARS);
-        expect(isUnlocked('monza', GARAGE[0].id), shape).toBe(true);
-        expect(markCompleted('monza', GARAGE[9].id)?.id, shape).toBe(GARAGE[10].id);
-        expect(unlockedCount('monza'), shape).toBe(FREE_CARS + 1);
+    const shapes = ['{"monza":5}', '{"monza":"ferrari-f40"}', '{"monza":{"a":1}}', '{"monza":[1,null,{"x":2}]}', '[]', 'null', '7', '"x"', '{bad', '',
+      '{"punti":"tanti","auto":7}', '{"punti":-5,"auto":[1,null]}', '{"punti":null}'];
+    for (const key of ['linee-racer:completate-pista', 'linee-racer:sbloccate-pista', 'linee-racer:garage']) {
+      for (const version of [null, '1', '2']) {
+        for (const shape of shapes) {
+          (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage;
+          if (version) localStorage.setItem('linee-racer:versione', version);
+          localStorage.setItem(key, shape);
+          expect(completedCars('monza').size, shape).toBe(0);
+          expect(unlockedCount(), shape).toBe(FREE_CARS);
+          expect(isUnlocked(GARAGE[0].id), shape).toBe(true);
+          expect(awardPoints(CAR_COST)?.map((c) => c.id), `${key} ${version} ${shape}`).toEqual([GARAGE[10].id]);
+          expect(unlockedCount(), shape).toBe(FREE_CARS + 1);
+        }
       }
     }
     localStorage.setItem('linee-racer:completate-pista', JSON.stringify({ monza: [GARAGE[9].id, 5, null] }));
     expect([...completedCars('monza')]).toEqual([GARAGE[9].id]);
+    // points beyond any sense open everything and nothing else
+    localStorage.setItem('linee-racer:garage', JSON.stringify({ punti: 1e12, auto: ['no-such-car'] }));
+    expect(unlockedCount()).toBe(GARAGE.length);
   });
 
   it('reads the statistics keys of every format', () => {

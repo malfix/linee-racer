@@ -318,7 +318,7 @@ describe('controls table', () => {
 describe('new menu texts in English', () => {
   it('are translated', () => {
     expect(translateText('NUOVA AUTO: BMW M3 E30')).toBe('NEW CAR: BMW M3 E30');
-    expect(translateText('NUOVA · APPENA SBLOCCATA SU QUESTA PISTA')).toBe('NEW · JUST UNLOCKED ON THIS TRACK');
+    expect(translateText('NUOVA · APPENA SBLOCCATA')).toBe('NEW · JUST UNLOCKED');
     expect(translateText('I TUOI DATI · BMW M3 E30 · NAU · PIOGGIA')).toBe('YOUR DATA · BMW M3 E30 · NAU · RAIN');
     for (const it of [
       '↑↓ SCORRI LA LISTA · ◀ ▶ PISTA O CATEGORIA · ESC / B INDIETRO',

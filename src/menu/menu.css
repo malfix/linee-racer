@@ -255,6 +255,13 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   text-transform: none;
 }
 .item .sub-line.news { opacity: 1; }
+/* the way to the next car: name, bar, points, and the rule under it */
+.garage-progress { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; letter-spacing: 0.12em; text-align: center; }
+.garage-progress .next-car { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.garage-progress .bar { margin-right: 0; }
+.garage-progress .note { max-width: 86ch; letter-spacing: 0.06em; }
+.mode-data .garage-progress { margin-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.35); padding-top: 10px; }
+.note.news { opacity: 1; }
 .item.primary { font-size: 17px; letter-spacing: 0.22em; border-color: rgba(255, 255, 255, 0.35); padding: 12px 22px; }
 .item.primary.focus { border-color: #fff; }
 .lang-switch { font-size: 12px; letter-spacing: 0.2em; opacity: 0.7; }
