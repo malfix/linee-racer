@@ -1,5 +1,6 @@
 import { activePad } from './gamepad';
-import type { TouchState } from './touch';
+import { noteDriveSource, type TouchState } from './touch';
+import type { DriveSource } from './hudLogic';
 /**
  * Keyboard + Gamepad input.
  *
@@ -46,6 +47,8 @@ export class Input {
   private kbSteer = 0;
   private kbThrottle = 0;
   private kbBrake = 0;
+  /** the keyboard ramp was the steering sent out by the last read() */
+  private kbSteerWon = false;
   private padPrev: boolean[] = [];
   /** on-screen controls (phones), merged like a gamepad */
   touch: TouchState | null = null;
@@ -86,6 +89,19 @@ export class Input {
     return codes.some((c) => this.keys.has(c));
   }
 
+  /**
+   * Anti-windup for the keyboard steering ramp. The steering assist clamps the
+   * ramp to the slip-angle window, a small share of the lock at speed: without
+   * this the ramp keeps running behind the clamp and must unwind before the
+   * wheels move (up to 180 ms of dead time on release, 100 ms on a reversal).
+   * Call it every frame with the steer really sent to the car, after
+   * `car.assistSteer`; it does nothing when a stick or a touch is steering.
+   */
+  limitSteer(applied: number): void {
+    if (!this.kbSteerWon || !Number.isFinite(applied)) return;
+    this.kbSteer = Math.max(-1, Math.min(1, applied));
+  }
+
   read(dt: number): DriverInput {
     // ---- keyboard ----
     const up = this.down('ArrowUp', 'KeyW');
@@ -99,6 +115,10 @@ export class Input {
     const rate = target === 0 ? 5 : reversing ? 8 : 2.2;
     this.kbSteer = approach(this.kbSteer, target, rate, dt);
 
+    this.kbSteerWon = true;
+    /** keys or gamepad driving this frame, null if neither (the touch layer puts itself away) */
+    let active: DriveSource | null = up || dn || left || right ? 'tastiera' : null;
+
     const out: DriverInput = {
       throttle: this.kbThrottle,
       brake: this.kbBrake,
@@ -111,7 +131,7 @@ export class Input {
     const t = this.touch;
     if (t && (t.throttle > 0 || t.brake > 0 || t.steer !== 0 || t.handbrake > 0)) {
       out.source = 'touch';
-      if (Math.abs(t.steer) > Math.abs(out.steer)) out.steer = t.steer;
+      if (Math.abs(t.steer) > Math.abs(out.steer)) { out.steer = t.steer; this.kbSteerWon = false; }
       out.throttle = Math.max(out.throttle, t.throttle);
       out.brake = Math.max(out.brake, t.brake);
       out.handbrake = Math.max(out.handbrake, t.handbrake);
@@ -126,13 +146,13 @@ export class Input {
       const hb = pad.buttons[0]?.pressed ? 1 : 0;
       if (Math.abs(steer) > 0 || thr > 0.02 || brk > 0.02 || hb) {
         out.source = 'gamepad';
-        if (Math.abs(steer) > Math.abs(out.steer)) out.steer = steer;
+        active = 'gamepad';
+        if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = steer; this.kbSteerWon = false; }
         out.throttle = Math.max(out.throttle, thr);
         out.brake = Math.max(out.brake, brk);
         out.handbrake = Math.max(out.handbrake, hb);
       }
       // gamepad buttons → virtual keys (edge-triggered)
-      // Start = pause, Back = reset onto the track, Y = camera, X = ghost
       // Start = pause, Back = reset, Y = camera, X = ghost, RB/LB = gear up/down (manual)
       const map: [number, string][] = [[9, 'Escape'], [8, 'KeyR'], [3, 'KeyC'], [2, 'KeyF'], [5, 'KeyE'], [4, 'KeyQ']];
       for (const [b, code] of map) {
@@ -141,6 +161,7 @@ export class Input {
         this.padPrev[b] = now;
       }
     }
+    if (dt > 0) noteDriveSource(active, dt);
     return out;
   }
 }

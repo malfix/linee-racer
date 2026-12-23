@@ -10,10 +10,16 @@
  *   from gravity, zeroed when enabled; a tap in the left half re-centres.
  * - one small pause button. Back on track, camera and the steering mode are
  *   in the pause menu.
+ * - manual gearbox (body.manual-box, set by the HUD): two shift paddles.
+ * - replay (body.replay-mode): only the pause button, which leaves the replay,
+ *   plus camera and play / pause.
  *
  * A hint shows where to put the thumbs for the first seconds, then fades.
- * Shown on touch devices (coarse pointer) or after the first touch (?touch forces it).
+ * Shown on touch devices (coarse pointer) or after a touch (?touch forces it);
+ * put away again after a second of driving with keys or a gamepad. The HUD
+ * layout is a separate matter: the size of the screen decides it (index.html).
  */
+import { SteerGrab, TouchModeSwitch, type DriveSource } from './hudLogic';
 
 export interface TouchState {
   throttle: number;
@@ -29,12 +35,26 @@ const TILT_FULL = 32;
 /** drag distance for full lock, as a share of the screen width */
 const DRAG_FULL = 0.16;
 
+/** the layer on this page, for `noteDriveSource` */
+let current: TouchControls | null = null;
+
+/**
+ * Who is driving this frame (called by `Input.read`): keys or a gamepad for a
+ * second put the on-screen controls away, a touch brings them back.
+ */
+export function noteDriveSource(source: DriveSource | null, dt: number): void {
+  current?.drive(source, dt);
+}
+
 export class TouchControls {
   readonly state: TouchState = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
   /** a finger has been on the controls since the page loaded */
   used = false;
   private root: HTMLElement;
-  private steerTouch: { id: number; x0: number } | null = null;
+  private grab = new SteerGrab();
+  private mode = new TouchModeSwitch(false);
+  /** ?touch in the URL: the controls stay whatever else is used */
+  private forced = false;
   private knob: HTMLElement;
   private tilt = false;
   private tiltZero: number | null = null;
@@ -48,19 +68,32 @@ export class TouchControls {
       <div class="t-pedal t-brake" data-pedal="brake"><i>▼</i></div>
       <div class="t-pedal t-gas" data-pedal="throttle"><i>▲</i></div>
       <div class="t-pedal t-hand" data-pedal="handbrake"><i>HB</i></div>
-      <button class="t-pause" data-key="Escape" aria-label="pausa">II</button>
-      <div class="t-hint"><span>◀ STERZO ▶</span><span>FRENO · GAS</span></div>`;
+      <button class="t-btn t-shift t-up" data-key="KeyE" aria-label="marcia su">+</button>
+      <button class="t-btn t-shift t-down" data-key="KeyQ" aria-label="marcia giu">−</button>
+      <button class="t-btn t-pause" data-key="Escape" aria-label="pausa"><span class="t-live">II</span><span class="t-rp">✕</span></button>
+      <button class="t-btn t-rp t-rp-cam" data-key="KeyC" aria-label="camera">CAM</button>
+      <button class="t-btn t-rp t-rp-play" data-key="Space" aria-label="pausa">▶ ❚❚</button>
+      <div class="t-hint"><span>◀ STERZO ▶</span><span>FRENO · GAS</span></div>
+      <div class="t-rotate"><span>RUOTA IL TELEFONO</span></div>`;
     document.body.appendChild(this.root);
     this.knob = this.root.querySelector('.t-knob')!;
+    current = this;
 
     const coarse = matchMedia?.('(pointer: coarse)').matches;
-    if (coarse || new URLSearchParams(location.search).has('touch')) this.show();
-    addEventListener('touchstart', () => this.show(), { once: true, passive: true });
+    this.forced = new URLSearchParams(location.search).has('touch');
+    if (coarse || this.forced) this.show();
+    addEventListener('touchstart', () => this.show(), { passive: true });
 
     this.root.querySelectorAll<HTMLElement>('[data-pedal]').forEach((el) => this.bindPedal(el));
     this.bindSteer(this.root.querySelector('[data-zone="steer"]')!);
     this.root.querySelectorAll<HTMLButtonElement>('[data-key]').forEach((b) =>
       b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.used = true; this.press(b.dataset.key!); }));
+    // a phone turned upright shows "rotate" over the race (index.html): pause under it
+    const upright = matchMedia?.('(orientation: portrait) and (max-width: 700px)');
+    upright?.addEventListener?.('change', () => {
+      const b = document.body.classList;
+      if (upright.matches && this.visible && b.contains('race-mode') && !b.contains('replay-mode')) this.press('Escape');
+    });
     try {
       if (localStorage.getItem(TILT_KEY) === '1') void this.setTilt(true);
     } catch { /* storage disabled */ }
@@ -82,10 +115,31 @@ export class TouchControls {
   }
 
   show(): void {
+    this.mode.touched();
     if (this.visible) return;
     document.body.classList.add('touch-mode');
     // the hint fades after a few seconds, or at the first touch
     window.setTimeout(() => this.root.classList.add('hint-off'), 5000);
+  }
+
+  /** put the on-screen controls away (keys or a gamepad are driving) */
+  hide(): void {
+    this.mode.on = false;
+    if (!this.visible) return;
+    document.body.classList.remove('touch-mode');
+    // no finger can lift from a hidden pedal: release everything
+    this.state.throttle = this.state.brake = this.state.handbrake = 0;
+    this.state.steer = 0;
+    this.root.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
+  }
+
+  /** see `noteDriveSource` */
+  drive(source: DriveSource | null, dt: number): void {
+    if (this.forced || !this.visible) return;
+    // a finger on the controls keeps them (tilt alone does not count: it never rests)
+    const s = this.state;
+    const fingers = s.throttle > 0 || s.brake > 0 || s.handbrake > 0 || this.grab.active;
+    if (!this.mode.drive(fingers ? 'touch' : source, dt)) this.hide();
   }
 
   private touched(): void {
@@ -124,7 +178,8 @@ export class TouchControls {
       e.preventDefault();
       this.touched();
       if (this.tilt) { this.tiltZero = null; return; } // a tap re-centres the tilt
-      this.steerTouch = { id: e.pointerId, x0: e.clientX };
+      // a palm or a second finger must not take the steering from the thumb
+      if (!this.grab.down(e.pointerId, e.clientX)) return;
       try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       const r = el.getBoundingClientRect();
       this.knob.style.left = `${e.clientX - r.left}px`;
@@ -132,15 +187,15 @@ export class TouchControls {
       el.classList.add('on');
     });
     el.addEventListener('pointermove', (e) => {
-      if (this.steerTouch?.id !== e.pointerId) return;
-      const dx = (e.clientX - this.steerTouch.x0) / (innerWidth * DRAG_FULL);
+      const drag = this.grab.move(e.pointerId, e.clientX);
+      if (drag === null) return;
+      const dx = drag / (innerWidth * DRAG_FULL);
       const s = Math.max(-1, Math.min(1, dx));
       this.state.steer = -Math.sign(s) * Math.abs(s) ** 1.4;
       this.knob.style.transform = `translate(calc(-50% + ${s * innerWidth * DRAG_FULL}px), -50%)`;
     });
     const up = (e: PointerEvent) => {
-      if (this.steerTouch?.id !== e.pointerId) return;
-      this.steerTouch = null;
+      if (!this.grab.up(e.pointerId)) return;
       if (!this.tilt) this.state.steer = 0;
       this.knob.style.transform = 'translate(-50%, -50%)';
       el.classList.remove('on');
@@ -164,7 +219,8 @@ export class TouchControls {
     if (d < -180) d += 360;
     this.tiltAngle = d;
     const s = Math.max(-1, Math.min(1, d / TILT_FULL));
-    if (this.tilt) this.state.steer = Math.sign(s) * Math.abs(s) ** 1.3;
+    // not while keys or a gamepad drive with the controls put away
+    if (this.tilt && this.mode.on) this.state.steer = Math.sign(s) * Math.abs(s) ** 1.3;
   };
 
   private async setTilt(on: boolean): Promise<void> {

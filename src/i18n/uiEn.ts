@@ -405,6 +405,8 @@ export const UI_EN: [string, string][] = [
   ['MARCIA SU / GIU (MANUALE)', 'GEAR UP / DOWN (MANUAL)'],
   ['RETROMARCIA', 'REVERSE'],
   ['TIENI IL FRENO DA FERMO', 'HOLD THE BRAKE AT A STANDSTILL'],
+  ['H · MOSTRA / NASCONDI', 'H · SHOW / HIDE'],
+  ['IL GIRO PARTE AL TRAGUARDO', 'THE LAP STARTS AT THE LINE'],
 
   // ---- pause / results ----
   ['PAUSA', 'PAUSE'],
@@ -413,6 +415,9 @@ export const UI_EN: [string, string][] = [
   ['REPLAY ULTIMI {n} S', 'REPLAY LAST {n} S'],
   ['INSEGUIMENTO', 'CHASE'],
   ['C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI', 'C CAMERA · SPACE PAUSE · ◀ ▶ FAST · ESC EXIT'],
+  ['SPAZIO PAUSA', 'SPACE PAUSE'],
+  ['◀ ▶ VELOCE', '◀ ▶ FAST'],
+  ['ESC ESCI', 'ESC EXIT'],
   ['RICOMINCIA', 'RESTART'],
   ['CAMBIA PISTA', 'CHANGE TRACK'],
   ['MENU PRINCIPALE', 'MAIN MENU'],
@@ -483,6 +488,9 @@ export const UI_EN: [string, string][] = [
   ['pausa', 'pause'],
   ['in pista', 'back on track'],
   ['sterzo inclinando', 'tilt steering'],
+  ['marcia su', 'gear up'],
+  ['marcia giu', 'gear down'],
+  ['RUOTA IL TELEFONO', 'ROTATE THE PHONE'],
 
   // ---- editor / photo ----
   ['+ NUOVA PISTA', '+ NEW TRACK'],
