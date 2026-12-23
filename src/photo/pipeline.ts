@@ -122,13 +122,15 @@ export function closeMask(mask: Uint8Array, w: number, h: number, r: number): Ui
 }
 
 /**
- * The largest background region NOT connected to the image border: the
- * inside of the drawn loop. Returns its mask and area (pixels).
+ * Background regions NOT connected to the image border (what a drawn loop
+ * encloses), largest first, with at least `minArea` pixels. `label` holds the
+ * region id of every background pixel (-1 on ink).
  */
-export function largestHole(mask: Uint8Array, w: number, h: number): { region: Uint8Array; area: number } {
+export function enclosedHoles(mask: Uint8Array, w: number, h: number, minArea = 1): { label: Int32Array; holes: { id: number; area: number }[]; largest: number } {
   const label = new Int32Array(w * h).fill(-1);
   const stack: number[] = [];
-  let best = -1, bestArea = 0, id = 0;
+  const holes: { id: number; area: number }[] = [];
+  let largest = 0, id = 0;
   for (let start = 0; start < w * h; start++) {
     if (mask[start] || label[start] !== -1) continue;
     let area = 0, touchesBorder = false;
@@ -147,12 +149,26 @@ export function largestHole(mask: Uint8Array, w: number, h: number): { region: U
         stack.push(q);
       }
     }
-    if (!touchesBorder && area > bestArea) { bestArea = area; best = id; }
+    if (!touchesBorder) {
+      largest = Math.max(largest, area);
+      if (area >= minArea) holes.push({ id, area });
+    }
     id++;
   }
+  holes.sort((a, b) => b.area - a.area);
+  return { label, holes, largest };
+}
+
+/**
+ * The largest background region NOT connected to the image border: the
+ * inside of the drawn loop. Returns its mask and area (pixels).
+ */
+export function largestHole(mask: Uint8Array, w: number, h: number): { region: Uint8Array; area: number } {
+  const { label, holes } = enclosedHoles(mask, w, h);
   const region = new Uint8Array(w * h);
-  if (best >= 0) for (let i = 0; i < w * h; i++) if (label[i] === best) region[i] = 1;
-  return { region, area: bestArea };
+  const best = holes[0];
+  if (best) for (let i = 0; i < w * h; i++) if (label[i] === best.id) region[i] = 1;
+  return { region, area: best?.area ?? 0 };
 }
 
 /** Moore-neighbour tracing of the outer boundary of a binary region (ordered, closed) */
@@ -280,32 +296,131 @@ export interface Detection {
   closeRadius: number;
 }
 
+const median = (v: number[]): number => {
+  const s = [...v].sort((a, b) => a - b);
+  return s.length ? s[s.length >> 1] : NaN;
+};
+
 /**
- * Find the drawn loop. Tries growing closing radii until the line forms a
- * closed region big enough to be a track (≥ 3% of the sheet).
+ * Is this loop the edge of the sheet rather than a pen line? A pen line has
+ * paper on both sides; the edge of the sheet has the table beyond it. Compares,
+ * point by point along the loop (clockwise, y down), the gray a little inside
+ * with the gray just past the ink outside. `margin`: gray levels of difference
+ * (in either direction: the table may be darker or brighter than the paper).
  */
-export function detectLoop(g: Gray, sensitivity = 14): Detection {
+export function looksLikeSheetEdge(g: Gray, loop: Pt[], mask: Uint8Array, region: Uint8Array, margin: number): boolean {
   const { w, h } = g;
-  const ink = adaptiveThreshold(g, Math.max(15, Math.round(Math.min(w, h) / 20) | 1), sensitivity);
-  for (const r of [1, 2, 3, 5, 8, 11]) {
-    // dilate only: closing (dilate+erode) does not bridge diagonally offset pen ends
-    let mask = ink;
-    for (let i = 0; i < r; i++) mask = morph(mask, w, h, true);
-    const { region, area } = largestHole(mask, w, h);
-    if (area < 0.03 * w * h) continue;
-    let loop = traceBoundary(region, w, h);
-    if (loop.length < 20) continue;
-    loop = simplify(loop, 1.5);
-    loop = resampleClosed(loop, 120);
-    loop = smoothClosed(loop, 3);
-    if (signedArea(loop) < 0) loop.reverse();
-    // start at the topmost point
-    let top = 0;
-    loop.forEach((p, i) => { if (p[1] < loop[top][1]) top = i; });
-    loop = [...loop.slice(top), ...loop.slice(0, top)];
-    return { ok: true, loop, mask, closeRadius: r };
+  const n = loop.length;
+  const inImg = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h;
+  const reach = Math.max(40, Math.round(Math.max(w, h) * 0.15));
+  const diffs: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = loop[(i - 1 + n) % n], b = loop[(i + 1) % n], p = loop[i];
+    const tx = b[0] - a[0], ty = b[1] - a[1], len = Math.hypot(tx, ty) || 1;
+    // clockwise with y down: the interior is on the right of the direction of travel
+    const nx = -ty / len, ny = tx / len;
+    const ins: number[] = [], outs: number[] = [];
+    for (let d = 6; d <= 30; d += 4) {
+      const x = Math.round(p[0] + nx * d), y = Math.round(p[1] + ny * d);
+      if (inImg(x, y) && region[y * w + x]) ins.push(g.data[y * w + x]);
+    }
+    // walk out through the ink until it is clear for 3 px
+    let d0 = -1, clear = 0;
+    for (let d = 1; d <= reach; d++) {
+      const x = Math.round(p[0] - nx * d), y = Math.round(p[1] - ny * d);
+      if (!inImg(x, y)) break;
+      clear = mask[y * w + x] || region[y * w + x] ? 0 : clear + 1;
+      if (clear >= 3) { d0 = d; break; }
+    }
+    if (d0 >= 0) {
+      for (let d = d0 + 2; d <= d0 + 26; d += 4) {
+        const x = Math.round(p[0] - nx * d), y = Math.round(p[1] - ny * d);
+        if (inImg(x, y) && !mask[y * w + x]) outs.push(g.data[y * w + x]);
+      }
+    }
+    if (ins.length && outs.length) diffs.push(median(outs) - median(ins));
   }
-  return { ok: false, reason: 'nessun tracciato chiuso trovato: ripassa la linea o chiudi i buchi', loop: [], mask: ink, closeRadius: 0 };
+  // ink that runs off the image almost everywhere: a frame around the picture, not a drawing
+  if (diffs.length < n * 0.2) return true;
+  return Math.abs(median(diffs)) > margin;
+}
+
+/** smallest share of the sheet a loop must enclose to be a track */
+const MIN_LOOP_SHARE = 0.03;
+
+/**
+ * Find the drawn loop. `C` is the ink threshold: how many gray levels darker
+ * than its surroundings a pixel must be (lower = more ink). Tries growing
+ * closing radii until the line forms a closed region big enough to be a track
+ * (≥ 3% of the sheet); a region bounded by the edge of the sheet is skipped in
+ * favour of the next largest. When nothing is found, `reason` says why.
+ */
+export function detectLoop(g: Gray, C = 14): Detection {
+  const { w, h } = g;
+  const ink = adaptiveThreshold(g, Math.max(15, Math.round(Math.min(w, h) / 20) | 1), C);
+  let mask = ink, radius = 0;
+  let sawSheetEdge = false, largest = 0;
+  for (const r of [1, 2, 3, 5, 8, 11]) {
+    // dilate only: closing (dilate+erode) does not bridge diagonally offset pen ends.
+    // Each radius continues from the previous mask (r unit passes from the raw ink in all).
+    for (; radius < r; radius++) mask = morph(mask, w, h, true);
+    const found = enclosedHoles(mask, w, h, MIN_LOOP_SHARE * w * h);
+    largest = Math.max(largest, found.largest);
+    for (const hole of found.holes) {
+      const region = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) if (found.label[i] === hole.id) region[i] = 1;
+      let loop = traceBoundary(region, w, h);
+      if (loop.length < 20) continue;
+      loop = simplify(loop, 1.5);
+      loop = resampleClosed(loop, 120);
+      loop = smoothClosed(loop, 3);
+      if (signedArea(loop) < 0) loop.reverse();
+      if (looksLikeSheetEdge(g, loop, mask, region, Math.max(1.5 * C, 12))) { sawSheetEdge = true; continue; }
+      // start at the topmost point
+      let top = 0;
+      loop.forEach((p, i) => { if (p[1] < loop[top][1]) top = i; });
+      loop = [...loop.slice(top), ...loop.slice(0, top)];
+      return { ok: true, loop, mask, closeRadius: r };
+    }
+  }
+  let inkCount = 0;
+  for (let i = 0; i < w * h; i++) inkCount += ink[i];
+  const reason = sawSheetEdge
+    ? 'trovato il bordo del foglio, non il disegno: trascina i 4 angoli sugli angoli del foglio'
+    : largest >= 0.005 * w * h
+      ? 'disegno troppo piccolo: avvicina i 4 angoli al disegno'
+      : inkCount > 0.12 * w * h
+        ? 'troppi segni sul foglio: riduci la sensibilità o usa un foglio bianco'
+        : 'nessun tracciato chiuso trovato: ripassa la linea o chiudi i buchi';
+  return { ok: false, reason, loop: [], mask: ink, closeRadius: 0 };
+}
+
+/**
+ * Width / height of a rectangular sheet from its 4 corners in a photo (TL TR
+ * BR BL, photo pixels). Perspective shortens the sides that run away from the
+ * camera, so the ratio of the side lengths in the photo is not the sheet's:
+ * this uses the rectangle-proportion formula of whiteboard scanning (Zhang and
+ * He), with the principal point at the photo centre and the focal length of a
+ * phone's main camera (0.6 × the photo diagonal). Solving for the focal length
+ * from the corners is unstable near a frontal view, so it is assumed. Falls
+ * back to the plain ratio of the average sides when the result is not sound.
+ */
+export function sheetAspect(corners: Pt[], photoW: number, photoH: number): number {
+  const d = (a: Pt, b: Pt) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const plain = (d(corners[0], corners[1]) + d(corners[3], corners[2])) / (d(corners[0], corners[3]) + d(corners[1], corners[2]));
+  type V3 = [number, number, number];
+  const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const m = (p: Pt): V3 => [p[0] - photoW / 2, p[1] - photoH / 2, 1];
+  const m1 = m(corners[0]), m2 = m(corners[1]), m3 = m(corners[3]), m4 = m(corners[2]);
+  const k2 = dot(cross(m1, m4), m3) / dot(cross(m2, m4), m3);
+  const k3 = dot(cross(m1, m4), m2) / dot(cross(m3, m4), m2);
+  const n2: V3 = [k2 * m2[0] - m1[0], k2 * m2[1] - m1[1], k2 * m2[2] - m1[2]];
+  const n3: V3 = [k3 * m3[0] - m1[0], k3 * m3[1] - m1[1], k3 * m3[2] - m1[2]];
+  const f2 = (0.6 * Math.hypot(photoW, photoH)) ** 2;
+  const aspect = Math.sqrt(((n2[0] ** 2 + n2[1] ** 2) / f2 + n2[2] ** 2) / ((n3[0] ** 2 + n3[1] ** 2) / f2 + n3[2] ** 2));
+  if (!Number.isFinite(aspect) || !(aspect > 0) || aspect > plain * 2 || aspect < plain / 2) return plain;
+  return aspect;
 }
 
 /**
