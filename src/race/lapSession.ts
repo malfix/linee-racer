@@ -81,7 +81,7 @@ export function createLapSession(deps: {
     const progress = garageProgress();
     const whole = pointsGained(progress.points, session.points);
     const gained = whole > 0
-      ? `+${whole} PUNTI${session.multiplier > 1 ? ` · KM DI GARA ×${session.multiplier}` : ''} · `
+      ? `+${whole} ${whole === 1 ? 'PUNTO' : 'PUNTI'}${session.multiplier > 1 ? ` · KM DI GARA ×${session.multiplier}` : ''} · `
       : '';
     notes.push(el('div', 'note', gained + nextCarLine(progress)));
     return notes;

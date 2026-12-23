@@ -101,6 +101,8 @@ export class TouchControls {
       const b = document.body.classList;
       if (upright.matches && this.visible && b.contains('race-mode') && !b.contains('replay-mode')) this.press('Escape');
     });
+    // a session that starts with the phone already upright: the race must not run under the prompt
+    if (upright?.matches && this.visible) this.press('Escape');
     const saved = browserStore();
     if (saved) { // storage disabled: the defaults
       this.applySide(pedalSide(loadItem(SIDE_KEY, saved)));

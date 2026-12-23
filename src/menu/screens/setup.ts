@@ -1,8 +1,9 @@
 import { Car, TYRES, DIFFS } from '../../physics/car';
-import { CARS } from '../../cars';
+import { GARAGE } from '../../garage';
+import { carStart } from '../lastChoice';
 import { carRecord } from '../../carData';
 import { measureCar } from '../../carStats';
-import { AID_MODES, applySetup, AUTO_KEYS, DEFAULT_SETUP, lastCarId, loadSetup, saveSetup, tyreChoiceName, type AidMode, type Setup, type SetupGroup } from '../../setup';
+import { AID_MODES, applySetup, AUTO_KEYS, DEFAULT_SETUP, loadSetup, saveSetup, tyreChoiceName, type AidMode, type Setup, type SetupGroup } from '../../setup';
 import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
 import type { NavItem } from '../nav';
@@ -16,7 +17,8 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
   const { screen, items, setNav } = ctx;
   const { setupScreen, settingsMenu } = ctx.go;
   const s: Setup = sanitizeSetup(loadSetup());
-  const car0 = CARS.find((c) => c.id === lastCarId()) ?? CARS[0];
+  // the car a quick race would take (for a new player the first of the list is a locked one)
+  const car0 = GARAGE[carStart()];
   const aidName = (m: AidMode, serie: boolean) => (m === 'auto' ? 'AUTOMATICO' : m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
   type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
   const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
