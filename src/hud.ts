@@ -28,6 +28,8 @@ export interface HudState {
   /** race against the AI: position and lap, null in free practice */
   race: { pos: number; total: number; lap: number; laps: number } | null;
   onGrass: boolean;
+  /** warnings of the session, in Italian (void lap, wrong way, time penalty): shown as badges */
+  warnings?: string[];
   /** 0..1 drag reduction from a car ahead (slipstream) */
   draft: number;
   steerAssist: boolean;
@@ -259,6 +261,7 @@ export class Hud {
     let badges = '';
     if (s.onGrass) badges += `<span class="badge warn">${tr('ERBA')}</span>`;
     if (s.draft > 0.04) badges += `<span class="badge draft">${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}</span>`;
+    for (const w of s.warnings ?? []) badges += ` <span class="badge warn">${tr(w)}</span>`;
     this.setLeft(badges);
 
     // ---- right: what matters now ----

@@ -44,12 +44,12 @@ import { applyNight, buildSky, headlights, Rain } from './render/weather';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
 import { t as tr } from './i18n';
-import { LapTimer, type CompletedLap } from './race/lapTimer';
+import { LapTimer, MAX_STEP, type CompletedLap } from './race/lapTimer';
 import { TimingLine } from './track/timing';
 import { bestLapOf, formatLap, isNewBest } from './race/records';
 import { parseRaceConfig } from './race/config';
-import { classify } from './race/results';
-import { Held, OFF_TRACK_HOLD, againstTrack, ghostOpacity, wheelsOff } from './race/trackLimits';
+import { classify, placeSettled } from './race/results';
+import { CutWatch, Held, OFF_TRACK_HOLD, againstTrack, cutPenalty, ghostOpacity, wheelsOff } from './race/trackLimits';
 import { FlashQueue } from './race/flashQueue';
 import { freshField } from './race/fieldReset';
 
@@ -58,13 +58,15 @@ const PHYSICS_DT = 1 / 1000;
 const ON_GRID: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 /** seconds the race runs on after the player's flag before the results open */
 const RUN_OUT = 3;
+/** with a time penalty the place is known when the rivals within it are in: waited for this long at most (s) */
+const SETTLE_WAIT = 30;
 /** the cars still racing are given this long after the player's flag (s) */
 const FINISH_WINDOW = 60;
 
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
- *   demo, tele, s=metres, mappa, ghostprova — debug
+ *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
  */
 export function startRace(params: URLSearchParams): void {
   // a failure while the session is built (no WebGL, a damaged save, a bug) is
@@ -286,9 +288,7 @@ function runRace(params: URLSearchParams): void {
         return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
       })()
     : null;
-  // ?s=<metres>: start at that distance along the lap (debug: look at one place of a circuit)
-  const debugS = Number(params.get('s') ?? NaN);
-  const startS = Number.isFinite(debugS) ? ((debugS % track.length) + track.length) % track.length : cfg.startS ?? track.length - 40;
+  const startS = cfg.startS ?? track.length - 40;
   placeOnTrack(startS);
 
   // ---------- lap timing ----------
@@ -303,6 +303,10 @@ function runRace(params: URLSearchParams): void {
   let lastLap: number | null = null;
   /** all four wheels beyond the white line (open circuits): the lap is void */
   const offTrack = new Held(OFF_TRACK_HOLD, 0);
+  /** in a race: off the track on the inside is a shortcut, paid with a time penalty */
+  const cuts = new CutWatch();
+  /** where the car was at the last frame (for the cut watch); null after a teleport */
+  let cutFrom: { s: number; x: number; z: number } | null = null;
   /** driving against the track's direction for a second */
   const wrongWay = new Held(1, 0.5);
   /** what the results screen reports about this session */
@@ -392,7 +396,7 @@ function runRace(params: URLSearchParams): void {
   const sectors = new SectorTimer(track.length, recKey, 3, !demo);
   const gauges = new Gauges(track, sectors.bounds);
   const sectorLines = sectors.bounds.map((b) => new TimingLine(track, b));
-  resetLines = () => { startLine.reset(); for (const l of sectorLines) l.reset(); };
+  resetLines = () => { startLine.reset(); for (const l of sectorLines) l.reset(); cuts.reset(); cutFrom = null; };
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
   function showSplit(ev: SectorEvent): void {
     const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
@@ -711,7 +715,8 @@ function runRace(params: URLSearchParams): void {
    * After the player's flag the race runs on: the car is driven round at an
    * easy pace while the others come in, then the results open and fill in.
    */
-  let finish: { t: number; pos: number; shown: boolean; refreshAt: number } | null = null;
+  /** `settled`: the place is final (at once, unless a time penalty lets the cars behind still pass) */
+  let finish: { t: number; pos: number; shown: boolean; refreshAt: number; settled: boolean } | null = null;
   let coolPilot: Autopilot | null = null;
   const rivalCars = field
     ? field.racers.slice(1).map((r, k) => {
@@ -753,6 +758,8 @@ function runRace(params: URLSearchParams): void {
       const line = el('tr', r === me ? 'me' : '');
       const who = r === me ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round(((r.skill ?? 0) * 100) / SKILL_MAX)}%`;
       for (const text of [String(row.pos), who, r.entry.name.toUpperCase(), row.time, row.best + (row.fastest ? ' ★' : '')]) line.append(el('td', '', text));
+      // the time already holds the penalty: say so beside it
+      if (r.penalty > 0) line.children[3].append(el('span', 'pen', ` (+${r.penalty} S)`));
       return line;
     });
     resultsTable.replaceChildren(head, ...rows);
@@ -765,6 +772,7 @@ function runRace(params: URLSearchParams): void {
     const total = field.racers.length, laps = field.totalLaps;
     const notes: HTMLElement[] = [];
     if (session.record !== null) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
+    if (field.player.penalty > 0) notes.push(el('div', 'note', `PENALITÀ PER TAGLI DI PISTA: +${field.player.penalty} S`));
     notes.push(...progressNotes());
     resultsTable = el('table', 'specs results');
     const again = () => {
@@ -825,7 +833,6 @@ function runRace(params: URLSearchParams): void {
     refreshModels();
     composer.render();
   };
-  const hudLeft = document.getElementById('hud-left')!;
 
   function frame(now: number): void {
     const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
@@ -937,25 +944,35 @@ function runRace(params: URLSearchParams): void {
           if (!finish && field.racers.filter((r) => r.finished !== null).length === 1) say(`${ev.slice(7)} ha vinto`);
         }
         if (ev === 'player-finish') {
-          const pos = field.standings().indexOf(field.player) + 1;
-          finish = { t: 0, pos, shown: false, refreshAt: 0 };
+          finish = { t: 0, pos: 0, shown: false, refreshAt: 0, settled: false };
           // the car is driven round at an easy pace while the others come in
           coolPilot = new Autopilot(track);
           coolPilot.aggression = 0.4;
-          recordRace(stats, pos);
-          // garage: the race's kilometres count again for each step of the result (place and difficulty)
-          session.multiplier = raceMultiplier(pos, field.difficulty);
-          earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
-          persistStats();
-          flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
-          audio.cue(pos === 1 ? 'win' : 'flag');
           trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');
+          // with a penalty the place is not known yet: the cars within it are waited for
+          if (!placeSettled(field.racers, field.player, field.t)) {
+            flashQ.now(`bandiera · penalità +${field.player.penalty} s`);
+            audio.cue('flag');
+          }
         }
+      }
+      if (finish && !finish.settled && (placeSettled(field.racers, field.player, field.t) || finish.t >= SETTLE_WAIT)) {
+        const me = field.player;
+        const pos = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }).findIndex((row) => row.racer === me) + 1;
+        finish.pos = pos;
+        finish.settled = true;
+        recordRace(stats, pos);
+        // garage: the race's kilometres count again for each step of the result (place and difficulty)
+        session.multiplier = raceMultiplier(pos, field.difficulty);
+        earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
+        persistStats();
+        flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
+        audio.cue(pos === 1 ? 'win' : 'flag');
       }
       if (finish && over) {
         finish.t += dt;
         if (!finish.shown) {
-          if (finish.t >= RUN_OUT) showResults();
+          if (finish.t >= RUN_OUT && finish.settled) showResults();
         } else if (arrivals || finish.t >= finish.refreshAt) {
           finish.refreshAt = finish.t + 1; // the estimates of the cars still racing move
           fillResults();
@@ -1051,7 +1068,24 @@ function runRace(params: URLSearchParams): void {
     if (!over) {
       updateLap(sLap);
       // track limits: all four wheels beyond the white line void the lap
-      offTrack.update(dt, wheelsOff(track, car, trackHint) === 4);
+      const allOff = wheelsOff(track, car, trackHint) === 4;
+      offTrack.update(dt, allOff);
+      // in a race the laps count anyway: a shortcut costs race time instead
+      if (field?.started && cutFrom) {
+        let ds = sLap - cutFrom.s;
+        if (ds > track.length / 2) ds -= track.length;
+        if (ds < -track.length / 2) ds += track.length;
+        const cut = cuts.update(allOff, offTrack.on, ds, Math.hypot(car.x - cutFrom.x, car.z - cutFrom.z), MAX_STEP);
+        if (cut) {
+          const me = field.player;
+          const done = me.crossedStart ? me.laps * track.length + me.s : 0;
+          const seconds = cutPenalty(cut, field.t > 1 ? done / field.t : 0);
+          field.penalise(seconds);
+          say(`taglio di pista: +${seconds} s`, 'cut');
+          audio.cue('void');
+        }
+      }
+      cutFrom = { s: sLap, x: car.x, z: car.z };
       if (offTrack.on && timer.lapStart !== null && timer.clean) {
         timer.voidLap();
         sectors.invalidate();
@@ -1143,20 +1177,17 @@ function runRace(params: URLSearchParams): void {
           })()
         : null,
       onGrass,
+      warnings: [
+        ...(!field && timer.voided ? ['GIRO NON VALIDO'] : []),
+        ...(field && field.player.penalty > 0 ? [`PENALITÀ +${field.player.penalty} S`] : []),
+        ...(wrongWay.on && !over ? ['CONTROMANO'] : []),
+      ],
       steerAssist,
       tyres: tyreAt(tyreIndex).name,
       diff: car.p.diff,
       stickExp: STICK_EXPONENT,
       camera: CAMERA_PRESETS[chase.preset].name,
     });
-    // warnings the HUD has no field for, next to its own badges
-    {
-      const warn: string[] = [];
-      if (!field && timer.voided) warn.push('GIRO NON VALIDO');
-      if (wrongWay.on && !over) warn.push('CONTROMANO');
-      if (warn.length) hudLeft.insertAdjacentHTML('beforeend', warn.map((w) => ` <span class="badge warn">${tr(w)}</span>`).join(''));
-    }
-
     const tRender = performance.now();
     render();
     keep(perf.logicMs, tRender - tStart);

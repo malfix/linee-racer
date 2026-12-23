@@ -10,8 +10,10 @@ export interface Runner {
   s: number;
   /** has crossed the line after the start (the grid is behind it) */
   crossedStart: boolean;
-  /** race time at the flag, null while racing */
+  /** race time at the flag (penalty included), null while racing */
   finished: number | null;
+  /** seconds of penalty inside `finished` (or to be added at the flag) */
+  penalty?: number;
   /** best race lap (s) */
   best: number | null;
 }
@@ -38,12 +40,35 @@ function covered(r: Runner, L: number): number {
   return r.crossedStart ? r.laps * L + r.s : r.s - L;
 }
 
+/**
+ * When a car still racing would take the flag at its average pace so far
+ * (never before now); Infinity if it has not moved.
+ */
+function expected<R extends Runner>(r: R, race: { totalLaps: number; length: number; t: number }): number {
+  const done = covered(r, race.length);
+  const pace = done > 1 && race.t > 0 ? done / race.t : 0;
+  if (pace <= 0) return Infinity;
+  return Math.max(race.t, race.t + (race.totalLaps * race.length - done) / pace) + (r.penalty ?? 0);
+}
+
+/**
+ * True when no car still racing can change the place of `me`, which has
+ * taken the flag: without a penalty that is at once; with one, when the
+ * clock has passed its penalised time or everybody is in.
+ */
+export function placeSettled<R extends Runner>(racers: R[], me: R, t: number): boolean {
+  if (me.finished === null) return false;
+  return t >= me.finished || racers.every((r) => r.finished !== null);
+}
+
 export function classify<R extends Runner>(racers: R[], race: { totalLaps: number; length: number; t: number }): ResultRow<R>[] {
   const L = race.length;
   const order = [...racers].sort((a, b) => {
     if (a.finished !== null && b.finished !== null) return a.finished - b.finished;
-    if (a.finished !== null) return -1;
-    if (b.finished !== null) return 1;
+    // a time with a penalty can lie in the future: a car still racing that is
+    // on its way to the line before then is ahead
+    if (a.finished !== null) return a.finished > race.t && expected(b, race) < a.finished ? 1 : -1;
+    if (b.finished !== null) return b.finished > race.t && expected(a, race) < b.finished ? -1 : 1;
     return covered(b, L) - covered(a, L);
   });
   const winner = order[0]?.finished ?? null;
