@@ -208,7 +208,8 @@ describe('bump stops', () => {
     expect(stepUp(f1, 0.5, 50).rise).toBeLessThan(0.6);
     expect(stepUp(f1, 3, 50).rise).toBeLessThan(4);
     const r = stepUp(f40, 1, 50);
-    expect(r.peak).toBeLessThanOrEqual(4 * f40.mass * G + 1);
+    // the cap: four times the weight on the road, downforce at 180 km/h included
+    expect(r.peak).toBeLessThanOrEqual(4 * (f40.mass * G + Math.max(0, f40.downforce) * 50 * 50) + 1);
   });
 
   it('ordinary bumps never reach the bump stop', () => {

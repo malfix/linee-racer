@@ -4,6 +4,9 @@ import type { Track } from './track/track';
 /** body past the axles, front and rear, and past the wheel centres at the sides (m) */
 const BODY_OVERHANG = 0.8;
 const BODY_SIDE = 0.15;
+/** autoReverse: time pinned against a wall before backing away, and how long to back away (s) */
+const PINNED_BEFORE_REVERSE = 1.5;
+const REVERSE_TIME = 2.2;
 
 /**
  * Car + track: ground and surface under each wheel (asphalt / kerb / grass), wall collisions.
@@ -36,6 +39,16 @@ export class Sim {
    * position, at rest. Should stay 0; the game can watch it to tell the player.
    */
   recoveries = 0;
+  /**
+   * For cars driven by the autopilot: when the car has been pushing nose-in
+   * against a wall without moving, back away for a moment (the player does that
+   * himself). Off by default: the input is never touched.
+   */
+  autoReverse = false;
+  /** how long the car has been on the throttle against a wall without moving (s) */
+  pinned = 0;
+  /** time left of the backing-away manoeuvre (s) */
+  private backing = 0;
   private safe = { x: 0, z: 0, heading: 0, valid: false };
   private sinceSafe = 0;
 
@@ -61,16 +74,41 @@ export class Sim {
     const car = this.car;
     // the pose before the first step is the first one known to be sound
     if (!this.safe.valid && car.finite) this.safe = { x: car.x, z: car.z, heading: car.heading, valid: true };
+    const wanted = input.throttle;
+    if (this.backing > 0) input = this.backAway(dt);
     car.step(dt, input);
     this.sinceTouch += dt;
     if (car.finite && this.track.hasWalls) this.collideWalls();
     if (!car.finite) { this.recover(); return; }
+    // sinceTouch, not touching: a car leaning on a wall bounces off it by a hair at every step
+    this.pinned = this.sinceTouch < 0.2 && wanted > 0.3 && car.speed < 1 ? this.pinned + dt : 0;
+    if (this.autoReverse && this.pinned > PINNED_BEFORE_REVERSE && this.backing <= 0 && !car.manual) {
+      this.backing = REVERSE_TIME;
+      this.pinned = 0;
+    }
     // remember where the car was sound, every 0.1 s of simulated time
     this.sinceSafe += dt;
     if (this.sinceSafe >= 0.1) {
       this.sinceSafe = 0;
       this.safe = { x: car.x, z: car.z, heading: car.heading, valid: true };
     }
+  }
+
+  /**
+   * Backing away from a wall with the automatic gearbox: the brake held at a
+   * standstill selects reverse and then drives it; steering brings the nose back
+   * to the direction of the track.
+   */
+  private backAway(dt: number): CarInput {
+    const car = this.car;
+    this.backing -= dt;
+    let err = this.track.headingAt(Math.max(0, this.wallHint[0])) - car.heading;
+    err = Math.atan2(Math.sin(err), Math.cos(err));
+    // going backwards, steering right turns the nose left
+    const steer = car.vx < -0.2 ? -Math.max(-1, Math.min(1, err * 3)) : 0;
+    // the last moments: brake the reversing car (in reverse the pedals are swapped)
+    const stopping = this.backing < 0.4;
+    return { throttle: stopping && car.gear < 0 ? 1 : 0, brake: stopping ? 0 : 0.7, steer, handbrake: 0 };
   }
 
   /**
@@ -85,6 +123,7 @@ export class Sim {
     this.groundHint[0] = -1;
     this.wallHint[0] = -1;
     this.touching = false;
+    this.pinned = this.backing = 0;
     if (s.valid) car.reset(s.x, s.z, s.heading);
     else car.reset(this.track.samples[0].x, this.track.samples[0].z, this.track.headingAt(0));
   }
