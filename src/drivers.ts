@@ -6,8 +6,9 @@ import type { CarPerformance } from './carStats';
  * last name swapped). Each one improves ONE characteristic of the car.
  *
  * Balance: every bonus is sized to the same budget, about 0.6% of lap time on
- * average over the built-in tracks (Linea GT, measured with the autopilot:
- * tests/drivers.test.ts keeps it that way). Each driver shines on a different
+ * average over the built-in tracks. That figure is measured with the autopilot
+ * on the reference car only (DEFAULT_CAR, the retired Linea GT:
+ * tests/drivers.test.ts keeps it that way); on other cars it differs. Each driver shines on a different
  * kind of track, so none is best everywhere. Some bonuses only act in specific
  * situations (cold tyres, off the asphalt) and are not part of the lap budget.
  *
