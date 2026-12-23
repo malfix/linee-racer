@@ -33,7 +33,7 @@ jobs:
       - name: Typecheck (game, tests, tools)
         run: npm run typecheck
 
-      - name: Lint (mistakes, not style: .oxlintrc.json)
+      - name: Lint (mistakes, not style; see .oxlintrc.json)
         run: npm run lint
 
       - name: Physics and game logic tests
