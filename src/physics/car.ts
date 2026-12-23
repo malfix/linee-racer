@@ -283,6 +283,10 @@ export interface Telemetry {
 }
 
 const G = 9.81;
+/** suspension travel from static ride height to the bump stop (m) */
+const BUMP_TRAVEL = 0.2;
+/** largest load one corner can carry, in car weights incl. downforce (bump stop / damper blow-off) */
+const BUMP_STOP_LOAD = 4;
 
 function interp(curve: [number, number][], x: number): number {
   if (x <= curve[0][0]) return curve[0][1];
@@ -439,8 +443,18 @@ export class Car {
     this.ax = 0; this.ay = 0;
     this.gear = 1; this.rpm = this.p.idleRpm;
     this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1;
-    for (const w of this.wheels) { w.omega = 0; w.abs = 1; w.temp = this.startTemp ?? this.p.tyreTempLo; }
+    for (const w of this.wheels) {
+      w.omega = 0; w.abs = 1; w.temp = this.startTemp ?? this.p.tyreTempLo;
+      if (!Number.isFinite(w.angle)) w.angle = 0;
+    }
     this.settle();
+  }
+
+  /** false when the state has been corrupted (NaN / Infinity): see Sim.step, which puts the car back */
+  get finite(): boolean {
+    let sum = this.x + this.z + this.heading + this.vx + this.vy + this.yawRate + this.bodyY + this.bodyVy + this.pitch + this.roll;
+    for (const w of this.wheels) sum += w.omega + w.temp;
+    return Number.isFinite(sum);
   }
 
   /** world (x, z) of a wheel's contact patch */
@@ -520,17 +534,24 @@ export class Car {
     force[2] += arbR; force[3] -= arbR;
 
     let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
+    let aeroLoad = 0;
     // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
     if (p.downforce !== 0) {
       // negative = lift (1960s–70s bodies)
       // in another car's wake the turbulent air costs downforce (dirty air)
       const D = p.downforce * this.vx * this.vx * (1 - DIRTY_AIR * this.draft);
       heave -= D;
+      aeroLoad = Math.max(0, D);
       pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
     }
+    // bump stop, part 1: no corner pushes with more than BUMP_STOP_LOAD times what the
+    // car weighs on the road (weight + downforce). Far above anything the road or a
+    // kerb produces, far below what a linear spring and damper give on a step in the
+    // ground (hundreds of times the weight)
+    const fzCap = BUMP_STOP_LOAD * (m * G + aeroLoad);
     ws.forEach((w, i) => {
       w.comp = comp[i];
-      w.Fz = Math.max(0, force[i]);
+      w.Fz = Math.min(fzCap, Math.max(0, force[i]));
       heave += w.Fz;
       const Fs = (m * G * (w.front ? p.b : p.a)) / (2 * L);
       pitchM += (w.Fz - Fs) * w.x;
@@ -543,6 +564,17 @@ export class Car {
     this.bodyY += this.bodyVy * dt;
     this.pitch += this.pitchRate * dt;
     this.roll += this.rollRate * dt;
+
+    // bump stop, part 2: bottomed out. The body cannot sit more than the suspension
+    // travel below the ground under a wheel: it is carried there (a spring working
+    // across metres of penetration is what used to throw the car into the sky) and
+    // loses its downward speed (bottoming is not elastic)
+    let lift = 0;
+    for (const w of ws) lift = Math.max(lift, w.ground - (this.bodyY + this.pitch * w.x + this.roll * w.y) - BUMP_TRAVEL);
+    if (lift > 0) {
+      this.bodyY += lift;
+      if (this.bodyVy < 0) this.bodyVy = 0;
+    }
   }
 
   /** dynamic pitch/roll relative to the ground plane (rad), for display */
@@ -628,7 +660,8 @@ export class Car {
     // ---------- automatic gearbox incl. reverse ----------
     let throttle = input.throttle;
     let brake = input.brake;
-    const stopped = Math.abs(this.vx) < 0.5;
+    // at rest: not just slow along the car (a sideways slide has vx near zero too)
+    const stopped = Math.hypot(this.vx, this.vy) < 0.5 && Math.abs(this.drivenOmega()) * R < 1;
     if (!this.manual) {
       // automatic: hold the brake at a standstill → reverse, and the pedals swap
       if (this.gear > 0) {
@@ -645,7 +678,12 @@ export class Car {
     if (this.vx > p.speedLimit - 2) throttle *= Math.max(0, Math.min(1, (p.speedLimit - this.vx) / 2));
 
     const ratio = this.ratio();
-    const wheelRpm = this.wheelRpm(this.gear);
+    const dir = this.gear > 0 ? 1 : -1;
+    // wheels turning against the selected gear (rolling back in a forward gear, or
+    // forwards in reverse): the clutch slips, the engine is not driven by the wheels.
+    // Without this the engine "brake" pushed the car along and it gained speed.
+    const engaged = this.drivenOmega() * dir >= 0;
+    const wheelRpm = engaged ? this.wheelRpm(this.gear) : 0;
 
     if (this.shiftTimer > 0) {
       this.shiftTimer -= dt;
@@ -654,10 +692,12 @@ export class Car {
       // wheelspin (a full-throttle launch without TC) the spinning wheels would
       // otherwise trigger the upshift, the next gear lands far below the
       // downshift point and the box hunts 1↔2 with the car stuck at ~20 km/h
-      const roadRpm = (Math.abs(this.vx) / R) * ratio * 60 / (2 * Math.PI);
+      const roadRpm = (Math.max(0, this.vx * dir) / R) * ratio * 60 / (2 * Math.PI);
       if (wheelRpm > p.shiftUpRpm && roadRpm > p.shiftUpRpm * 0.85 && this.gear < p.gears.length) {
         this.gear++; this.shiftTimer = p.shiftTime;
-      } else if (this.gear > 1 && wheelRpm < p.shiftDownRpm) {
+      } else if (this.gear > 1 && Math.max(wheelRpm, roadRpm) < p.shiftDownRpm) {
+        // the road speed counts too: driven wheels locked by the brakes or the
+        // handbrake are not a reason to go down to first at 200 km/h
         this.gear--; this.shiftTimer = p.shiftTime;
       }
     }
@@ -669,9 +709,8 @@ export class Car {
     let engineTorque = 0;
     if (this.shiftTimer <= 0) {
       if (this.rpm < p.redlineRpm) engineTorque = interp(p.torqueCurve, this.rpm) * throttle * this.tcCut;
-      if (throttle < 0.05 && wheelRpm > p.idleRpm) engineTorque -= p.engineBrake * (wheelRpm / p.redlineRpm);
+      if (throttle < 0.05 && wheelRpm > p.idleRpm) engineTorque -= p.engineBrake * Math.min(1.1, wheelRpm / p.redlineRpm);
     }
-    const dir = this.gear > 0 ? 1 : -1;
     const axleTorque = engineTorque * ratio * p.drivetrainEff * dir;
 
     // ---------- drivetrain: centre split (AWD) + axle differentials ----------
@@ -688,12 +727,20 @@ export class Car {
       const tc = Math.max(-capC, Math.min(capC, 300 * (wR - wF)));
       tFront += tc; tRear -= tc;
     }
+    const nDriven = p.drive === 'AWD' ? 4 : 2;
+    const clutchIn = this.shiftTimer <= 0;
+    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / nDriven;
+    // the coupling is explicit: it is stable only while k dt / I stays under 1 for the
+    // wheels it joins. Light wheels (Mini: 0.52 kg m2) with the old fixed 800 Nm s/rad
+    // diverged to NaN in two seconds; half the limit removes the speed difference in one step
+    const kMax = (0.5 * (clutchIn ? drivenInertia : p.wheelInertia)) / dt;
     const axleDiff = (t: number, wl: Wheel, wr: Wheel): [number, number] => {
       let l = t / 2, r = t / 2;
-      if (p.diff !== 'aperto') {
+      // only a driven axle has a differential to limit or lock
+      if (p.diff !== 'aperto' && wl.driven) {
         // torque flows from the faster to the slower wheel
         const locked = p.diff === 'bloccato';
-        const k = locked ? 800 : 400; // Nm per rad/s (stable at 1 kHz)
+        const k = Math.min(locked ? 800 : 400, kMax); // Nm per rad/s
         let bias = k * (wr.omega - wl.omega);
         if (!locked) {
           const cap = p.lsdPreload + p.lsdRamp * Math.abs(t);
@@ -729,16 +776,17 @@ export class Car {
     const Fz0 = (m * G) / 4;
     const Fz0F = p.axleLoadRef ? (m * G * p.b) / (2 * L) : Fz0;
     const Fz0R = p.axleLoadRef ? (m * G * p.a) / (2 * L) : Fz0;
-    // braking skill: more grip while the brake pedal is pressed
-    const mu = p.mu * this.surfaceMu * this.weatherGrip * (brake > 0.05 ? p.brakeGrip : 1);
+    const mu = p.mu * this.surfaceMu * this.weatherGrip;
+    // braking skill (brakeGrip > 1): more grip for the braking part of the tyre force
+    // only, fading in with the pedal. Not for cornering, and no step at a threshold
+    const brakeSkill = (p.brakeGrip - 1) * Math.min(1, brake / 0.3);
     const aPkF = alphaPeakOf(p.tyreB, p.tyreC);
     const aPkR = alphaPeakOf(p.tyreB * p.rearStiffness, p.tyreC);
-    const nDriven = this.wheels.filter((w) => w.driven).length;
-    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / nDriven;
-    const clutchIn = this.shiftTimer <= 0;
 
     let Fx = 0, Fy = 0, Mz = 0;
     let maxDriveSlip = 0;
+    // for the static hold below: grip and brake force of the wheels the brakes keep locked
+    let heldWheels = 0, holdGrip = 0, holdBrake = 0;
 
     for (const w of this.wheels) {
       // contact patch velocity (body frame) → wheel frame
@@ -752,9 +800,11 @@ export class Car {
       w.kappa = (w.omega * R - vl) / denom;
       w.alpha = Math.atan2(vt, denom);
 
-      const muW = mu * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / (w.front ? Fz0F : Fz0R) - 1));
-      w.maxF = muW * w.Fz;
       const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
+      // share of the slip that is braking (0 = pure cornering or drive, 1 = straight-line braking)
+      const brakeShare = brakeSkill !== 0 && w.kappa * vl < 0 && tf.s > 1e-9 ? (w.kappa / p.kappaPeak / tf.s) ** 2 : 0;
+      const muW = mu * (1 + brakeSkill * brakeShare) * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / (w.front ? Fz0F : Fz0R) - 1));
+      w.maxF = muW * w.Fz;
       w.fx = tf.fx * w.maxF;
       w.fy = tf.fy * w.maxF;
       w.usage = tf.s >= 1 ? 1 : tf.F;
@@ -793,6 +843,7 @@ export class Car {
       omega = Math.abs(omega) <= dBrake ? 0 : omega - Math.sign(omega) * dBrake;
       w.omega = omega;
       w.angle += omega * dt;
+      if (omega === 0 && tBrake > 0) { heldWheels++; holdGrip += w.maxF; holdBrake += tBrake / R; }
 
       if (w.driven) maxDriveSlip = Math.max(maxDriveSlip, w.kappa * dir);
     }
@@ -818,6 +869,20 @@ export class Car {
     const slopeY = ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * p.trackWidth); // rise per m left
     Fx -= m * G * slopeX;
     Fy -= m * G * slopeY;
+
+    // ---------- static friction: locked wheels hold a stopped car ----------
+    // the tyre model divides slip by max(|v|, lowSpeed), so near rest a locked wheel
+    // only gives a force proportional to speed and a braked car crept down a slope.
+    // When the car has stopped on locked wheels and what pushes it (gravity on the
+    // slope) is within their grip and within the brakes' hold, it stays put: the
+    // tyres supply exactly the force needed.
+    if (heldWheels > 0 && throttle < 0.05 && speed < 0.2 && Math.abs(this.yawRate) < 0.2) {
+      const push = Math.hypot(m * G * slopeX, m * G * slopeY);
+      if (push < Math.min(holdGrip, holdBrake)) {
+        this.vx = this.vy = this.yawRate = 0;
+        Fx = Fy = Mz = 0;
+      }
+    }
 
     // ---------- integrate chassis ----------
     const r = this.yawRate;

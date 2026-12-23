@@ -38,7 +38,11 @@ export interface DriverEntry {
   };
   /** changes to the car that tyres don't touch */
   car?: (p: CarParams) => CarParams;
-  /** changes to tyre parameters: re-applied after every tyre change */
+  /**
+   * Changes to tyre parameters: re-applied after every tyre change. May only touch
+   * what Car.setTyres overwrites (mu, tyreB, tyreC, kappaPeak, tyreTempLo, tyreTempHi):
+   * anything else would compound at each change.
+   */
   tyres?: (p: CarParams) => CarParams;
 }
 
@@ -84,7 +88,8 @@ export const DRIVERS: DriverEntry[] = [
       { name: 'Determinato', desc: 'Bonus quando deve recuperare posizioni' },
     ],
     bonus: { label: 'TRAZIONE', amount: '+15%', desc: 'Più grip al posteriore: esce forte dalle curve lente. Rende di più sulle auto potenti a trazione posteriore.', bestOn: 'curve lente', metric: null },
-    tyres: (p) => ({ ...p, rearGrip: p.rearGrip * 1.15 }),
+    // under `car`, not `tyres`: a tyre change does not reset rearGrip, so there the bonus compounded
+    car: (p) => ({ ...p, rearGrip: p.rearGrip * 1.15 }),
   },
   {
     id: 'merstappen',
