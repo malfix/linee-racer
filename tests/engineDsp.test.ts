@@ -197,3 +197,26 @@ describe('every car', () => {
     expect(Math.max(...rows.map((r) => r.peak))).toBeGreaterThan(0.7);
   });
 });
+
+describe('a long race', () => {
+  it('never a non-finite sample, whatever the controls do (one would stay in the exhaust for good)', () => {
+    // 40 s of random revs, throttle, limiter, gear changes and pauses, a frame at a time.
+    // The F2004 used to fail within half a second: a pulse position stored as a
+    // 32-bit float rounded up to the end of the pulse table and read past it.
+    for (const id of ['ferrari-f2004', 'shelby-cobra-427', 'mini-cooper-s']) {
+      const car = CARS.find((c) => c.id === id)!;
+      const dsp = new EngineDsp(SR, engineDspConfig(car.engine, car.params.idleRpm, car.params.redlineRpm));
+      let seed = 99;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const L = new Float32Array(800), R = new Float32Array(800);
+      for (let f = 0; f < 2400; f++) {
+        dsp.setTarget({ rpm: car.params.redlineRpm * (0.2 + 0.8 * rnd()), throttle: rnd() < 0.3 ? 0 : rnd(), limiter: rnd() < 0.2, shifting: rnd() < 0.1 });
+        if (rnd() < 0.02) dsp.setIdle(true); else if (rnd() < 0.2) dsp.setIdle(false);
+        dsp.process(L, R);
+        let ok = true;
+        for (let i = 0; i < L.length; i++) ok &&= Math.abs(L[i]) <= 1 && Math.abs(R[i]) <= 1; // false for NaN too
+        if (!ok) throw new Error(`${id}: bad sample in frame ${f}`);
+      }
+    }
+  });
+});

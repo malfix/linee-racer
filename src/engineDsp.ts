@@ -242,7 +242,16 @@ export class EngineDsp {
   private mufflerTimer = 0;
   private gain = 0;
 
-  constructor(private sr: number, private cfg: EngineDspConfig) {
+  /**
+   * `seed` (optional): another engine of the same kind playing at the same
+   * time gets its own noise and crank phase, or the two would play the same
+   * samples and sound like one engine through a comb filter.
+   */
+  constructor(private sr: number, private cfg: EngineDspConfig, seed?: number) {
+    if (seed !== undefined) {
+      this.seed = (seed | 0) || 1;
+      this.phase = (Math.abs(this.seed) % 997) / 997;
+    }
     this.rpm = new ControlRamp(cfg.idleRpm);
     this.target = { rpm: cfg.idleRpm, throttle: 0, limiter: false, shifting: false };
     this.exhausts = cfg.twoBanks ? [new Exhaust(sr, cfg, 0), new Exhaust(sr, cfg, 1)] : [new Exhaust(sr, cfg, 0)];
@@ -364,7 +373,9 @@ export class EngineDsp {
         const i = pos | 0;
         const v = (this.pulse[i] + (this.pulse[i + 1] - this.pulse[i]) * (pos - i)) * this.voiceAmp[a];
         if (this.voiceBank[a] === 0) x0 += v; else x1 += v;
-        const next = pos + this.voiceRate[a];
+        // rounded as the pool stores it (32-bit floats): a position just short of the end
+        // would otherwise round up to the end itself and read past the table next time
+        const next = Math.fround(pos + this.voiceRate[a]);
         if (next >= last) {
           // done: the last voice takes its slot
           const end = --this.voices;
