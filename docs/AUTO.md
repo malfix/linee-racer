@@ -47,18 +47,35 @@ tassellate su asfalto), 300 SL e Cobra 427 (0,92).
 Rigenerare dopo ogni modifica a fisica, IA o auto:
 
 ```bash
-npm run cars:data     # misure, punteggi, giri → src/data/carData.json
+npm run cars:data     # misure, punteggi, giri → src/data/carData.json (qualche minuto: 50 auto × 23 piste)
 npm run cars:viewer   # galleria 3D → tools/car-viewer/ (index.html + cars.json)
 ```
 
-`tests/realCars.test.ts` controlla tre cose: che i dati siano aggiornati, che ogni auto
-giri pulita su ogni pista classificata e che la velocità massima simulata stia entro ±10% di quella reale.
+I due comandi girano con la configurazione dei generatori (`tools/vitest.gen.config.ts`),
+separata da quella dei test: `npm test` non li esegue.
 
-Le piste delle classifiche sono `RANKED_TRACKS` in `src/tracks.ts`: Monaco e Monza.
-(`src/data/carData.json` contiene anche il giro sull'anello di prova piatto, una pista interna
-che serve solo a `tests/realCars.test.ts` per controllare che i dati siano aggiornati.)
-I 21 circuiti F1 non sono ancora in classifica. Per aggiungerli bisogna mettere la loro
-chiave in quella lista, rigenerare i dati e verificare che tutte le auto girino pulite.
+Le piste delle classifiche sono `RANKED_TRACKS` in `src/tracks.ts`: **tutti i 23 circuiti**
+(Monaco, Monza e i 21 circuiti generati da OpenStreetMap). L'ordine del garage e le schede
+delle auto usano invece solo `GARAGE_TRACKS`, cioè Monaco e Monza (un cittadino e una pista
+veloce). (`src/data/carData.json` contiene anche il giro sull'anello di prova piatto, una
+pista interna che serve solo a `tests/realCars.test.ts` per controllare che i dati siano
+aggiornati.)
+
+`tests/realCars.test.ts` garantisce questo, e non di più:
+
+- i dati precalcolati esistono per ogni auto e sono aggiornati;
+- ogni auto completa **pulito** (senza uscire né toccare i muri) il giro sulle due piste
+  del garage, Monaco e Monza;
+- sulle 23 piste delle classifiche c'è un dato per ogni coppia auto + pista, più del 99%
+  dei giri è completato e più del 95% è pulito. Il pilota automatico è lo stesso per tutte
+  le auto, quindi alcune coppie difficili (auto larghe tra i muri di Jeddah, le curve
+  veloci di Spa) toccano un muro o un cordolo: quei giri restano nei dati, segnati come
+  non puliti, e **non** sono un errore del test;
+- la velocità massima simulata sta entro ±10% di quella reale, e lo 0-100 sta tra 0,75 e
+  1,65 volte quello reale (vedi «Scostamenti noti»).
+
+Un giro non pulito in classifica non va quindi letto come un tempo affidabile dell'auto
+su quella pista.
 
 ## Scostamenti noti
 

@@ -1,7 +1,9 @@
 // Performance budget: fails when the game gets heavier than tools/perf-budget.json.
 //
-// Usage: node tools/perf.mjs <baseUrl> [--write]
-//   (after `npx vite build` and `npx vite preview --port 4173`; CHROME = Chrome path)
+// Usage: node tools/perf.mjs [baseUrl] [--write]      (npm run perf)
+//   after `npx vite build`. No baseUrl: the build in dist/ is served from here;
+//   baseUrl: a server that is already running and serves that same build.
+//   Chrome: the one installed on the machine, or the executable named by CHROME.
 //
 // What is measured, on the heaviest scenes, with the autopilot driving:
 //  - peak draw calls / triangles / line segments per frame (all render passes):
@@ -12,14 +14,18 @@
 //    budget is loose: 4x this machine, and never under 80 ms per second (8% of
 //    a core), since a fast machine would set it too tight for CI. The render call time is
 //    shown for information only.
-//  - JS bundle size, gzipped
-// --write rewrites the budget from this run (counts +25%, logic ×4 min 80, bundle +15%).
-import { chromium } from 'playwright-core';
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+//  - JS size, gzipped: the whole bundle, and what each page really downloads
+//    before it is usable (the title screen, a race): the game is split in
+//    chunks, so the total alone would neither show nor guard a page's weight
+// --write rewrites the budget from this run (counts +25%, logic ×4 min 80, sizes +15%).
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
+import { gameServer, hermetic, launch } from './browser.mjs';
 
-const base = (process.argv[2] ?? 'http://localhost:4173/').replace(/\?.*$/, '');
+const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const write = process.argv.includes('--write');
+const server = await gameServer(args[0]);
+const base = server.url;
 const BUDGET = new URL('./perf-budget.json', import.meta.url);
 const SCENES = [
   { key: 'monaco', url: 'pista=monaco&auto=ferrari-f40&pilota=nauda&demo' },
@@ -29,19 +35,29 @@ const SCENES = [
 
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0; };
 
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
-});
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const browser = await launch();
+// no service worker: it would download every chunk behind the page's back
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
+await hermetic(context);
+const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
+/** the hashed JS files the current page has asked for */
+let asked = new Set();
+page.on('request', (r) => { const m = new URL(r.url()).pathname.match(/\/assets\/([^/]+\.js)$/); if (m) asked.add(m[1]); });
 
 const measured = {};
 const info = {};
+const pages = {};
+await page.goto(`${base}?nopad`);
+await page.waitForSelector('.logo', { timeout: 20000 });
+await page.waitForLoadState('networkidle');
+pages.menu = asked;
 for (const s of SCENES) {
+  asked = new Set();
   await page.goto(`${base}?nopad&${s.url}`);
   await page.waitForFunction(() => window.__lineePerf, null, { timeout: 20000 });
+  if (s.key === 'monaco') pages.race = asked;
   await page.waitForTimeout(6000); // drive (race: countdown + start)
   const p = await page.evaluate(() => ({ ...window.__lineePerf }));
   measured[s.key] = {
@@ -51,16 +67,24 @@ for (const s of SCENES) {
   info[s.key] = { renderMedianMs: +pct(p.renderMs, 0.5).toFixed(2), fps: +(1000 / Math.max(1, pct(p.dtMs, 0.5))).toFixed(0) };
 }
 await browser.close();
+await server.close();
 
 const dist = new URL('../dist/assets/', import.meta.url);
 const js = readdirSync(dist).filter((f) => f.endsWith('.js'));
-measured.bundle = { jsGzipKb: +(js.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dist))).length, 0) / 1024).toFixed(1) };
+const gzipKb = (files) => +(files.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dist))).length, 0) / 1024).toFixed(1);
+/** a page's own download; unknown names mean the server is not serving dist/ */
+const pageKb = (name, files) => {
+  const strangers = [...files].filter((f) => !existsSync(new URL(f, dist)));
+  if (strangers.length) { errors.push(`${name} page: ${strangers.join(', ')} not in dist/ (is the server serving this build?)`); return 0; }
+  return gzipKb([...files]);
+};
+measured.bundle = { jsGzipKb: gzipKb(js), menuJsGzipKb: pageKb('menu', pages.menu), raceJsGzipKb: pageKb('race', pages.race) };
 
 if (write) {
   const budget = {};
   for (const [k, m] of Object.entries(measured)) {
     budget[k] = Object.fromEntries(Object.entries(m).map(([n, v]) => [n,
-      n === 'logicMsPerSec' ? Math.max(80, +(v * 4).toFixed(0)) : n === 'jsGzipKb' ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
+      n === 'logicMsPerSec' ? Math.max(80, +(v * 4).toFixed(0)) : n.endsWith('GzipKb') ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
   }
   writeFileSync(BUDGET, JSON.stringify(budget, null, 2) + '\n');
   console.log('budget written');
@@ -78,6 +102,8 @@ for (const [k, m] of Object.entries(measured)) {
   }
 }
 for (const [k, m] of Object.entries(info)) console.log(`${k.padEnd(10)} (info) render call ${m.renderMedianMs} ms median, ${m.fps} fps`);
+const menuThree = [...pages.menu].filter((f) => /^three-/.test(f));
+console.log(`menu page  (info) ${pages.menu.size} JS files${menuThree.length ? `, among them ${menuThree.join(', ')}: the title screen still downloads three.js` : ', three.js not among them'}`);
 if (errors.length) console.log(`page errors:\n${errors.join('\n')}`);
-if (over.length) console.log(`\nOVER BUDGET:\n${over.join('\n')}\n(if the growth is wanted: node tools/perf.mjs <url> --write, and commit the budget)`);
+if (over.length) console.log(`\nOVER BUDGET:\n${over.join('\n')}\n(if the growth is wanted: node tools/perf.mjs --write, and commit the budget)`);
 process.exit(over.length || errors.length ? 1 : 0);

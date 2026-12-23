@@ -1,0 +1,23 @@
+# Keeps the workflow actions and the npm packages current: one grouped pull
+# request a week for each, checked by CI like any other change.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # three and its types must move together
+      three:
+        patterns: ['three', '@types/three']
+      tooling:
+        patterns: ['*']
+        exclude-patterns: ['three', '@types/three']
