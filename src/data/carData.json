@@ -576,16 +576,16 @@
     "wallHits": 0
    },
    "jeddah": {
-    "lap": 171.92,
+    "lap": 171.81,
     "clean": false,
     "vmax": 227,
     "wallHits": 5
    },
    "miami": {
-    "lap": 155.6,
+    "lap": 162.18,
     "clean": false,
     "vmax": 227,
-    "wallHits": 2
+    "wallHits": 3
    },
    "montreal": {
     "lap": 124.62,
@@ -642,13 +642,13 @@
     "wallHits": 0
    },
    "baku": {
-    "lap": 176.82,
+    "lap": 177.28,
     "clean": false,
     "vmax": 227,
     "wallHits": 2
    },
    "singapore": {
-    "lap": 171.73,
+    "lap": 171.76,
     "clean": false,
     "vmax": 208,
     "wallHits": 1
@@ -666,7 +666,7 @@
     "wallHits": 0
    },
    "interlagos": {
-    "lap": 130.66,
+    "lap": 131.36,
     "clean": false,
     "vmax": 227,
     "wallHits": 0
@@ -5420,10 +5420,10 @@
     "wallHits": 0
    },
    "jeddah": {
-    "lap": 191.17,
+    "lap": 189.15,
     "clean": false,
     "vmax": 233,
-    "wallHits": 2
+    "wallHits": 1
    },
    "miami": {
     "lap": 168.14,
@@ -5462,7 +5462,7 @@
     "wallHits": 0
    },
    "spa": {
-    "lap": 234.4,
+    "lap": 235.26,
     "clean": false,
     "vmax": 202,
     "wallHits": 0
@@ -5516,10 +5516,10 @@
     "wallHits": 0
    },
    "las-vegas": {
-    "lap": 188.42,
+    "lap": 185.26,
     "clean": false,
     "vmax": 268,
-    "wallHits": 1
+    "wallHits": 3
    },
    "lusail": {
     "lap": 175.18,
@@ -5939,7 +5939,7 @@
     "wallHits": 0
    },
    "jeddah": {
-    "lap": 224.24,
+    "lap": 222.9,
     "clean": false,
     "vmax": 203,
     "wallHits": 1
@@ -5981,7 +5981,7 @@
     "wallHits": 0
    },
    "spa": {
-    "lap": 281.9,
+    "lap": 292,
     "clean": false,
     "vmax": 170,
     "wallHits": 0
@@ -6029,16 +6029,16 @@
     "wallHits": 0
    },
    "interlagos": {
-    "lap": 176.34,
+    "lap": 179.58,
     "clean": false,
     "vmax": 185,
     "wallHits": 0
    },
    "las-vegas": {
-    "lap": 223.62,
+    "lap": 231.54,
     "clean": false,
     "vmax": 223,
-    "wallHits": 3
+    "wallHits": 4
    },
    "lusail": {
     "lap": 206.1,
@@ -6047,7 +6047,7 @@
     "wallHits": 0
    },
    "yas-marina": {
-    "lap": 200.3,
+    "lap": 202.59,
     "clean": true,
     "vmax": 213,
     "wallHits": 0
@@ -6112,7 +6112,7 @@
     "wallHits": 0
    },
    "jeddah": {
-    "lap": 206.1,
+    "lap": 206.66,
     "clean": false,
     "vmax": 187,
     "wallHits": 2
@@ -6870,10 +6870,10 @@
     "wallHits": 0
    },
    "baku": {
-    "lap": 239.07,
+    "lap": 243.14,
     "clean": false,
     "vmax": 210,
-    "wallHits": 3
+    "wallHits": 4
    },
    "singapore": {
     "lap": 218.82,
@@ -6900,10 +6900,10 @@
     "wallHits": 0
    },
    "las-vegas": {
-    "lap": 228.96,
+    "lap": 228.86,
     "clean": false,
     "vmax": 213,
-    "wallHits": 3
+    "wallHits": 2
    },
    "lusail": {
     "lap": 215.57,
@@ -7246,7 +7246,7 @@
     "wallHits": 0
    },
    "las-vegas": {
-    "lap": 182.08,
+    "lap": 198.51,
     "clean": false,
     "vmax": 252,
     "wallHits": 1
@@ -7299,7 +7299,7 @@
     "wallHits": 0
    },
    "albert-park": {
-    "lap": 214.19,
+    "lap": 214.06,
     "clean": false,
     "vmax": 168,
     "wallHits": 1
@@ -7323,10 +7323,10 @@
     "wallHits": 0
    },
    "jeddah": {
-    "lap": 238.64,
+    "lap": 230.02,
     "clean": false,
     "vmax": 178,
-    "wallHits": 4
+    "wallHits": 3
    },
    "miami": {
     "lap": 203.47,
@@ -7365,7 +7365,7 @@
     "wallHits": 0
    },
    "spa": {
-    "lap": 271.66,
+    "lap": 267.23,
     "clean": false,
     "vmax": 169,
     "wallHits": 0
@@ -7413,7 +7413,7 @@
     "wallHits": 0
    },
    "interlagos": {
-    "lap": 179.84,
+    "lap": 179.54,
     "clean": false,
     "vmax": 169,
     "wallHits": 0
