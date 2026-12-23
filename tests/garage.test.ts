@@ -3,7 +3,7 @@ import { CARS } from '../src/cars';
 import { carRecord } from '../src/carData';
 import {
   awardPoints, CAR_COST, completedCars, FREE_CARS, GARAGE, GARAGE_SEEN, GARAGE_SEEN_KEY, garageProgress, isUnlocked, lapPoints, markCompleted,
-  migrateSave, nextCarLine, parseStatsKey, raceBonusPoints, raceMultiplier, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds,
+  migrateSave, nextCarLine, pointsGained, parseStatsKey, raceBonusPoints, raceMultiplier, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds,
 } from '../src/garage';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
@@ -265,6 +265,36 @@ describe('garage', () => {
     expect(awardPoints(CAR_COST)).toBeNull();
     expect(unlockedCount()).toBe(FREE_CARS);
     expect(() => markCompleted('monza', GARAGE[0].id)).not.toThrow();
+  });
+
+  it('the points a session shows are the ones the bar moved by', () => {
+    expect(pointsGained(6.584, 6.584)).toBe(6); // a won lap of Monaco on an empty garage: "+6" beside "6 / 15"
+    expect(pointsGained(16.685, 16.685)).toBe(16); // five laps of Monaco
+    expect(pointsGained(15.1, 0.4)).toBe(1); // the lap that completed a point
+    expect(pointsGained(14.9, 0.4)).toBe(0); // a short lap of a drawn track: nothing whole yet
+    expect(pointsGained(30, 15)).toBe(15);
+    expect(pointsGained(3, 0)).toBe(0);
+  });
+
+  it('an old save that a full storage would not take is not replaced by the first lap', () => {
+    // version 1 with 25 cars at Monza, and a storage with room for nothing new until a ghost goes
+    const monza = GARAGE.slice(0, 25).map((c) => c.id);
+    const tight = new MemStorage();
+    tight.setItem('linee-racer:versione', '1');
+    tight.setItem('linee-racer:sbloccate-pista', JSON.stringify({ monza }));
+    tight.setItem('linee-racer:ghost:monza@x', 'frames');
+    const write = tight.setItem.bind(tight);
+    tight.setItem = (k: string, v: string) => {
+      const isNew = tight.getItem(k) === null;
+      if (isNew && tight.getItem('linee-racer:ghost:monza@x') !== null) throw new Error('QuotaExceededError');
+      write(k, v);
+    };
+    (globalThis as { localStorage?: Storage }).localStorage = tight as unknown as Storage;
+    awardPoints(3);
+    // whatever happened to the lap's points, the cars the player had are still theirs
+    const g = garageProgress();
+    for (const id of monza) expect(g.open.has(id), id).toBe(true);
+    expect(g.points).toBeGreaterThanOrEqual(15 * CAR_COST);
   });
 
   it('damaged or edited save data never throws', () => {

@@ -3,7 +3,7 @@ import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose 
 import { loadStats, saveStats } from '../stats';
 import { loadRival } from '../ghostFile';
 import { trackEvent } from '../analytics';
-import { awardPoints, markCompleted, lapPoints, nextCarLine } from '../garage';
+import { awardPoints, garageProgress, markCompleted, lapPoints, migrateSave, nextCarLine, pointsGained } from '../garage';
 import { ReplayBuffer } from '../replay';
 import { SectorTimer, type SectorEvent } from '../sectors';
 import { oldSessionRecordKey } from '../menu/sessionKey';
@@ -78,12 +78,18 @@ export function createLapSession(deps: {
     if (demo) return [];
     const notes: HTMLElement[] = [];
     if (session.unlocked.length) notes.push(el('div', 'note news', `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ').toUpperCase()}`));
-    const gained = session.points > 0
-      ? `+${Math.round(session.points)} PUNTI${session.multiplier > 1 ? ` · KM DI GARA ×${session.multiplier}` : ''} · `
+    const progress = garageProgress();
+    const whole = pointsGained(progress.points, session.points);
+    const gained = whole > 0
+      ? `+${whole} PUNTI${session.multiplier > 1 ? ` · KM DI GARA ×${session.multiplier}` : ''} · `
       : '';
-    notes.push(el('div', 'note', gained + nextCarLine()));
+    notes.push(el('div', 'note', gained + nextCarLine(progress)));
     return notes;
   };
+
+  // a browser that starts on a link, without the menu: the save is brought to this version before
+  // anything is driven, or what this session writes would be read back as an older save's kilometres
+  migrateSave();
 
   // ---------- ghost + driving stats (saved per track in the browser) ----------
   let ghost: Ghost | null = loadGhost(recKey);
@@ -229,7 +235,8 @@ export function createLapSession(deps: {
       if (ds > track.length / 2) ds -= track.length;
       if (ds < -track.length / 2) ds += track.length;
       const cut = cuts.update(allOff, offTrack.on, ds, Math.hypot(car.x - cutFrom.x, car.z - cutFrom.z), MAX_STEP);
-      if (cut) {
+      // the flag may have fallen inside this frame's physics steps: nothing is charged after it
+      if (cut && field.player.finished === null) {
         const me = field.player;
         const done = me.crossedStart ? me.laps * track.length + me.s : 0;
         const seconds = cutPenalty(cut, field.t > 1 ? done / field.t : 0);
@@ -270,9 +277,11 @@ export function createLapSession(deps: {
   function restart(): void {
     replayBuf.clear();
     lastLapClip = null;
+    lastLap = null;
     timer.reset();
     recorder.reset();
-    sectors.invalidate();
+    sectors.startLap(); // forgets the splits of the lap that was abandoned...
+    sectors.invalidate(); // ...and times nothing until the line
     offTrack.reset();
     wrongWay.reset();
     session = { record: null, unlocked: [], points: 0, multiplier: 1 };
