@@ -64,7 +64,7 @@ const FINISH_WINDOW = 60;
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
- *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
+ *   demo, tele, s=metres, mappa, ghostprova — debug
  */
 export function startRace(params: URLSearchParams): void {
   // a failure while the session is built (no WebGL, a damaged save, a bug) is
@@ -261,6 +261,8 @@ function runRace(params: URLSearchParams): void {
   const ownTyres = { name: 'di serie', mu: carEntry.params.mu, B: carEntry.params.tyreB, C: carEntry.params.tyreC, kappaPeak: carEntry.params.kappaPeak, tempLo: carEntry.params.tyreTempLo, tempHi: carEntry.params.tyreTempHi };
   const tyreAt = (i: number) => (i < 0 ? ownTyres : TYRES[i]);
   let trackHint = -1;
+  /** debug: a fixed camera set from the browser tests (window.__lineeDebug.view) */
+  let debugView: number[] | null = null;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
   /** a demo is a showcase: what the autopilot drives is never saved as the player's */
   const demo = autopilot !== null;
@@ -271,6 +273,8 @@ function runRace(params: URLSearchParams): void {
   function placeOnTrack(s: number): void {
     const i = track.indexAtS(s);
     const smp = track.samples[i];
+    // the car stands on this part of the lap (where the lap passes over itself, the nearest one is a guess)
+    sim.seedGround(i);
     car.reset(smp.x, smp.z, track.headingAt(i));
     trackHint = i;
     chase.snap(car);
@@ -282,7 +286,9 @@ function runRace(params: URLSearchParams): void {
         return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
       })()
     : null;
-  const startS = cfg.startS ?? track.length - 40;
+  // ?s=<metres>: start at that distance along the lap (debug: look at one place of a circuit)
+  const debugS = Number(params.get('s') ?? NaN);
+  const startS = Number.isFinite(debugS) ? ((debugS % track.length) + track.length) % track.length : cfg.startS ?? track.length - 40;
   placeOnTrack(startS);
 
   // ---------- lap timing ----------
@@ -1092,6 +1098,10 @@ function runRace(params: URLSearchParams): void {
       camera.lookAt(aerial.x, 0, aerial.z);
     } else {
       chase.update(car, dt);
+      if (debugView) {
+        camera.position.set(debugView[0], debugView[1], debugView[2]);
+        camera.lookAt(debugView[3], debugView[4], debugView[5]);
+      }
     }
     // ghosts: faded where they would cover the car or cross the screen
     showGhost(ghostView, pose);
@@ -1176,6 +1186,8 @@ function runRace(params: URLSearchParams): void {
     get field() { return field; },
     get paused() { return paused; },
     get audio() { return audio.debug(); },
+    /** look at the scene from a fixed point: [eye x, y, z, target x, y, z], or null for the game camera */
+    set view(v: number[] | null) { debugView = v; },
   };
   requestAnimationFrame(tick);
 }

@@ -4,6 +4,7 @@ import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
+import { bridgeSpans, buildBridges, onBridge } from './bridge';
 import { hiddenRoad, lookOf, MOUNTAIN_BROWN, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 
 /** kerb blocks: red, white, green (linear RGB for vertex colours) */
@@ -69,6 +70,8 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const kerbFill: number[] = [];
   const kerbFillColors: number[] = [];
   const posts: number[] = [];
+  // where the lap passes over itself the upper road is a bridge
+  const spans = track.hasWalls ? [] : bridgeSpans(track);
 
   for (let i = 0; i < n; i++) {
     for (const side of [1, -1]) edges.push(...edge(i, side), ...edge(i + 1, side));
@@ -90,7 +93,8 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       }
     }
     // marker posts every 20 m (open tracks only — street circuits have barriers)
-    if (!track.hasWalls && i % 10 === 0) {
+    // (none beside a bridge: they would stand in the air)
+    if (!track.hasWalls && i % 10 === 0 && !onBridge(spans, i, n)) {
       for (const side of [1, -1]) posts.push(...edge(i, side, 5, -lift), ...edge(i, side, 5, 1.2));
     }
   }
@@ -154,6 +158,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   } else {
     const terrain = buildTerrain(track, bounds, { style });
     g.add(terrain.group);
+    if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
     if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
     // on the ground (not at height zero, under it); a look that already draws a

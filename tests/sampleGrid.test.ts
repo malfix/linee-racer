@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Track } from '../src/track/track';
 import { allTracks } from '../src/tracks';
-import { SampleGrid } from '../src/render/sampleGrid';
+import { SampleGrid } from '../src/track/sampleGrid';
 
 /** small seeded PRNG: the same points on every run */
 function rng(seed: number): () => number {
