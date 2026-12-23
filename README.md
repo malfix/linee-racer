@@ -8,33 +8,51 @@ A driving game in the browser: white vector lines on black, realistic physics,
 **▶ Play it: <https://malfix.github.io/linee-racer/>**
 
 > The game speaks **Italian** and **English**: it picks the browser's language,
-> and ASSETTO / SETUP → LINGUA / LANGUAGE (or `?lang=en`) switches it. The
-> Italian texts are the source; English is applied on top by `src/i18n/`.
-> The code, comments and this README are in English.
+> and the **IT · EN** switch on the title screen, IMPOSTAZIONI / SETTINGS →
+> LINGUA / LANGUAGE or `?lang=en` change it. The Italian texts are the source;
+> English is applied on top by `src/i18n/`. The code, comments and this README
+> are in English.
 
 ## Run it
 
 ```bash
 npm install
 npm run dev         # open the URL it prints (usually http://localhost:5173)
-npm test            # physics and game logic tests
+npm test            # physics and game logic tests (tests/ only)
+npm run coverage    # the same, with a coverage summary
+npm run typecheck   # the game and its tests, then the tools and build configuration
 npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData.json (a few minutes)
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 ```
 
-Requirements: Node 24 (as in CI). The smoke test (`npm run smoke`, after
-`npx vite preview --port 4173`) needs a Chrome/Chromium path in `CHROME`; so
-does the performance budget (`npm run perf`, after a build): peak draw calls,
-triangles and lines per frame on Monaco, Monza and a race at Spa, CPU of the
-game logic and bundle size, against `tools/perf-budget.json` (CI fails above it;
-`node tools/perf.mjs <url> --write` re-bases it when the growth is wanted).
+Requirements: Node 24, the version in `.nvmrc` that CI uses too (`nvm use`);
+Node 22.12 or later also works.
+
+Three checks run the built game in a real browser. They need a build
+(`npx vite build`) and Google Chrome, or a Chrome/Chromium executable named by
+`CHROME`; each serves `dist/` by itself, no preview server needed:
+
+- `npm run smoke`: menu → race → drive → audio → pause, the English title
+  screen, and the panel shown without WebGL. Screenshots go to `node_modules/.smoke`.
+- `npm run perf`: the performance budget. Peak draw calls, triangles and lines
+  per frame on Monaco, Monza and a race at Spa, CPU of the game logic, and the
+  JS each page downloads, against `tools/perf-budget.json` (CI fails above it;
+  `node tools/perf.mjs --write` re-bases it when the growth is wanted).
+- `npm run offline`: after one visit the game starts without a connection, a
+  missing page does not replace it, and a new deploy replaces the old cache.
+
+CI (`.github/workflows/ci.yml`) runs all of this on the build made for
+GitHub Pages and publishes that same build, only from `main` and only when
+everything passed.
 
 ## How to play
 
-Mouse, keyboard or gamepad (d-pad/stick, A confirm, B back). From the title screen:
+Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the title screen:
 
-- **GAREGGIA** (race): **track → car → driver → mode**.
+- **GARA RAPIDA** (quick race): straight to the track with the last track, car
+  and driver, shown under the entry.
+- **GIOCA** (play): **track → car → driver → mode**.
   - **Track**: the 23 circuits in calendar order, plus your own. Each card shows
     the map, the elevation profile, length, climb, gradients, width, corners,
     straights, a **globe** with where the circuit is, and what you have done
@@ -45,17 +63,31 @@ Mouse, keyboard or gamepad (d-pad/stick, A confirm, B back). From the title scre
     track* with the car before it. A lap at Monaco unlocks nothing at Monza.
     Locked cars are shown, with what it takes to open them.
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
-  - **Mode**: free practice, or a 3- or 5-lap race against 3 AI opponents. This
+  - **Mode**: free practice, or a 3- or 5-lap race against 3 AI opponents. The
+    conditions of the race are chosen here: **difficulty** of the opponents
+    (facile / medio / difficile: pace, how late they brake, how they use the
+    slipstream), **weather** (dry or rain) and **time** (day or night). This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
 - **CLASSIFICHE** (rankings): autopilot lap times of every car on each of the 23 tracks, by category.
-- **ASSETTO** (setup) of the last car: tyres, differential, brake bias, springs,
-  anti-roll balance, TC, ABS, steering assist, stick curve, camera, terrain style.
-- **EDITOR PISTE**: draw your own track. **PISTA DA FOTO**: photograph a track
-  drawn on paper, drag the sheet's corners, and the loop is detected live.
-- **COMANDI**: keys and gamepad.
+- **LE MIE PISTE** (my tracks): **EDITOR PISTE** to draw your own track, and
+  **PISTA DA FOTO** to photograph a track drawn on paper, drag the sheet's
+  corners and see the loop detected live.
+- **IMPOSTAZIONI** (settings):
+  - **ASSETTO AUTO** (car setup): tyres, brakes, suspension, differential;
+  - **GUIDA E AIUTI** (driving and aids): gearbox, traction control, ABS,
+    steering assist, gamepad curve and rumble;
+  - **GRAFICA** (graphics): camera, terrain style, sky, colours;
+  - **AUDIO**: volume of the effects and of the music. The music is composed
+    by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
+    disco, chiptune and big beat in a race (one piece per track), calmer in the menus;
+  - **COMANDI** (controls): keys and gamepad;
+  - **LINGUA** (language).
 
 In a race: **Esc / Start** pauses (resume, restart, change track, menu).
+
+If the game can not start (no WebGL 2 in the browser, a download that fails) it
+says so, with a button back to the menu, instead of a black page.
 
 ### Drivers
 
@@ -63,8 +95,8 @@ Ten invented drivers (playful anagrams of famous champions). Each has two
 character traits (descriptive for now) and improves ONE car characteristic: grip,
 power, traction, top speed, braking grip, tyres, downforce, off-road, lightness,
 pick-up. The bonuses are balanced to the same value, about 0.6% of the lap time
-on average, and each is worth more on a different kind of track
-(`tests/drivers.test.ts` checks it). The AI opponents have drivers too. Records,
+on average with the reference car the test uses, and each is worth more on a
+different kind of track (`tests/drivers.test.ts` checks it). The AI opponents have drivers too. Records,
 ghosts and rivals are saved per track, car **and** driver.
 
 ## Controls
@@ -80,12 +112,19 @@ ghosts and rivals are saved per track, car **and** driver.
 | F | X | ghost on/off |
 | N | | next track |
 | C | Y | change camera |
+| E / Q | | gear up / down (with the manual gearbox) |
+| M | | sound on/off |
+| J | | next piece of music |
 | T | | telemetry |
 | B | | glow on/off |
+| V | | car look (when the car has more than one) |
 | G | | tyres: road / sport / semi-slick |
 | L | | differential: open / limited-slip / locked |
 | K | | stick curve: 1.0 linear … 2.2 (default 1.8) |
 | 1 / 2 / 3 | | TC / ABS / steering assist |
+
+On a phone or tablet the controls are on the screen: steer on the left (drag,
+or tilt the device), pedals on the right.
 
 A steering wheel shows up as a gamepad: steering usually works (axis 0), pedals
 vary by brand. No force feedback in the browser.
@@ -93,12 +132,19 @@ vary by brand. No force feedback in the browser.
 ### URL parameters
 
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race
-- `&meteo=pioggia` wet track, `&ora=notte` night (override the ASSETTO choice); `&touch` forces the on-screen controls
-- `?schermata=auto|piloti|piste|assetto|comandi` — open a menu screen (debug)
+- `&difficolta=facile|medio|difficile` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
+  (they override the choices saved in the menu); `&touch` forces the on-screen controls
+- `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — terrain style (see [docs/RILIEVO.md](docs/RILIEVO.md))
-- `?cam=1` camera preset · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
-  `?mappa` top view · `?pausa` · `?ghostprova` (debug)
+
+For debugging and screenshots:
+
+- `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — open a menu
+  screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
+- `?cam=1` camera preset · `?cielo=…` sky · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
+  `?mappa` top view · `?pausa` · `?ghostprova`
+- `?nopad` ignores gamepads (the browser checks use it) · `?vetrina` the car-shape showroom
 
 ## Graphics
 
@@ -106,7 +152,7 @@ Everything is solid black (asphalt, ground, walls, buildings) and shows only
 through its white lines, with hidden-line removal. Hills hide the track, so the
 ground is drawn dark green with a faint 20 m grid, and the stretches of track
 hidden behind a hill are drawn dashed ("x-ray"). Other terrain styles are in
-ASSETTO → RILIEVO; the gallery is in [docs/RILIEVO.md](docs/RILIEVO.md).
+IMPOSTAZIONI → GRAFICA → RILIEVO; the gallery is in [docs/RILIEVO.md](docs/RILIEVO.md).
 Before the big corners (60° or more) brake boards stand at 200 and 100 m.
 
 ## Cars
@@ -215,6 +261,8 @@ pool 3 m) because the terrain model is not reliable in the city.
 
 ```
 src/
+  main.ts boot.ts     entry point: loads the menu or the race on demand; start-up failure panel
+  race.ts             a session on track: scene, loop, HUD, opponents, pause
   physics/            tyres (Pacejka) and car (wheels, suspension, engine, gearbox, aids)
   sim.ts              car + track: ground height, grass, walls
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
@@ -225,11 +273,39 @@ src/
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
   data/               precomputed car data, world map for the globe
   render/             vector style, cars, track, terrain, scenery, camera
+  opponents.ts slipstream.ts   the race field: AI opponents, positions, slipstream
+  hud.ts gauges.ts    race HUD, rev counter and minimap
+  input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration
+  audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   synthesised engine, tyres, wind
+  music.ts            music composed as it plays
+  ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
+  setup.ts            saved settings and car setup
+  i18n/               English on top of the Italian texts
+  analytics.ts        visit counting (no cookies)
   menu/ editor/ photo/  menus, track editor, track from photo
-tests/                physics realism, cars, tracks, drivers, menu data
-tools/                OSM → track scripts, car data generators, smoke test, 3D car gallery
+public/               icons, web manifest, service worker template (sw.js), counter script
+tests/                physics realism, cars, tracks, drivers, menu data, build and service worker
+tools/                OSM → track scripts, car data generators, browser checks, 3D car gallery
 docs/                 cars (AUTO.md) and terrain styles (RILIEVO.md), in Italian
+vite.config.ts        production build: page policy, link preview, service worker, notices
 ```
+
+### Build and offline play
+
+`npx vite build` writes `dist/`. On top of Vite's bundle, `vite.config.ts` and
+`tools/siteBuild.ts`:
+
+- split the game in chunks loaded on demand (menu, race, three.js on its own, so
+  it is downloaded again only when it is upgraded);
+- write the **service worker** from `public/sw.js` with the list of the files of
+  that build and a cache name derived from their content: one visit stores the
+  whole game for offline play, and each deploy replaces the previous cache;
+- add a **Content-Security-Policy** to the page: scripts come from the site only
+  (the visit counter script is served from `public/count.js`, not from a third party);
+- add the link-preview tags (the site address is `SITE_URL` in `tools/siteBuild.ts`);
+- write `THIRD-PARTY-LICENSES.md` with the notices of the bundled libraries.
+
+The dev server (`npm run dev`) does none of this and registers no service worker.
 
 ## Roadmap
 
@@ -249,8 +325,9 @@ docs/                 cars (AUTO.md) and terrain styles (RILIEVO.md), in Italian
 The public build counts visits with [GoatCounter](https://www.goatcounter.com)
 (`lineeracer.goatcounter.com`): no cookies, no personal data, only aggregate
 counts of pages (menu, track and mode) and of a few events (car chosen, first
-valid lap, race finished, editor and photo import opened). Nothing is counted on
-`localhost`. All game data (records, ghosts, setup, unlocks) stays in your
+valid lap, race finished, editor and photo import opened, a failed start). The
+counter script is served by the site itself (`public/count.js`), so the page
+loads no code from third parties. Nothing is counted on `localhost`. All game data (records, ghosts, setup, unlocks) stays in your
 browser's local storage.
 
 ## License and credits
