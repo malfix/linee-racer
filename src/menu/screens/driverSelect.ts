@@ -4,7 +4,9 @@ import { DRIVERS, withDriver } from '../../drivers';
 import { carRecord } from '../../carData';
 import { measureCar, type CarPerformance } from '../../carStats';
 import { esc } from '../../util/html';
-import { DRIVER_KEY, lastDriver } from '../lastChoice';
+import { KEYS } from '../../storage/keys';
+import { putItem } from '../../storage/store';
+import { lastDriver } from '../lastChoice';
 import type { MenuContext } from '../context';
 
 // ---------------- driver selection ----------------
@@ -66,7 +68,7 @@ export function openDriverSelect(ctx: MenuContext, ti: number, car: CarEntry, st
     items(el).map((card, i) => ({
       el: card,
       select: () => {
-        try { localStorage.setItem(DRIVER_KEY, DRIVERS[i].id); } catch { /* storage disabled */ }
+        putItem(KEYS.lastDriver, DRIVERS[i].id);
         modeSelect(ti, car, DRIVERS[i]);
       },
     })),

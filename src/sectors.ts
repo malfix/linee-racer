@@ -1,4 +1,5 @@
-import { loadItem, saveItem } from './race/storage';
+import { recordStorageKey } from './storage/keys';
+import { loadItem, saveItem } from './storage/store';
 
 /**
  * Sector timing: the lap is split into equal sectors. Tracks per-sector bests,
@@ -96,12 +97,12 @@ export class SectorTimer {
   private save(): void {
     if (!this.key || !this.persist) return;
     const data: Saved = { best: this.best, bestLapSectors: this.bestLapSectors };
-    saveItem(`linee-racer:sectors:${this.key}`, JSON.stringify(data));
+    saveItem(recordStorageKey('sectors', this.key), JSON.stringify(data));
   }
 
   /** the saved bests, or null; a damaged save (wrong kinds of values) counts as none */
   static load(key: string): Saved | null {
-    return parseSectors(loadItem(`linee-racer:sectors:${key}`));
+    return parseSectors(loadItem(recordStorageKey('sectors', key)));
   }
 }
 

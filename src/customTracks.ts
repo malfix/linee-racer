@@ -1,5 +1,6 @@
 import { Track, type TrackData } from './track/track';
-import { saveItem } from './race/storage';
+import { KEYS, RECORD_KINDS, recordPrefix, type RecordKind, type StorageKey } from './storage/keys';
+import { browserStore, loadItem, loadJson, putItem, removeItem, saveItem, storedKeys, type Store } from './storage/store';
 
 /** Tracks made in the editor (or imported from a photo), saved in the browser. */
 export interface CustomTrack {
@@ -10,9 +11,9 @@ export interface CustomTrack {
   updated: string;
 }
 
-const KEY = 'linee-racer:tracks';
+const KEY = KEYS.customTracks;
 /** entries of KEY that could not be read as tracks: set aside, never deleted */
-const REJECTED_KEY = 'linee-racer:tracks-rejected';
+const REJECTED_KEY = KEYS.rejectedTracks;
 
 /** limits of the editor, enforced again when a stored track is read */
 export const MIN_WIDTH = 6;
@@ -85,12 +86,7 @@ export function parseCustomTrack(raw: unknown): CustomTrack | null {
 let cache: { raw: string; valid: CustomTrack[]; rejected: unknown[] } | null = null;
 
 function readAll(): { valid: CustomTrack[]; rejected: unknown[] } {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(KEY);
-  } catch {
-    return { valid: [], rejected: [] };
-  }
+  const raw = loadItem(KEY);
   if (!raw) return { valid: [], rejected: [] };
   if (cache?.raw === raw) return cache;
   const valid: CustomTrack[] = [], rejected: unknown[] = [];
@@ -122,20 +118,13 @@ export function isMissingCustomTrack(key: string | null): boolean {
 
 /** write the list; entries that could not be read are moved aside first so that nothing is lost */
 function writeAll(list: CustomTrack[], rejected: unknown[]): boolean {
-  try {
-    if (rejected.length) {
-      let old: unknown[] = [];
-      try {
-        const v: unknown = JSON.parse(localStorage.getItem(REJECTED_KEY) ?? '[]');
-        if (Array.isArray(v)) old = v;
-      } catch { /* unreadable: start again */ }
-      localStorage.setItem(REJECTED_KEY, JSON.stringify([...old, ...rejected]));
-    }
-    // when the storage is full, old ghosts make room for the track
-    return saveItem(KEY, JSON.stringify(list));
-  } catch {
-    return false; // storage full or disabled
+  if (rejected.length) {
+    const v = loadJson(REJECTED_KEY);
+    const old: unknown[] = Array.isArray(v) ? v : []; // unreadable: start again
+    if (!putItem(REJECTED_KEY, JSON.stringify([...old, ...rejected]))) return false; // storage full or disabled
   }
+  // when the storage is full, old ghosts make room for the track
+  return saveItem(KEY, JSON.stringify(list));
 }
 
 /** Store a track. False when the browser refused (storage full or disabled): nothing was saved. */
@@ -159,20 +148,16 @@ export function newCustomKey(): string {
 }
 
 // ---------- records of a track ----------
-// Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>][@pioggia]".
+// Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>][@pioggia]" (src/storage/keys.ts).
 
-const RECORD_KINDS = ['ghost', 'rival', 'sectors', 'stats'] as const;
-type RecordKind = (typeof RECORD_KINDS)[number];
-const UNLOCKS_KEY = 'linee-racer:completate-pista';
+const UNLOCKS_KEY = KEYS.completed;
 
 /** storage keys of the records of exactly this track (never by prefix: custom-a is not custom-ab) */
-function recordKeysOf(ls: Storage, track: string): { kind: RecordKind; key: string }[] {
-  const out: { kind: RecordKind; key: string }[] = [];
-  for (let i = 0; i < ls.length; i++) {
-    const k = ls.key(i);
-    if (!k) continue;
+function recordKeysOf(ls: Store, track: string): { kind: RecordKind; key: StorageKey }[] {
+  const out: { kind: RecordKind; key: StorageKey }[] = [];
+  for (const k of storedKeys(ls)) {
     for (const kind of RECORD_KINDS) {
-      const prefix = `linee-racer:${kind}:`;
+      const prefix = recordPrefix(kind);
       if (!k.startsWith(prefix)) continue;
       if (/^[^@#]+/.exec(k.slice(prefix.length))?.[0] === track) out.push({ kind, key: k });
     }
@@ -183,16 +168,14 @@ function recordKeysOf(ls: Storage, track: string): { kind: RecordKind; key: stri
 /** Remove everything stored for a track: ghosts, rivals, sector times, statistics, unlock progress. */
 export function purgeTrackRecords(track: string): number {
   let n = 0;
-  try {
-    const ls = localStorage;
-    for (const { key } of recordKeysOf(ls, track)) { ls.removeItem(key); n++; }
-    const v: unknown = JSON.parse(ls.getItem(UNLOCKS_KEY) ?? '{}');
-    if (v && typeof v === 'object' && !Array.isArray(v) && track in v) {
-      delete (v as Record<string, unknown>)[track];
-      ls.setItem(UNLOCKS_KEY, JSON.stringify(v));
-      n++;
-    }
-  } catch { /* storage disabled */ }
+  const ls = browserStore();
+  if (!ls) return n; // storage disabled
+  for (const { key } of recordKeysOf(ls, track)) { removeItem(key, ls); n++; }
+  const v = loadJson(UNLOCKS_KEY, ls);
+  if (v && typeof v === 'object' && !Array.isArray(v) && track in v) {
+    delete (v as Record<string, unknown>)[track];
+    if (putItem(UNLOCKS_KEY, JSON.stringify(v), ls)) n++;
+  }
   return n;
 }
 
@@ -203,18 +186,14 @@ export function purgeTrackRecords(track: string): number {
  */
 export function clearTrackTimes(track: string): number {
   let n = 0;
-  try {
-    const ls = localStorage;
-    for (const { kind, key } of recordKeysOf(ls, track)) {
-      if (kind !== 'stats') { ls.removeItem(key); n++; continue; }
-      try {
-        const st = JSON.parse(ls.getItem(key) ?? 'null') as { bestLap?: unknown; topSpeed?: unknown } | null;
-        if (!st || typeof st !== 'object') continue;
-        if (st.bestLap == null && !st.topSpeed) continue;
-        ls.setItem(key, JSON.stringify({ ...st, bestLap: null, topSpeed: 0 }));
-        n++;
-      } catch { /* unreadable entry: leave it */ }
-    }
-  } catch { /* storage disabled */ }
+  const ls = browserStore();
+  if (!ls) return n; // storage disabled
+  for (const { kind, key } of recordKeysOf(ls, track)) {
+    if (kind !== 'stats') { removeItem(key, ls); n++; continue; }
+    const st = loadJson(key, ls) as { bestLap?: unknown; topSpeed?: unknown } | null | undefined;
+    if (!st || typeof st !== 'object') continue; // unreadable entry: leave it
+    if (st.bestLap == null && !st.topSpeed) continue;
+    if (putItem(key, JSON.stringify({ ...st, bestLap: null, topSpeed: 0 }), ls)) n++;
+  }
   return n;
 }

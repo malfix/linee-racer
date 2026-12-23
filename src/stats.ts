@@ -1,4 +1,5 @@
-import { loadItem, saveItem } from './race/storage';
+import { recordStorageKey } from './storage/keys';
+import { loadItem, saveItem } from './storage/store';
 
 /** Driving statistics per track, saved in the browser. */
 export interface DrivingStats {
@@ -22,7 +23,7 @@ export interface DrivingStats {
 }
 
 const EMPTY: DrivingStats = { laps: 0, distanceKm: 0, minutes: 0, topSpeed: 0, bestLap: null, wallHits: 0, races: 0, wins: 0, bestFinish: null };
-const key = (track: string) => `linee-racer:stats:${track}`;
+const key = (track: string) => recordStorageKey('stats', track);
 
 const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
 const positive = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null);

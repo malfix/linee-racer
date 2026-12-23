@@ -1,3 +1,4 @@
+import { KEYS } from './storage/keys';
 /**
  * Start-up safety net (used by main.ts): what the player reads when the game
  * can not start, instead of a black page.
@@ -51,9 +52,6 @@ export function describeFailure(err: unknown, target: BootTarget): FailureText {
   };
 }
 
-/** session storage: { key, name } of the track the menu is starting a race on, for the loading mark */
-export const LOADING_KEY = 'linee-racer:caricamento';
-
 /**
  * The line under the loading mark while a race is built: the name of the
  * track, when the menu left it for this very track (a link opened directly
@@ -72,7 +70,7 @@ export function loadingLine(trackKey: string | null, saved: string | null): stri
   }
 }
 
-const RELOAD_KEY = 'linee-racer:ricarica';
+const RELOAD_KEY = KEYS.reload;
 /** a second failed download within this time is shown, not retried: no reload loops */
 const RELOAD_GAP_MS = 20_000;
 

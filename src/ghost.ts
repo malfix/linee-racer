@@ -1,4 +1,5 @@
-import { GHOST_PREFIX, browserStore, loadItem, saveItem, type Store } from './race/storage';
+import { recordStorageKey } from './storage/keys';
+import { browserStore, loadItem, saveItem, type Store } from './storage/store';
 
 /**
  * Ghost of the best lap: record the car's pose during a lap, replay the best one.
@@ -211,7 +212,7 @@ export class Ghost {
   }
 }
 
-const key = (track: string) => `${GHOST_PREFIX}${track}`;
+const key = (track: string) => recordStorageKey('ghost', track);
 
 export function loadGhost(track: string, store: Store | null = browserStore()): Ghost | null {
   const s = loadItem(key(track), store);

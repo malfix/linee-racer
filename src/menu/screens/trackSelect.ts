@@ -5,7 +5,8 @@ import { TRACK_GEO } from '../../track/geo';
 import { esc } from '../../util/html';
 import { elevationSvg, trackMapSvg } from '../draw';
 import { globeSvg } from '../globe';
-import { TRACK_KEY } from '../lastChoice';
+import { KEYS } from '../../storage/keys';
+import { putItem } from '../../storage/store';
 import { fmtLap3 } from './shared';
 import type { MenuContext } from '../context';
 
@@ -73,7 +74,7 @@ export function openTrackSelect(ctx: MenuContext, start = 0): void {
     items(el).map((card, i) => ({
       el: card,
       select: () => {
-        try { localStorage.setItem(TRACK_KEY, ctx.tracks[i].entry.key); } catch { /* storage disabled */ }
+        putItem(KEYS.lastTrack, ctx.tracks[i].entry.key);
         carSelect(i);
       },
     })),

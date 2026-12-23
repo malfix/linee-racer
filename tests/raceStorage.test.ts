@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GHOST_INDEX, GHOST_PREFIX, saveItem, type Store } from '../src/race/storage';
+import { GHOST_INDEX, GHOST_PREFIX, saveItem, type Store } from '../src/storage/store';
 import { Ghost, GhostRecorder, loadGhost, saveGhost } from '../src/ghost';
 import { bestLapOf, formatLap, isNewBest } from '../src/race/records';
 import { parseStats, recordRace } from '../src/stats';
@@ -64,7 +64,7 @@ describe('storage that can fill up', () => {
   });
 
   it('without storage a save reports failure instead of throwing', () => {
-    expect(saveItem('k', 'v', null)).toBe(false);
+    expect(saveItem('linee-racer:k', 'v', null)).toBe(false);
     const g = lap(5);
     expect(saveGhost('k', g, null)).toBe(false);
     expect(loadGhost('k', null)).toBeNull();

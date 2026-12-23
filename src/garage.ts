@@ -1,7 +1,8 @@
 import { CARS, type CarEntry } from './cars';
 import { carRecord } from './carData';
 import type { Difficulty } from './opponents';
-import { saveItem } from './race/storage';
+import { KEYS, recordPrefix } from './storage/keys';
+import { browserStore, loadItem, loadJson, putItem, saveItem, storedKeys, type Store } from './storage/store';
 
 /**
  * The garage: every car in order of pace, slowest first, and one garage for
@@ -56,20 +57,16 @@ function paceOf(c: CarEntry): number {
 /** all cars, slowest first */
 export const GARAGE: CarEntry[] = [...CARS].sort((a, b) => paceOf(b) - paceOf(a) || a.name.localeCompare(b.name));
 
-/** { track: [car ids with a valid lap there] }: the tick on the car cards */
-const KEY = 'linee-racer:completate-pista';
-/** { track: [car ids unlocked there] }: save version 1, when each track had its own garage (read once, by the migration) */
-const UNLOCKED_KEY = 'linee-racer:sbloccate-pista';
-/** { punti, auto: [ids of the open cars] }: the points earned and what they opened, whatever the order is today */
-const PROGRESS_KEY = 'linee-racer:garage';
-/** how many cars were open when the player last saw the garage (src/menu/garageNews.ts) */
-export const GARAGE_SEEN_KEY = 'linee-racer:garage-visto';
+// what the garage saves, and where (src/storage/keys.ts)
+const KEY = KEYS.completed;
+const UNLOCKED_KEY = KEYS.unlockedV1;
+const PROGRESS_KEY = KEYS.garage;
+export const GARAGE_SEEN_KEY = KEYS.garageSeen;
 /** the entry of GARAGE_SEEN_KEY for the one garage */
 export const GARAGE_SEEN = 'garage';
-/** version of the saved data (absent = 0, before unlocks were saved; 1 = a garage per track) */
-const VERSION_KEY = 'linee-racer:versione';
+const VERSION_KEY = KEYS.saveVersion;
 export const SAVE_VERSION = 2;
-const STATS_PREFIX = 'linee-racer:stats:';
+const STATS_PREFIX = recordPrefix('stats');
 
 /**
  * The garage order of save version 0, when unlocks were not saved but derived
@@ -87,21 +84,15 @@ const ORDER_V0 = [
   'peugeot-905-evo1bis', 'lotus-79', 'mclaren-mp4-4', 'ferrari-f2004',
 ];
 
-function storage(): Storage | null {
-  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
-}
+const storage = browserStore;
 
 /** a saved { track: [car ids] }; anything of another shape (edited or damaged data) is dropped */
-function loadIds(ls: Storage, key: string): Record<string, string[]> {
+function loadIds(ls: Store, key: typeof KEY | typeof UNLOCKED_KEY): Record<string, string[]> {
   const out: Record<string, string[]> = {};
-  try {
-    const v: unknown = JSON.parse(ls.getItem(key) ?? '{}');
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-    for (const [track, ids] of Object.entries(v)) {
-      if (Array.isArray(ids)) out[track] = ids.filter((id): id is string => typeof id === 'string');
-    }
-  } catch {
-    /* unreadable: as if nothing was saved */
+  const v = loadJson(key, ls); // unreadable: as if nothing was saved
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  for (const [track, ids] of Object.entries(v)) {
+    if (Array.isArray(ids)) out[track] = ids.filter((id): id is string => typeof id === 'string');
   }
   return out;
 }
@@ -117,31 +108,26 @@ export function parseStatsKey(storageKey: string): { track: string; car: string 
 }
 
 /** every statistics entry saved, with its track and car */
-function allStats(ls: Storage | null = storage()): { track: string; car: string | null; s: Record<string, unknown> }[] {
+function allStats(ls: Store | null = storage()): { track: string; car: string | null; s: Record<string, unknown> }[] {
   const out: { track: string; car: string | null; s: Record<string, unknown> }[] = [];
   if (!ls) return out;
-  for (let i = 0; i < ls.length; i++) {
-    const k = ls.key(i);
-    const p = k ? parseStatsKey(k) : null;
+  for (const k of storedKeys(ls)) {
+    const p = parseStatsKey(k);
     if (!p) continue;
-    try {
-      const s = JSON.parse(ls.getItem(k!) ?? '{}');
-      if (s && typeof s === 'object') out.push({ ...p, s });
-    } catch {
-      /* unreadable entry */
-    }
+    const s = loadJson(k, ls); // an unreadable entry is left out
+    if (s && typeof s === 'object') out.push({ ...p, s: s as Record<string, unknown> });
   }
   return out;
 }
 
 /** each statistics entry saved for a track, with its car */
-const statsOf = (track: string, ls: Storage | null = storage()) => allStats(ls).filter((e) => e.track === track);
+const statsOf = (track: string, ls: Store | null = storage()) => allStats(ls).filter((e) => e.track === track);
 
 /**
  * Cars with at least one valid lap on a track (the tick on the car cards).
  * Saved explicitly; laps made before that are found in the per-track statistics.
  */
-export function completedCars(track: string, ls: Storage | null = storage()): Set<string> {
+export function completedCars(track: string, ls: Store | null = storage()): Set<string> {
   const out = new Set<string>();
   if (!ls) return out;
   for (const id of loadIds(ls, KEY)[track] ?? []) out.add(id);
@@ -164,22 +150,18 @@ interface Progress { points: number; cars: string[] }
 const round3 = (v: number) => Math.round(v * 1000) / 1000;
 
 /** the saved progress; anything of another shape (edited or damaged data) counts as nothing */
-function loadProgress(ls: Storage | null): Progress {
+function loadProgress(ls: Store | null): Progress {
   const out: Progress = { points: 0, cars: [] };
   if (!ls) return out;
-  try {
-    const v: unknown = JSON.parse(ls.getItem(PROGRESS_KEY) ?? 'null');
-    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
-    const o = v as Record<string, unknown>;
-    if (typeof o.punti === 'number' && Number.isFinite(o.punti) && o.punti > 0) out.points = o.punti;
-    if (Array.isArray(o.auto)) out.cars = o.auto.filter((id): id is string => typeof id === 'string');
-  } catch {
-    /* unreadable: as if nothing was saved */
-  }
+  const v = loadJson(PROGRESS_KEY, ls); // unreadable: as if nothing was saved
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+  const o = v as Record<string, unknown>;
+  if (typeof o.punti === 'number' && Number.isFinite(o.punti) && o.punti > 0) out.points = o.punti;
+  if (Array.isArray(o.auto)) out.cars = o.auto.filter((id): id is string => typeof id === 'string');
   return out;
 }
 
-const saveProgress = (ls: Storage, p: Progress): boolean =>
+const saveProgress = (ls: Store, p: Progress): boolean =>
   saveItem(PROGRESS_KEY, JSON.stringify({ punti: round3(p.points), auto: p.cars }), ls);
 
 /**
@@ -279,7 +261,7 @@ function chain(order: readonly string[], done: ReadonlySet<string>, kept: Readon
 /** a win saved before the difficulty and the length of a race were: counted as the smallest one, a lap of a short track on facile */
 const LEGACY_WIN_POINTS = 3;
 
-const migrated = new WeakSet<Storage>();
+const migrated = new WeakSet<Store>();
 
 /**
  * Bring the saved data to SAVE_VERSION. Runs by itself before the first read
@@ -294,11 +276,15 @@ const migrated = new WeakSet<Storage>();
  * less than what the open cars cost: the next car is then one step away, not
  * behind a debt. Cars that those points open on top are announced as new.
  */
-export function migrateSave(ls: Storage | null = storage()): void {
+export function migrateSave(ls: Store | null = storage()): void {
   if (!ls || migrated.has(ls)) return;
   migrated.add(ls);
+  /** a write of the migration: the first one refused stops it, and the next start tries again */
+  const put = (key: Parameters<typeof putItem>[0], value: string): void => {
+    if (!putItem(key, value, ls)) throw new Error('storage refused');
+  };
   try {
-    const version = Number(ls.getItem(VERSION_KEY)) || 0;
+    const version = Number(loadItem(VERSION_KEY, ls)) || 0;
     if (version >= SAVE_VERSION) return;
     const stats = allStats(ls);
     const tracks = new Set([...Object.keys(loadIds(ls, KEY)), ...stats.map((e) => e.track)]);
@@ -310,9 +296,9 @@ export function migrateSave(ls: Storage | null = storage()): void {
         const open = ORDER_V0.slice(0, chain(ORDER_V0, done));
         kept[track] = [...new Set([...(kept[track] ?? []), ...open])];
       }
-      if (Object.keys(kept).length) ls.setItem(UNLOCKED_KEY, JSON.stringify(kept));
+      if (Object.keys(kept).length) put(UNLOCKED_KEY, JSON.stringify(kept));
     }
-    if (ls.getItem(PROGRESS_KEY) === null) {
+    if (loadItem(PROGRESS_KEY, ls) === null) {
       const order = GARAGE.map((c) => c.id);
       const known = new Set(order);
       const had = new Set<string>();
@@ -331,19 +317,17 @@ export function migrateSave(ls: Storage | null = storage()): void {
         const p: Progress = { points: round3(Math.max(driven, (before - FREE_CARS) * CAR_COST)), cars: [...cars] };
         const now = openCars(p, order);
         p.cars = [...new Set([...p.cars, ...now])];
-        ls.setItem(PROGRESS_KEY, JSON.stringify({ punti: p.points, auto: p.cars }));
+        put(PROGRESS_KEY, JSON.stringify({ punti: p.points, auto: p.cars }));
         if (now.size > before) {
           // the garage shows the cars that the points already driven open as new, once
           let seen: Record<string, unknown> = {};
-          try {
-            const v: unknown = JSON.parse(ls.getItem(GARAGE_SEEN_KEY) ?? '{}');
-            if (v && typeof v === 'object' && !Array.isArray(v)) seen = v as Record<string, unknown>;
-          } catch { /* unreadable: replaced */ }
-          ls.setItem(GARAGE_SEEN_KEY, JSON.stringify({ ...seen, [GARAGE_SEEN]: before }));
+          const v = loadJson(GARAGE_SEEN_KEY, ls); // unreadable: replaced
+          if (v && typeof v === 'object' && !Array.isArray(v)) seen = v as Record<string, unknown>;
+          put(GARAGE_SEEN_KEY, JSON.stringify({ ...seen, [GARAGE_SEEN]: before }));
         }
       }
     }
-    ls.setItem(VERSION_KEY, String(SAVE_VERSION));
+    put(VERSION_KEY, String(SAVE_VERSION));
   } catch {
     /* storage disabled or full: nothing is lost, the next start tries again */
     migrated.delete(ls);

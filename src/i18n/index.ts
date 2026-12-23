@@ -1,5 +1,7 @@
 import { UI_EN, WORDS_EN } from './uiEn';
 import { CARS_EN } from './carsEn';
+import { KEYS } from '../storage/keys';
+import { loadItem, putItem } from '../storage/store';
 
 /**
  * Interface language: Italian (the source texts) or English.
@@ -16,7 +18,7 @@ import { CARS_EN } from './carsEn';
  * one → word rules for spec lines. Untranslated text stays Italian.
  */
 export type Lang = 'it' | 'en';
-const KEY = 'linee-racer:lingua';
+const KEY = KEYS.language;
 
 const isLang = (v: unknown): v is Lang => v === 'it' || v === 'en';
 
@@ -34,12 +36,12 @@ export function pickLang(query: string | null, saved: string | null, browser: st
 function initialLang(): Lang {
   let query: string | null = null, saved: string | null = null;
   try { query = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null; } catch { /* no location */ }
-  try { saved = typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null; } catch { /* no storage */ }
+  saved = loadItem(KEY);
   const pick = pickLang(query, saved, typeof navigator !== 'undefined' ? navigator.language : null);
   // ?lang= works like the switch: saved, so the race, the editor and the way
   // back to the menu (pages loaded without the parameter) keep the language
   if (pick.fromQuery && pick.lang !== saved) {
-    try { localStorage.setItem(KEY, pick.lang); } catch { /* no storage */ }
+    putItem(KEY, pick.lang);
   }
   return pick.lang;
 }
@@ -48,7 +50,7 @@ export let lang: Lang = initialLang();
 
 export function setLang(l: Lang): void {
   lang = l;
-  try { localStorage.setItem(KEY, l); } catch { /* no storage */ }
+  putItem(KEY, l);
   if (typeof document !== 'undefined') {
     document.documentElement.lang = l;
     retranslateAll();

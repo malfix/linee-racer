@@ -5,6 +5,8 @@ import { colored, LEVEL_COLOR, rpmLevel, slipLevel, tcLevel, tyreTempLevel } fro
 import { plateauRpm } from './engineSound';
 import { ControlsCard, countdownStep, hudScale, replayCaption, StuckWatch, TyreAlert, type DriveInputs } from './hudLogic';
 import { t as tr } from './i18n';
+import { KEYS } from './storage/keys';
+import { loadItem, putItem } from './storage/store';
 
 /** a HUD label in the current language, padded to the value column */
 const L = (it: string, w = 11) => tr(it).padEnd(w);
@@ -59,9 +61,9 @@ const CARD_ROWS: [string, string, string][] = [
 ];
 const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIU (MANUALE)', 'E / Q', 'RB / LB'];
 /** sessions that showed the card, as older versions counted them (3 = a player who knows the keys) */
-const CARD_KEY = 'linee-racer:comandi-visti';
+const CARD_KEY = KEYS.controlsSeen;
 /** set at the player's first completed lap: the card and the touch hints stop coming up by themselves */
-const FIRST_LAP_KEY = 'linee-racer:primo-giro';
+const FIRST_LAP_KEY = KEYS.firstLap;
 const TELE_W = 260, TELE_H = 240;
 
 /**
@@ -149,8 +151,8 @@ export class Hud {
   private plateauCache = new WeakMap<object, number>();
 
   constructor() {
-    let known = false;
-    try { known = localStorage.getItem(FIRST_LAP_KEY) !== null || Number(localStorage.getItem(CARD_KEY)) >= 3; } catch { /* storage disabled */ }
+    // storage disabled: a player to teach
+    const known = loadItem(FIRST_LAP_KEY) !== null || Number(loadItem(CARD_KEY)) >= 3;
     this.card = new ControlsCard(!known);
     // H: the controls again, at any time
     addEventListener('keydown', (e) => {
@@ -304,7 +306,7 @@ export class Hud {
     this.renderCard(c.manual);
     if (s.drive && s.lastLap !== null && this.card.teaching) {
       this.card.lapDone();
-      try { localStorage.setItem(FIRST_LAP_KEY, '1'); } catch { /* storage disabled */ }
+      putItem(FIRST_LAP_KEY, '1');
     }
     this.cardEl?.classList.toggle('on', this.card.update(s.drive, dt));
     // the touch layer keeps its own hints up for as long (index.html)

@@ -1,6 +1,7 @@
 import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
-import { saveItem } from './race/storage';
+import { KEYS } from './storage/keys';
+import { loadItem, putItem, saveItem } from './storage/store';
 import { isElevationStyle, type ElevationStyle } from './render/elevationStyles';
 import type { Sky, TimeOfDay, Weather } from './render/weather';
 import type { Difficulty } from './opponents';
@@ -98,7 +99,7 @@ export const DEFAULT_SETUP: Setup = {
   difficulty: 'facile',
 };
 
-const KEY = 'linee-racer:setup';
+const KEY = KEYS.setup;
 
 /**
  * Version of the RILIEVO choice in the saved setup. Setups saved before the
@@ -116,9 +117,9 @@ const ELEVATION_VERSION = 2;
 const AIDS_VERSION = 2;
 
 export function loadSetup(): Setup {
+  const s = loadItem(KEY);
+  if (!s) return { ...DEFAULT_SETUP };
   try {
-    const s = localStorage.getItem(KEY);
-    if (!s) return { ...DEFAULT_SETUP };
     const { elevationVersion, aidsVersion, ...saved } = JSON.parse(s) as Partial<Setup> & { elevationVersion?: number; aidsVersion?: number };
     const out: Setup = { ...DEFAULT_SETUP, ...saved };
     if (aidsVersion !== AIDS_VERSION) {
@@ -171,11 +172,10 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
   setStickExponent(s.stickExp);
 }
 
-const LAST_CAR = 'linee-racer:auto';
 /** the car last chosen in the menu (the setup screen measures that one) */
 export function lastCarId(): string | null {
-  try { return localStorage.getItem(LAST_CAR); } catch { return null; }
+  return loadItem(KEYS.lastCar);
 }
 export function saveLastCarId(id: string): void {
-  try { localStorage.setItem(LAST_CAR, id); } catch { /* storage disabled */ }
+  putItem(KEYS.lastCar, id);
 }

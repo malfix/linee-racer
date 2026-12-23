@@ -304,6 +304,7 @@ src/
   music.ts            music composed as it plays
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
   setup.ts            saved settings and car setup
+  storage/            the one way to the browser storage, and every name saved data lives under
   i18n/               English on top of the Italian texts
   analytics.ts        visit counting (no cookies)
   menu/ editor/ photo/  menus (one module per screen in menu/screens/), track editor, track from photo
