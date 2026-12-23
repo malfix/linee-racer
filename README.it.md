@@ -20,6 +20,7 @@ npm run dev         # apri l'URL che stampa (di solito http://localhost:5173)
 npm test            # test della fisica e della logica di gioco (solo tests/)
 npm run coverage    # gli stessi, con il riepilogo della copertura
 npm run typecheck   # il gioco e i suoi test, poi gli strumenti e la configurazione della build
+npm run lint        # oxlint: poche regole contro gli errori, non sullo stile (.oxlintrc.json)
 npm run build       # controllo dei tipi + build di produzione in dist/
 npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData.json (qualche minuto)
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/

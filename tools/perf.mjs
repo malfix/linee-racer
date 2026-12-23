@@ -102,7 +102,7 @@ for (const [k, m] of Object.entries(measured)) {
   }
 }
 for (const [k, m] of Object.entries(info)) console.log(`${k.padEnd(10)} (info) render call ${m.renderMedianMs} ms median, ${m.fps} fps`);
-const menuThree = [...pages.menu].filter((f) => /^three-/.test(f));
+const menuThree = [...pages.menu].filter((f) => f.startsWith('three-'));
 console.log(`menu page  (info) ${pages.menu.size} JS files${menuThree.length ? `, among them ${menuThree.join(', ')}: the title screen still downloads three.js` : ', three.js not among them'}`);
 if (errors.length) console.log(`page errors:\n${errors.join('\n')}`);
 if (over.length) console.log(`\nOVER BUDGET:\n${over.join('\n')}\n(if the growth is wanted: node tools/perf.mjs --write, and commit the budget)`);
