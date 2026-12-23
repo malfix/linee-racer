@@ -10,23 +10,31 @@
   "private": true,
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24"
+  },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
-    "smoke": "node tools/smoke.mjs http://localhost:4173/?nopad .",
-    "perf": "node tools/perf.mjs http://localhost:4173/",
-    "audio:demo": "AUDIO_DEMO=audio-demo vitest run tools/engineDemo.gen.test.ts",
-    "cars:data": "GEN_CARS=1 vitest run tools/carData.gen.test.ts",
-    "cars:viewer": "GEN_VIEWER=1 vitest run tools/carViewer.gen.test.ts"
+    "coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.tools.json",
+    "smoke": "node tools/smoke.mjs",
+    "perf": "node tools/perf.mjs",
+    "offline": "node tools/offline.mjs",
+    "audio:demo": "AUDIO_DEMO=audio-demo vitest run --config tools/vitest.gen.config.ts tools/engineDemo.gen.test.ts",
+    "cars:data": "GEN_CARS=1 vitest run --config tools/vitest.gen.config.ts tools/carData.gen.test.ts",
+    "cars:viewer": "GEN_VIEWER=1 vitest run --config tools/vitest.gen.config.ts tools/carViewer.gen.test.ts",
+    "corners:data": "GEN_CORNERS=1 vitest run --config tools/vitest.gen.config.ts tools/corners.gen.test.ts"
   },
   "dependencies": {
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "playwright-core": "^1.66.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",

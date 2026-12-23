@@ -42,6 +42,14 @@ export const UI_EN: [string, string][] = [
   ['↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO', '↑↓ CHOOSE · ENTER / A CONFIRM · E EXPORT GHOST · I IMPORT RIVAL · ESC / B BACK'],
   ['ESC / B INDIETRO', 'ESC / B BACK'],
   ['ESC / START PAUSA · TUTTI I COMANDI NEL MENU', 'ESC / START PAUSE · ALL CONTROLS IN THE MENU'],
+  // start-up failure panel (src/boot.ts)
+  ['IMPOSSIBILE AVVIARE LA GARA', 'THE RACE CAN NOT START'],
+  ['IMPOSSIBILE AVVIARE IL GIOCO', 'THE GAME CAN NOT START'],
+  ['Questo browser non offre WebGL 2, che serve per disegnare la pista.', 'This browser does not offer WebGL 2, which is needed to draw the track.'],
+  ['Non riesco a scaricare il gioco: controlla la connessione e ricarica.', 'The game could not be downloaded: check the connection and reload.'],
+  ['Errore imprevisto durante l’avvio.', 'Unexpected error while starting.'],
+  ['TORNA AL MENU', 'BACK TO THE MENU'],
+  ['RICARICA', 'RELOAD'],
 
   // ---- track / car / driver / mode screens ----
   ['SCEGLI LA PISTA', 'CHOOSE THE TRACK'],
