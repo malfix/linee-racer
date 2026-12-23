@@ -13,66 +13,107 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <style>
+      /* --hud-k: size factor of the whole HUD, set from the viewport height
+         (hudScale in src/hudLogic.ts): 1 up to 900 px, larger on big monitors */
+      :root { --hud-k: 1; }
       html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
       #app canvas { display: block; }
       .hud {
-        position: fixed; top: 24px; margin: 0;
-        color: #fff; font: 15px/1.5 ui-monospace, Menlo, monospace;
+        position: fixed; top: calc(24px * var(--hud-k)); margin: 0;
+        color: #fff; font: calc(15px * var(--hud-k))/1.5 ui-monospace, Menlo, monospace;
         letter-spacing: 0.12em; white-space: pre; pointer-events: none;
         text-shadow: 0 0 6px rgba(255,255,255,0.6);
       }
-      #hud-left { left: 32px; }
-      #hud-right { right: 32px; }
+      #hud-left { left: calc(32px * var(--hud-k)); }
+      #hud-right { right: calc(32px * var(--hud-k)); }
       #flash {
         position: fixed; top: 38%; width: 100%; text-align: center;
-        color: #fff; font: 20px ui-monospace, Menlo, monospace; letter-spacing: 0.2em;
+        color: #fff; font: calc(20px * var(--hud-k)) ui-monospace, Menlo, monospace; letter-spacing: 0.2em;
         opacity: 0; transition: opacity 0.3s; pointer-events: none;
         text-shadow: 0 0 8px rgba(255,255,255,0.7);
       }
       #telemetry {
-        display: none; position: fixed; left: 32px; top: 112px;
-        border: 1px solid #fff; padding: 10px 14px; background: #000;
+        display: none; position: fixed; left: calc(32px * var(--hud-k)); top: calc(112px * var(--hud-k));
+        border: 1px solid #fff; padding: calc(10px * var(--hud-k)) calc(14px * var(--hud-k)); background: #000;
       }
-      #tele-text { position: static; font-size: 11px; line-height: 1.35; }
+      #tele-text { position: static; font-size: calc(11px * var(--hud-k)); line-height: 1.35; }
+      #tele-canvas { display: block; }
+      /* controls card (src/hud.ts): first sessions and on demand (H), above the dial, off the car */
       #help {
-        position: fixed; bottom: 16px; width: 100%; text-align: center;
-        color: #fff; font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em;
-        opacity: 0.7; pointer-events: none;
+        position: fixed; right: calc(22px * var(--hud-k)); bottom: calc(262px * var(--hud-k)); z-index: 2;
+        border: 1px solid rgba(255,255,255,0.7); background: rgba(0,0,0,0.62);
+        padding: calc(8px * var(--hud-k)) calc(12px * var(--hud-k));
+        color: #fff; font: calc(11px * var(--hud-k))/1.55 ui-monospace, Menlo, monospace; letter-spacing: 0.12em;
+        opacity: 0; transition: opacity 0.6s; pointer-events: none;
       }
-      body.menu-mode .hud, body.menu-mode #flash, body.menu-mode #help, body.menu-mode #telemetry { display: none !important; }
-      body.replay-mode #hud-right, body.replay-mode .gauge, body.replay-mode #help, body.replay-mode #telemetry { display: none !important; }
-      #help { transition: opacity 1.5s; }
-      #help.faded { opacity: 0; }
+      #help.on { opacity: 0.95; }
+      #help table { border-collapse: collapse; }
+      #help td, #help th { padding: 0 calc(16px * var(--hud-k)) 0 0; text-align: left; font-weight: normal; white-space: nowrap; }
+      #help td:last-child, #help th:last-child { padding-right: 0; }
+      #help th, #help td:first-child, #help .card-foot { opacity: 0.65; }
+      #help .card-foot { margin-top: calc(6px * var(--hud-k)); }
+      /* race start: large outlined digits on a plate at the top centre */
+      #countdown {
+        position: fixed; top: 11%; left: 50%; transform: translateX(-50%); z-index: 3;
+        min-width: 1.5em; padding: 0 0.3em; text-align: center; box-sizing: border-box;
+        border: 1px solid #fff; background: rgba(0,0,0,0.62);
+        font: calc(96px * var(--hud-k))/1.2 ui-monospace, Menlo, monospace; letter-spacing: 0.06em;
+        color: transparent; -webkit-text-stroke: calc(2px * var(--hud-k)) #fff;
+        filter: drop-shadow(0 0 6px rgba(255,255,255,0.45));
+        opacity: 0; transition: opacity 0.3s; pointer-events: none;
+      }
+      #countdown.on { opacity: 1; transition: none; }
+      #countdown.go { border-color: #3ddc5a; -webkit-text-stroke-color: #3ddc5a; }
+      /* contextual hint (back on track): above the car, not across it */
+      #hud-hint { top: 27%; left: 0; width: 100%; text-align: center; white-space: normal; }
+      #hud-hint .badge { background: rgba(0,0,0,0.62); margin: 0; }
+      body.menu-mode .hud, body.menu-mode #flash, body.menu-mode #help, body.menu-mode #telemetry, body.menu-mode #countdown { display: none !important; }
+      body.replay-mode #hud-right, body.replay-mode .gauge, body.replay-mode #help, body.replay-mode #telemetry,
+      body.replay-mode #hud-speed, body.replay-mode #hud-hint, body.replay-mode #countdown { display: none !important; }
+      /* replay caption: status on one line, key hints under it */
+      body.replay-mode #hud-left { white-space: pre-line; top: calc(24px * var(--hud-k)); }
       .gauge { position: fixed; pointer-events: none; z-index: 2; }
-      #tach { right: 22px; bottom: 18px; }
-      #minimap { left: 22px; bottom: 22px; }
+      #tach { right: calc(22px * var(--hud-k)); bottom: calc(18px * var(--hud-k)); }
+      #minimap { left: calc(22px * var(--hud-k)); bottom: calc(22px * var(--hud-k)); }
+      /* short screens: the telemetry panel reaches the minimap, show one of the two */
+      @media (max-height: 900px) { body.tele-open #minimap { display: none; } }
       body.race-mode #menu { display: none; }
 
       /* ---- HUD: only what matters now (src/hud.ts) ---- */
       #hud-right { text-align: right; white-space: normal; }
-      #hud-left { white-space: normal; top: 140px; }
-      .h-pos { font-size: 30px; line-height: 1.1; }
-      .h-pos small { font-size: 16px; opacity: 0.7; }
-      .h-lap { font-size: 14px; margin-left: 10px; opacity: 0.85; vertical-align: middle; }
-      .h-time { font-size: 28px; letter-spacing: 0.08em; line-height: 1.25; }
-      .h-delta { font-size: 20px; line-height: 1.2; }
-      .h-small { font-size: 12px; opacity: 0.8; }
+      #hud-left { white-space: normal; top: calc(140px * var(--hud-k)); }
+      .h-pos { font-size: calc(30px * var(--hud-k)); line-height: 1.1; }
+      .h-pos small { font-size: calc(16px * var(--hud-k)); opacity: 0.7; }
+      .h-lap { font-size: calc(14px * var(--hud-k)); margin-left: 10px; opacity: 0.85; vertical-align: middle; }
+      .h-time { font-size: calc(28px * var(--hud-k)); letter-spacing: 0.08em; line-height: 1.25; }
+      .h-delta { font-size: calc(20px * var(--hud-k)); line-height: 1.2; }
+      .h-small { font-size: calc(12px * var(--hud-k)); opacity: 0.8; }
       .h-tyres { margin-top: 8px; }
-      .tyre-grid { display: grid; grid-template-columns: auto auto; gap: 0 14px; justify-content: end; font-size: 15px; }
-      .badge { display: inline-block; padding: 3px 9px; border: 1px solid; margin: 0 0 6px; font-size: 13px; }
+      .tyre-grid { display: grid; grid-template-columns: auto auto; gap: 0 14px; justify-content: end; font-size: calc(15px * var(--hud-k)); }
+      .badge { display: inline-block; padding: 3px 9px; border: 1px solid; margin: 0 0 6px; font-size: calc(13px * var(--hud-k)); }
       .badge.warn { color: #ffa53c; border-color: #ffa53c; }
       .badge.draft { color: #7fd0ff; border-color: #7fd0ff; }
       #hud-speed { display: none; }
 
       /* daytime sky: white texts need a dark outline to read against it */
-      body.sky-day .hud, body.sky-day #flash, body.sky-day #help {
+      body.sky-day .hud, body.sky-day #flash {
         text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,0.6);
+      }
+
+      /* pause and results: centred when they fit, scrollable from the top when they do not
+         (a centred flex column cuts its top off on a short phone) */
+      #pause { justify-content: flex-start; }
+      #pause > :first-child { margin-top: auto; }
+      #pause > :last-child { margin-bottom: auto; }
+      @media (max-height: 520px) {
+        #pause { padding: 8px 0; box-sizing: border-box; }
+        #pause .list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+        body.touch-mode #pause .hint { display: none; }
       }
 
       /* ---- touch controls (src/touch.ts): as little on screen as possible ---- */
       #touch { display: none; }
       body.touch-mode.race-mode #touch { display: block; }
-      body.replay-mode #touch { display: none !important; }
       body.touch-mode, body.touch-mode canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
       #touch > * { position: fixed; z-index: 5; box-sizing: border-box; color: #fff;
         font: 11px ui-monospace, Menlo, monospace; letter-spacing: 0.15em; }
@@ -80,34 +121,70 @@
         align-items: center; justify-content: center; transition: opacity 0.15s; }
       .t-pedal i { font-style: normal; opacity: 0.35; font-size: 14px; }
       .t-pedal.on { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.08); }
-      .t-gas { right: max(10px, env(safe-area-inset-right)); bottom: 12px; width: 76px; height: 44vh; }
-      .t-brake { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: 12px; width: 70px; height: 32vh; }
-      .t-hand { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: calc(32vh + 22px); width: 70px; height: 34px; border-radius: 10px; }
+      .t-gas { right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); width: 76px; height: 44vh; }
+      .t-brake { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: max(12px, env(safe-area-inset-bottom)); width: 70px; height: 32vh; }
+      .t-hand { right: calc(max(10px, env(safe-area-inset-right)) + 86px); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 32vh + 10px); width: 70px; height: 44px; border-radius: 10px; }
       .t-hand i { font-size: 10px; }
       .t-steer { left: 0; bottom: 0; width: 45vw; height: 70vh; }
       .t-knob { position: absolute; left: 50%; top: 60%; width: 58px; height: 58px; border: 1.5px solid #fff;
         border-radius: 50%; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; transition: opacity 0.15s; }
       .t-steer.on .t-knob { opacity: 0.6; }
       #touch.tilt .t-knob { display: none; }
-      .t-pause { top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 40px; height: 30px;
-        background: rgba(0,0,0,0.35); color: #fff; border: 1px solid rgba(255,255,255,0.4); border-radius: 8px; font: inherit; }
-      .t-hint { left: 0; right: 0; bottom: 38%; display: flex; justify-content: space-between; padding: 0 9vw 0 12vw;
+      .t-btn { margin: 0; padding: 0; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.4); border-radius: 8px;
+        display: flex; align-items: center; justify-content: center; touch-action: none; -webkit-tap-highlight-color: transparent; }
+      .t-btn:active { border-color: #fff; background: rgba(255,255,255,0.12); }
+      /* pause: a 56x48 target for the thumb around a small drawn box */
+      .t-pause { top: max(2px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: 56px; height: 48px;
+        background: none !important; border: 0; }
+      .t-pause > span { display: flex; align-items: center; justify-content: center; width: 40px; height: 30px;
+        background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.4); border-radius: 8px; }
+      /* manual gearbox (body.manual-box, set by the HUD): up above the gas, down beside the brake */
+      #touch > .t-shift { display: none; font-size: 18px; letter-spacing: 0; border-radius: 12px; }
+      body.manual-box #touch > .t-shift { display: flex; }
+      .t-up { right: max(10px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44vh + 10px); width: 76px; height: 48px; }
+      .t-down { right: calc(max(10px, env(safe-area-inset-right)) + 166px); bottom: max(12px, env(safe-area-inset-bottom)); width: 54px; height: 32vh; }
+      /* replay: nothing to drive, the pause button leaves it; camera and play / pause beside it */
+      #touch .t-rp { display: none; }
+      body.replay-mode #touch .t-pedal, body.replay-mode #touch .t-steer, body.replay-mode #touch .t-hint,
+      body.replay-mode #touch > .t-shift, body.replay-mode #touch .t-live, body.replay-mode #touch .t-rotate { display: none !important; }
+      body.replay-mode #touch .t-rp { display: flex; }
+      .t-rp-cam, .t-rp-play { top: max(11px, calc(env(safe-area-inset-top) + 9px)); width: 68px; height: 44px; }
+      .t-rp-cam { left: calc(50% - 108px); }
+      .t-rp-play { left: calc(50% + 40px); }
+      .t-hint { left: 0; right: 0; bottom: calc(44vh + 30px); display: flex; justify-content: space-between; padding: 0 9vw 0 12vw;
         opacity: 0.6; transition: opacity 1s; pointer-events: none; text-shadow: 0 0 4px #000; }
       #touch.hint-off .t-hint { opacity: 0; }
-      /* phones: no dial, no minimap, a compact HUD */
-      body.touch-mode #help, body.touch-mode #tach, body.touch-mode #minimap { display: none !important; }
-      body.touch-mode #hud-speed { display: block; position: fixed; top: max(8px, env(safe-area-inset-top)); left: 12px;
-        font-size: 15px; letter-spacing: 0.1em; }
-      body.touch-mode .hud { top: 8px; }
-      body.touch-mode #hud-right { right: 12px; }
-      body.touch-mode .h-pos { font-size: 20px; }
-      body.touch-mode .h-time { font-size: 18px; }
-      body.touch-mode .h-delta { font-size: 14px; }
-      body.touch-mode .h-small { font-size: 10px; }
-      body.touch-mode .tyre-grid { font-size: 11px; }
-      body.touch-mode #hud-left { left: 12px; top: 34px; }
-      body.touch-mode .badge { font-size: 10px; padding: 2px 6px; }
-      body.touch-mode #telemetry { display: none !important; }
+      /* a phone held upright: the layout is for landscape, ask to turn it (touch.ts also pauses) */
+      #touch .t-rotate { display: none; inset: 0; z-index: 9; background: #000; align-items: center; justify-content: center;
+        text-align: center; font-size: 14px; letter-spacing: 0.2em; }
+      @media (orientation: portrait) and (max-width: 700px) {
+        body.touch-mode.race-mode #touch .t-rotate { display: flex; }
+      }
+      /* the on-screen controls are up: no keyboard card; on a tablet the dial moves left of the pedals */
+      body.touch-mode #help { display: none !important; }
+      body.touch-mode #tach { right: calc(max(10px, env(safe-area-inset-right)) + 172px); }
+      body.touch-mode.manual-box #tach { right: calc(max(10px, env(safe-area-inset-right)) + 232px); }
+
+      /* ---- compact HUD: no dial, no minimap, small texts. The size of the screen
+         decides it, not the way the player steers (COMPACT_QUERY in src/hudLogic.ts) ---- */
+      @media (max-height: 520px), (max-width: 700px) {
+        html { --hud-k: 1 !important; }
+        #help, #tach, #minimap, #telemetry { display: none !important; }
+        .hud { top: max(8px, env(safe-area-inset-top)); }
+        #hud-speed { display: block; left: max(12px, env(safe-area-inset-left)); font-size: 15px; letter-spacing: 0.1em; }
+        #hud-right { right: max(12px, env(safe-area-inset-right)); }
+        .h-pos { font-size: 20px; }
+        .h-time { font-size: 18px; }
+        .h-delta { font-size: 14px; }
+        .h-small { font-size: 11px; }
+        .tyre-grid { font-size: 12px; }
+        #hud-left { left: max(12px, env(safe-area-inset-left)); top: calc(max(8px, env(safe-area-inset-top)) + 26px); }
+        .badge { font-size: 11px; padding: 2px 6px; }
+        #hud-hint { top: 24%; }
+        #flash { font-size: 16px; }
+        #countdown { top: 16%; font-size: 56px; -webkit-text-stroke-width: 1.5px; }
+        body.replay-mode #hud-left { top: max(8px, env(safe-area-inset-top)); font-size: 11px; line-height: 1.6; max-width: calc(50% - 124px - max(12px, env(safe-area-inset-left))); }
+      }
     </style>
   </head>
   <body>
@@ -115,14 +192,14 @@
     <pre id="hud-left" class="hud"></pre>
     <pre id="hud-right" class="hud"></pre>
     <div id="hud-speed" class="hud"></div>
+    <div id="hud-hint" class="hud" hidden></div>
     <div id="flash"></div>
+    <div id="countdown"></div>
     <div id="telemetry">
       <pre id="tele-text" class="hud"></pre>
       <canvas id="tele-canvas" width="260" height="240"></canvas>
     </div>
-    <div id="help">
-      ESC / START PAUSA · TUTTI I COMANDI NEL MENU
-    </div>
+    <div id="help"></div>
     <div id="pause" class="overlay"></div>
     <div id="menu"></div>
     <script type="module" src="/src/main.ts"></script>
