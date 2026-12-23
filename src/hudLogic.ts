@@ -114,7 +114,7 @@ export class ControlsCard {
   private done = { throttle: false, steer: false, brake: false };
 
   /** `newPlayer` = no lap completed yet on this browser */
-  constructor(newPlayer: boolean, private afterDone = 3) {
+  constructor(private newPlayer: boolean, private afterDone = 3) {
     this.left = newPlayer ? Infinity : 0;
   }
 
@@ -132,9 +132,15 @@ export class ControlsCard {
     this.left = this.left > 0 ? 0 : seconds;
   }
 
-  /** the first lap is done: the card has nothing left to teach */
-  lapDone(): void {
+  /**
+   * A lap is done: the card has nothing left to teach. True when it was the
+   * new player's first, which the caller stores: later sessions do not teach.
+   */
+  lapDone(): boolean {
     if (this.teaching) this.left = 0;
+    const first = this.newPlayer;
+    this.newPlayer = false;
+    return first;
   }
 
   /** `drive` = the driver's inputs, null while the car is not theirs (countdown, autopilot) */

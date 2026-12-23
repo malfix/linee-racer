@@ -232,6 +232,12 @@ export class Hud {
     this.cdTimer = window.setTimeout(() => el.classList.remove('on'), go ? 800 : 1300);
   }
 
+  /** take the start digit away at once (a restart during the countdown begins it again) */
+  clearCountdown(): void {
+    clearTimeout(this.cdTimer);
+    this.cdEl?.classList.remove('on');
+  }
+
   /** show the controls card for a while, or put it away if it is up (H, pause menu) */
   showControls(seconds = 12): void {
     this.card.toggle(seconds);
@@ -304,10 +310,8 @@ export class Hud {
 
     // ---- help: the controls card on the first sessions, "back on track" when stopped ----
     this.renderCard(c.manual);
-    if (s.drive && s.lastLap !== null && this.card.teaching) {
-      this.card.lapDone();
-      putItem(FIRST_LAP_KEY, '1');
-    }
+    // (the card itself is usually gone by then: the three controls are tried long before the line)
+    if (s.drive && s.lastLap !== null && this.card.lapDone()) putItem(FIRST_LAP_KEY, '1');
     this.cardEl?.classList.toggle('on', this.card.update(s.drive, dt));
     // the touch layer keeps its own hints up for as long (index.html)
     if (this.card.teaching !== this.teaching) {

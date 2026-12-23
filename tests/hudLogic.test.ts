@@ -170,6 +170,16 @@ describe('controls card', () => {
     expect(c.teaching).toBe(false);
   });
 
+  it('the first lap is the new player\'s whichever came first, the lap or the three controls', () => {
+    // every lap is driven with gas, steering and brake: the card is long gone when the line comes
+    const c = new ControlsCard(true);
+    run(c, { throttle: 1, brake: 1, steer: 1 }, 10);
+    expect(c.teaching).toBe(false);
+    expect(c.lapDone()).toBe(true); // to be remembered: the next session must not teach again
+    expect(c.lapDone()).toBe(false); // once
+    expect(new ControlsCard(false).lapDone()).toBe(false);
+  });
+
   it('a player who has done a lap: only on demand, and the same call puts it away', () => {
     const c = new ControlsCard(false);
     expect(c.visible).toBe(false);

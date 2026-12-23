@@ -85,7 +85,7 @@ export function startRace(params: URLSearchParams): void {
 
   // ---------- pause menu, replay, results (they open one another) ----------
   const overlay = createOverlay({ onAction: (kind) => audio.cue(kind) });
-  const control = createSessionControl({ world, state, params, laps, overlay, input, audio, chase, flashQ, say, placeOnTrack, startS });
+  const control = createSessionControl({ world, state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS });
   const startReplay = (what: 'lap' | 'recent') => replay.start(what);
   const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, startReplay });
   const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, startReplay });
@@ -96,7 +96,7 @@ export function startRace(params: URLSearchParams): void {
   sound.attachRivals();
   const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say });
 
-  installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, pause });
+  installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, replayPlaying: () => replay.playing, pause });
 
   if (params.has('pausa')) pause(); // debug: open the pause menu at start
 

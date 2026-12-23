@@ -1,4 +1,5 @@
 import type { CarAudio } from '../audio';
+import type { Hud } from '../hud';
 import type { Input } from '../input';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { allTracks } from '../tracks';
@@ -20,19 +21,21 @@ export function createSessionControl(deps: {
   audio: CarAudio;
   chase: ChaseCamera;
   flashQ: FlashQueue;
+  hud: Hud;
   say: Say;
   placeOnTrack: (s: number) => void;
   /** where the session starts (metres along the lap) */
   startS: number;
 }) {
-  const { state, params, laps, overlay, input, audio, chase, flashQ, say, placeOnTrack, startS } = deps;
-  const { track, trackKey, car, sim, skids } = deps.world;
+  const { state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS } = deps;
+  const { track, trackKey, car, sim, skids, setup } = deps.world;
 
   /** the session from the start: in a race the whole field goes back to the grid */
   function restart(): void {
     skids.clear();
     laps.restart();
     flashQ.clear();
+    hud.clearCountdown();
     audio.silenceRivals();
     if (state.field) {
       const fresh = freshField(state.field, { car, sim });
@@ -40,6 +43,11 @@ export function createSessionControl(deps: {
       state.rivalCars.forEach((rc, k) => { rc.r = fresh.racers[k + 1]; rc.m.update(rc.r.car); });
       state.lastCount = 99;
       state.trackHint = fresh.player.hint;
+      // the physics looks for the car from the grid again, not from where the last race left it
+      sim.trackIndex = fresh.player.hint;
+      sim.seedGround(fresh.player.hint);
+      // the gearbox is the player's again (after the flag the car shifts by itself)
+      car.manual = setup.gearbox === 'manuale';
       state.resetLines();
       state.finish = null;
       state.coolPilot = null;
