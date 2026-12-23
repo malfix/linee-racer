@@ -1,4 +1,5 @@
 import { Track, type TrackData } from './track/track';
+import { saveItem } from './race/storage';
 
 /** Tracks made in the editor (or imported from a photo), saved in the browser. */
 export interface CustomTrack {
@@ -130,8 +131,8 @@ function writeAll(list: CustomTrack[], rejected: unknown[]): boolean {
       } catch { /* unreadable: start again */ }
       localStorage.setItem(REJECTED_KEY, JSON.stringify([...old, ...rejected]));
     }
-    localStorage.setItem(KEY, JSON.stringify(list));
-    return true;
+    // when the storage is full, old ghosts make room for the track
+    return saveItem(KEY, JSON.stringify(list));
   } catch {
     return false; // storage full or disabled
   }

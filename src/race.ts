@@ -1,26 +1,27 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Car, DIFFS, TYRES, type CarInput } from './physics/car';
 import { Track } from './track/track';
 import { allTracks, trackByKey } from './tracks';
-import { carById, recordKey } from './cars';
+import { carById } from './cars';
+import { isMissingCustomTrack } from './customTracks';
 import { applyDriver, driverById, reapplyDriverTyres } from './drivers';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from './ghost';
 import { loadStats, recordRace, saveStats } from './stats';
 import { loadRival } from './ghostFile';
 import { applySetup, loadSetup } from './setup';
-import { buildTrackModel, SkidMarks } from './render/trackModel';
+import { buildTrackModel, CoverProbe, SkidMarks } from './render/trackModel';
+import { antialiasedComposer, renderPixelRatio } from './render/postfx';
 import { parseLook } from './render/elevation';
 import { trackEvent, trackLabel, trackPage } from './analytics';
 import { markCompleted } from './garage';
 import { CAR_COLORS } from './realCars/colors';
 import { Particles } from './render/particles';
 import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from './replay';
-import { ChaseCamera, CAMERA_PRESETS } from './render/chaseCamera';
+import { ChaseCamera, CAMERA_PRESETS, fovForAspect } from './render/chaseCamera';
 import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
@@ -33,12 +34,15 @@ import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
 import { RaceField, RIVAL_COLORS, SKILL_MAX } from './opponents';
 import { Nav, NavInput } from './menu/nav';
+import { sessionRecordKey } from './menu/sessionKey';
+import { sanitizeSetup } from './menu/safe';
 import { TouchControls } from './touch';
 import { applyNight, buildSky, headlights, Rain } from './render/weather';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
 import { t as tr } from './i18n';
 import { LapTimer, type CompletedLap } from './race/lapTimer';
+import { TimingLine } from './track/timing';
 import { bestLapOf, formatLap, isNewBest } from './race/records';
 import { parseRaceConfig } from './race/config';
 import { classify } from './race/results';
@@ -99,8 +103,13 @@ function showFatal(err: unknown): void {
 
 function runRace(params: URLSearchParams): void {
   // ---------- three.js setup ----------
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  // a custom track that is no longer stored: say so, instead of starting on another circuit
+  if (isMissingCustomTrack(params.get('pista'))) throw new Error(tr('pista personale non trovata: forse è stata eliminata'));
+
+  // the scene is always drawn through the composer, whose target is multisampled
+  // (src/render/postfx.ts): the canvas itself only receives a full-screen quad
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(renderPixelRatio(devicePixelRatio, matchMedia('(pointer: coarse)').matches));
   renderer.setSize(innerWidth, innerHeight);
   renderer.setClearColor(0x000000);
   document.getElementById('app')!.appendChild(renderer.domElement);
@@ -108,7 +117,7 @@ function runRace(params: URLSearchParams): void {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 8000);
 
-  const composer = new EffectComposer(renderer);
+  const composer = antialiasedComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.4, 0.2, 0.1);
   composer.addPass(bloomPass);
@@ -128,7 +137,8 @@ function runRace(params: URLSearchParams): void {
   const statsTrack = trackLabel(trackEntry);
   let lapCounted = false; // the first valid lap is counted once per session
   const track = new Track(trackEntry.data);
-  const setup = loadSetup();
+  // a damaged or hand-edited save must not reach the car's parameters
+  const setup = sanitizeSetup(loadSetup());
   // the URL parameters as checked values (a link can carry anything)
   const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
@@ -162,8 +172,10 @@ function runRace(params: URLSearchParams): void {
   }
   const rainFx = rain ? new Rain() : null;
   if (rainFx) scene.add(rainFx.object);
+  /** is the camera under a tunnel roof: no rain falls there */
+  const cover = new CoverProbe(track);
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
-  const recKey = recordKey(trackKey, carEntry.id, driver.id) + (rain ? '@pioggia' : '');
+  const recKey = sessionRecordKey(trackKey, carEntry.id, driver.id, rain);
   const sim = new Sim(car, track);
   // line colour of a car: its own paint, or white (ASSETTO → COLORE AUTO)
   const colorOf = (id: string) => (setup.carColor === 'bianco' ? undefined : CAR_COLORS[id]);
@@ -204,12 +216,14 @@ function runRace(params: URLSearchParams): void {
   const audio = new CarAudio(setup.volume, engineSound(carEntry.engine, carEntry.params),
     engineDspConfig(carEntry.engine, carEntry.params.idleRpm, carEntry.params.redlineRpm));
   // music: a song of its own for each track, a little under the engine
-  const music = audio.context ? new Music(audio.context, audio.context.destination, 0.7) : null;
+  const music = audio.context ? new Music(audio.context, audio.musicInput ?? audio.context.destination, 0.7) : null;
   if (music) {
     music.setVolume(setup.music);
     music.play(seedOf(trackEntry.key), 'gara');
   }
   let soundHits = 0;
+  /** times the physics had to put the car back after a broken state (src/sim.ts) */
+  let recoveries = 0;
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
   let lastGear = car.gear;
@@ -230,12 +244,15 @@ function runRace(params: URLSearchParams): void {
   const demo = autopilot !== null;
   if (params.has('tele')) hud.toggleTelemetry();
 
+  /** timing lines forget where the car was (after any teleport) */
+  let resetLines = (): void => {};
   function placeOnTrack(s: number): void {
     const i = track.indexAtS(s);
     const smp = track.samples[i];
     car.reset(smp.x, smp.z, track.headingAt(i));
     trackHint = i;
     chase.snap(car);
+    resetLines();
   }
   const aerial = params.has('mappa')
     ? (() => {
@@ -250,6 +267,11 @@ function runRace(params: URLSearchParams): void {
   let simTime = 0;
   /** when a lap starts, ends and counts (src/race/lapTimer.ts) */
   const timer = new LapTimer(track.length);
+  /** the start line, watched at every physics step: the exact instant it is crossed */
+  const startLine = new TimingLine(track, 0);
+  /** a crossing seen by a timing line belongs to this frame's (or the last frame's) event */
+  const exact = (line: TimingLine | undefined) =>
+    line && line.crossedAt !== null && simTime - line.crossedAt < 0.25 ? line.crossedAt : undefined;
   let lastLap: number | null = null;
   /** all four wheels beyond the white line (open circuits): the lap is void */
   const offTrack = new Held(OFF_TRACK_HOLD, 0);
@@ -319,8 +341,8 @@ function runRace(params: URLSearchParams): void {
   // ---------- sectors ----------
   const sectors = new SectorTimer(track.length, recKey, 3, !demo);
   const gauges = new Gauges(track, sectors.bounds);
-  // the controls hint fades after a few seconds
-  setTimeout(() => document.getElementById('help')?.classList.add('faded'), 8000);
+  const sectorLines = sectors.bounds.map((b) => new TimingLine(track, b));
+  resetLines = () => { startLine.reset(); for (const l of sectorLines) l.reset(); };
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
   function showSplit(ev: SectorEvent): void {
     const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
@@ -366,7 +388,7 @@ function runRace(params: URLSearchParams): void {
   }
 
   function updateLap(s: number): void {
-    const ev = timer.update(s, simTime);
+    const ev = timer.update(s, simTime, exact(startLine));
     if (ev?.kind === 'jump') {
       // progress jumped: the car cut across to another part of the lap
       sectors.invalidate();
@@ -380,7 +402,9 @@ function runRace(params: URLSearchParams): void {
     }
     const lapT = timer.lapTime(simTime);
     if (lapT === null) return;
-    const split = sectors.update(s, lapT);
+    // a sector closes at the instant its line was crossed, not at the end of the frame
+    const cross = exact(sectorLines[sectors.current.length]);
+    const split = sectors.update(s, cross !== undefined && cross > timer.lapStart! ? cross - timer.lapStart! : lapT);
     if (split) showSplit(split);
     // a void lap can never become the ghost: no point recording it
     if (timer.clean) recorder.record(lapT, s, { x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll });
@@ -404,6 +428,7 @@ function runRace(params: URLSearchParams): void {
       rivalCars.forEach((rc, k) => { rc.r = fresh.racers[k + 1]; rc.m.update(rc.r.car); });
       lastCount = 99;
       trackHint = fresh.player.hint;
+      resetLines();
       finish = null;
       coolPilot = null;
       document.body.classList.remove('results-mode');
@@ -518,6 +543,7 @@ function runRace(params: URLSearchParams): void {
       ...(lastLapClip ? [{ label: () => 'REPLAY ULTIMO GIRO', select: () => startReplay('lap') }] : []),
       ...(replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
       ...(music ? [{ label: () => `MUSICA: ${music.current} ▶`, select: () => { music.next(); }, stay: true }] : []),
+      { label: () => 'COMANDI', select: () => { resume(); hud.showControls(); } },
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
       {
         label: () => 'CAMBIA PISTA',
@@ -572,7 +598,10 @@ function runRace(params: URLSearchParams): void {
     const r = replay!;
     if (input.consume('Escape')) { stopReplay(); return; }
     if (input.consume('KeyC')) r.tv = !r.tv;
-    if (input.consume('Space')) r.playing = !r.playing;
+    if (input.consume('Space')) {
+      r.playing = !r.playing;
+      audio.suspend(!r.playing); // a frozen picture has no engine note
+    }
     const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
     if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
@@ -599,11 +628,11 @@ function runRace(params: URLSearchParams): void {
       replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), Math.min(1, dt * 6));
       camera.position.copy(replayCamPos);
       camera.lookAt(f.x + fx * 6, f.y + 0.8, f.z + fz * 6);
-      camera.fov = 62;
+      camera.fov = fovForAspect(62, camera.aspect);
     }
     camera.updateProjectionMatrix();
     audio.update({
-      rpm: f.rpm, throttle: f.throttle, gear: f.gear, shifting: false, speed: f.speed,
+      rpm: f.rpm, throttle: f.throttle, gear: f.gear, shifting: f.shifting ?? false, speed: f.speed,
       slip: f.slip, impact: 0, kerb: 0,
     });
     const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
@@ -649,12 +678,6 @@ function runRace(params: URLSearchParams): void {
     chase.snap(car);
     trackHint = field.player.hint;
     ghostVisible = false; // racing: no ghost on track
-  }
-  // the results cover the driving HUD and the last message (index.html has no rule for it)
-  {
-    const style = document.createElement('style');
-    style.textContent = 'body.results-mode .hud, body.results-mode .gauge, body.results-mode #flash, body.results-mode #help, body.results-mode #telemetry, body.results-mode #touch { display: none !important; }';
-    document.head.appendChild(style);
   }
   let resultsTable: HTMLElement | null = null;
   /** the classification as it stands: times and gaps at the flag, estimates for the cars still racing */
@@ -710,6 +733,7 @@ function runRace(params: URLSearchParams): void {
   let lastSource = 'tastiera';
   const driving = () => !paused && !replay && !finish && !demo && !stopped;
   document.addEventListener('visibilitychange', () => {
+    audio.setHidden(document.hidden);
     if (stopped) return;
     if (document.hidden) {
       if (driving()) pause();
@@ -737,8 +761,7 @@ function runRace(params: URLSearchParams): void {
   const keep = (a: number[], v: number) => { a.push(v); if (a.length > 600) a.shift(); };
   const render = () => {
     refreshModels();
-    if (bloomOn) composer.render();
-    else renderer.render(scene, camera);
+    composer.render();
   };
   const hudLeft = document.getElementById('hud-left')!;
 
@@ -776,7 +799,7 @@ function runRace(params: URLSearchParams): void {
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
-    if (input.consume('KeyB')) { bloomOn = !bloomOn; say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('KeyB')) { bloomOn = !bloomOn; bloomPass.enabled = bloomOn; say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
     if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }
     if (input.consume('KeyE') && car.manual && !car.shiftUp()) say('marcia massima', 'key');
@@ -815,12 +838,14 @@ function runRace(params: URLSearchParams): void {
     const onGrass = sim.onGrass;
 
     const pilot = autopilot ?? (over ? coolPilot : null);
+    const steerOut = steerAssist ? car.assistSteer(drv.steer) : drv.steer;
+    if (steerAssist && !pilot) input.limitSteer(steerOut);
     let ctl: CarInput = pilot
       ? pilot.drive(car, trackHint, dt)
       : {
           throttle: drv.throttle,
           brake: drv.brake,
-          steer: steerAssist ? car.assistSteer(drv.steer) : drv.steer,
+          steer: steerOut,
           handbrake: drv.handbrake,
         };
 
@@ -880,9 +905,19 @@ function runRace(params: URLSearchParams): void {
       field?.step(PHYSICS_DT);
       simTime += PHYSICS_DT;
       acc -= PHYSICS_DT;
+      startLine.step(car.x, car.z, simTime);
+      for (const l of sectorLines) l.step(car.x, car.z, simTime);
     }
 
-    // driving stats (the player's driving only: not the lap after the flag)
+    // the physics lost the car's state and put it back where it was last sound
+    if (sim.recoveries !== recoveries) {
+      recoveries = sim.recoveries;
+      resetLines();
+      if (!timer.voided && timer.lapStart !== null) timer.voidLap();
+      sectors.invalidate();
+      say('errore di calcolo: auto rimessa in pista', 'recover');
+    }
+
     if (!over) {
       stats.distanceKm += (car.speed * dt) / 1000;
       stats.minutes += dt / 60;
@@ -923,7 +958,7 @@ function runRace(params: URLSearchParams): void {
       replayBuf.push({
         t: simTime, x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
         steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: ctl.throttle,
-        gear: car.gear, speed: car.speed, slip: worstSlip,
+        gear: car.gear, shifting: car.shifting, speed: car.speed, slip: worstSlip,
         // in a race the others are recorded too, or the replay shows a lone car among parked ones
         others: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.x, r.car.bodyY, r.car.z, r.car.heading, r.car.pitch, r.car.roll]) : undefined,
       });
@@ -984,7 +1019,11 @@ function runRace(params: URLSearchParams): void {
     // ghosts: faded where they would cover the car or cross the screen
     showGhost(ghostView, pose);
     showGhost(rivalView, rivalPose);
-    if (rainFx) { const [vx, vz] = car.velocityWorld(); rainFx.update(dt, camera.position, vx, vz); }
+    if (rainFx) {
+      const [vx, vz] = car.velocityWorld();
+      rainFx.update(dt, camera.position, vx, vz);
+      rainFx.object.visible = !cover.at(camera.position.x, camera.position.y, camera.position.z);
+    }
     // bonnet view: the camera sits inside the body, which would black out the road
     carModel.setShellVisible(!chase.inside || !!aerial);
     looks?.frame();

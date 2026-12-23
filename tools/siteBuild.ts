@@ -93,19 +93,22 @@ export function socialTags(siteUrl: string = SITE_URL): string[] {
   ];
 }
 
-/** the counter script as index.html names it until it points at public/count.js itself */
-const THIRD_PARTY_COUNTER = 'src="https://gc.zgo.at/count.js"';
+/**
+ * The counter script as index.html names it: the copy in public/. Vite puts
+ * the base path in front of it before this step; a page that has not been
+ * through Vite (the tests) gets it here.
+ */
+const OWN_COUNTER = 'src="/count.js"';
 
 /**
  * The published page: index.html with the policy and the preview tags added
- * to its head, and the counter script taken from the site itself (public/count.js)
- * instead of a third party. `base` is the path the site is served from.
+ * to its head, and the counter script (public/count.js) under the base path. `base` is the path the site is served from.
  * Throws when a mark it relies on is gone or something else comes from another site.
  */
 export function publishedHtml(html: string, base: string = '/', siteUrl: string = SITE_URL): string {
   const charset = /<meta charset="UTF-8" \/>/i;
   if (!charset.test(html)) throw new Error('index.html: <meta charset="UTF-8" /> not found');
-  const own = html.replace(THIRD_PARTY_COUNTER, () => `src="${attr(base)}count.js"`);
+  const own = html.replace(OWN_COUNTER, () => `src="${attr(base)}count.js"`);
   if (/<(script|img|link)\b[^>]*\s(src|href)="(https?:)?\/\//.test(own)) {
     throw new Error('index.html: a script, style or image is loaded from another site');
   }

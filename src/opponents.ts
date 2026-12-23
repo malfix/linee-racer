@@ -5,6 +5,7 @@ import type { CarEntry } from './cars';
 import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
 import { applySlipstream } from './slipstream';
+import { TimingLine } from './track/timing';
 
 /**
  * A race against AI cars: grid + countdown, overtaking decisions,
@@ -30,6 +31,8 @@ export interface Racer {
   best: number | null;
   /** race time at the finish, null while racing */
   finished: number | null;
+  /** the start line, watched at every physics step: laps and the finish are timed inside the step, not at the frame */
+  line: TimingLine;
   /** line offset this AI prefers (variety) */
   baseOffset: number;
   /** AI skill, 0..1 of the autopilot's full pace (null = the player) */
@@ -84,6 +87,7 @@ export class RaceField {
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
       halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset, skill: null, craft: 0,
+      line: new TimingLine(track, 0),
     });
     // AI cars: all the player's own model, so the race is about the drivers:
     // each with a different skill (share of the autopilot's pace), spread from
@@ -100,6 +104,7 @@ export class RaceField {
       const car = new Car(entry.params);
       applyDriver(car, driver);
       const sim = new Sim(car, track);
+      sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
       const ai = new Autopilot(track);
       const skill = level.min + (level.max - level.min) * (opponents > 1 ? k / (opponents - 1) : 0.5);
       ai.aggression = skill * (entry.aiPace ?? 1);
@@ -131,6 +136,7 @@ export class RaceField {
       r.hint = i;
       r.lastS = smp.s;
       r.s = smp.s;
+      r.line.reset();
     });
   }
 
@@ -158,16 +164,19 @@ export class RaceField {
       r.s = q.s;
       r.lateral = q.lateral;
       if (r.lastS > 0.8 * L && q.s < 0.2 * L && this.started) {
+        // the instant the timing line saw, when it belongs to this crossing; else the frame's clock
+        const seen = r.line.crossedAt;
+        const at = seen !== null && this.t - seen < 0.25 && (!r.crossedStart || seen > r.lapStart) ? seen : this.t;
         if (!r.crossedStart) {
           r.crossedStart = true;
-          r.lapStart = this.t;
+          r.lapStart = at;
         } else if (r.halfway && r.finished === null) {
-          const lap = this.t - r.lapStart;
+          const lap = at - r.lapStart;
           r.best = r.best === null ? lap : Math.min(r.best, lap);
           r.laps++;
-          r.lapStart = this.t;
+          r.lapStart = at;
           if (r.laps >= this.totalLaps) {
-            r.finished = this.t;
+            r.finished = at;
             events.push(r === this.player ? 'player-finish' : `finish:${r.name}`);
           } else if (r === this.player) {
             events.push(`lap:${r.laps + 1}`);
@@ -218,6 +227,7 @@ export class RaceField {
     const me = this.player.car;
     collideCars(cars, (a, b, dv) => { if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv); });
     applySlipstream(cars);
+    if (this.started) for (const r of this.racers) r.line.step(r.car.x, r.car.z, this.t);
   }
 
   /** advance the countdown clock while nobody moves */

@@ -1,6 +1,6 @@
 /**
  * Visit counting with GoatCounter (lineeracer.goatcounter.com): no cookies,
- * no personal data. count.js is loaded by index.html with "no_onload", so
+ * no personal data. count.js (the copy in public/, served by the site itself) is loaded by index.html with "no_onload", so
  * every hit goes through here with a tidy path: the query string (car,
  * driver, debug flags…) never reaches the stats, and tracks drawn by the
  * player are counted as "personale", never by name.

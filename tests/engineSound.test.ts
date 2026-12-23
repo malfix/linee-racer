@@ -105,6 +105,11 @@ describe('engine sound from the engine spec', () => {
     expect(spec('ferrari-f40')).toMatchObject({ cylinders: 8, layout: 'V', crossplane: false, aspiration: 'turbo' });
     expect(spec('porsche-911-gt3-rs')).toMatchObject({ cylinders: 6, layout: 'boxer', aspiration: 'aspirato' });
     expect(spec('dodge-viper-gts')).toMatchObject({ cylinders: 10, layout: 'V', aspiration: 'aspirato' });
+    // a supercharger whines, an electric motor has no exhaust: neither is a turbo
+    expect(spec('dodge-challenger-redeye')).toMatchObject({ cylinders: 8, aspiration: 'compressore' });
+    expect(spec('camaro-zl1-1le')).toMatchObject({ aspiration: 'compressore' });
+    expect(spec('rimac-nevera')).toMatchObject({ aspiration: 'elettrico' });
+    expect(spec('tesla-model-s-plaid')).toMatchObject({ aspiration: 'elettrico' });
     for (const c of CARS) {
       const s = engineSound(c.engine, c.params);
       const ok = [...s.real, ...s.imag].every(Number.isFinite) && Number.isFinite(s.bodyHz);

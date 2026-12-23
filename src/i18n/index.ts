@@ -167,6 +167,8 @@ function translateNode(n: Node): void {
   }
   if (n.nodeType !== Node.ELEMENT_NODE) return;
   const el = n as Element;
+  // translate="no": names typed by the player, and texts the game translates itself
+  if (el.getAttribute('translate') === 'no') return;
   // the HUD rewrites itself every frame and translates its own labels (hud.ts)
   if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'CANVAS' || el.classList.contains('hud')) return;
   for (const a of ATTRS) {
@@ -189,9 +191,9 @@ export function watchTranslate(el: Element | null): void {
   translateNode(el);
   new MutationObserver((muts) => {
     for (const m of muts) {
-      if (m.type === 'characterData') { if (!m.target.parentElement?.closest('.hud')) translateNode(m.target); }
+      if (m.type === 'characterData') { if (!m.target.parentElement?.closest('.hud, [translate="no"]')) translateNode(m.target); }
       else if (m.type === 'attributes') translateNode(m.target);
-      else m.addedNodes.forEach(translateNode);
+      else if (!(m.target as Element).closest?.('.hud, [translate="no"]')) m.addedNodes.forEach(translateNode);
     }
   }).observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRS });
 }
