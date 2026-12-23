@@ -23,6 +23,7 @@ npm run typecheck   # il gioco e i suoi test, poi gli strumenti e la configurazi
 npm run build       # controllo dei tipi + build di produzione in dist/
 npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData.json (qualche minuto)
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
+npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
 ```
 
 Serve Node 24, la versione scritta in `.nvmrc` e usata anche dalla CI
