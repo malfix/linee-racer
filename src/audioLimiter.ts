@@ -26,6 +26,14 @@ export function limiterMakeupDb(thresholdDb: number, ratio: number): number {
   return -0.6 * fullScaleOutDb;
 }
 
+/**
+ * Steady-state level out of the limiter (dB, make-up removed) for a level in:
+ * unity up to the threshold, then `ratio` dB in for one dB out.
+ */
+export function limiterOutDb(inDb: number, thresholdDb: number = LIMITER.threshold, ratio: number = LIMITER.ratio): number {
+  return inDb <= thresholdDb ? inDb : thresholdDb + (inDb - thresholdDb) / ratio;
+}
+
 /** The limiter as a pair of nodes: connect sources to `input`, and `output` onwards. */
 export function createLimiter(ctx: BaseAudioContext): { input: AudioNode; output: AudioNode } {
   const comp = ctx.createDynamicsCompressor();

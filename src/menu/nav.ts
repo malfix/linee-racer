@@ -69,6 +69,8 @@ export class Nav {
   private idx = 0;
   private opts: NavOptions = {};
   active = true;
+  /** called when an action did something worth a sound: the focus moved, an item was chosen, the menu went back */
+  onAction: ((kind: 'move' | 'select' | 'back') => void) | null = null;
 
   /** ignore input until this time: the button that opened a menu must not also press its first item */
   private armedAt = 0;
@@ -85,6 +87,7 @@ export class Nav {
         // clicks on value arrows are handled by the row itself
         if ((e.target as HTMLElement).closest('[data-arrow]')) return;
         this.focus(i);
+        if (it.select) this.onAction?.('select');
         it.select?.();
       });
       it.el.querySelector('[data-arrow="left"]')?.addEventListener('click', () => { this.focus(i); it.left?.(); });
@@ -113,6 +116,10 @@ export class Nav {
     const h = this.opts.horizontal;
     // nothing to move to (a carousel, a lone INDIETRO under a long table): up/down move the page
     const fixed = h || this.items.length === 1;
+    // the sound comes first: choosing an item may leave the page
+    if (a === 'select') { if (it.select) this.onAction?.('select'); }
+    else if (a === 'back') { if (this.opts.back) this.onAction?.('back'); }
+    else if (a === 'up' || a === 'down' ? !fixed || this.opts[a] : h || it[a]) this.onAction?.('move');
     switch (a) {
       case 'up': if (!fixed) this.focus(this.idx - 1); else if (this.opts.up) this.opts.up(); else this.scroll(-1); break;
       case 'down': if (!fixed) this.focus(this.idx + 1); else if (this.opts.down) this.opts.down(); else this.scroll(1); break;

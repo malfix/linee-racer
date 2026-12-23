@@ -239,6 +239,11 @@ export class Music {
     return this.song ? STYLES[this.song.style].name : '';
   }
 
+  /** MIDI note of the root of the song's key (the event cues tune to it), null without a song */
+  get key(): number | null {
+    return this.song ? this.song.root : null;
+  }
+
   /** play the song of this seed */
   play(seed: number, mood: Mood): void {
     this.seed = seed;

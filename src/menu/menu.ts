@@ -13,6 +13,8 @@ import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { Music, seedOf } from '../music';
+import { CuePlayer } from '../cues';
+import { createLimiter } from '../audioLimiter';
 import { AUTO_KEYS, type SetupGroup } from '../setup';
 import { AID_MODES, applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/cameraPresets';
@@ -47,6 +49,9 @@ import { engineLabel } from '../engineSound';
  */
 const AUDIO_GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click'] as const;
 let menuMusic: Music | null = null;
+/** the blips of the menu's navigation, at the level of the VOLUME slider (through a limiter, like every sound of the race) */
+let menuCues: { player: CuePlayer; volume: GainNode } | null = null;
+const cueVolume = (v: number) => (Math.max(0, Math.min(10, v)) / 10) ** 2;
 function startMenuMusic(): void {
   let ctx: AudioContext | null = null;
   const go = () => {
@@ -57,18 +62,29 @@ function startMenuMusic(): void {
         menuMusic.setVolume(sanitizeSetup(loadSetup()).music);
         // a different calm song at each visit
         menuMusic.play(seedOf('menu') + Date.now() % 100000, 'menu');
+        const limiter = createLimiter(ctx);
+        limiter.output.connect(ctx.destination);
+        const volume = ctx.createGain();
+        volume.gain.value = cueVolume(sanitizeSetup(loadSetup()).volume);
+        volume.connect(limiter.input);
+        const player = new CuePlayer(ctx, volume);
+        player.key = () => menuMusic?.key ?? null;
+        menuCues = { player, volume };
       }
       if (ctx.state !== 'running') void ctx.resume().catch(() => { /* not a gesture yet: the next one retries */ });
     } catch { /* no Web Audio */ }
   };
   for (const ev of AUDIO_GESTURES) addEventListener(ev, go, true);
   // hook for the browser tests
-  (window as unknown as { __lineeMenuAudioState?: () => string }).__lineeMenuAudioState = () => ctx?.state ?? 'none';
+  const w = window as unknown as { __lineeMenuAudioState?: () => string; __lineeMenuCues?: () => number };
+  w.__lineeMenuAudioState = () => ctx?.state ?? 'none';
+  w.__lineeMenuCues = () => menuCues?.player.played ?? 0;
 }
 
 export function showMenu(root: HTMLElement): void {
   startMenuMusic();
   const nav = new Nav();
+  nav.onAction = (kind) => menuCues?.player.play(kind);
   new NavInput(nav);
   // built-in + custom tracks; rebuilt when the list may have changed (editor)
   const trackCache = new TrackCache();
@@ -784,7 +800,11 @@ export function showMenu(root: HTMLElement): void {
         step: (d) => { s.music = Math.max(0, Math.min(10, s.music + d)); menuMusic?.setVolume(s.music); },
         help: 'Musica anni 80 e 90 composta dal gioco in tempo reale: in gara outrun, eurobeat, italo disco, chiptune e big beat (un brano per pista, J o il menu di pausa per cambiarlo); nel menu synthwave, chillwave e ambient.' },
       { label: 'VOLUME', group: 'audio', value: () => (s.volume === 0 ? 'MUTO' : '▮'.repeat(s.volume) + '▯'.repeat(10 - s.volume)),
-        step: (d) => (s.volume = Math.max(0, Math.min(10, s.volume + d))),
+        step: (d) => {
+          s.volume = Math.max(0, Math.min(10, s.volume + d));
+          // heard at once: the blip of this very move plays at the new level
+          if (menuCues) menuCues.volume.gain.value = cueVolume(s.volume);
+        },
         help: 'Motore, gomme, vento e urti sono sintetizzati in tempo reale. In gara M attiva o toglie il muto.' },
       { label: 'VIBRAZIONE', group: 'guida', value: () => (s.rumble === 0 ? 'OFF' : '▮'.repeat(s.rumble) + '▯'.repeat(10 - s.rumble)),
         step: (d) => (s.rumble = Math.max(0, Math.min(10, s.rumble + d))),

@@ -183,6 +183,19 @@ limitatore e curva di coppia della fisica.
 
 Limitatore e irregolarità al minimo vengono dalla fisica e dalla scheda.
 
+In gara si sentono anche **le altre auto**: le tre più vicine, ognuna con il suo
+motore, più piano e più cupe con la distanza (mute oltre 140 m), dal lato in cui
+si trovano e con l'effetto Doppler delle velocità delle due auto
+(`src/rivalSound.ts`, `src/rivalAudio.ts`). Un contatto con un avversario dà un
+colpo. Nei replay si sente solo il motore del giocatore.
+
+I **segnali degli eventi** (`src/cues.ts`) sono poche note sintetizzate: un bip
+per ogni luce del semaforo e uno più acuto al via, un accordo che sale per il giro
+migliore, uno più lungo per una nuova auto, due note basse per il giro annullato,
+una cadenza alla bandiera, e bip appena udibili per i movimenti nei menu. Sono
+nella tonalità del brano che sta suonando, seguono il VOLUME e il muto, e non si
+sovrappongono mai: un segnale alla volta.
+
 ### Ghost
 
 Il giro migliore viene registrato (20 Hz) e rigiocato come auto tratteggiata e
@@ -282,6 +295,7 @@ src/
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
   input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   motore, gomme e vento sintetizzati
+  rivalSound.ts rivalAudio.ts cues.ts   motori degli avversari (distanza, lato, Doppler), segnali degli eventi
   music.ts            musica composta mentre suona
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
   setup.ts            impostazioni e assetto salvati
