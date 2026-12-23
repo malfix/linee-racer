@@ -65,6 +65,7 @@ export const UI_EN: [string, string][] = [
   ['BORDI', 'EDGES'],
   ['MURI', 'WALLS'],
   ['ERBA', 'GRASS'],
+  ['CONTROMANO', 'WRONG WAY'],
   ['GALLERIA', 'TUNNEL'],
   ['OVALE', 'OVAL'],
   ['I TUOI DATI SU QUESTA PISTA', 'YOUR DATA ON THIS TRACK'],
