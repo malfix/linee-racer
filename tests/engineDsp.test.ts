@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EngineDsp, engineDspConfig } from '../src/engineDsp';
-import type { EngineSpec } from '../src/engineSound';
+import { CARS } from '../src/cars';
+import { ControlRamp, EngineDsp, engineDspConfig, pulseRate, RAMP_MAX, RAMP_MIN, revLevel } from '../src/engineDsp';
+import { engineSound, engineStageGain, type EngineSpec } from '../src/engineSound';
+import { aWeightedDb, peak, renderSteady, toneShare, wholeCycleRpm } from './helpers/engineRender';
 
 const SR = 48000;
 const V8X: EngineSpec = { cylinders: 8, layout: 'V', crossplane: true, aspiration: 'aspirato', displacement: 6.2, exhaust: 0.7 };
@@ -83,5 +85,115 @@ describe('physical engine sound', () => {
     const idle = rms(render(V8X, 900, 0).L), full = rms(render(V8X, 4000, 1).L);
     expect(idle).toBeGreaterThan(full * 0.15);
     expect(idle).toBeLessThan(full * 0.6);
+  });
+
+  it('pause: fades to exact silence and stops, then comes back', () => {
+    const dsp = new EngineDsp(SR, engineDspConfig(V8X, 900, 7000));
+    dsp.setTarget({ rpm: 5000, throttle: 1 });
+    const a = new Float32Array(SR / 10), b = new Float32Array(SR / 10);
+    dsp.process(a, b);
+    dsp.setIdle(true);
+    dsp.process(a, b); // the fade (40 ms) is inside this block
+    let step = 0;
+    for (let i = 1; i < a.length; i++) step = Math.max(step, Math.abs(a[i] - a[i - 1]));
+    expect(step).toBeLessThan(0.5); // no click
+    expect(Math.abs(a[a.length - 1])).toBe(0);
+    dsp.process(a, b);
+    expect(peak(a, b)).toBe(0);
+    dsp.setIdle(false);
+    dsp.process(a, b);
+    expect(rms(a.subarray(a.length / 2))).toBeGreaterThan(0.05);
+  });
+});
+
+describe('controls between frames', () => {
+  it('the pulse keeps its 6 ms at low revs and shrinks with the cycle at high revs', () => {
+    expect(pulseRate(900)).toBe(1);
+    expect(pulseRate(6000)).toBe(1);
+    expect(pulseRate(18000)).toBeCloseTo(3, 5); // cycle 6.67 ms → pulse 2 ms
+  });
+
+  it('louder with revs, never above 1', () => {
+    expect(revLevel(1)).toBe(1);
+    expect(revLevel(1.1)).toBe(1);
+    expect(revLevel(0.9)).toBeGreaterThan(revLevel(0.5) * 1.4);
+    expect(revLevel(0.1)).toBeGreaterThan(0.35); // the idle stays audible
+  });
+
+  it('a ramp reaches its target in the given samples and stays there', () => {
+    const r = new ControlRamp(1000);
+    r.to(2000, 100);
+    for (let i = 0; i < 50; i++) r.tick();
+    expect(r.value).toBeCloseTo(1500, 6);
+    for (let i = 0; i < 200; i++) r.tick();
+    expect(r.value).toBeCloseTo(2000, 6);
+  });
+
+  it('the pitch glides between the frames: within 2 cents of a straight ramp at 30, 60 and 120 Hz', () => {
+    const rate = 8000; // rpm per second: a hard pull in a low gear
+    for (const fps of [30, 60, 120]) {
+      const every = Math.round(SR / fps);
+      const dsp = new EngineDsp(SR, engineDspConfig(I4, 900, 7000));
+      const blk = new Float32Array(50);
+      let worst = 0, n = 0;
+      for (let frame = 0; frame < fps / 2; frame++) {
+        dsp.setTarget({ rpm: 2000 + rate * ((frame * every) / SR), throttle: 1 });
+        for (let o = 0; o < every; o += blk.length) {
+          dsp.process(blk, blk);
+          n += blk.length;
+          if (frame < 3) continue; // the first frames have no history yet
+          // what is played is the ramp one frame late
+          const ideal = 2000 + rate * ((n - every) / SR);
+          worst = Math.max(worst, Math.abs(1200 * Math.log2(dsp.currentRpm / ideal)));
+        }
+      }
+      expect(worst, `${fps} Hz`).toBeLessThan(2);
+    }
+  });
+
+  it('a stalled game does not stretch the ramp without limit, a burst of messages does not shorten it to nothing', () => {
+    const dsp = new EngineDsp(SR, engineDspConfig(I4, 900, 7000));
+    const blk = new Float32Array(SR);
+    dsp.setTarget({ rpm: 2000, throttle: 0 });
+    dsp.process(blk, blk); // one second without messages
+    dsp.setTarget({ rpm: 6000, throttle: 0 });
+    dsp.process(blk.subarray(0, RAMP_MAX), blk.subarray(0, RAMP_MAX));
+    expect(dsp.currentRpm).toBeCloseTo(6000, 3);
+    dsp.setTarget({ rpm: 3000, throttle: 0 });
+    dsp.setTarget({ rpm: 3000, throttle: 0 }); // twice in the same block
+    dsp.process(blk.subarray(0, RAMP_MIN / 2), blk.subarray(0, RAMP_MIN / 2));
+    expect(dsp.currentRpm).toBeGreaterThan(4000);
+  });
+});
+
+describe('every car', () => {
+  // one pass over the 50 cars: a few short renders each, shared by the checks below
+  const rows = CARS.map((car) => {
+    const red = car.params.redlineRpm, idle = car.params.idleRpm;
+    const cfg = engineDspConfig(car.engine, idle, red);
+    const near = wholeCycleRpm(red * 0.95);
+    const top = renderSteady(cfg, near.rpm, 1, 0.5);
+    const lo = renderSteady(cfg, red * 0.5, 1, 0.35), hi = renderSteady(cfg, red * 0.9, 1, 0.35);
+    const others = [renderSteady(cfg, idle, 0, 0.3), renderSteady(cfg, red, 1, 0.4, true), renderSteady(cfg, red * 0.8, 0, 0.4)];
+    return {
+      id: car.id,
+      tone: toneShare(top.L, near.period),
+      crescendo: aWeightedDb(hi.L) - aWeightedDb(lo.L),
+      peak: peak(...[top, lo, hi, ...others].flatMap((r) => [r.L, r.R])) * engineStageGain(engineSound(car.engine, car.params)),
+    };
+  });
+
+  it('still a note near the redline: at least 70% of the energy repeats with the engine cycle', () => {
+    for (const r of rows) expect(r.tone, r.id).toBeGreaterThan(0.7);
+  });
+
+  it('at full throttle it gets louder with revs: at least 3 dB(A) from 50% to 90% of the redline', () => {
+    for (const r of rows) expect(r.crescendo, r.id).toBeGreaterThan(3);
+  });
+
+  it('never past full scale after its stage gain (the limiter is not part of the engine sound)', () => {
+    for (const r of rows) expect(r.peak, r.id).toBeLessThanOrEqual(1);
+    // and not needlessly quiet either: the loudest car uses most of the range
+    expect(Math.max(...rows.map((r) => r.peak))).toBeGreaterThan(0.7);
   });
 });
