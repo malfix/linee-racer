@@ -1,7 +1,9 @@
 import type { Car } from './physics/car';
 import { DRAFT_MAX } from './slipstream';
 import { alphaPeakOf } from './physics/tyre';
-import { colored, LEVEL_COLOR, slipLevel, tcLevel, tyreTempLevel } from './status';
+import { colored, LEVEL_COLOR, rpmLevel, slipLevel, tcLevel, tyreTempLevel } from './status';
+import { plateauRpm } from './engineSound';
+import { ControlsCard, countdownStep, hudScale, replayCaption, StuckWatch, TyreAlert } from './hudLogic';
 import { t as tr } from './i18n';
 
 /** a HUD label in the current language, padded to the value column */
@@ -42,6 +44,53 @@ function fmt(t: number | null): string {
 
 const deg = (r: number) => ((r * 180) / Math.PI).toFixed(1).padStart(6);
 
+/** rows of the controls card: action, keys, gamepad (as in the menu's COMANDI) */
+const CARD_ROWS: [string, string, string][] = [
+  ['GAS / FRENO', '↑ ↓ · W S', 'RT / LT'],
+  ['STERZO', '← → · A D', 'STICK SINISTRO'],
+  ['FRENO A MANO', 'SPAZIO', 'A'],
+  ['RIMETTI IN PISTA', 'R', 'BACK'],
+  ['CAMERA', 'C', 'Y'],
+  ['PAUSA', 'ESC', 'START'],
+];
+const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIU (MANUALE)', 'E / Q', 'RB / LB'];
+const CARD_KEY = 'linee-racer:comandi-visti';
+const TELE_W = 260, TELE_H = 240;
+
+/**
+ * One retained line of the HUD: the element is built once and written only
+ * when its text really changed (no innerHTML per frame, no layout, no garbage).
+ * Plain texts go through the text node, which the DOM translator ignores
+ * inside `.hud`.
+ */
+class Row {
+  readonly el: HTMLElement;
+  private node: Text | null = null;
+  private last: string | null = null;
+  private color = '';
+
+  constructor(parent: HTMLElement, cls: string, html = false, tag = 'div') {
+    this.el = document.createElement(tag);
+    if (cls) this.el.className = cls;
+    this.el.hidden = true;
+    if (!html) this.node = this.el.appendChild(document.createTextNode(''));
+    parent.appendChild(this.el);
+  }
+
+  /** null hides the row */
+  set(value: string | null, color = ''): void {
+    if (value !== this.last) {
+      if ((value === null) !== (this.last === null)) this.el.hidden = value === null;
+      if (value !== null) {
+        if (this.node) this.node.nodeValue = value;
+        else this.el.innerHTML = value;
+      }
+      this.last = value;
+    }
+    if (color !== this.color) { this.el.style.color = color; this.color = color; }
+  }
+}
+
 /**
  * HTML overlay in vector-terminal style + telemetry panel with
  * friction circles drawn on a 2D canvas (white lines only).
@@ -56,90 +105,212 @@ export class Hud {
   private msg = document.getElementById('flash')!;
   private msgTimer = 0;
   private showTele = false;
+  /** pixels per logical px of the telemetry canvas */
+  private telePx = 1;
+  private teleAt = -Infinity;
 
-  /** replay caption (top left); null clears it */
+  private rPos = new Row(this.right, 'h-pos', true);
+  private rTime = new Row(this.right, 'h-time');
+  private rDelta = new Row(this.right, 'h-delta');
+  private rNote = new Row(this.right, 'h-small');
+  private rLast = new Row(this.right, 'h-small');
+  private rBest = new Row(this.right, 'h-small');
+  private rRival = new Row(this.right, 'h-small');
+  private rTyres = new Row(this.right, 'h-tyres', true);
+  /** the badges on the left as last written; null while the replay caption is there */
+  private leftHtml: string | null = '';
+
+  private tyreAlert = new TyreAlert();
+  private stuck = new StuckWatch();
+  private card: ControlsCard;
+  private cardEl = document.getElementById('help');
+  private cardKey = '';
+  private hintEl = document.getElementById('hud-hint');
+  private hintText = '';
+  private cdEl = document.getElementById('countdown');
+  private cdTimer = 0;
+  private lastUpdate: number | null = null;
+  private manualBox: boolean | null = null;
+
+  /** when the last lap changed (it is shown for a few seconds after the line) */
+  private lastLapSeen: number | null = null;
+  private lastLapAt = -Infinity;
+  private speedEl = document.getElementById('hud-speed');
+  private speedRow = this.speedEl ? new Row(this.speedEl, '', false, 'span') : null;
+  private gearRow = this.speedEl ? new Row(this.speedEl, 'h-gear', false, 'span') : null;
+  private plateauCache = new WeakMap<object, number>();
+
+  constructor() {
+    let seen = 0;
+    try { seen = Number(localStorage.getItem(CARD_KEY)) || 0; } catch { /* storage disabled */ }
+    this.card = new ControlsCard(seen);
+    if (this.card.visible) {
+      try { localStorage.setItem(CARD_KEY, String(seen + 1)); } catch { /* storage disabled */ }
+    }
+    // H: the controls again, at any time
+    addEventListener('keydown', (e) => {
+      if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.showControls();
+    });
+    this.resize();
+    addEventListener('resize', () => this.resize());
+  }
+
+  /** one size factor for the whole HUD (see `hudScale`); the telemetry canvas stays sharp */
+  private resize(): void {
+    const k = hudScale(innerHeight);
+    document.documentElement.style.setProperty('--hud-k', k.toFixed(3));
+    this.telePx = k * Math.min(devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(TELE_W * this.telePx);
+    this.canvas.height = Math.round(TELE_H * this.telePx);
+    this.canvas.style.width = `${TELE_W * k}px`;
+    this.canvas.style.height = `${TELE_H * k}px`;
+  }
+
+  private get touchMode(): boolean {
+    return document.body.classList.contains('touch-mode');
+  }
+
+  private setLeft(html: string): void {
+    if (html === this.leftHtml) return;
+    this.leftHtml = html;
+    this.left.innerHTML = html;
+  }
+
+  private setHint(text: string): void {
+    if (!this.hintEl || text === this.hintText) return;
+    this.hintText = text;
+    this.hintEl.hidden = text === '';
+    this.hintEl.innerHTML = text ? `<span class="badge">${text}</span>` : '';
+  }
+
+  /**
+   * Replay caption (top left); null clears it. The first line is the status as
+   * the race wrote it; the hint under it is written here, for the device in use.
+   */
   setReplayInfo(text: string | null): void {
-    this.left.textContent = text ?? '';
+    const caption = text === null ? '' : replayCaption(text, this.touchMode, tr);
+    if (this.left.textContent !== caption) this.left.textContent = caption;
+    // not the badges any more: the next update() must write them again
+    this.leftHtml = text === null ? '' : null;
+    if (text !== null) this.setHint('');
   }
 
   toggleTelemetry(): void {
     this.showTele = !this.showTele;
     this.tele.style.display = this.showTele ? 'block' : 'none';
+    // on a short screen the panel reaches the minimap: one of the two (index.html)
+    document.body.classList.toggle('tele-open', this.showTele);
+    this.teleAt = -Infinity;
   }
 
   flash(text: string): void {
+    // the race start has its own large element, out of the message line
+    const cd = countdownStep(text);
+    if (cd && this.cdEl) { this.countdown(cd.label, cd.go); return; }
     this.msg.textContent = text.toUpperCase();
     this.msg.style.opacity = '1';
     clearTimeout(this.msgTimer);
     this.msgTimer = window.setTimeout(() => (this.msg.style.opacity = '0'), 1200);
   }
 
-  /** when the last lap changed (it is shown for a few seconds after the line) */
-  private lastLapSeen: number | null = null;
-  private lastLapAt = -Infinity;
-  private speedEl = document.getElementById('hud-speed');
+  /** race start: a large digit at the top centre, then the "go" held for a moment */
+  countdown(label: string, go = false): void {
+    const el = this.cdEl;
+    if (!el) return;
+    el.textContent = label;
+    el.classList.toggle('go', go);
+    el.classList.add('on');
+    clearTimeout(this.cdTimer);
+    this.cdTimer = window.setTimeout(() => el.classList.remove('on'), go ? 800 : 1300);
+  }
+
+  /** show the controls card for a while, or put it away if it is up (H, pause menu) */
+  showControls(seconds = 12): void {
+    this.card.toggle(seconds);
+    this.renderCard(!!this.manualBox);
+    this.cardEl?.classList.toggle('on', this.card.visible);
+  }
+
+  private renderCard(manual: boolean): void {
+    const el = this.cardEl;
+    if (!el) return;
+    const key = manual ? 'm' : 'a';
+    if (key === this.cardKey) return;
+    this.cardKey = key;
+    // Italian here: the card is not a `.hud` node, the DOM translator does the English
+    const rows = manual ? [...CARD_ROWS, CARD_MANUAL] : CARD_ROWS;
+    el.innerHTML =
+      `<table><tr><th></th><th>TASTIERA</th><th>JOYPAD</th></tr>` +
+      rows.map(([a, k, p]) => `<tr><td>${a}</td><td>${k}</td><td>${p}</td></tr>`).join('') +
+      `<tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr></table>` +
+      `<div class="card-foot">H · MOSTRA / NASCONDI</div>`;
+  }
 
   update(s: HudState): void {
     const c = s.car;
     const now = performance.now();
+    const dt = this.lastUpdate === null ? 0 : Math.min(0.1, (now - this.lastUpdate) / 1000);
+    this.lastUpdate = now;
     // ---- left: badges only when they mean something ----
-    const badges: string[] = [];
-    if (s.onGrass) badges.push(`<span class="badge warn">${tr('ERBA')}</span>`);
-    if (s.draft > 0.04) badges.push(`<span class="badge draft">${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}</span>`);
-    this.left.innerHTML = badges.join('');
+    let badges = '';
+    if (s.onGrass) badges += `<span class="badge warn">${tr('ERBA')}</span>`;
+    if (s.draft > 0.04) badges += `<span class="badge draft">${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}</span>`;
+    this.setLeft(badges);
 
     // ---- right: what matters now ----
     if (s.lastLap !== this.lastLapSeen) { this.lastLapSeen = s.lastLap; if (s.lastLap !== null) this.lastLapAt = now; }
-    const rows: string[] = [];
-    if (s.race) rows.push(`<div class="h-pos">P${s.race.pos}<small>/${s.race.total}</small> <span class="h-lap">${tr('GIRO')} ${s.race.lap}/${s.race.laps}</span></div>`);
-    rows.push(`<div class="h-time">${fmt(s.lapTime)}</div>`);
+    this.rPos.set(s.race ? `P${s.race.pos}<small>/${s.race.total}</small> <span class="h-lap">${tr('GIRO')} ${s.race.lap}/${s.race.laps}</span>` : null);
+    this.rTime.set(fmt(s.lapTime));
     if (s.delta !== null) {
       const col = s.delta <= 0 ? LEVEL_COLOR.ok : s.delta < 0.5 ? LEVEL_COLOR.warn : LEVEL_COLOR.bad;
-      rows.push(`<div class="h-delta" style="color:${col}">${s.delta >= 0 ? '+' : '−'}${Math.abs(s.delta).toFixed(2)}</div>`);
-    }
-    if (now - this.lastLapAt < 8000 && s.lastLap !== null) rows.push(`<div class="h-small">${tr('ULTIMO')} ${fmt(s.lastLap)}</div>`);
-    if (s.bestLap !== null) rows.push(`<div class="h-small">${tr('MIGLIORE')} ${fmt(s.bestLap)}</div>`);
-    if (s.rival) rows.push(`<div class="h-small">${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}</div>`);
-    // tyres: only when one of them is out of its window (or with the telemetry open)
+      this.rDelta.set(`${s.delta >= 0 ? '+' : '−'}${Math.abs(s.delta).toFixed(2)}`, col);
+    } else this.rDelta.set(null);
+    // free practice: the clock starts at the line, say so while it shows dashes
+    this.rNote.set(!s.race && s.lapTime === null ? tr('IL GIRO PARTE AL TRAGUARDO') : null);
+    this.rLast.set(now - this.lastLapAt < 8000 && s.lastLap !== null ? `${tr('ULTIMO')} ${fmt(s.lastLap)}` : null);
+    this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
+    this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
+    // tyres: an alert, not a fixture. A few seconds when a tyre changes level,
+    // for as long as one is far out of its window, or with the telemetry open
     const levels = c.wheels.map((w) => tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi));
-    if (this.showTele || levels.some((l) => l !== 'ok')) {
+    if (this.tyreAlert.update(levels, now) || this.showTele) {
       const cell = (i: number) => colored(`${Math.round(c.wheels[i].temp)}°`, levels[i]);
-      rows.push(`<div class="h-tyres"><div class="h-small">${tr('GOMME')} · ${tr(s.tyres).toUpperCase()}</div><div class="tyre-grid">${cell(0)}${cell(1)}${cell(2)}${cell(3)}</div></div>`);
+      this.rTyres.set(`<div class="h-small">${tr('GOMME')} · ${tr(s.tyres).toUpperCase()}</div><div class="tyre-grid">${cell(0)}${cell(1)}${cell(2)}${cell(3)}</div>`);
+    } else this.rTyres.set(null);
+
+    // compact HUD: a small digital speedometer instead of the dial (see index.html);
+    // the gear in the colour of the rpm, with an up mark at the shift point in manual
+    if (this.speedRow && this.gearRow) {
+      let plateau = this.plateauCache.get(c.p);
+      if (plateau === undefined) { plateau = plateauRpm(c.p); this.plateauCache.set(c.p, plateau); }
+      const shiftNow = c.manual && c.gear > 0 && c.gear < c.p.gears.length && c.rpm >= c.p.shiftUpRpm;
+      this.speedRow.set(`${Math.round(Math.abs(c.vx) * 3.6)} KM/H · `);
+      this.gearRow.set(`${c.gear < 0 ? 'R' : c.gear}${shiftNow ? ' ▲' : ''}`, LEVEL_COLOR[rpmLevel(c.rpm, plateau, c.p.redlineRpm)]);
     }
-    this.right.innerHTML = rows.join('');
-    // phones: a small digital speedometer instead of the dial (see index.html)
-    if (this.speedEl) this.speedEl.textContent = `${Math.round(Math.abs(c.vx) * 3.6)} KM/H · ${c.gear < 0 ? 'R' : c.gear}`;
+    // the touch layer shows its shift paddles only with the manual gearbox
+    if (c.manual !== this.manualBox) {
+      this.manualBox = c.manual;
+      document.body.classList.toggle('manual-box', c.manual);
+    }
+
+    // ---- help: the controls card on the first sessions, "back on track" when stopped ----
+    this.renderCard(c.manual);
+    this.cardEl?.classList.toggle('on', this.card.update(c.vx, dt));
+    this.setHint(this.stuck.update(c.vx, c.x, c.z, dt) ? tr(`${this.touchMode ? 'II' : 'R / BACK'} · RIMETTI IN PISTA`) : '');
 
     if (!this.showTele) return;
-    const t = c.tel;
-    const aPkF = alphaPeakOf(c.p.tyreB, c.p.tyreC), aPkR = alphaPeakOf(c.p.tyreB * c.p.rearStiffness, c.p.tyreC);
-    const kap = (k: number) => colored(k.toFixed(2).padStart(6), slipLevel(k / c.p.kappaPeak));
-    this.teleText.innerHTML =
-      `${L('INPUT')}${tr(s.source).toUpperCase()}\n` +
-      `${L('CAMERA')}${tr(s.camera).toUpperCase()}\n` +
-      `${L('STERZO')}${deg(c.steerAngle)} DEG\n` +
-      `${L('ALFA ANT')}${colored(deg(t.alphaF), slipLevel(t.alphaF / aPkF))} DEG\n` +
-      `${L('ALFA POST')}${colored(deg(t.alphaR), slipLevel(t.alphaR / aPkR))} DEG\n` +
-      `${L('CARICO ANT')}${t.FzF.toFixed(0).padStart(6)} N\n` +
-      `${L('CARICO POS')}${t.FzR.toFixed(0).padStart(6)} N\n` +
-      `${L('ACC LONG')}${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
-      `${L('ACC LAT')}${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
-      `${L('IMBARDATA')}${deg(c.yawRate)} DEG/S\n` +
-      `${L('DERIVA')}${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
-      `${L('BECCHEGGIO')}${deg(c.bodyPitch)} DEG\n` +
-      `${L('ROLLIO')}${deg(c.bodyRoll)} DEG\n` +
-      `${L('QUOTA')}${c.bodyY.toFixed(1).padStart(6)} M\n` +
-      `${L('SLIP RL/RR')}${kap(c.wheels[2].kappa)} ${kap(c.wheels[3].kappa)}\n` +
-      `${L('TC TAGLIO')}${colored(Math.round((1 - t.tc) * 100).toString().padStart(5), tcLevel(1 - t.tc))} %\n` +
-      `${L('DIFF')}${tr(s.diff).toUpperCase()}\n` +
-      `${L('STICK EXP')}${s.stickExp.toFixed(1)}`;
+    if (now - this.teleAt >= 80) { // the numbers at 12 Hz: readable, and a fraction of the work
+      this.teleAt = now;
+      this.teleText.innerHTML = this.telemetryText(s);
+    }
 
     // Four friction circles laid out like the car seen from above/behind.
     // Circle size = grip available on that wheel (shows load transfer);
     // the dot = force the tyre is producing. Dot on the rim = at the limit.
     const g = this.ctx;
-    const W = this.canvas.width, H = this.canvas.height;
-    g.clearRect(0, 0, W, H);
+    const W = TELE_W;
+    g.setTransform(this.telePx, 0, 0, this.telePx, 0, 0);
+    g.clearRect(0, 0, W, TELE_H);
     g.strokeStyle = '#fff';
     g.fillStyle = '#fff';
     g.lineWidth = 1;
@@ -163,5 +334,32 @@ export class Hud {
       g.strokeStyle = g.fillStyle = '#fff';
       g.fillText(w.name, cx - 64 * (i % 2 === 0 ? 1 : -0.62), cy + 4);
     });
+  }
+
+  private telemetryText(s: HudState): string {
+    const c = s.car;
+    const t = c.tel;
+    const aPkF = alphaPeakOf(c.p.tyreB, c.p.tyreC), aPkR = alphaPeakOf(c.p.tyreB * c.p.rearStiffness, c.p.tyreC);
+    const kap = (k: number) => colored(k.toFixed(2).padStart(6), slipLevel(k / c.p.kappaPeak));
+    return (
+      `${L('INPUT')}${tr(s.source).toUpperCase()}\n` +
+      `${L('CAMERA')}${tr(s.camera).toUpperCase()}\n` +
+      `${L('STERZO')}${deg(c.steerAngle)} DEG\n` +
+      `${L('ALFA ANT')}${colored(deg(t.alphaF), slipLevel(t.alphaF / aPkF))} DEG\n` +
+      `${L('ALFA POST')}${colored(deg(t.alphaR), slipLevel(t.alphaR / aPkR))} DEG\n` +
+      `${L('CARICO ANT')}${t.FzF.toFixed(0).padStart(6)} N\n` +
+      `${L('CARICO POS')}${t.FzR.toFixed(0).padStart(6)} N\n` +
+      `${L('ACC LONG')}${(c.ax / 9.81).toFixed(2).padStart(6)} G\n` +
+      `${L('ACC LAT')}${(c.ay / 9.81).toFixed(2).padStart(6)} G\n` +
+      `${L('IMBARDATA')}${deg(c.yawRate)} DEG/S\n` +
+      `${L('DERIVA')}${deg(Math.atan2(c.vy, Math.max(Math.abs(c.vx), 1)))} DEG\n` +
+      `${L('BECCHEGGIO')}${deg(c.bodyPitch)} DEG\n` +
+      `${L('ROLLIO')}${deg(c.bodyRoll)} DEG\n` +
+      `${L('QUOTA')}${c.bodyY.toFixed(1).padStart(6)} M\n` +
+      `${L('SLIP RL/RR')}${kap(c.wheels[2].kappa)} ${kap(c.wheels[3].kappa)}\n` +
+      `${L('TC TAGLIO')}${colored(Math.round((1 - t.tc) * 100).toString().padStart(5), tcLevel(1 - t.tc))} %\n` +
+      `${L('DIFF')}${tr(s.diff).toUpperCase()}\n` +
+      `${L('STICK EXP')}${s.stickExp.toFixed(1)}`
+    );
   }
 }
