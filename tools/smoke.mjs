@@ -1,31 +1,58 @@
-// Interactive smoke test in a real browser (headless Chromium).
-// Usage: node tools/smoke.mjs <baseUrl> <outDir>
-// Needs CHROME env pointing to a Chromium/Chrome executable.
-import { chromium } from 'playwright-core';
+// Interactive smoke test in a real browser (headless Chrome).
+//
+// Usage: node tools/smoke.mjs [baseUrl] [outDir]      (npm run smoke)
+//   no baseUrl: the build in dist/ is served from here (run `npx vite build` first)
+//   baseUrl:    a server that is already running, e.g. http://localhost:4173/
+//   outDir:     where the screenshots go (default node_modules/.smoke, not tracked)
+// Chrome: the one installed on the machine, or the executable named by CHROME.
+import { mkdirSync } from 'node:fs';
+import { gameServer, hermetic, launch } from './browser.mjs';
 
-const base = process.argv[2] ?? 'http://localhost:5199/?nopad';
-const out = process.argv[3] ?? '.';
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'],
-});
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-// the checks read Italian texts: don't follow the machine's language
-await page.addInitScript(() => localStorage.setItem('linee-racer:lingua', 'it'));
+const args = process.argv.slice(2).filter(Boolean);
+const out = args.find((a) => !/^https?:/.test(a)) ?? 'node_modules/.smoke';
+mkdirSync(out, { recursive: true });
+const server = await gameServer(args.find((a) => /^https?:/.test(a)));
+const base = server.url;
+const browser = await launch();
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await hermetic(context);
+const page = await context.newPage();
 const errors = [];
-page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(`console: ${m.text()}`); });
-page.on('response', (r) => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push(`404: ${r.url()}`); });
+const watch = (p, tag = '') => {
+  p.on('pageerror', (e) => errors.push(`${tag}pageerror: ${e.message}`));
+  p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(`${tag}console: ${m.text()}`); });
+  p.on('response', (r) => { if (r.status() === 404 && !r.url().endsWith('favicon.ico')) errors.push(`${tag}404: ${r.url()}`); });
+};
+watch(page);
 const human = () => page.waitForTimeout(350);
+const RACE = 'nopad&pista=monza&auto=mini-cooper-s&pilota=nauda';
 
 const step = async (name, fn) => {
   try { await fn(); console.log(`ok   ${name}`); }
   catch (e) { errors.push(`${name}: ${e.message}`); console.log(`FAIL ${name}: ${e.message}`); }
 };
+/** the car's speed in m/s, read from the game's debug hook */
+const speed = (p = page) => p.evaluate(() => window.__lineeDebug?.car?.speed ?? 0);
+/**
+ * Holds the throttle until the car really moves. It waits on the state, not
+ * on time: with software rendering on a busy machine the game runs at a few
+ * frames per second, and a race countdown alone can take half a minute.
+ */
+const driveOff = async (p = page) => {
+  await p.keyboard.down('ArrowUp');
+  try {
+    await p.waitForFunction(() => (window.__lineeDebug?.car?.speed ?? 0) > 3, null, { timeout: 90000, polling: 250 });
+  } catch {
+    throw new Error(`the car does not move: ${(await speed(p)).toFixed(2)} m/s with the throttle held`);
+  } finally {
+    await p.keyboard.up('ArrowUp');
+  }
+};
 
-await step('menu loads', async () => {
-  await page.goto(base);
+await step('menu loads, the loading mark goes away', async () => {
+  await page.goto(`${base}?nopad`);
   await page.waitForSelector('.logo', { timeout: 10000 });
+  await page.waitForFunction(() => document.body.classList.contains('booted'), null, { timeout: 5000 });
 });
 await step('menu → track (Monaco) → car → driver', async () => {
   await human();
@@ -64,11 +91,11 @@ await step('start race (Monaco)', async () => {
   await human();
   await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); // PROVA LIBERA
   await page.waitForSelector('canvas', { timeout: 15000 });
+  await page.waitForFunction(() => document.body.classList.contains('booted'), null, { timeout: 10000 });
 });
-await step('drive (throttle 2 s)', async () => {
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(2000);
-  await page.keyboard.up('ArrowUp');
+await step('drive: the car moves under throttle', async () => {
+  await driveOff();
+  await page.waitForTimeout(1000);
   await page.screenshot({ path: `${out}/smoke_drive.png` });
 });
 await step('audio running after a key', async () => {
@@ -84,23 +111,51 @@ await step('pause and resume', async () => {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
 });
-await step('race vs AI: countdown, start, position in the HUD', async () => {
-  const sep = base.includes('?') ? '&' : '?';
-  await page.goto(`${base.replace(/\?.*$/, '')}?nopad&pista=monza&auto=mini-cooper-s&pilota=nauda&gara=3`);
+await step('race vs AI: countdown, start, position in the HUD, the car moves', async () => {
+  await page.goto(`${base}?${RACE}&gara=3`);
   await page.waitForSelector('canvas', { timeout: 15000 });
   await page.waitForTimeout(5000); // countdown 3.5 s
-  await page.keyboard.down('ArrowUp');
-  await page.waitForTimeout(2000);
-  await page.keyboard.up('ArrowUp');
+  await driveOff();
   const hud = await page.locator('#hud-right').innerText();
   if (!/P\d/.test(hud)) throw new Error('no position in HUD');
   await page.screenshot({ path: `${out}/smoke_race.png` });
-  void sep;
 });
 for (const extra of (process.env.SMOKE_EXTRA ?? '').split(',').filter(Boolean)) {
   await step(`extra key ${extra}`, async () => { await page.keyboard.press(extra); await page.waitForTimeout(300); });
 }
 await page.screenshot({ path: `${out}/smoke_end.png` });
+
+await step('English: ?lang=en shows the title screen in English', async () => {
+  await page.goto(`${base}?nopad&lang=en`);
+  await page.waitForSelector('.logo', { timeout: 10000 });
+  await page.waitForFunction(() => document.body.innerText.includes('QUICK RACE'), null, { timeout: 5000 });
+  if (await page.evaluate(() => document.documentElement.lang) !== 'en') throw new Error('the page does not declare English');
+});
+await step('without WebGL: a readable panel and the way back to the menu', async () => {
+  // its own page: the failure is logged to the console on purpose
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await hermetic(ctx);
+  await ctx.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function getContext(type, ...rest) {
+      return /webgl/i.test(type) ? null : real.call(this, type, ...rest);
+    };
+  });
+  const p = await ctx.newPage();
+  try {
+    await p.goto(`${base}?${RACE}`);
+    await p.waitForSelector('#fatal', { timeout: 15000 });
+    const text = await p.locator('#fatal').innerText();
+    if (!text.includes('IMPOSSIBILE AVVIARE LA GARA') || !text.includes('WebGL')) throw new Error(`unexpected panel text: ${text.replace(/\s+/g, ' ')}`);
+    await p.screenshot({ path: `${out}/smoke_nowebgl.png` });
+    await Promise.all([p.waitForNavigation(), p.keyboard.press('Enter')]); // TORNA AL MENU has the focus
+    await p.waitForSelector('.logo', { timeout: 10000 });
+  } finally {
+    await ctx.close();
+  }
+});
+
 await browser.close();
+await server.close();
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
 process.exit(errors.length ? 1 : 0);

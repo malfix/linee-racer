@@ -7,34 +7,53 @@ Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
-> Il gioco parla **italiano** e **inglese**: segue la lingua del browser, e
-> ASSETTO → LINGUA (o `?lang=en`) la cambia. I testi italiani sono l'originale;
-> l'inglese è applicato sopra da `src/i18n/`.
+> Il gioco parla **italiano** e **inglese**: segue la lingua del browser, e la
+> cambiano l'interruttore **IT · EN** nella schermata del titolo, IMPOSTAZIONI →
+> LINGUA oppure `?lang=en`. I testi italiani sono l'originale; l'inglese è
+> applicato sopra da `src/i18n/`.
 
 ## Avvio
 
 ```bash
 npm install
 npm run dev         # apri l'URL che stampa (di solito http://localhost:5173)
-npm test            # test della fisica e della logica di gioco
+npm test            # test della fisica e della logica di gioco (solo tests/)
+npm run coverage    # gli stessi, con il riepilogo della copertura
+npm run typecheck   # il gioco e i suoi test, poi gli strumenti e la configurazione della build
 npm run build       # controllo dei tipi + build di produzione in dist/
 npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData.json (qualche minuto)
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 ```
 
-Serve Node 24 (come nella CI). Lo smoke test (`npm run smoke`, dopo
-`npx vite preview --port 4173`) vuole il percorso di Chrome/Chromium in `CHROME`;
-anche il budget di prestazioni (`npm run perf`, dopo una build): picchi di draw
-call, triangoli e linee per frame a Monaco, Monza e in gara a Spa, CPU della
-logica di gioco e peso del bundle, confrontati con `tools/perf-budget.json` (la
-CI fallisce se si supera; `node tools/perf.mjs <url> --write` lo ricalcola quando
-la crescita è voluta).
+Serve Node 24, la versione scritta in `.nvmrc` e usata anche dalla CI
+(`nvm use`); funziona anche Node 22.12 o successivo.
+
+Tre controlli provano il gioco compilato in un browser vero. Vogliono una build
+(`npx vite build`) e Google Chrome, oppure un eseguibile Chrome/Chromium indicato
+in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
+
+- `npm run smoke`: menu → gara → guida → audio → pausa, il titolo in inglese e
+  il pannello mostrato senza WebGL. Le schermate vanno in `node_modules/.smoke`.
+- `npm run perf`: il budget di prestazioni. Picchi di draw call, triangoli e
+  linee per frame a Monaco, Monza e in gara a Spa, CPU della logica di gioco e
+  JavaScript scaricato da ogni pagina, confrontati con `tools/perf-budget.json`
+  (la CI fallisce se si supera; `node tools/perf.mjs --write` lo ricalcola
+  quando la crescita è voluta).
+- `npm run offline`: dopo una visita il gioco parte senza connessione, una
+  pagina inesistente non lo sostituisce, e un nuovo rilascio sostituisce la
+  vecchia cache.
+
+La CI (`.github/workflows/ci.yml`) esegue tutto questo sulla build fatta per
+GitHub Pages e pubblica quella stessa build, solo da `main` e solo se tutto è
+passato.
 
 ## Come si gioca
 
-Mouse, tastiera o joypad (d-pad/stick, A conferma, B indietro). Dal titolo:
+Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titolo:
 
-- **GAREGGIA**: **pista → auto → pilota → modalità**.
+- **GARA RAPIDA**: subito in pista con l'ultima pista, auto e pilota, scritti
+  sotto la voce.
+- **GIOCA**: **pista → auto → pilota → modalità**.
   - **Pista**: i 23 circuiti in ordine di calendario, più quelli tuoi. Ogni scheda
     mostra mappa, profilo altimetrico, lunghezza, dislivello, pendenze, larghezza,
     curve, rettilineo, un **mappamondo** con la posizione del circuito e cosa hai
@@ -45,17 +64,31 @@ Mouse, tastiera o joypad (d-pad/stick, A conferma, B indietro). Dal titolo:
     pista* con l'auto precedente. Un giro a Monaco non sblocca nulla a Monza. Le
     auto bloccate si vedono, con cosa serve per aprirle.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
-  - **Modalità**: prova libera, o gara da 3 o 5 giri contro 3 avversari IA. Qui ci
-    sono anche i tuoi dati per pista + auto + pilota, l'esportazione del ghost e
+  - **Modalità**: prova libera, o gara da 3 o 5 giri contro 3 avversari IA. Qui si
+    scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
+    medio / difficile: ritmo, quanto tardi frenano, come usano la scia),
+    **meteo** (asciutto o pioggia) e **ora** (giorno o notte). Ci sono anche i
+    tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
 - **CLASSIFICHE**: tempi del pilota automatico di ogni auto su ciascuna delle 23 piste, per categoria.
-- **ASSETTO** dell'ultima auto: gomme, differenziale, ripartizione frenata, molle,
-  bilanciamento, TC, ABS, sterzo assistito, curva stick, camera, stile del rilievo.
-- **EDITOR PISTE**: disegna una pista. **PISTA DA FOTO**: fotografa una pista
-  disegnata su un foglio, trascina gli angoli del foglio e il giro viene riconosciuto.
-- **COMANDI**: tasti e joypad.
+- **LE MIE PISTE**: **EDITOR PISTE** per disegnare una pista, e **PISTA DA
+  FOTO** per fotografare una pista disegnata su un foglio, trascinare gli angoli
+  del foglio e vedere il giro riconosciuto.
+- **IMPOSTAZIONI**:
+  - **ASSETTO AUTO**: gomme, freni, sospensioni, differenziale;
+  - **GUIDA E AIUTI**: cambio, controllo trazione, ABS, sterzo assistito, curva
+    e vibrazione del joypad;
+  - **GRAFICA**: camera, stile del rilievo, cielo, colori;
+  - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
+    gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
+    chiptune e big beat in gara (un brano per pista), più calma nei menu;
+  - **COMANDI**: tasti e joypad;
+  - **LINGUA**.
 
 In gara: **Esc / Start** = pausa (riprendi, ricomincia, cambia pista, menu).
+
+Se il gioco non può partire (browser senza WebGL 2, uno scaricamento che
+fallisce) lo dice, con un pulsante per tornare al menu, invece di una pagina nera.
 
 ### Piloti
 
@@ -63,8 +96,8 @@ Dieci piloti inventati (anagrammi scherzosi di campioni famosi). Ognuno ha due
 tratti di carattere (per ora descrittivi) e migliora UNA caratteristica dell'auto:
 grip, potenza, trazione, velocità di punta, grip in frenata, gomme, carico
 aerodinamico, fuoristrada, leggerezza, ripresa. I bonus valgono tutti circa lo 0,6%
-del tempo sul giro in media, e ognuno rende di più su un tipo di pista diverso
-(`tests/drivers.test.ts` lo verifica). Anche gli avversari IA hanno un pilota.
+del tempo sul giro in media con l'auto di riferimento usata dal test, e ognuno
+rende di più su un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli avversari IA hanno un pilota.
 Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 
 ## Comandi
@@ -80,12 +113,19 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | F | X | ghost on/off |
 | N | | pista successiva |
 | C | Y | cambia camera |
+| E / Q | | marcia su / giù (con il cambio manuale) |
+| M | | audio on/off |
+| J | | brano successivo |
 | T | | telemetria |
 | B | | glow on/off |
+| V | | aspetto dell'auto (quando ne ha più di uno) |
 | G | | gomme: strada / sportiva / semi-slick |
 | L | | differenziale: aperto / autobloccante / bloccato |
 | K | | curva stick: 1.0 lineare … 2.2 (default 1.8) |
 | 1 / 2 / 3 | | TC / ABS / sterzo assistito |
+
+Su telefono o tablet i comandi sono sullo schermo: sterzo a sinistra
+(trascinando, o inclinando il dispositivo), pedali a destra.
 
 Il volante il browser lo vede come joypad: lo sterzo di solito funziona (asse 0),
 i pedali variano per marca. Niente force feedback nel browser.
@@ -93,12 +133,19 @@ i pedali variano per marca. Niente force feedback nel browser.
 ### Parametri URL
 
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara
-- `&meteo=pioggia` pista bagnata, `&ora=notte` notte (scavalcano la scelta in ASSETTO); `&touch` forza i comandi a schermo
-- `?schermata=auto|piloti|piste|assetto|comandi` — apri una schermata del menu (debug)
+- `&difficolta=facile|medio|difficile` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
+  (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
+- `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — stile del rilievo (vedi [docs/RILIEVO.md](docs/RILIEVO.md))
-- `?cam=1` preset camera · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
-  `?mappa` vista dall'alto · `?pausa` · `?ghostprova` (debug)
+
+Per il debug e le schermate:
+
+- `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — apri direttamente
+  una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
+- `?cam=1` preset camera · `?cielo=…` cielo · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
+  `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
+- `?nopad` ignora i joypad (lo usano i controlli nel browser) · `?vetrina` la vetrina delle forme delle auto
 
 ## Grafica
 
@@ -106,7 +153,7 @@ Tutto è nero pieno (asfalto, terreno, muri, edifici) e si vede solo tramite le
 linee bianche, con rimozione delle linee nascoste. Le colline nascondono la pista:
 per questo il suolo è verde scuro con una griglia tenue ogni 20 m, e i tratti di
 pista dietro una collina sono tratteggiati («raggi X»). Gli altri stili sono in
-ASSETTO → RILIEVO, con la galleria in [docs/RILIEVO.md](docs/RILIEVO.md).
+IMPOSTAZIONI → GRAFICA → RILIEVO, con la galleria in [docs/RILIEVO.md](docs/RILIEVO.md).
 Prima delle curve importanti (almeno 60°) ci sono i cartelli a 200 e 100 m.
 
 ## Auto
@@ -219,6 +266,8 @@ fa fare all'autopilota un giro completo.
 
 ```
 src/
+  main.ts boot.ts     ingresso: carica il menu o la gara quando servono; pannello di avvio fallito
+  race.ts             una sessione in pista: scena, ciclo, HUD, avversari, pausa
   physics/            gomme (Pacejka) e auto (ruote, sospensioni, motore, cambio, aiuti)
   sim.ts              auto + pista: quota del suolo, erba, muri
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
@@ -229,11 +278,43 @@ src/
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
   data/               dati auto precalcolati, mappa del mondo per il mappamondo
   render/             stile vettoriale, auto, pista, terreno, scenari, camera
+  opponents.ts slipstream.ts   il gruppo in gara: avversari IA, posizioni, scia
+  hud.ts gauges.ts    HUD di gara, contagiri e minimappa
+  input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione
+  audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   motore, gomme e vento sintetizzati
+  music.ts            musica composta mentre suona
+  ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
+  setup.ts            impostazioni e assetto salvati
+  i18n/               inglese sopra i testi italiani
+  analytics.ts        conteggio delle visite (senza cookie)
   menu/ editor/ photo/  menu, editor piste, pista da foto
-tests/                realismo della fisica, auto, piste, piloti, dati del menu
-tools/                script OSM → pista, generatori dei dati auto, smoke test, galleria 3D
+public/               icone, manifest web, modello del service worker (sw.js), script del contatore
+tests/                realismo della fisica, auto, piste, piloti, dati del menu, build e service worker
+tools/                script OSM → pista, generatori dei dati auto, controlli nel browser, galleria 3D
 docs/                 auto (AUTO.md) e stili del rilievo (RILIEVO.md)
+vite.config.ts        build di produzione: politica della pagina, anteprima del link, service worker, licenze
 ```
+
+### Build e gioco senza connessione
+
+`npx vite build` scrive `dist/`. Oltre al bundle di Vite, `vite.config.ts` e
+`tools/siteBuild.ts`:
+
+- dividono il gioco in parti caricate quando servono (menu, gara, three.js per
+  conto suo, così si riscarica solo quando viene aggiornato);
+- scrivono il **service worker** da `public/sw.js` con l'elenco dei file di
+  quella build e un nome di cache ricavato dal loro contenuto: una visita basta
+  per avere tutto il gioco senza connessione, e ogni rilascio sostituisce la
+  cache precedente;
+- aggiungono alla pagina una **Content-Security-Policy**: gli script arrivano
+  solo dal sito (lo script del contatore di visite è servito da
+  `public/count.js`, non da terzi);
+- aggiungono i tag per l'anteprima del link (l'indirizzo del sito è `SITE_URL`
+  in `tools/siteBuild.ts`);
+- scrivono `THIRD-PARTY-LICENSES.md` con le licenze delle librerie incluse.
+
+Il server di sviluppo (`npm run dev`) non fa nulla di questo e non registra il
+service worker.
 
 ## Roadmap
 
@@ -253,8 +334,9 @@ docs/                 auto (AUTO.md) e stili del rilievo (RILIEVO.md)
 La versione pubblica conta le visite con [GoatCounter](https://www.goatcounter.com)
 (`lineeracer.goatcounter.com`): niente cookie né dati personali, solo conteggi
 aggregati delle pagine (menu, pista e modalità) e di pochi eventi (auto scelta,
-primo giro valido, gara finita, editor e pista da foto aperti). In `localhost` non
-viene contato nulla. Tutti i dati di gioco (record, ghost, assetto, sblocchi)
+primo giro valido, gara finita, editor e pista da foto aperti, avvio fallito). Lo
+script del contatore è servito dal sito stesso (`public/count.js`): la pagina non
+carica codice da terzi. In `localhost` non viene contato nulla. Tutti i dati di gioco (record, ghost, assetto, sblocchi)
 restano nel `localStorage` del tuo browser.
 
 ## Licenza e crediti

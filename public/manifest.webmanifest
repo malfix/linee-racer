@@ -1,8 +1,9 @@
 {
+  "id": "./",
   "name": "Linee Racer",
   "short_name": "Linee Racer",
   "description": "Driving game: white vector lines on black, realistic physics, real cars and circuits",
-  "lang": "it",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -15,5 +16,9 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "screenshots": [
+    { "src": "screenshot-wide.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "A lap of Monza" },
+    { "src": "screenshot-narrow.png", "sizes": "1688x780", "type": "image/png", "form_factor": "narrow", "label": "Monaco on a phone, with the touch controls" }
   ]
 }

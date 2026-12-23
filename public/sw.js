@@ -1,49 +1,65 @@
 // Service worker: makes Linee Racer playable offline and installable.
 //
+// This file is a template: the build (vite.config.ts, tools/siteBuild.ts)
+// rewrites the two constants below, so every deploy has its own cache name
+// and the complete list of its files. Unbuilt, it still works with the
+// values written here.
+//
+// - install: every file of the build is stored at once, all or nothing, so
+//   the game starts offline after a single visit (bundle, worklet, icons)
+// - activate: the caches of older builds are deleted (only our own: the
+//   origin may host other sites)
 // - pages (navigations): network first, so a new deploy shows up at once;
-//   offline, the cached page is served (any ?pista=… URL maps to the same page)
-// - everything else of this site (Vite's hashed JS/CSS, icons): cache first,
-//   filled as the game loads them; hashed names never change content
-// - other sites (the visit counter) are left alone
+//   offline, or when the server fails, the stored page is served (any
+//   ?pista=… URL maps to the same page). Pages are never stored at run time:
+//   an error page can not replace the game
+// - everything else inside the scope: cache first; only Vite's hashed files
+//   under assets/ are added as the game loads them
+// - other sites and other paths of the origin are left alone
 //
 // Paths are relative to the worker, so it works under /linee-racer/ too.
-const CACHE = 'linee-racer-v1';
-const SHELL = ['./', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'linee-racer-dev';
+const PRECACHE = ['./'];
+const PREFIX = 'linee-racer-';
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      // hashed files never change: the HTTP cache may answer (the page has just
+      // downloaded them); the rest must come from the server
+      .then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: u.startsWith('./assets/') ? 'default' : 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
+const stored = (key) => caches.open(CACHE).then((c) => c.match(key));
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  const scope = self.registration.scope;
+  if (!req.url.startsWith(scope)) return;
 
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./', copy));
-          return res;
-        })
-        .catch(() => caches.match('./')),
+        .then((res) => (res.status < 500 ? res : stored('./').then((page) => page ?? res)))
+        .catch(() => stored('./').then((page) => page ?? Response.error())),
     );
     return;
   }
 
   e.respondWith(
-    caches.match(req).then((hit) => hit ?? fetch(req).then((res) => {
-      if (res.ok) {
+    stored(req).then((hit) => hit ?? fetch(req).then((res) => {
+      if (res.ok && req.url.startsWith(`${scope}assets/`)) {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy));
       }

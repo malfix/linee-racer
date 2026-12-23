@@ -30,6 +30,19 @@ licensed under CC BY 4.0: https://open-meteo.com/en/license
 the track menu (`src/data/world.json`) are simplified from Natural Earth 1:110m
 data, which is in the public domain: https://www.naturalearthdata.com
 
+## Third-party software
+
+**three.js.** The published game bundles three.js (https://threejs.org),
+Copyright (c) 2010-2026 three.js authors, under the MIT License. Its full
+notice is written next to the bundle at every build
+(`THIRD-PARTY-LICENSES.md` in the published site, from `build.license` in
+`vite.config.ts`), together with the notices of any other bundled library.
+
+**GoatCounter count.js.** `public/count.js` is the visit counter script of
+GoatCounter (https://www.goatcounter.com), copied unchanged and served from
+the site itself; it is released under the ISC license
+(https://opensource.org/licenses/ISC), as its header says.
+
 ## Trademarks and names
 
 Linee Racer is an independent hobby project. It is not affiliated with,
