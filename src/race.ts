@@ -7,6 +7,7 @@ import { Track } from './track/track';
 import { allTracks, trackByKey } from './tracks';
 import { carById } from './cars';
 import { isMissingCustomTrack } from './customTracks';
+import { MISSING_TRACK } from './boot';
 import { applyDriver, driverById, reapplyDriverTyres } from './drivers';
 import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from './ghost';
@@ -111,7 +112,12 @@ function showFatal(err: unknown): void {
 function runRace(params: URLSearchParams): void {
   // ---------- three.js setup ----------
   // a custom track that is no longer stored: say so, instead of starting on another circuit
-  if (isMissingCustomTrack(params.get('pista'))) throw new Error(tr('pista personale non trovata: forse è stata eliminata'));
+  if (isMissingCustomTrack(params.get('pista'))) {
+    // the start-up panel has a line of its own for this (src/boot.ts)
+    const gone = new Error('pista personale non trovata: forse è stata eliminata');
+    gone.name = MISSING_TRACK;
+    throw gone;
+  }
 
   // the scene is always drawn through the composer, whose target is multisampled
   // (src/render/postfx.ts): the canvas itself only receives a full-screen quad
@@ -1187,6 +1193,8 @@ function runRace(params: URLSearchParams): void {
         ...(!field && timer.voided ? ['GIRO NON VALIDO'] : []),
         ...(field && field.player.penalty > 0 ? [`PENALITÀ +${field.player.penalty} S`] : []),
         ...(wrongWay.on && !over ? ['CONTROMANO'] : []),
+        // silent for a reason the player may not know: muted with M, or the browser waiting for a key or a tap
+        ...(audio.silent && !paused ? ['AUDIO SPENTO'] : []),
       ],
       steerAssist,
       tyres: tyreAt(tyreIndex).name,

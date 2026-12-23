@@ -50,6 +50,10 @@ export const UI_EN: [string, string][] = [
   ['Questo browser non offre WebGL 2, che serve per disegnare la pista.', 'This browser does not offer WebGL 2, which is needed to draw the track.'],
   ['Non riesco a scaricare il gioco: controlla la connessione e ricarica.', 'The game could not be downloaded: check the connection and reload.'],
   ['Errore imprevisto durante l’avvio.', 'Unexpected error while starting.'],
+  ['Questa pista personale non c’è più: forse è stata eliminata. Scegline un’altra dal menu.', 'This custom track is no longer here: it may have been deleted. Pick another one from the menu.'],
+  ['CARICAMENTO', 'LOADING'],
+  ['AUDIO SPENTO', 'AUDIO OFF'],
+  ['COMANDI IN GARA', 'CONTROLS WHILE DRIVING'],
   ['TORNA AL MENU', 'BACK TO THE MENU'],
   ['RICARICA', 'RELOAD'],
 

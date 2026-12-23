@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeFailure, failureKind, shouldReloadOnce } from '../src/boot';
+import { describeFailure, failureKind, loadingLine, MISSING_TRACK, shouldReloadOnce } from '../src/boot';
 import { translateText } from '../src/i18n';
 
 describe('start-up failure texts', () => {
@@ -29,8 +29,19 @@ describe('start-up failure texts', () => {
     for (const v of [undefined, null, 42, {}, 'boom']) expect(describeFailure(v, 'menu').reason.length).toBeGreaterThan(0);
     expect(describeFailure('boom', 'menu').detail).toBe('boom');
   });
+  const goneTrack = (): Error => Object.assign(new Error('pista personale non trovata: forse è stata eliminata'), { name: MISSING_TRACK });
+  it('a custom track that is no longer saved gets its own reason, not "unexpected error"', () => {
+    const f = describeFailure(goneTrack(), 'race');
+    expect(f.kind).toBe('track');
+    expect(f.reason).toContain('pista personale');
+    expect(f.reason).not.toBe(describeFailure(new Error('x'), 'race').reason);
+    expect(f.detail).toBe(''); // the reason says it all, in the player's language
+    expect(translateText(f.reason)).toContain('custom track');
+    // the same words in any other error are not taken for it
+    expect(failureKind(new Error('pista personale non trovata'))).toBe('other');
+  });
   it('has an English text for every Italian one', () => {
-    const errors = [new Error('WebGL'), new TypeError('Failed to fetch dynamically imported module'), new Error('x')];
+    const errors = [new Error('WebGL'), new TypeError('Failed to fetch dynamically imported module'), new Error('x'), goneTrack()];
     const texts = new Set(['TORNA AL MENU', 'RICARICA']);
     for (const e of errors) for (const target of ['menu', 'race'] as const) {
       const f = describeFailure(e, target);
@@ -56,5 +67,20 @@ describe('reload after a failed download', () => {
     expect(shouldReloadOnce('other', 1, store())).toBe(false);
     expect(shouldReloadOnce('download', 1, null)).toBe(false);
     expect(shouldReloadOnce('download', 1, { getItem: () => { throw new Error('blocked'); }, setItem: () => undefined })).toBe(false);
+  });
+});
+
+describe('loading line of a race', () => {
+  it('names the track the menu started, and only that one', () => {
+    const saved = JSON.stringify({ key: 'spa', name: 'Spa-Francorchamps' });
+    expect(loadingLine('spa', saved)).toBe('CARICAMENTO · SPA-FRANCORCHAMPS');
+    expect(translateText(loadingLine('spa', saved))).toBe('LOADING · SPA-FRANCORCHAMPS');
+    expect(loadingLine('monza', saved)).toBe(''); // a link to another track opened later
+    expect(loadingLine(null, saved)).toBe('');
+    expect(loadingLine('spa', null)).toBe('');
+  });
+  it('shows nothing for a damaged note', () => {
+    for (const bad of ['', '{', 'null', '42', '{"key":"spa"}', '{"key":"spa","name":7}', '{"key":"spa","name":"  "}']) expect(loadingLine('spa', bad), bad).toBe('');
+    expect(loadingLine('c', JSON.stringify({ key: 'c', name: 'x'.repeat(200) })).length).toBe('CARICAMENTO · '.length + 60);
   });
 });

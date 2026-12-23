@@ -6,7 +6,9 @@
  * it shows before any script has run.
  */
 
-export type FailureKind = 'webgl' | 'download' | 'other';
+export type FailureKind = 'webgl' | 'download' | 'track' | 'other';
+/** `name` of the error thrown for a custom track that is not saved any more (src/race.ts) */
+export const MISSING_TRACK = 'MissingTrack';
 export type BootTarget = 'menu' | 'race';
 
 export interface FailureText {
@@ -27,6 +29,7 @@ const messageOf = (err: unknown): string => {
 /** which of the known start-up failures this error is */
 export function failureKind(err: unknown): FailureKind {
   const m = messageOf(err);
+  if (err instanceof Error && err.name === MISSING_TRACK) return 'track';
   if (/webgl/i.test(m)) return 'webgl';
   // Chrome, Firefox and Safari wording for a chunk that could not be fetched
   if (/dynamically imported module|importing a module script failed|unable to preload|failed to fetch|load failed/i.test(m)) return 'download';
@@ -38,13 +41,35 @@ export function describeFailure(err: unknown, target: BootTarget): FailureText {
   const kind = failureKind(err);
   const reason = kind === 'webgl' ? 'Questo browser non offre WebGL 2, che serve per disegnare la pista.'
     : kind === 'download' ? 'Non riesco a scaricare il gioco: controlla la connessione e ricarica.'
-      : 'Errore imprevisto durante l’avvio.';
+      : kind === 'track' ? 'Questa pista personale non c’è più: forse è stata eliminata. Scegline un’altra dal menu.'
+        : 'Errore imprevisto durante l’avvio.';
   return {
     kind,
     title: target === 'race' ? 'IMPOSSIBILE AVVIARE LA GARA' : 'IMPOSSIBILE AVVIARE IL GIOCO',
     reason,
-    detail: kind === 'webgl' ? '' : messageOf(err).slice(0, 200),
+    detail: kind === 'webgl' || kind === 'track' ? '' : messageOf(err).slice(0, 200),
   };
+}
+
+/** session storage: { key, name } of the track the menu is starting a race on, for the loading mark */
+export const LOADING_KEY = 'linee-racer:caricamento';
+
+/**
+ * The line under the loading mark while a race is built: the name of the
+ * track, when the menu left it for this very track (a link opened directly
+ * has none: the mark alone). Italian; '' for nothing to show.
+ */
+export function loadingLine(trackKey: string | null, saved: string | null): string {
+  if (!trackKey || !saved) return '';
+  try {
+    const o: unknown = JSON.parse(saved);
+    if (!o || typeof o !== 'object') return '';
+    const { key, name } = o as { key?: unknown; name?: unknown };
+    if (key !== trackKey || typeof name !== 'string' || !name.trim()) return '';
+    return `CARICAMENTO · ${name.trim().slice(0, 60).toUpperCase()}`;
+  } catch {
+    return '';
+  }
 }
 
 const RELOAD_KEY = 'linee-racer:ricarica';

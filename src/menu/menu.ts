@@ -9,6 +9,7 @@ import { allTracks, GARAGE_TRACKS, RANKED_TRACKS } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import type { TrackGeometryStats } from '../trackStats';
 import { loadStats, withOlderDriving } from '../stats';
+import { LOADING_KEY } from '../boot';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
@@ -625,6 +626,8 @@ export function showMenu(root: HTMLElement): void {
       const q = new URLSearchParams({ pista: t.key, auto: car.id, pilota: driver.id });
       if (laps > 0) q.set('gara', String(laps));
       if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
+      // the loading mark of the race names the track (src/main.ts)
+      try { sessionStorage.setItem(LOADING_KEY, JSON.stringify({ key: t.key, name: t.name })); } catch { /* no storage: no name */ }
       location.search = q.toString();
     };
     const walls = tracks[ti].geo.walls;
