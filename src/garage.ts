@@ -2,7 +2,7 @@ import { CARS, type CarEntry } from './cars';
 import { carRecord } from './carData';
 import type { Difficulty } from './opponents';
 import { KEYS, recordPrefix } from './storage/keys';
-import { browserStore, loadItem, loadJson, putItem, saveItem, storedKeys, type Store } from './storage/store';
+import { browserStore, loadItem, loadJson, saveItem, storedKeys, type Store } from './storage/store';
 
 /**
  * The garage: every car in order of pace, slowest first, and one garage for
@@ -218,6 +218,16 @@ export function unlockedIds(garage: readonly CarEntry[] = GARAGE): Set<string> {
   return garageProgress(garage).open;
 }
 
+/**
+ * The whole points a session added, as the bars count them: every screen
+ * shows the total rounded down, so 6.6 points on an empty garage are "+6"
+ * beside "6 / 15", never "+7".
+ */
+export function pointsGained(total: number, earned: number): number {
+  const floor = (v: number) => Math.floor(v + 1e-9);
+  return earned > 0 ? floor(total) - floor(Math.max(0, total - earned)) : 0;
+}
+
 /** "PROSSIMA AUTO: <name> · 9 / 15 PUNTI", the one line every screen uses for the way to the next car */
 export function nextCarLine(g: GarageProgress = garageProgress()): string {
   return g.next
@@ -239,6 +249,8 @@ export function awardPoints(points: number, garage: readonly CarEntry[] = GARAGE
   const ls = storage();
   if (!ls || !Number.isFinite(points) || points < 0) return null;
   migrateSave(ls);
+  // an older save that could not be brought over is not written on top of: the cars it holds would be lost
+  if ((Number(loadItem(VERSION_KEY, ls)) || 0) < SAVE_VERSION) return null;
   const p = loadProgress(ls);
   const order = garage.map((c) => c.id);
   const before = openCars(p, order);
@@ -279,9 +291,12 @@ const migrated = new WeakSet<Store>();
 export function migrateSave(ls: Store | null = storage()): void {
   if (!ls || migrated.has(ls)) return;
   migrated.add(ls);
-  /** a write of the migration: the first one refused stops it, and the next start tries again */
-  const put = (key: Parameters<typeof putItem>[0], value: string): void => {
-    if (!putItem(key, value, ls)) throw new Error('storage refused');
+  /**
+   * A write of the migration: the first one refused stops it, and the next start tries again.
+   * The garage is worth more than a ghost: in a full storage old ghosts make room for it.
+   */
+  const put = (key: Parameters<typeof saveItem>[0], value: string): void => {
+    if (!saveItem(key, value, ls)) throw new Error('storage refused');
   };
   try {
     const version = Number(loadItem(VERSION_KEY, ls)) || 0;
