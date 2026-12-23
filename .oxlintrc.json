@@ -1,0 +1,74 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // A small set of rules that find mistakes; nothing about style or formatting.
+  // TypeScript (strict, noUnused*) already covers unused names and types.
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2022": true
+  },
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", ".claude/**", "tools/car-viewer/**", "public/**"],
+  "rules": {
+    // ---- mistakes the default set leaves out ----
+    "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "no-var": "error",
+    "no-template-curly-in-string": "error",
+    "array-callback-return": "error",
+    "no-fallthrough": "error",
+    "default-case-last": "error",
+    "no-throw-literal": "error",
+    "no-console": ["error", { "allow": ["error", "warn"] }],
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "import/no-self-import": "error",
+    "import/no-duplicates": "error",
+    "import/no-cycle": "error",
+    // the browser storage has one gateway (src/storage/store.ts)
+    "no-restricted-globals": ["error",
+      { "name": "localStorage", "message": "Use src/storage/store.ts: it is the one way to the browser storage." },
+      { "name": "sessionStorage", "message": "Use src/storage/store.ts: it is the one way to the browser storage." }
+    ],
+    // ---- default rules that do not fit this code ----
+    // `new Array<number>(n).fill(0)` is how the numeric buffers are made
+    "unicorn/no-new-array": "off",
+    // the touch controls keep the one instance for the pause menu
+    "typescript/no-this-alias": "off",
+    // Vite's `?worker&url` and `?raw` imports are checked by TypeScript (vite/client), not resolvable here
+    "import/default": "off"
+  },
+  "overrides": [
+    {
+      "files": ["src/storage/store.ts"],
+      "rules": { "no-restricted-globals": "off" }
+    },
+    {
+      // tests stand in for the browser storage, and the generators and browser checks report on the console
+      "files": ["tests/**", "tools/**", "vite.config.ts", "vitest.config.ts"],
+      "rules": {
+        "no-restricted-globals": "off",
+        "no-console": "off"
+      }
+    },
+    {
+      "files": ["tests/**", "tools/**/*.test.ts"],
+      "rules": {
+        // a test left focused or skipped makes the suite pass without running
+        "vitest/no-focused-tests": "error",
+        "vitest/no-disabled-tests": "error",
+        "vitest/no-identical-title": "error",
+        // expect(value, 'what it is') is used throughout for readable failures
+        "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+        // helpers and afterEach hooks hold the assertions of some tests; the generators assert nothing
+        "vitest/expect-expect": "off",
+        "vitest/no-standalone-expect": "off",
+        "vitest/no-conditional-expect": "off",
+        "vitest/require-to-throw-message": "off",
+        "vitest/valid-title": "off",
+        "vitest/require-mock-type-parameters": "off"
+      }
+    }
+  ]
+}

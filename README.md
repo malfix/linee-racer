@@ -21,6 +21,7 @@ npm run dev         # open the URL it prints (usually http://localhost:5173)
 npm test            # physics and game logic tests (tests/ only)
 npm run coverage    # the same, with a coverage summary
 npm run typecheck   # the game and its tests, then the tools and build configuration
+npm run lint        # oxlint: a small set of rules for mistakes, not style (.oxlintrc.json)
 npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData.json (a few minutes)
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/

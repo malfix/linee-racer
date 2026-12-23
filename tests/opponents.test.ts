@@ -5,10 +5,9 @@ import { Track, TRACK_ANELLO } from '../src/track/track';
 import { CARS } from '../src/cars';
 import { collideCars, COUNTDOWN, DIFFICULTY, RaceField, rivalPace, type Difficulty, type Racer } from '../src/opponents';
 import { freshField } from '../src/race/fieldReset';
-import { Autopilot } from '../src/ai/autopilot';
+import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { driverById } from '../src/drivers';
 import { TRACKS } from '../src/tracks';
-import { AI_TICK_STEPS } from '../src/ai/autopilot';
 
 const DT = 1 / 1000;
 const ON_GRID: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
