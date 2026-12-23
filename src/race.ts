@@ -26,6 +26,8 @@ import { Input, STICK_EXPONENT, setStickExponent } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
 import { CarAudio } from './audio';
+import type { RivalSource } from './rivalAudio';
+import type { Listener } from './rivalSound';
 import { engineDspConfig } from './engineDsp';
 import { Music, seedOf } from './music';
 import { engineSound } from './engineSound';
@@ -224,6 +226,7 @@ function runRace(params: URLSearchParams): void {
   if (music) {
     music.setVolume(setup.music);
     music.play(seedOf(trackEntry.key), 'gara');
+    audio.cueKey = () => music.key; // the event cues are in the key of the song
   }
   let soundHits = 0;
   /** times the physics had to put the car back after a broken state (src/sim.ts) */
@@ -307,6 +310,7 @@ function runRace(params: URLSearchParams): void {
       session.unlocked.push(c.name);
       say(`nuova auto sbloccata su tutte le piste: ${c.name}`);
     }
+    if (opened.length) audio.cue('unlock');
   };
   /** what the session earned and how far the next car is, for the pause and results screens */
   const progressNotes = (): HTMLElement[] => {
@@ -410,6 +414,7 @@ function runRace(params: URLSearchParams): void {
       bestLap = lap.time;
       session.record = lap.time;
       say(`giro migliore ${formatLap(lap.time)}`);
+      audio.cue('best');
       // the ghost is replaced only by a faster lap, recorded whole
       if (!recorder.truncated && recorder.frames.length >= 2) {
         ghost = new Ghost(recorder.frames, lap.time);
@@ -429,6 +434,7 @@ function runRace(params: URLSearchParams): void {
       // progress jumped: the car cut across to another part of the lap
       sectors.invalidate();
       say('giro annullato: fuori pista', 'void');
+      audio.cue('void');
     } else if (ev?.kind === 'line') {
       if (ev.lap) completeLap(ev.lap);
       else sectors.invalidate();
@@ -458,6 +464,7 @@ function runRace(params: URLSearchParams): void {
     wrongWay.reset();
     flashQ.clear();
     session = { record: null, unlocked: [], points: 0, multiplier: 1 };
+    audio.silenceRivals();
     if (field) {
       const fresh = freshField(field, { car, sim });
       field = fresh;
@@ -479,6 +486,7 @@ function runRace(params: URLSearchParams): void {
   const pauseNav = new Nav();
   new NavInput(pauseNav);
   pauseNav.active = false;
+  pauseNav.onAction = (kind) => audio.cue(kind);
   let paused = false;
   /** the loop stopped on an error */
   let stopped = false;
@@ -610,6 +618,7 @@ function runRace(params: URLSearchParams): void {
     document.body.classList.add('replay-mode');
     ghostView.model.root.visible = false;
     rivalView.model.root.visible = false;
+    audio.silenceRivals(); // a replay stores where the others were, not their engines
     audio.suspend(false);
     input.drain();
   }
@@ -712,6 +721,14 @@ function runRace(params: URLSearchParams): void {
         return { r, m };
       })
     : [];
+  // what the audio needs to play the others' engines: filled in every frame, never reallocated
+  const earAt: Listener = { x: 0, z: 0, vx: 0, vz: 0, heading: 0 };
+  const rivalSounds: RivalSource[] = rivalCars.map(({ r }) => ({
+    key: r.entry.id,
+    sound: engineSound(r.entry.engine, r.entry.params),
+    cfg: engineDspConfig(r.entry.engine, r.entry.params.idleRpm, r.entry.params.redlineRpm),
+    x: 0, z: 0, vx: 0, vz: 0, rpm: r.entry.params.idleRpm, load: 0, shifting: false,
+  }));
   if (field) {
     chase.snap(car);
     trackHint = field.player.hint;
@@ -902,6 +919,7 @@ function runRace(params: URLSearchParams): void {
         lastCount = n;
         const text = n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '';
         if (text) flashQ.now(text); // the countdown does not wait its turn
+        if (text) audio.cue(n > 0 ? 'light' : 'go');
       }
       let arrivals = false;
       for (const ev of field.frame()) {
@@ -923,6 +941,7 @@ function runRace(params: URLSearchParams): void {
           earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
           persistStats();
           flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
+          audio.cue(pos === 1 ? 'win' : 'flag');
           trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');
         }
       }
@@ -974,12 +993,24 @@ function runRace(params: URLSearchParams): void {
     const hitNow = sim.hits !== soundHits;
     soundHits = sim.hits;
     const worstSlip = Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0)));
+    // the engine sounds as loaded as it is (traction control, limiter, reverse), not as the pedal is
     audio.update({
-      rpm: car.rpm, throttle: ctl.throttle, gear: car.gear, shifting: car.shifting, speed: car.speed,
+      rpm: car.rpm, throttle: car.engineLoad, gear: car.gear, shifting: car.shifting, speed: car.speed,
       slip: worstSlip, impact: hitNow ? sim.lastImpact : 0, kerb: Math.min(1, sim.onKerb * 2),
     });
+    if (rivalSounds.length) {
+      [earAt.vx, earAt.vz] = car.velocityWorld();
+      earAt.x = car.x; earAt.z = car.z; earAt.heading = car.heading;
+      rivalCars.forEach(({ r }, k) => {
+        const s = rivalSounds[k];
+        s.x = r.car.x; s.z = r.car.z;
+        [s.vx, s.vz] = r.car.velocityWorld();
+        s.rpm = r.car.rpm; s.load = r.car.engineLoad; s.shifting = r.car.shifting;
+      });
+      audio.updateRivals(earAt, rivalSounds);
+    }
     if (hitNow) rumble.hit(sim.lastImpact);
-    if (field && field.playerHit > 0.3) rumble.hit(field.playerHit * 2);
+    if (field && field.playerHit > 0.3) { rumble.hit(field.playerHit * 2); audio.knock(field.playerHit); }
     if (field) field.playerHit = 0;
     // the knock of a gear change under load
     if (car.gear !== lastGear && car.gear > 0 && lastGear > 0) rumble.kick(ctl.throttle > 0.5 ? 0.45 : 0.2);
@@ -1002,7 +1033,7 @@ function runRace(params: URLSearchParams): void {
     if (replayBuf.due(simTime)) {
       replayBuf.push({
         t: simTime, x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
-        steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: ctl.throttle,
+        steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: car.engineLoad,
         gear: car.gear, shifting: car.shifting, speed: car.speed, slip: worstSlip,
         // in a race the others are recorded too, or the replay shows a lone car among parked ones
         others: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.x, r.car.bodyY, r.car.z, r.car.heading, r.car.pitch, r.car.roll]) : undefined,
@@ -1018,6 +1049,7 @@ function runRace(params: URLSearchParams): void {
         timer.voidLap();
         sectors.invalidate();
         say('giro annullato: fuori pista', 'void');
+        audio.cue('void');
       }
       if (wrongWay.update(dt, againstTrack(car.heading, track.headingAt(trackHint), car.vx))) say('contromano', 'way');
     }
@@ -1143,6 +1175,7 @@ function runRace(params: URLSearchParams): void {
     car, track, sim, input, timer,
     get field() { return field; },
     get paused() { return paused; },
+    get audio() { return audio.debug(); },
   };
   requestAnimationFrame(tick);
 }

@@ -1,6 +1,7 @@
 /**
  * AudioWorklet: runs the physical engine (engineDsp.ts) in the audio thread.
- * Loaded by audio.ts as a module (`?worker&url`), one processor per car.
+ * Loaded by audio.ts as a module (`?worker&url`), one processor per car
+ * heard: the player's and the nearest rivals' (rivalAudio.ts).
  * Messages from the game: { rpm, throttle, limiter, shifting } once per rendered frame,
  * and { idle: true | false } when the game pauses and resumes.
  */
@@ -12,13 +13,14 @@ declare class AudioWorkletProcessor {
   readonly port: MessagePort;
   constructor(options?: unknown);
 }
-declare function registerProcessor(name: string, ctor: new (options: { processorOptions: { cfg: EngineDspConfig } }) => AudioWorkletProcessor): void;
+type Options = { processorOptions: { cfg: EngineDspConfig; seed?: number } };
+declare function registerProcessor(name: string, ctor: new (options: Options) => AudioWorkletProcessor): void;
 
 class EngineProcessor extends AudioWorkletProcessor {
   private dsp: EngineDsp;
-  constructor(options: { processorOptions: { cfg: EngineDspConfig } }) {
+  constructor(options: Options) {
     super(options);
-    this.dsp = new EngineDsp(sampleRate, options.processorOptions.cfg);
+    this.dsp = new EngineDsp(sampleRate, options.processorOptions.cfg, options.processorOptions.seed);
     this.port.onmessage = (e: MessageEvent<EngineInput | { idle: boolean }>) => {
       if ('idle' in e.data) this.dsp.setIdle(e.data.idle);
       else this.dsp.setTarget(e.data);

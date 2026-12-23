@@ -4,6 +4,9 @@ import {
 } from './engineSound';
 import { createLimiter } from './audioLimiter';
 import type { EngineDspConfig } from './engineDsp';
+import { CuePlayer, type CueName } from './cues';
+import { RivalAudio, type RivalSource, type VoiceState } from './rivalAudio';
+import type { Listener } from './rivalSound';
 import engineWorkletUrl from './engineWorklet.ts?worker&url';
 
 /**
@@ -20,9 +23,14 @@ import engineWorkletUrl from './engineWorklet.ts?worker&url';
  *  - wind: low-passed noise rising with speed²
  *  - impacts: noise burst + low thump on wall hits
  *  - gear shifts: short dip of the engine
+ *  - the other cars of a race: the engines of the nearest ones, by distance,
+ *    side and Doppler (rivalAudio.ts), and the knock of a contact with them
+ *  - event cues: start lights, best lap, flag, menu blips (cues.ts)
  *
  * Output: every car sound goes into the `sfx` bus (faded out while the game
  * is paused), then the master volume, then the limiter of audioLimiter.ts.
+ * The cues join at the master volume: the pause menu and the results can
+ * make them while the cars are silent.
  * The music joins at `musicInput`, after the master volume (it has its own
  * slider) and before the limiter, through a duck (quieter and duller) that
  * closes while the pause or the results are on screen.
@@ -81,7 +89,13 @@ export class CarAudio {
   private musicDuck!: GainNode;
   private musicLp!: BiquadFilterNode;
   private out!: AudioNode;
-  private analyser: AnalyserNode | null = null;
+  private probes = new Map<AudioNode, AnalyserNode>();
+  private rivals: RivalAudio | null = null;
+  private cues: CuePlayer | null = null;
+  /** the engine worklet module, loaded once for the player and the rivals */
+  private workletLoad: Promise<boolean> | null = null;
+  /** MIDI root of the song playing (the cues tune to it); set by the game */
+  cueKey: () => number | null = () => null;
   /** electric car: one oscillator and gain per motor partial */
   private motor: { osc: OscillatorNode; gain: GainNode }[] = [];
   private blowOff = new BlowOff();
@@ -104,6 +118,7 @@ export class CarAudio {
   private kerbLfo!: OscillatorNode;
   private noise!: AudioBuffer;
   private lastGear = 1;
+  private lastKnock = -1;
   private muted = false;
   /** the physical engine (AudioWorklet), once loaded; until then the oscillator engine plays */
   private physical: AudioWorkletNode | null = null;
@@ -141,18 +156,76 @@ export class CarAudio {
 
   /** largest sample (absolute) at the output over the last few milliseconds; above 1 is clipping */
   outputPeak(): number {
-    const ctx = this.ctx;
-    if (!ctx) return 0;
-    if (!this.analyser) {
-      this.analyser = ctx.createAnalyser();
-      this.analyser.fftSize = 2048;
-      this.out.connect(this.analyser);
+    return this.ctx ? this.peakAt(this.out) : 0;
+  }
+
+  /** peak of the last 43 ms at a node of the graph (an analyser is attached at the first call) */
+  private peakAt(node: AudioNode): number {
+    let probe = this.probes.get(node);
+    if (!probe) {
+      probe = this.ctx!.createAnalyser();
+      probe.fftSize = 2048;
+      node.connect(probe);
+      this.probes.set(node, probe);
     }
-    const buf = new Float32Array(this.analyser.fftSize);
-    this.analyser.getFloatTimeDomainData(buf);
+    const buf = new Float32Array(probe.fftSize);
+    probe.getFloatTimeDomainData(buf);
     let m = 0;
     for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i]));
     return m;
+  }
+
+  /** what the browser tests read: voices of the rivals, cues played, peaks at the three buses */
+  debug(): { state: string; voices: VoiceState[]; cues: number; lastCue: CueName | null; peak: { out: number; rivals: number; cues: number } } {
+    return {
+      state: this.ctx?.state ?? 'none',
+      voices: this.rivals?.state ?? [],
+      cues: this.cues?.played ?? 0,
+      lastCue: this.cues?.lastCue ?? null,
+      peak: {
+        out: this.outputPeak(),
+        rivals: this.rivals ? this.peakAt(this.rivals.output) : 0,
+        cues: this.cues ? this.peakAt(this.cues.output) : 0,
+      },
+    };
+  }
+
+  /** an event cue (cues.ts): heard also while the cars are held silent, never while muted */
+  cue(name: CueName): void {
+    this.cues?.play(name);
+  }
+
+  /**
+   * The other cars, once per frame: `listener` is the player's car. Not
+   * called in a replay (see `silenceRivals`).
+   */
+  updateRivals(listener: Listener, rivals: readonly RivalSource[]): void {
+    if (!this.ctx || this.ctx.state !== 'running' || this.paused) return;
+    this.rivals?.update(listener, rivals);
+  }
+
+  /** no rival is heard until the next `updateRivals` (replays, the restart) */
+  silenceRivals(): void {
+    this.rivals?.silence();
+  }
+
+  /**
+   * Contact with another car: `dv` is the speed change it gave (m/s). Two
+   * cars leaning on each other touch at every frame: one knock, then quiet
+   * for a quarter of a second.
+   */
+  knock(dv: number): void {
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || this.paused || ctx.currentTime - this.lastKnock < 0.25) return;
+    this.lastKnock = ctx.currentTime;
+    this.bang(dv * 2); // as hard as the gamepad's rumble takes it
+  }
+
+  private loadWorklet(): Promise<boolean> {
+    const ctx = this.ctx;
+    if (!ctx || !ctx.audioWorklet) return Promise.resolve(false);
+    this.workletLoad ??= ctx.audioWorklet.addModule(engineWorkletUrl).then(() => true, () => false);
+    return this.workletLoad;
   }
 
   /**
@@ -197,6 +270,7 @@ export class CarAudio {
     const t = ctx.currentTime;
     this.sfx.gain.setTargetAtTime(on ? 0 : 1, t, 0.012);
     this.physical?.port.postMessage({ idle: on });
+    if (on) this.rivals?.rest();
     this.musicDuck.gain.setTargetAtTime(on ? DUCK_GAIN : 1, t, 0.08);
     this.musicLp.frequency.setTargetAtTime(on ? DUCK_HZ : this.openHz(), t, 0.08);
     if (!on) this.wake();
@@ -248,6 +322,9 @@ export class CarAudio {
     this.musicLp.Q.value = 0.7;
     this.musicLp.frequency.value = this.paused ? DUCK_HZ : this.openHz();
     this.musicDuck.connect(this.musicLp).connect(limiter.input);
+    this.cues = new CuePlayer(ctx, this.master);
+    this.cues.key = () => this.cueKey();
+    this.rivals = new RivalAudio(ctx, this.sfx, () => this.loadWorklet());
 
     // white noise, 2 s loop
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -314,9 +391,10 @@ export class CarAudio {
     }
 
     // ---- the physical engine (engineDsp.ts) in the audio thread; it takes over when loaded ----
-    if (this.dspCfg && ctx.audioWorklet && !this.sound.electric) {
+    if (this.dspCfg && !this.sound.electric) {
       const cfg = this.dspCfg;
-      ctx.audioWorklet.addModule(engineWorkletUrl).then(() => {
+      void this.loadWorklet().then((ok) => {
+        if (!ok) return; // no AudioWorklet: the oscillator engine stays
         const node = new AudioWorkletNode(ctx, 'linee-engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cfg } });
         const g = ctx.createGain();
         g.gain.value = engineStageGain(this.sound);
@@ -325,7 +403,7 @@ export class CarAudio {
         if (this.paused) node.port.postMessage({ idle: true });
         this.engineGain.gain.cancelScheduledValues(ctx.currentTime);
         this.engineGain.gain.setValueAtTime(0, ctx.currentTime);
-      }).catch(() => { /* no AudioWorklet: the oscillator engine stays */ });
+      });
     }
 
     // ---- turbo whistle (silent on aspirated engines) ----

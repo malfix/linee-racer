@@ -339,6 +339,12 @@ export class Car {
   }
   private reverseTimer = 0;
   private tcCut = 1;
+  /**
+   * What the engine was really asked for in the last step, 0..1 (for the
+   * sound): the pedal after the reverse swap, the speed limiter and the
+   * traction-control cut. Not the driver's pedal.
+   */
+  engineLoad = 0;
 
   /** filtered body accelerations (for display) */
   ax = 0;
@@ -442,7 +448,7 @@ export class Car {
     this.vx = 0; this.vy = 0; this.yawRate = 0;
     this.ax = 0; this.ay = 0;
     this.gear = 1; this.rpm = this.p.idleRpm;
-    this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1;
+    this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1; this.engineLoad = 0;
     for (const w of this.wheels) {
       w.omega = 0; w.abs = 1; w.temp = this.startTemp ?? this.p.tyreTempLo;
       if (!Number.isFinite(w.angle)) w.angle = 0;
@@ -676,6 +682,8 @@ export class Car {
 
     // electronic limiter: fades the throttle over the last 2 m/s
     if (this.vx > p.speedLimit - 2) throttle *= Math.max(0, Math.min(1, (p.speedLimit - this.vx) / 2));
+
+    this.engineLoad = throttle * this.tcCut;
 
     const ratio = this.ratio();
     const dir = this.gear > 0 ? 1 : -1;

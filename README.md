@@ -190,6 +190,18 @@ limiter and the torque curve of the physics.
 
 The limiter and the idle roughness come from the physics and the spec.
 
+In a race the **other cars are heard** too: the nearest three, each with its own
+engine, quieter and duller with distance (silent beyond 140 m), on the side they
+are on, and with the Doppler shift of the two cars' speeds (`src/rivalSound.ts`,
+`src/rivalAudio.ts`). A contact with a rival knocks. Replays play the player's
+engine only.
+
+**Event cues** (`src/cues.ts`) are a few synthesised notes: one beep per start
+light and a higher one at the go, a rising chord for a best lap, a longer one for
+a new car, two low notes for a void lap, a cadence at the flag, and very quiet
+blips for menu moves. They are in the key of the song that is playing, follow the
+VOLUME slider and the mute, and never overlap: one cue at a time.
+
 ### Ghost
 
 The best lap is recorded (20 Hz) and replayed as a dashed, transparent car,
@@ -285,6 +297,7 @@ src/
   hud.ts gauges.ts    race HUD, rev counter and minimap
   input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   synthesised engine, tyres, wind
+  rivalSound.ts rivalAudio.ts cues.ts   the rivals' engines (distance, side, Doppler), event cues
   music.ts            music composed as it plays
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
   setup.ts            saved settings and car setup
