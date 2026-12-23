@@ -1,21 +1,9 @@
 import * as THREE from 'three';
 import type { Car } from '../physics/car';
 
-export interface CameraPreset {
-  name: string;
-  /** distance behind the car (m) */
-  dist: number;
-  /** height above ground (m) */
-  height: number;
-  /** look-at point ahead of the car (m) */
-  lookAhead: number;
-}
+import { CAMERA_PRESETS } from './cameraPresets';
 
-export const CAMERA_PRESETS: CameraPreset[] = [
-  { name: 'alta 40°', dist: 7, height: 6, lookAhead: 10 },
-  { name: 'bassa', dist: 7, height: 2.8, lookAhead: 6 },
-  { name: 'cofano', dist: -0.4, height: 1.25, lookAhead: 20 },
-];
+export { CAMERA_PRESETS, type CameraPreset } from './cameraPresets';
 
 /**
  * Feel of the chase views, for the owner to tune.
