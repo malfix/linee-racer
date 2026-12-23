@@ -24,6 +24,7 @@ npm run typecheck   # the game and its tests, then the tools and build configura
 npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData.json (a few minutes)
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
+npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
 ```
 
 Requirements: Node 24, the version in `.nvmrc` that CI uses too (`nvm use`);
