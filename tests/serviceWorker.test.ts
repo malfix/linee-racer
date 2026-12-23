@@ -32,8 +32,9 @@ class FakeCache {
 function boot(source: string, server: Server, state: { online: boolean }, stores: Map<string, FakeCache>) {
   const handlers = new Map<string, Handler>();
   const asked: FakeRequest[] = [];
-  const net = async (r: FakeRequest): Promise<Response> => {
+  const net = async (req: FakeRequest, init?: { cache?: string }): Promise<Response> => {
     if (!state.online) throw new TypeError('Failed to fetch');
+    const r = init?.cache ? { ...req, cache: init.cache } : req;
     asked.push(r);
     const hit = server.get(r.url.replace(/\?.*$/, ''));
     return new Response(hit?.body ?? 'not found', { status: hit?.status ?? 404 });
@@ -112,6 +113,14 @@ describe('service worker', () => {
     expect(mode('')).toBe('reload');
     expect(mode('manifest.webmanifest')).toBe('reload');
     expect(mode('assets/index-a1.js')).toBe('default');
+  });
+
+  it('a page is checked with the server even when the HTTP cache still holds it', async () => {
+    // GitHub Pages lets the browser keep index.html for ten minutes: after a deploy the old page
+    // would come back from there, asking for scripts the new build no longer has
+    await sw.request('?pista=monza', 'navigate');
+    expect(sw.asked.at(-1)?.url).toBe(`${SCOPE}?pista=monza`);
+    expect(sw.asked.at(-1)?.cache).toBe('no-cache');
   });
 
   it('installs all or nothing: a missing file fails the install and the old cache stays whole', async () => {
