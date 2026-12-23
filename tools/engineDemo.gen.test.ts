@@ -3,7 +3,7 @@
  * without playing: idle, full-throttle run to the limiter, a second on the
  * limiter, then off the throttle back down to idle (overrun, pops).
  *
- *   AUDIO_DEMO=<dir> npx vitest run tools/engineDemo.gen.test.ts   (npm run audio:demo)
+ *   AUDIO_DEMO=<dir> npx vitest run --config tools/vitest.gen.config.ts tools/engineDemo.gen.test.ts   (npm run audio:demo)
  *
  * CARS=id,id limits the list. Skipped in the normal test run.
  */

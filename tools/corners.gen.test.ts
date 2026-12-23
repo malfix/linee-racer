@@ -1,5 +1,5 @@
 // Calibration print-out: corners and brake boards on every circuit.
-// Run: GEN_CORNERS=1 npx vitest run tools/corners.gen.test.ts
+// Run: npm run corners:data   (GEN_CORNERS=1 npx vitest run --config tools/vitest.gen.config.ts tools/corners.gen.test.ts)
 import { it } from 'vitest';
 import { writeFileSync } from 'node:fs';
 import { Track } from '../src/track/track';
