@@ -54,6 +54,9 @@ export function sanitizeStats(raw: Partial<Record<keyof DrivingStats, unknown>> 
     topSpeed: num(s.topSpeed),
     bestLap: num(s.bestLap) || null,
     wallHits: Math.round(num(s.wallHits)),
+    races: Math.round(num(s.races)),
+    wins: Math.round(num(s.wins)),
+    bestFinish: Math.round(num(s.bestFinish)) || null,
   };
 }
 

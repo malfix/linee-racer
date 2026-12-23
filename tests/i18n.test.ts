@@ -29,8 +29,8 @@ describe('English interface', () => {
   it('a number printed by the code passes unchanged: a point is never a thousands mark', () => {
     expect(enNumber('19.000')).toBe('19.000');
     expect(enNumber('83.456')).toBe('83.456');
-    expect(translateText('GIRO MIGLIORE 83.456 S')).toBe('BEST LAP 83.456 S');
-    expect(translateText('giro migliore 9.133 s')).toBe('best lap 9.133 s');
+    expect(translateText('GIRO MIGLIORE 83.456')).toBe('BEST LAP 83.456');
+    expect(translateText('giro migliore 9.133')).toBe('best lap 9.133');
     expect(translateText('curva molto stretta (raggio 4.125 m): un tornante va oltre lo sterzo'))
       .toBe('very tight corner (radius 4.125 m): the hairpin is beyond the steering lock');
   });

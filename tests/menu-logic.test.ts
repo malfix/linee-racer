@@ -282,10 +282,10 @@ describe('saved data shown by the menu', () => {
 
   it('statistics and sectors with the wrong types read as empty', () => {
     const st = sanitizeStats({ laps: 'x', distanceKm: 'y', minutes: null, topSpeed: 'z', bestLap: 'abc', wallHits: {} } as never);
-    expect(st).toEqual({ laps: 0, distanceKm: 0, minutes: 0, topSpeed: 0, bestLap: null, wallHits: 0 });
+    expect(st).toEqual({ laps: 0, distanceKm: 0, minutes: 0, topSpeed: 0, bestLap: null, wallHits: 0, races: 0, wins: 0, bestFinish: null });
     expect(() => st.distanceKm.toFixed(1)).not.toThrow();
     const good = { laps: 12, distanceKm: 40.5, minutes: 31.2, topSpeed: 251, bestLap: 130.123, wallHits: 3 };
-    expect(sanitizeStats(good)).toEqual(good);
+    expect(sanitizeStats(good)).toMatchObject(good);
     expect(sanitizeStats(5 as never).laps).toBe(0);
     expect(idealLap('x')).toBeNull();
     expect(idealLap([30.1, null, 28])).toBeNull();
