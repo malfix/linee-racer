@@ -140,9 +140,8 @@ describe('English interface', () => {
    * A new Italian text fails here until its English is in uiEn.ts.
    */
   it('no Italian is left in the texts of the interface sources', () => {
-    // to add once their texts are in the dictionary: src/editor/editor.ts, src/photo/photoImport.ts
     const sources = import.meta.glob<string>(
-      ['../index.html', '../src/main.ts', '../src/menu/menu.ts', '../src/race.ts', '../src/hud.ts', '../src/touch.ts'],
+      ['../index.html', '../src/main.ts', '../src/menu/menu.ts', '../src/race.ts', '../src/hud.ts', '../src/touch.ts', '../src/editor/editor.ts', '../src/photo/photoImport.ts'],
       { query: '?raw', import: 'default', eager: true },
     );
     const bad: string[] = [];

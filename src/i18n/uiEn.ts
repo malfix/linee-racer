@@ -6,7 +6,6 @@
  */
 export const UI_EN: [string, string][] = [
   // ---- title, common ----
-  ['GAREGGIA', 'RACE'],
   ['GARA RAPIDA', 'QUICK RACE'],
   ['GIOCA', 'PLAY'],
   ['LE MIE PISTE', 'MY TRACKS'],
@@ -42,7 +41,6 @@ export const UI_EN: [string, string][] = [
   ['↑↓ VOCE · ◀ ▶ CAMBIA · ESC / B SALVA E ESCI', '↑↓ ITEM · ◀ ▶ CHANGE · ESC / B SAVE AND EXIT'],
   ['↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO', '↑↓ CHOOSE · ENTER / A CONFIRM · E EXPORT GHOST · I IMPORT RIVAL · ESC / B BACK'],
   ['ESC / B INDIETRO', 'ESC / B BACK'],
-  ['ESC / START PAUSA · TUTTI I COMANDI NEL MENU', 'ESC / START PAUSE · ALL CONTROLS IN THE MENU'],
   // start-up failure panel (src/boot.ts)
   ['IMPOSSIBILE AVVIARE LA GARA', 'THE RACE CAN NOT START'],
   ['IMPOSSIBILE AVVIARE IL GIOCO', 'THE GAME CAN NOT START'],
@@ -464,6 +462,8 @@ export const UI_EN: [string, string][] = [
   ['{x} ha vinto', '{x} wins'],
   ['giro annullato: fuori pista', 'lap void: off the track'],
   ['giro non valido', 'lap void'],
+  ['errore di calcolo: auto rimessa in pista', 'calculation error: car put back on the track'],
+  ['pista personale non trovata: forse è stata eliminata', 'custom track not found: it may have been deleted'],
   ['contromano', 'wrong way'],
   ['memoria piena: ghost non salvato', 'storage full: ghost not saved'],
   ['marcia massima', 'top gear'],

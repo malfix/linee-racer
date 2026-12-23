@@ -207,7 +207,8 @@ export class Hud {
     // the race start has its own large element, out of the message line
     const cd = countdownStep(text);
     if (cd && this.cdEl) { this.countdown(cd.label, cd.go); return; }
-    this.msg.textContent = text.toUpperCase();
+    // translated before the upper case: 'audio muto' is a message, 'AUDIO MUTO' the name of a control
+    this.msg.textContent = tr(text).toUpperCase();
     this.msg.style.opacity = '1';
     clearTimeout(this.msgTimer);
     this.msgTimer = window.setTimeout(() => (this.msg.style.opacity = '0'), 1200);

@@ -7,8 +7,9 @@
  * - a lap counts only if the car went through the middle of the lap (40-60%),
  *   was never put back on the track, never left it with all four wheels and
  *   never jumped along the lap (a cut across the infield);
- * - the crossing time is interpolated between the two frames around the line,
- *   so a lap time does not depend on the frame rate.
+ * - the crossing time is the one a timing line measured inside the physics
+ *   steps when the caller has it, otherwise it is interpolated between the two
+ *   frames around the line: a lap time does not depend on the frame rate.
  */
 
 /** the line was crossed between two positions along a lap of length L */
@@ -56,8 +57,13 @@ export class LapTimer {
     return this.lapStart !== null && !this.clean;
   }
 
-  /** feed the position (0..length) and the clock; returns what happened, if anything */
-  update(s: number, t: number): LapEvent | null {
+  /**
+   * Feed the position (0..length) and the clock; returns what happened, if anything.
+   * `crossedAt`: the instant the start line was crossed as a timing line saw it
+   * inside the physics steps (src/track/timing.ts). When it falls in this
+   * frame it replaces the interpolation between the two frames.
+   */
+  update(s: number, t: number, crossedAt?: number): LapEvent | null {
     const L = this.length;
     const lastS = this.lastS, lastT = this.lastT;
     this.lastS = s;
@@ -76,7 +82,11 @@ export class LapTimer {
     const dir = crossedLine(lastS, s, L);
     if (dir === 'forward') {
       const before = L - lastS;
-      const at = lastT + (t - lastT) * (before / Math.max(1e-9, before + s));
+      const between = lastT + (t - lastT) * (before / Math.max(1e-9, before + s));
+      // the timing line and the progress along the lap can see the crossing one
+      // frame apart: an instant from before the lap in progress is never used
+      const usable = crossedAt !== undefined && crossedAt <= t && (this.lapStart === null || crossedAt > this.lapStart);
+      const at = usable ? crossedAt : between;
       const lap = this.lapStart !== null && this.halfway && this.clean
         ? { time: at - this.lapStart, t0: this.lapStart, t1: at }
         : null;

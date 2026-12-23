@@ -68,6 +68,9 @@
       #hud-hint { top: 27%; left: 0; width: 100%; text-align: center; white-space: normal; }
       #hud-hint .badge { background: rgba(0,0,0,0.62); margin: 0; }
       body.menu-mode .hud, body.menu-mode #flash, body.menu-mode #help, body.menu-mode #telemetry, body.menu-mode #countdown { display: none !important; }
+      /* the results cover the driving HUD and the last message */
+      body.results-mode .hud, body.results-mode .gauge, body.results-mode #flash, body.results-mode #help,
+      body.results-mode #telemetry, body.results-mode #touch { display: none !important; }
       body.replay-mode #hud-right, body.replay-mode .gauge, body.replay-mode #help, body.replay-mode #telemetry,
       body.replay-mode #hud-speed, body.replay-mode #hud-hint, body.replay-mode #countdown { display: none !important; }
       /* replay caption: status on one line, key hints under it */
@@ -241,7 +244,7 @@
     <pre id="hud-right" class="hud"></pre>
     <div id="hud-speed" class="hud"></div>
     <div id="hud-hint" class="hud" hidden></div>
-    <div id="flash"></div>
+    <div id="flash" translate="no"></div>
     <div id="countdown"></div>
     <div id="telemetry">
       <pre id="tele-text" class="hud"></pre>
@@ -254,6 +257,6 @@
     <!-- visit counting (GoatCounter, no cookies): page views are sent by src/analytics.ts -->
     <script data-goatcounter="https://lineeracer.goatcounter.com/count"
             data-goatcounter-settings='{"no_onload": true}'
-            async src="https://gc.zgo.at/count.js"></script>
+            async src="/count.js"></script>
   </body>
 </html>

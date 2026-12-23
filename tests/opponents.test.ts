@@ -76,6 +76,10 @@ describe('opponents', () => {
       }
       const ai = field.racers.filter((r) => r.ai);
       for (const r of ai) expect(r.laps, `${level} ${r.name}`).toBeGreaterThanOrEqual(2);
+      // the flag is timed inside the physics step, not rounded to the frame that noticed it
+      for (const r of ai) expect(r.finished!).toBeLessThanOrEqual(field.t);
+      const offGrid = (t: number) => Math.abs(t * 60 - Math.round(t * 60)) / 60;
+      expect(ai.some((r) => offGrid(r.finished!) > 0.0015), `${level}: finish times on the frame grid`).toBe(true);
       best[level] = Math.min(...ai.map((r) => r.best ?? Infinity));
     }
     console.log(`best AI lap: easy ${best.facile.toFixed(2)} · medium ${best.medio.toFixed(2)} · hard ${best.difficile.toFixed(2)}`);

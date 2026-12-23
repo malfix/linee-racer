@@ -11,6 +11,8 @@ export interface ReplayFrame {
   rpm: number;
   throttle: number;
   gear: number;
+  /** a gear change in progress (the engine note dips); absent in old clips */
+  shifting?: boolean;
   speed: number;
   slip: number;
   /** the other cars of a race, six numbers each: x, y, z, heading, pitch, roll */
@@ -103,7 +105,7 @@ export class ReplayBuffer {
     return {
       t, x: L(a.x, b.x), y: L(a.y, b.y), z: L(a.z, b.z), h: turn(a.h, b.h, u), p: L(a.p, b.p), r: L(a.r, b.r),
       steer: L(a.steer, b.steer), wheel: L(a.wheel, b.wheel), rpm: L(a.rpm, b.rpm), throttle: L(a.throttle, b.throttle),
-      gear: u < 0.5 ? a.gear : b.gear, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip), others,
+      gear: u < 0.5 ? a.gear : b.gear, shifting: u < 0.5 ? a.shifting : b.shifting, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip), others,
     };
   }
 }

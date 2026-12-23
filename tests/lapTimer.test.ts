@@ -48,6 +48,31 @@ describe('lap timer', () => {
     for (const lap of laps) expect(Math.abs(lap.time - L / 47.3)).toBeLessThan(0.001);
   });
 
+  it('a crossing measured by a timing line replaces the interpolation', () => {
+    const timer = new LapTimer(L);
+    timer.update(L - 10, 0);
+    // the line saw the car at 0.0123 s; the frames alone would say 0.05
+    expect(timer.update(10, 0.1, 0.0123)).toEqual({ kind: 'line', lap: null });
+    expect(timer.lapStart).toBe(0.0123);
+    const st = drive(timer, { s: 10, t: 0.1 }, 50, 59.6); // round to 10 m before the line
+    const ev = timer.update(10, st.t + 0.4, st.t + 0.1871);
+    expect(ev?.kind === 'line' && ev.lap?.time).toBeCloseTo(st.t + 0.1871 - 0.0123, 9);
+  });
+
+  it('a stale or future instant from the timing line is not used', () => {
+    const timer = new LapTimer(L);
+    timer.update(L - 10, 0);
+    timer.update(10, 0.1, 0.04);
+    let st = drive(timer, { s: 10, t: 0.1 }, 50, 59.6);
+    // the line has not seen this crossing yet: it still holds the previous one
+    const ev = timer.update(10, st.t + 0.4, 0.04);
+    expect(ev?.kind === 'line' && ev.lap?.time).toBeCloseTo(st.t + 0.2 - 0.04, 6);
+    // and a time after the frame's clock is nonsense
+    st = drive(timer, { s: 10, t: st.t + 0.4 }, 50, 59.6);
+    const next = timer.update(10, st.t + 0.4, st.t + 5);
+    expect(next?.kind === 'line' && next.lap?.t1).toBeCloseTo(st.t + 0.2, 6);
+  });
+
   it('a lap needs the middle of the lap: turning back before it does not count', () => {
     const timer = new LapTimer(L);
     timer.update(L - 40, 0);
