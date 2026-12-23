@@ -107,8 +107,7 @@ describe('restarting a race', () => {
     const pilot = new Autopilot(track);
     for (let f = 0; f < 60 * 25; f++) {
       const dt = 1 / 60;
-      if (!first.started) first.tickCountdown(dt);
-      first.frame(dt);
+      first.frame();
       const ctl = first.started ? pilot.drive(car, first.player.hint, dt) : { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
       for (let k = 0; k < 16; k++) { sim.step(1 / 1000, ctl); first.step(1 / 1000); }
     }
@@ -140,8 +139,7 @@ describe('restarting a race', () => {
     // crossing the line right after the restart starts lap 1: it does not count a lap
     for (let f = 0; f < 60 * 8; f++) {
       const dt = 1 / 60;
-      if (!again.started) again.tickCountdown(dt);
-      again.frame(dt);
+      again.frame();
       const ctl = again.started ? pilot.drive(car, again.player.hint, dt) : { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
       for (let k = 0; k < 16; k++) { sim.step(1 / 1000, ctl); again.step(1 / 1000); }
     }

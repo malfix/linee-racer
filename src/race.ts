@@ -32,7 +32,8 @@ import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
-import { RaceField, RIVAL_COLORS, SKILL_MAX } from './opponents';
+import { RaceField, RIVAL_COLORS, rivalPace, SKILL_MAX } from './opponents';
+import { carRecord } from './carData';
 import { Nav, NavInput } from './menu/nav';
 import { sessionRecordKey } from './menu/sessionKey';
 import { sanitizeSetup } from './menu/safe';
@@ -51,6 +52,8 @@ import { FlashQueue } from './race/flashQueue';
 import { freshField } from './race/fieldReset';
 
 const PHYSICS_DT = 1 / 1000;
+/** waiting for the start: handbrake (holding the brake at a standstill would engage reverse) */
+const ON_GRID: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 /** seconds the race runs on after the player's flag before the results open */
 const RUN_OUT = 3;
 /** the cars still racing are given this long after the player's flag (s) */
@@ -667,7 +670,9 @@ function runRace(params: URLSearchParams): void {
     trackPage(`/${mode}/${statsTrack}`, `${modeName} · ${trackEntry.custom ? 'pista personale' : trackEntry.name}`);
     if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
   }
-  let field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, cfg.difficulty) : null;
+  // the opponents ease off where the autopilot's own reference lap with this car here was not clean
+  const rivalsPace = rivalPace(trackEntry.custom ? undefined : carRecord(carEntry).laps[trackEntry.key]);
+  let field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, cfg.difficulty, rivalsPace) : null;
   let lastCount = 99;
   /**
    * After the player's flag the race runs on: the car is driven round at an
@@ -870,19 +875,19 @@ function runRace(params: URLSearchParams): void {
         };
 
     // race against the AI: countdown on the grid, then the field runs with us
+    let launchCtl: CarInput | null = null;
     if (field) {
-      if (!field.started) {
-        field.tickCountdown(dt);
-        const n = Math.ceil(-field.t);
-        if (n !== lastCount) {
-          lastCount = n;
-          const text = n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '';
-          if (text) flashQ.now(text); // the countdown does not wait its turn
-        }
-        ctl = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
+      // the countdown runs on the field's clock (physics steps); the pedals pressed on the grid
+      // take effect at the very step it ends (see the physics loop), like the opponents'
+      if (!field.started) { launchCtl = ctl; ctl = ON_GRID; }
+      const n = field.started ? 0 : Math.ceil(-field.t);
+      if (n !== lastCount) {
+        lastCount = n;
+        const text = n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '';
+        if (text) flashQ.now(text); // the countdown does not wait its turn
       }
       let arrivals = false;
-      for (const ev of field.frame(dt)) {
+      for (const ev of field.frame()) {
         // the lap counter is in the HUD: only the last lap is announced
         if (ev === `lap:${field.totalLaps}` && field.totalLaps > 1) say('ultimo giro');
         if (ev.startsWith('finish:')) {
@@ -921,7 +926,7 @@ function runRace(params: URLSearchParams): void {
 
     acc += dt;
     while (acc >= PHYSICS_DT) {
-      sim.step(PHYSICS_DT, ctl);
+      sim.step(PHYSICS_DT, launchCtl && field?.started ? launchCtl : ctl);
       field?.step(PHYSICS_DT);
       simTime += PHYSICS_DT;
       acc -= PHYSICS_DT;

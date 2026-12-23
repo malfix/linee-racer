@@ -8,6 +8,14 @@ import type { Track } from '../track/track';
  */
 const YAW_DAMP = 1.2;
 
+/**
+ * The AI decides every 16 physics steps (16 ms of simulated time) wherever it
+ * drives: the race, the reference laps, the tests. Never once per rendered frame.
+ */
+export const AI_TICK_STEPS = 16;
+/** cosine between the car and the road below which the car is the wrong way round (100°) */
+const WRONG_WAY = -0.17;
+
 export class Autopilot {
   /** fraction of the theoretical grip used (lower = safer) */
   aggression = 0.68;
@@ -59,12 +67,37 @@ export class Autopilot {
     return { ...this.out, steer: car.assistSteer(this.out.steer) };
   }
 
+  /**
+   * Deceleration this driver plans with on a straight at the car's current
+   * speed (m/s²): compound, wet track, brakes and downforce, as in `target`.
+   */
+  plannedBraking(car: Car): number {
+    const gripScale = (car.p.mu * car.weatherGrip) / 1.2;
+    const dk = Math.max(0, car.p.downforce) / car.p.mass;
+    const aeroNow = 1 + (0.6 * dk * car.speed * car.speed) / 9.81;
+    return this.straightBrakingG * gripScale * aeroNow * car.p.brakeGrip * 9.81;
+  }
+
   private target(car: Car, trackIndex: number): CarInput {
     const S = this.track.samples;
     const n = S.length;
     const spacing = this.track.length / n;
 
     const here = S[trackIndex];
+    // facing the wrong way (after a spin, or backed away from a wall): pure pursuit
+    // of a point behind the car steers straight on and drives the lap backwards.
+    // Stop, then turn round on full lock, towards the middle of the road when the
+    // car points straight back; against a wall the Sim's own reversing finishes
+    // the three-point turn. Past the right angle the pursuit takes over again.
+    const along = Math.sin(car.heading) * here.tx + Math.cos(car.heading) * here.tz;
+    if (along < WRONG_WAY) {
+      if (car.vx > 8) return { throttle: 0, brake: 1, steer: 0, handbrake: 0 };
+      // + = the nose has to swing left to face down the road again
+      const swing = Math.cos(car.heading) * here.tx - Math.sin(car.heading) * here.tz;
+      const side = (car.x - here.x) * here.nx + (car.z - here.z) * here.nz; // + = left of the centreline
+      const turn = along < -0.94 ? (side > 0 ? 1 : -1) : swing > 0 ? 1 : -1;
+      return { throttle: car.vx > 6 ? 0 : 0.5, brake: 0, steer: turn, handbrake: 0 };
+    }
     // off the road (spin, contact): aim a bit further ahead, so the target is
     // never inside the turning circle — otherwise the car circles on the grass
     const offRoad = Math.max(0, Math.abs((car.x - here.x) * here.nx + (car.z - here.z) * here.nz) - here.hw);
