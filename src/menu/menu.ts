@@ -1,14 +1,13 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
-import { Track } from '../track/track';
-import { CARS, carsByCategory, legacyRecordKey, recordKey, type CarEntry } from '../cars';
+import { CARS, carsByCategory, legacyRecordKey, type CarEntry } from '../cars';
 import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
 import { carDescription, carTrait, lang, setLang } from '../i18n';
-import { allTracks, GARAGE_TRACKS, RANKED_TRACKS, type TrackEntry } from '../tracks';
+import { allTracks, GARAGE_TRACKS, RANKED_TRACKS } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
-import { trackStats, type TrackGeometryStats } from '../trackStats';
+import type { TrackGeometryStats } from '../trackStats';
 import { loadStats } from '../stats';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
@@ -19,7 +18,13 @@ import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSet
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { trackEvent } from '../analytics';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevation';
-import { Nav, NavInput, type NavItem } from './nav';
+import { Nav, NavInput, swipeAction, type NavItem, type NavOptions } from './nav';
+import { TrackCache, type CachedTrack } from './trackCache';
+import { sessionRecordKey } from './sessionKey';
+import { initGarageSeen, markGarageSeen, newCarIndex } from './garageNews';
+import { idealLap, sanitizeSetup, sanitizeStats } from './safe';
+import { controlsTableHtml } from './controls';
+import { esc } from '../util/html';
 import { showEditor } from '../editor/editor';
 import { showPhotoImport } from '../photo/photoImport';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
@@ -32,22 +37,31 @@ import { engineLabel } from '../engineSound';
  *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
-/** the menu's music: starts at the first key or click (browsers need a gesture) */
+/**
+ * The menu's music. Browsers start audio only after a gesture, and not every
+ * event counts as one: a touch activates the page on `pointerup` / `touchend`,
+ * not on `pointerdown`. So the context is created at the first event and
+ * resumed at every gesture until it runs (and again if the browser suspends it).
+ */
+const AUDIO_GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click'] as const;
 let menuMusic: Music | null = null;
 function startMenuMusic(): void {
+  let ctx: AudioContext | null = null;
   const go = () => {
-    for (const ev of ['keydown', 'pointerdown'] as const) removeEventListener(ev, go, true);
-    if (menuMusic) return;
     try {
-      const ctx = new AudioContext();
-      menuMusic = new Music(ctx);
-      menuMusic.setVolume(loadSetup().music);
-      // a different calm song at each visit
-      menuMusic.play(seedOf('menu') + Date.now() % 100000, 'menu');
-      void ctx.resume();
+      if (!ctx) {
+        ctx = new AudioContext();
+        menuMusic = new Music(ctx);
+        menuMusic.setVolume(sanitizeSetup(loadSetup()).music);
+        // a different calm song at each visit
+        menuMusic.play(seedOf('menu') + Date.now() % 100000, 'menu');
+      }
+      if (ctx.state !== 'running') void ctx.resume().catch(() => { /* not a gesture yet: the next one retries */ });
     } catch { /* no Web Audio */ }
   };
-  for (const ev of ['keydown', 'pointerdown'] as const) addEventListener(ev, go, true);
+  for (const ev of AUDIO_GESTURES) addEventListener(ev, go, true);
+  // hook for the browser tests
+  (window as unknown as { __lineeMenuAudioState?: () => string }).__lineeMenuAudioState = () => ctx?.state ?? 'none';
 }
 
 export function showMenu(root: HTMLElement): void {
@@ -55,19 +69,12 @@ export function showMenu(root: HTMLElement): void {
   const nav = new Nav();
   new NavInput(nav);
   // built-in + custom tracks; rebuilt when the list may have changed (editor)
-  const trackCache = new Map<string, { entry: TrackEntry; track: Track; geo: TrackGeometryStats }>();
-  let tracks: { entry: TrackEntry; track: Track; geo: TrackGeometryStats }[] = [];
+  const trackCache = new TrackCache();
+  let tracks: CachedTrack[] = [];
   const refreshTracks = () => {
-    tracks = allTracks().map((t) => {
-      const cacheKey = `${t.key}:${JSON.stringify(t.data.points.length)}:${t.data.name}`;
-      let c = trackCache.get(cacheKey);
-      if (!c) {
-        const track = new Track(t.data);
-        c = { entry: t, track, geo: trackStats(track) };
-        trackCache.set(cacheKey, c);
-      }
-      return c;
-    });
+    tracks = trackCache.resolve(allTracks());
+    // tracks seen for the first time: their garage has no news yet
+    initGarageSeen(tracks.map((t) => t.entry.key), (k) => unlockedCount(k));
   };
   refreshTracks();
 
@@ -75,6 +82,8 @@ export function showMenu(root: HTMLElement): void {
   const toastEl = document.createElement('div');
   toastEl.className = 'toast';
   toastEl.id = 'toast';
+  toastEl.setAttribute('role', 'status');
+  toastEl.setAttribute('aria-live', 'polite');
   document.body.appendChild(toastEl);
   let toastTimer = 0;
   const toast = (msg: string) => {
@@ -86,9 +95,91 @@ export function showMenu(root: HTMLElement): void {
 
   const screen = (html: string): HTMLElement => {
     root.innerHTML = `<div class="screen">${html}</div>`;
+    root.scrollTop = 0;
     return root.firstElementChild as HTMLElement;
   };
   const items = (el: HTMLElement, sel = '[data-item]') => [...el.querySelectorAll<HTMLElement>(sel)];
+
+  /** a screen that cannot be built (damaged save) must not leave the page blank */
+  const guard = <A extends unknown[]>(fn: ((...a: A) => void) | undefined): ((...a: A) => void) | undefined =>
+    fn && ((...a: A) => {
+      try { fn(...a); } catch (e) { console.error(e); errorScreen(); }
+    });
+  /**
+   * Hand the current screen to the navigation. Screens that have a way back
+   * get a back button from here (touch has no Esc key), and every action is
+   * guarded.
+   */
+  const setNav = (list: NavItem[], opts: NavOptions = {}): void => {
+    nav.set(
+      list.map((it) => ({ el: it.el, select: guard(it.select), left: guard(it.left), right: guard(it.right) })),
+      { ...opts, back: guard(opts.back), up: guard(opts.up), down: guard(opts.down) },
+    );
+    const scr = root.firstElementChild;
+    if (!opts.back || !scr) return;
+    const b = document.createElement('div');
+    b.className = 'back-btn';
+    b.setAttribute('role', 'button');
+    b.setAttribute('aria-label', 'INDIETRO');
+    b.innerHTML = '<span class="glyph">◀</span><span class="txt">INDIETRO</span>';
+    b.addEventListener('click', () => nav.handle('back'));
+    scr.prepend(b);
+  };
+
+  /** carousels: the arrows, a horizontal swipe and a sideways wheel move to the next card */
+  const bindCarousel = (el: HTMLElement): void => {
+    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
+      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
+    );
+    const box = el.querySelector<HTMLElement>('.carousel');
+    if (!box) return;
+    let x0 = 0, y0 = 0, tracking = false, swiped = false;
+    box.addEventListener('pointerdown', (e) => { tracking = e.pointerType !== 'mouse'; x0 = e.clientX; y0 = e.clientY; swiped = false; });
+    box.addEventListener('pointercancel', () => { tracking = false; });
+    box.addEventListener('pointerup', (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const a = swipeAction(e.clientX - x0, e.clientY - y0);
+      if (!a) return;
+      swiped = true;
+      nav.handle(a);
+    });
+    // a swipe is not a tap: the click some browsers still send must not select the card
+    box.addEventListener('click', (e) => {
+      if (!swiped) return;
+      swiped = false;
+      e.stopPropagation();
+      e.preventDefault();
+    }, true);
+    let acc = 0, lastWheel = 0, lastStep = 0;
+    box.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; // a vertical wheel scrolls the page
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheel > 300) acc = 0;
+      lastWheel = now;
+      acc += e.deltaX;
+      if (Math.abs(acc) < 60 || now - lastStep < 280) return;
+      nav.handle(acc > 0 ? 'right' : 'left');
+      acc = 0;
+      lastStep = now;
+    }, { passive: false });
+  };
+
+  function errorScreen(): void {
+    const el = screen(`
+      <div class="heading">DATI SALVATI NON LEGGIBILI</div>
+      <div class="desc">Un dato salvato nel browser è danneggiato e questa schermata non si apre. Puoi tornare al menu, oppure riportare le impostazioni ai valori di fabbrica: record, piste e auto sbloccate restano.</div>
+      <div class="list">
+        <div class="item" data-item>MENU PRINCIPALE</div>
+        <div class="item" data-item>RIPRISTINA IMPOSTAZIONI</div>
+      </div>`);
+    const [home, reset] = items(el);
+    setNav([
+      { el: home, select: () => title() },
+      { el: reset, select: () => { saveSetup({ ...DEFAULT_SETUP }); title(); } },
+    ]);
+  }
 
   // ---------------- title ----------------
   // GARA RAPIDA (last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
@@ -96,12 +187,14 @@ export function showMenu(root: HTMLElement): void {
     const ti = lastTrackIndex();
     const quickCar = GARAGE[carStart(tracks[ti].entry.key)];
     const quickDriver = DRIVERS[lastDriver()];
+    // a car unlocked on the last track and not seen in the garage yet
+    const fresh = newCarIndex(tracks[ti].entry.key, unlockedCount(tracks[ti].entry.key));
     const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
       <div class="list main-menu">
-        <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${tracks[ti].entry.name} · ${quickCar.name} · ${quickDriver.short}</span></div>
-        <div class="item" data-item>GIOCA</div>
+        <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(tracks[ti].entry.name)} · ${quickCar.name} · ${quickDriver.short}</span></div>
+        <div class="item" data-item>GIOCA${fresh !== null ? `<span class="sub-line news">NUOVA AUTO: ${GARAGE[fresh].name}</span>` : ''}</div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
@@ -111,9 +204,10 @@ export function showMenu(root: HTMLElement): void {
     el.querySelectorAll<HTMLElement>('[data-lang]').forEach((x) =>
       x.addEventListener('click', () => { setLang(x.dataset.lang as 'it' | 'en'); title(start); }));
     const [quick, play, ranking, mine, settings] = items(el);
-    nav.set(
+    setNav(
       [
-        { el: quick, select: () => modeSelect(ti, quickCar, quickDriver) },
+        // a quick race: the race is the focused line, practice one step above
+        { el: quick, select: () => modeSelect(ti, quickCar, quickDriver, 1) },
         { el: play, select: () => trackSelect(ti) },
         { el: ranking, select: () => rankingScreen() },
         { el: mine, select: () => myTracksScreen() },
@@ -134,7 +228,7 @@ export function showMenu(root: HTMLElement): void {
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
     const [ed, ph, back] = items(el);
-    nav.set([{ el: ed, select: () => editorScreen() }, { el: ph, select: () => photoScreen() }, { el: back, select: () => title(3) }], { start, back: () => title(3) });
+    setNav([{ el: ed, select: () => editorScreen() }, { el: ph, select: () => photoScreen() }, { el: back, select: () => title(3) }], { start, back: () => title(3) });
   }
 
   // ---------------- settings: sections ----------------
@@ -156,7 +250,7 @@ export function showMenu(root: HTMLElement): void {
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
     const list = items(el);
     const switchLang = () => { setLang(lang === 'en' ? 'it' : 'en'); settingsMenu(SECTIONS.length); };
-    nav.set([
+    setNav([
       ...SECTIONS.map((x, i) => ({ el: list[i], select: () => (x.key === 'comandi' ? controlsScreen() : setupScreen(x.key as SetupGroup)) })),
       { el: list[SECTIONS.length], select: switchLang, left: switchLang, right: switchLang },
       { el: list[SECTIONS.length + 1], select: () => title(4) },
@@ -226,15 +320,19 @@ export function showMenu(root: HTMLElement): void {
     return last >= 0 && last < open ? last : open - 1;
   };
 
-  function carSelect(ti: number, start = carStart(tracks[ti].entry.key)): void {
+  function carSelect(ti: number, start?: number): void {
     // the garage, slowest to fastest; unlocks are per track; locked cars are shown, not selectable
     const t = tracks[ti].entry;
     const done = completedCars(t.key);
     const open = unlockedCount(t.key, done);
-    const where = t.name.toUpperCase();
+    // a car opened since the last visit: the garage opens on it and tags it, once
+    const fresh = newCarIndex(t.key, open);
+    markGarageSeen(t.key, open);
+    const where = esc(t.name.toUpperCase());
     const cards = GARAGE.map((c, i) => {
       const lock = i >= open
         ? `<div class="lock">BLOCCATA · completa un giro di ${where} con ${GARAGE[i - 1].name.toUpperCase()}</div>`
+        : i === fresh ? '<div class="lock new">NUOVA · APPENA SBLOCCATA SU QUESTA PISTA</div>'
         : done.has(c.id) ? `<div class="lock done">GIRO COMPLETATO A ${where} ✓</div>` : '';
       return carCard(c, `${i + 1}`, lock, i >= open);
     }).join('');
@@ -247,10 +345,8 @@ export function showMenu(root: HTMLElement): void {
       </div>
       <div class="count" id="car-count"></div>
       <div class="hint">◀ ▶ AUTO · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
-    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
-      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
-    );
-    nav.set(
+    bindCarousel(el);
+    setNav(
       items(el).map((card, i) => ({
         el: card,
         select: () => {
@@ -263,14 +359,16 @@ export function showMenu(root: HTMLElement): void {
       {
         horizontal: true,
         back: () => trackSelect(ti),
-        start: Math.max(0, Math.min(GARAGE.length - 1, start)),
+        start: Math.max(0, Math.min(GARAGE.length - 1, start ?? fresh ?? carStart(t.key))),
         onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${GARAGE.length}`; },
       },
     );
   }
 
   // ---------------- lap-time rankings ----------------
-  function rankingScreen(trackIdx = 0, catIdx = 0): void {
+  // every line can be reached with the keyboard or the pad: the two tab rows,
+  // then the cars one by one (the list scrolls with the focus), then INDIETRO
+  function rankingScreen(trackIdx = 0, catIdx = 0, start = 0): void {
     const groups = [{ key: 'tutte', name: 'Tutte' }, ...carsByCategory()];
     trackIdx = (trackIdx + RANKED_TRACKS.length) % RANKED_TRACKS.length;
     catIdx = (catIdx + groups.length) % groups.length;
@@ -280,35 +378,37 @@ export function showMenu(root: HTMLElement): void {
     const rk = lapRanking(pool, t.key);
     const best = rk[0]?.lap.lap ?? 0;
     const rows = rk.map(({ car, lap }, i) => `
-      <tr><td>${i + 1}</td><td>${car.name.toUpperCase()}</td><td>${car.real?.year ?? ''}</td>
+      <tr data-item><td>${i + 1}</td><td>${car.name.toUpperCase()}</td><td>${car.real?.year ?? ''}</td>
       <td>${fmtLap(lap.lap)}${lap.clean ? '' : ' *'}</td><td>${i ? `+${(lap.lap! - best).toFixed(2)}` : ''}</td><td>${lap.vmax}</td></tr>`).join('');
     const tabs = `<span class="tab" data-t="${trackIdx - 1}">◀</span><span class="tab on">${t.name.toUpperCase()} <span class="count">${trackIdx + 1} / ${RANKED_TRACKS.length}</span></span><span class="tab" data-t="${trackIdx + 1}">▶</span>`;
     const cats = groups.map((x, k) => `<span class="tab${k === catIdx ? ' on' : ''}" data-c="${k}">${x.name.toUpperCase()}</span>`).join('');
     const el = screen(`
       <div class="heading">CLASSIFICHE <span class="count">GIRO IA</span></div>
-      <div class="tabs">${tabs}</div>
-      <div class="tabs small">${cats}</div>
+      <div class="tabs" data-item>${tabs}</div>
+      <div class="tabs small" data-item>${cats}</div>
       <div class="ranking"><table class="specs results">
         <tr><th>#</th><th>AUTO</th><th>ANNO</th><th>GIRO</th><th>DISTACCO</th><th>KM/H MAX</th></tr>${rows}
       </table></div>
       <div class="desc">Stesso pilota automatico per tutte: frena e curva in base al grip e alla deportanza dell’auto. * = uscita di pista o contatto con il muro nel giro.</div>
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
-      <div class="hint">◀ ▶ PISTA · ↑↓ CATEGORIA · ESC / B INDIETRO</div>`);
-    el.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => x.addEventListener('click', () => rankingScreen(Number(x.dataset.t), catIdx)));
-    el.querySelectorAll<HTMLElement>('[data-c]').forEach((x) => x.addEventListener('click', () => rankingScreen(trackIdx, Number(x.dataset.c))));
-    nav.set([{ el: items(el)[0], select: () => title(2), left: () => rankingScreen(trackIdx - 1, catIdx), right: () => rankingScreen(trackIdx + 1, catIdx) }], {
-      horizontal: true,
-      back: () => title(2),
-      up: () => rankingScreen(trackIdx, catIdx - 1),
-      down: () => rankingScreen(trackIdx, catIdx + 1),
-    });
+      <div class="hint">↑↓ SCORRI LA LISTA · ◀ ▶ PISTA O CATEGORIA · ESC / B INDIETRO</div>`);
+    const track = (d: number) => rankingScreen(trackIdx + d, catIdx, nav.index);
+    const cat = (d: number) => rankingScreen(trackIdx, catIdx + d, 1);
+    el.querySelectorAll<HTMLElement>('[data-t]').forEach((x) => x.addEventListener('click', (e) => { e.stopPropagation(); rankingScreen(Number(x.dataset.t), catIdx, 0); }));
+    el.querySelectorAll<HTMLElement>('[data-c]').forEach((x) => x.addEventListener('click', (e) => { e.stopPropagation(); rankingScreen(trackIdx, Number(x.dataset.c), 1); }));
+    const its = items(el);
+    setNav(
+      its.map((row, i): NavItem => {
+        if (i === its.length - 1) return { el: row, select: () => title(2) };
+        if (i === 1) return { el: row, left: () => cat(-1), right: () => cat(1) };
+        return { el: row, left: () => track(-1), right: () => track(1) };
+      }),
+      { back: () => title(2), start },
+    );
   }
 
   /** sum of the best sectors saved for a track */
-  const idealOf = (key: string): number | null => {
-    const b = SectorTimer.load(key)?.best;
-    return b && b.length && b.every((x) => x !== null) ? (b as number[]).reduce((a, x) => a + x, 0) : null;
-  };
+  const idealOf = (key: string): number | null => idealLap(SectorTimer.load(key)?.best);
 
   // ---------------- driver selection ----------------
   const DRIVER_KEY = 'linee-racer:pilota';
@@ -344,7 +444,7 @@ export function showMenu(root: HTMLElement): void {
           </div>
         </div>`).join('');
     const el = screen(`
-      <div class="heading">SCEGLI IL PILOTA <span class="count">${tracks[ti].entry.name} · ${car.name}</span></div>
+      <div class="heading">SCEGLI IL PILOTA <span class="count">${esc(tracks[ti].entry.name)} · ${car.name}</span></div>
       <div class="carousel">
         <span class="arrow" data-dir="left">◀</span>
         <div class="row single">${cards}</div>
@@ -352,9 +452,7 @@ export function showMenu(root: HTMLElement): void {
       </div>
       <div class="count" id="driver-count"></div>
       <div class="hint">◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
-    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
-      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
-    );
+    bindCarousel(el);
     // measured effect of the bonus on this car, computed when the card is shown
     const showEffect = (i: number) => {
       const d = DRIVERS[i];
@@ -369,7 +467,7 @@ export function showMenu(root: HTMLElement): void {
         cell.textContent = `${f(carRecord(car).perf[m] as number)} → ${f(driverPerfCache.get(key)![m] as number)}`;
       }, 30);
     };
-    nav.set(
+    setNav(
       items(el).map((card, i) => ({
         el: card,
         select: () => {
@@ -412,9 +510,9 @@ export function showMenu(root: HTMLElement): void {
         <div class="card track-card" data-item>
           <div class="card-head">
             <div class="head-text">
-              <div class="card-title">${entry.name}</div>
-              <div class="sub">${entry.place}</div>
-              <div class="desc">${entry.description}</div>
+              <div class="card-title">${esc(entry.name)}</div>
+              <div class="sub">${esc(entry.place)}</div>
+              <div class="desc">${esc(entry.description)}</div>
             </div>
             ${TRACK_GEO[entry.key] ? globeSvg(...TRACK_GEO[entry.key]) : ''}
           </div>
@@ -456,10 +554,8 @@ export function showMenu(root: HTMLElement): void {
       </div>
       <div class="count" id="track-count"></div>
       <div class="hint">◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
-    el.querySelectorAll<HTMLElement>('.arrow').forEach((a) =>
-      a.addEventListener('click', () => nav.handle(a.dataset.dir as 'left' | 'right')),
-    );
-    nav.set(
+    bindCarousel(el);
+    setNav(
       items(el).map((card, i) => ({
         el: card,
         select: () => {
@@ -485,15 +581,9 @@ export function showMenu(root: HTMLElement): void {
       if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
       location.search = q.toString();
     };
-    const rk = recordKey(t.key, car.id, driver.id);
-    const st = loadStats(rk);
-    const best = loadGhost(rk)?.lapTime ?? st.bestLap;
-    // best lap made before drivers existed: shown, but not counted as this driver's
-    const lk = legacyRecordKey(t.key, car.id);
-    const legacy = loadGhost(lk)?.lapTime ?? loadStats(lk).bestLap;
     const walls = tracks[ti].geo.walls;
     // race conditions: chosen here, for this race (saved for the next one)
-    const cs = loadSetup();
+    const cs = sanitizeSetup(loadSetup());
     const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
     const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
       { label: 'DIFFICOLTA', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
@@ -503,8 +593,31 @@ export function showMenu(root: HTMLElement): void {
       { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),
         help: 'Notte: si vede solo fin dove arrivano i fari, circa 150 m; le linee svaniscono nel buio con la distanza. Non cambia la fisica.' },
     ];
+    // wet laps have their own records, ghost and rival: the panel follows METEO, like the race
+    const recKey = () => sessionRecordKey(t.key, car.id, driver.id, cs.weather === 'pioggia');
+    const dataHtml = (): string => {
+      const rk = recKey();
+      const st = sanitizeStats(loadStats(rk));
+      const best = loadGhost(rk)?.lapTime ?? st.bestLap;
+      // best dry lap made before drivers existed: shown, but not counted as this driver's
+      const lk = legacyRecordKey(t.key, car.id);
+      const legacy = cs.weather === 'pioggia' ? null : loadGhost(lk)?.lapTime ?? sanitizeStats(loadStats(lk)).bestLap;
+      return `
+        <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short} · ${cs.weather.toUpperCase()}</div>
+        <table class="specs">
+          <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap3(best)}</td></tr>
+          <tr><td>GIRO IDEALE</td><td>${fmtLap3(idealOf(rk))}</td></tr>
+          <tr><td>GIRI</td><td>${st.laps}</td></tr>
+          <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
+          <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
+          <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
+          <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
+          <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
+          ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
+        </table>`;
+    };
     const el = screen(`
-      <div class="heading">MODALITA <span class="count">${t.name.toUpperCase()} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
+      <div class="heading">MODALITA <span class="count">${esc(t.name.toUpperCase())} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
       <div class="mode-cols"><div class="mode-left">
       <div class="list">
         <div class="item" data-item>PROVA LIBERA</div>
@@ -517,18 +630,7 @@ export function showMenu(root: HTMLElement): void {
       <div class="desc" id="mode-help"></div>
       </div>
       <div class="mine mode-data">
-        <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short}</div>
-        <table class="specs">
-          <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap3(best)}</td></tr>
-          <tr><td>GIRO IDEALE</td><td>${fmtLap3(idealOf(rk))}</td></tr>
-          <tr><td>GIRI</td><td>${st.laps}</td></tr>
-          <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
-          <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
-          <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
-          <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
-          <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
-          ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
-        </table>
+        <div id="mode-data">${dataHtml()}</div>
         <div class="card-actions">
           <span data-act="export">ESPORTA GHOST</span>
           <span data-act="import">IMPORTA RIVALE</span>
@@ -538,22 +640,23 @@ export function showMenu(root: HTMLElement): void {
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
     const help = [
       'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
-      'Partenza da griglia (tu in fondo) con semaforo. Avversari con auto e piloti diversi che sorpassano e si difendono; i contatti sono fisici.',
+      'Partenza da griglia (tu in fondo) con conto alla rovescia. Tre avversari sulla tua stessa auto, ognuno con il suo pilota e il suo passo: sorpassano e si difendono; i contatti sono fisici.',
       'Come sopra, su 5 giri: conta anche come gestisci la temperatura delle gomme.',
       '',
     ];
 
-    // ghost file actions (mouse on the buttons, or E / I)
+    // ghost file actions: items of the list (keyboard, pad, touch), or the keys E / I
+    const refreshData = () => { const box = el.querySelector('#mode-data'); if (box) box.innerHTML = dataHtml(); };
     const act = async (what: string) => {
+      const rk = recKey();
       if (what === 'export') toast(downloadGhost(rk, t.key, car.id, driver.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
-      if (what === 'import') { const msg = await pickRivalFile(rk, t.key, car.id, driver.id); modeSelect(ti, car, driver, nav.index); toast(msg); }
-      if (what === 'clear') { clearRival(rk); modeSelect(ti, car, driver, nav.index); }
+      if (what === 'import') { const msg = await pickRivalFile(rk, t.key, car.id, driver.id); refreshData(); toast(msg); }
+      if (what === 'clear') { clearRival(rk); refreshData(); }
     };
-    el.querySelectorAll<HTMLElement>('[data-act]').forEach((b) =>
-      b.addEventListener('click', (e) => { e.stopPropagation(); void act(b.dataset.act!); }),
-    );
+    const actItems = items(el, '[data-act]').map((b): NavItem => ({ el: b, select: () => void act(b.dataset.act!) }));
     const onKey = (e: KeyboardEvent) => {
       if (!el.isConnected) { removeEventListener('keydown', onKey); return; }
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.code === 'KeyE') void act('export');
       if (e.code === 'KeyI') void act('import');
     };
@@ -563,16 +666,17 @@ export function showMenu(root: HTMLElement): void {
     const its = items(el);
     const condItems = conds.map((c, i) => {
       const row = its[3 + i];
-      const change = (d: number) => { c.step(d); row.querySelector('.v')!.textContent = c.value(); saveSetup(cs); el.querySelector('#mode-help')!.textContent = c.help; };
+      const change = (d: number) => { c.step(d); row.querySelector('.v')!.textContent = c.value(); saveSetup(cs); el.querySelector('#mode-help')!.textContent = c.help; refreshData(); };
       return { el: row, left: () => change(-1), right: () => change(1), select: () => change(1) };
     });
-    nav.set(
+    setNav(
       [
         { el: its[0], select: () => go(0) },
         { el: its[1], select: () => go(3) },
         { el: its[2], select: () => go(5) },
         ...condItems,
         { el: its[3 + conds.length], select: back },
+        ...actItems,
       ],
       {
         back,
@@ -584,7 +688,7 @@ export function showMenu(root: HTMLElement): void {
 
   // ---------------- setup (ASSETTO) ----------------
   function setupScreen(group: SetupGroup = 'auto', start = 0): void {
-    const s: Setup = loadSetup();
+    const s: Setup = sanitizeSetup(loadSetup());
     const car0 = CARS.find((c) => c.id === lastCarId()) ?? CARS[0];
     const aidName = (m: AidMode, serie: boolean) => (m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
     type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
@@ -656,7 +760,7 @@ export function showMenu(root: HTMLElement): void {
         </div>
         <div class="side">
           <div class="help" id="setup-help"></div>
-          ${group === 'auto' || group === 'guida' ? `<div class="effect">
+          ${group === 'auto' ? `<div class="effect">
             <div class="mine-title">EFFETTO</div>
             <table class="specs" id="effect"></table>
           </div>` : ''}
@@ -664,7 +768,9 @@ export function showMenu(root: HTMLElement): void {
       </div>
       <div class="hint">↑↓ VOCE · ◀ ▶ CAMBIA · ESC / B SALVA E ESCI</div>`);
 
-    // live "effect" panel: re-measure the car with this setup (debounced)
+    // live "effect" panel of the car setup: re-measure the car with it (debounced).
+    // The driving aids do not change what is measured (straight-line and steady-state
+    // limits of the car itself), so their section has no panel.
     const base = carRecord(car0).perf;
     let timer = 0;
     const updateEffect = () => {
@@ -713,7 +819,7 @@ export function showMenu(root: HTMLElement): void {
       });
     }
     navItems.push({ el: list[list.length - 1], select: () => { save(); settingsMenu(secIdx); } });
-    nav.set(navItems, {
+    setNav(navItems, {
       back: () => { save(); settingsMenu(secIdx); },
       start,
       onFocus: (i) => {
@@ -740,38 +846,27 @@ export function showMenu(root: HTMLElement): void {
   function controlsScreen(): void {
     const el = screen(`
       <div class="heading">COMANDI</div>
-      <table class="specs controls">
-        <tr><th></th><th>TASTIERA</th><th>JOYPAD</th></tr>
-        <tr><td>GAS / FRENO</td><td>↑ ↓ · W S</td><td>RT / LT</td></tr>
-        <tr><td>STERZO</td><td>← → · A D</td><td>STICK SINISTRO</td></tr>
-        <tr><td>FRENO A MANO</td><td>SPAZIO</td><td>A</td></tr>
-        <tr><td>PAUSA</td><td>ESC</td><td>START</td></tr>
-        <tr><td>RIMETTI IN PISTA</td><td>R</td><td>BACK</td></tr>
-        <tr><td>CAMERA</td><td>C</td><td>Y</td></tr>
-        <tr><td>GHOST ON/OFF</td><td>F</td><td>X</td></tr>
-        <tr><td>TELEMETRIA</td><td>T</td><td></td></tr>
-        <tr><td>AUDIO MUTO</td><td>M</td><td></td></tr>
-        <tr><td>BRANO SUCCESSIVO</td><td>J</td><td></td></tr>
-        <tr><td>MARCIA SU / GIU (MANUALE)</td><td>E / Q</td><td>RB / LB</td></tr>
-        <tr><td>RETROMARCIA</td><td colspan="2">TIENI IL FRENO DA FERMO</td></tr>
-      </table>
+      ${controlsTableHtml()}
       <div class="list"><div class="item" data-item>INDIETRO</div></div>
       <div class="hint">ESC / B INDIETRO</div>`);
-    nav.set([{ el: items(el)[0], select: () => settingsMenu(4) }], { back: () => settingsMenu(4) });
+    setNav([{ el: items(el)[0], select: () => settingsMenu(4) }], { back: () => settingsMenu(4) });
   }
 
   // ?schermata=auto|piloti|piste|assetto|classifiche|comandi opens a screen directly (debug/screenshots)
   const direct = new URLSearchParams(location.search).get('schermata');
   const directIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
-  if (direct === 'auto') carSelect(0, directIdx);
-  else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
-  else if (direct === 'piste') trackSelect(directIdx);
-  else if (direct === 'assetto') setupScreen((new URLSearchParams(location.search).get('sezione') as SetupGroup) || 'auto');
-  else if (direct === 'impostazioni') settingsMenu();
-  else if (direct === 'modo') modeSelect(lastTrackIndex(), GARAGE[0], DRIVERS[0]);
-  else if (direct === 'classifiche') rankingScreen(directIdx);
-  else if (direct === 'comandi') controlsScreen();
-  else if (direct === 'editor') editorScreen();
-  else if (direct === 'foto') photoScreen();
-  else title();
+  const open = (): void => {
+    if (direct === 'auto') carSelect(0, directIdx);
+    else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
+    else if (direct === 'piste') trackSelect(directIdx);
+    else if (direct === 'assetto') setupScreen((new URLSearchParams(location.search).get('sezione') as SetupGroup) || 'auto');
+    else if (direct === 'impostazioni') settingsMenu();
+    else if (direct === 'modo') modeSelect(lastTrackIndex(), GARAGE[0], DRIVERS[0]);
+    else if (direct === 'classifiche') rankingScreen(directIdx);
+    else if (direct === 'comandi') controlsScreen();
+    else if (direct === 'editor') editorScreen();
+    else if (direct === 'foto') photoScreen();
+    else title();
+  };
+  guard(open)!();
 }

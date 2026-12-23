@@ -46,16 +46,40 @@ export const RANKED_TRACKS: TrackEntry[] = TRACKS;
 /** the garage order and the car cards use these two (a street circuit and a fast one) */
 export const GARAGE_TRACKS: TrackEntry[] = ['monaco', 'monza'].map((key) => TRACKS.find((t) => t.key === key)!);
 
+/** road width (m) of a custom track saved without a usable one */
+const DEFAULT_CUSTOM_WIDTH = 11;
+
+/**
+ * A saved custom track as a menu / race entry, or null when the save cannot
+ * be a track (points that are not coordinates). A missing name or width gets
+ * a default instead of showing UNDEFINED or NaN on the card.
+ */
+export function customEntry(c: { key?: unknown; origin?: unknown; data?: Partial<TrackData> | null } | null | undefined): TrackEntry | null {
+  const d = c?.data;
+  if (!c || typeof c.key !== 'string' || !c.key || !d || !Array.isArray(d.points) || d.points.length < 4) return null;
+  const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  for (const p of d.points) {
+    if (!p || typeof p !== 'object' || !finite(p.x) || !finite(p.z)) return null;
+    if ((p.y !== undefined && !finite(p.y)) || (p.w !== undefined && !(finite(p.w) && p.w! > 0))) return null;
+  }
+  // at least three different places, or there is no loop to drive
+  if (new Set(d.points.map((p) => `${p.x},${p.z}`)).size < 3) return null;
+  const name = typeof d.name === 'string' && d.name.trim() ? d.name.trim() : 'Pista senza nome';
+  const width = finite(d.width) && d.width! > 0 ? d.width! : DEFAULT_CUSTOM_WIDTH;
+  const foto = c.origin === 'foto';
+  return {
+    key: c.key,
+    name,
+    place: foto ? 'disegnata su carta' : 'pista personale',
+    description: foto ? 'Importata da una foto del foglio.' : 'Creata con l’editor.',
+    data: { ...(d as TrackData), name, width },
+    custom: true,
+  };
+}
+
 /** built-in tracks + the ones made in the editor / imported from photos */
 export function allTracks(): TrackEntry[] {
-  const custom = loadCustomTracks().map((c) => ({
-    key: c.key,
-    name: c.data.name,
-    place: c.origin === 'foto' ? 'disegnata su carta' : 'pista personale',
-    description: c.origin === 'foto' ? 'Importata da una foto del foglio.' : 'Creata con l’editor.',
-    data: c.data,
-    custom: true,
-  }));
+  const custom = loadCustomTracks().map(customEntry).filter((t): t is TrackEntry => t !== null);
   return [...TRACKS, ...custom];
 }
 

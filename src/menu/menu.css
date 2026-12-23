@@ -15,9 +15,23 @@
 }
 
 .screen {
+  position: relative;
   min-height: 100%; box-sizing: border-box; padding: 40px 32px 28px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+  /* content wider than the window stays reachable from its left edge */
+  align-items: safe center;
 }
+.screen > * { max-width: 100%; box-sizing: border-box; }
+
+/* way back for touch and mouse, on every screen that has one (added by the menu's setNav);
+   fixed, so it stays in reach when a tall card scrolls the page */
+.back-btn {
+  position: fixed; top: 6px; left: 8px; z-index: 2; background: #000;
+  min-width: 44px; min-height: 44px; box-sizing: border-box; padding: 0 12px;
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; letter-spacing: 0.18em; opacity: 0.6; cursor: pointer; user-select: none;
+}
+.back-btn:hover { opacity: 1; }
 
 .logo {
   font-size: clamp(34px, 6vw, 72px); letter-spacing: 0.42em; margin-right: -0.42em;
@@ -30,8 +44,8 @@
 .desc { font-size: 12px; opacity: 0.85; text-transform: none; letter-spacing: 0.04em; max-width: 46ch; }
 
 /* --- lists / items --- */
-.list { display: flex; flex-direction: column; gap: 6px; min-width: 260px; align-items: stretch; }
-.list.wide { min-width: 460px; }
+.list { display: flex; flex-direction: column; gap: 6px; min-width: min(260px, 100%); align-items: stretch; }
+.list.wide { min-width: 0; width: min(460px, 100%); }
 .item {
   padding: 9px 22px; border: 1px solid transparent; cursor: pointer; text-align: center;
   transition: border-color 0.12s, box-shadow 0.12s;
@@ -47,7 +61,8 @@
 .setup-row.focus [data-arrow] { opacity: 1; }
 
 .setup { display: flex; gap: 36px; align-items: flex-start; }
-.setup .side { width: 330px; display: flex; flex-direction: column; gap: 22px; }
+.setup .list.wide { width: 460px; flex: 0 1 auto; }
+.setup .side { width: 330px; flex: 0 1 auto; display: flex; flex-direction: column; gap: 22px; }
 .help {
   min-height: 7.5em; border-left: 1px solid #fff; padding-left: 14px;
   text-transform: none; letter-spacing: 0.04em; font-size: 13px;
@@ -78,11 +93,11 @@ table.specs { border-collapse: collapse; font-size: 12px; width: 100%; }
 table.specs td, table.specs th { padding: 2px 0; text-align: left; font-weight: normal; }
 table.specs td:last-child { text-align: right; }
 table.specs .big { font-size: 15px; }
-table.controls { width: auto; min-width: 560px; }
+table.controls { width: auto; min-width: min(560px, 100%); }
 table.controls td, table.controls th { padding: 4px 18px; text-align: left !important; }
 
 /* --- race results --- */
-table.results { width: auto; min-width: 640px; font-size: 13px; }
+table.results { width: auto; min-width: min(640px, 100%); font-size: 13px; }
 table.results th, table.results td { padding: 4px 14px; text-align: left !important; }
 table.results tr.me td { text-decoration: underline; text-underline-offset: 4px; }
 
@@ -113,11 +128,22 @@ table.results tr.me td { text-decoration: underline; text-underline-offset: 4px;
   font-size: 10px; padding: 3px 7px; border: 1px solid rgba(255, 255, 255, 0.4); cursor: pointer;
 }
 .card-actions span:hover { border-color: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.5); }
-.toast { position: fixed; bottom: 70px; left: 0; right: 0; text-align: center; opacity: 0; transition: opacity 0.3s; }
-.toast.on { opacity: 1; }
+/* messages: appended to the body, outside #menu, so they carry their own colours and font */
+.toast {
+  position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%); z-index: 30;
+  box-sizing: border-box; max-width: calc(100vw - 24px); padding: 9px 18px;
+  color: #fff; background: #000; border: 1px solid #fff;
+  font: 13px/1.5 ui-monospace, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; text-align: center;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.45); box-shadow: 0 0 12px rgba(255, 255, 255, 0.35);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s, visibility 0.3s;
+}
+.toast.on { opacity: 1; visibility: visible; }
+.card-actions span.focus { border-color: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.5); }
 
 /* --- car carousel: one card at a time --- */
-.carousel { display: flex; align-items: center; gap: 28px; }
+/* a sideways swipe changes card; vertical moves still scroll the page */
+.carousel { display: flex; align-items: center; gap: 28px; touch-action: pan-y; }
+.carousel .row.single { min-width: 0; }
 .carousel .arrow { font-size: 28px; cursor: pointer; opacity: 0.6; padding: 12px; user-select: none; }
 .carousel .arrow:hover { opacity: 1; }
 .row.single .card:not(.focus) { display: none; }
@@ -140,14 +166,21 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
 .car-hero { position: relative; width: min(520px, 80vw); }
 .car-hero svg.draw { stroke-width: 0.018; }
 .car-draw { width: 100%; }
+/* speed lines: a strip one period wider than its window slides by one period.
+   Only `transform` is animated, so the compositor moves it without repainting. */
 .speedlines {
-  position: absolute; inset: 20% -10% 30% -10%;
+  position: absolute; inset: 20% -10% 30% -10%; overflow: hidden; z-index: -1; opacity: 0.6;
+}
+.speedlines::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% + 140px);
   background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255, 255, 255, 0.55) 46px 70px, transparent 70px 140px);
+  /* the mask is horizontal hairlines: it looks the same wherever the strip is */
   mask-image: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 22px);
   -webkit-mask-image: repeating-linear-gradient(0deg, #000 0 1px, transparent 1px 22px);
-  animation: speed 0.6s linear infinite; z-index: -1; opacity: 0.6;
+  animation: speed 0.6s linear infinite; will-change: transform;
 }
-@keyframes speed { from { background-position: 0 0; } to { background-position: -140px 0; } }
+@keyframes speed { from { transform: translateX(0); } to { transform: translateX(-140px); } }
+@media (prefers-reduced-motion: reduce) { .speedlines::before { animation: none; } }
 
 /* --- categories, ratings, rankings --- */
 .tabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; font-size: 11px; }
@@ -164,7 +197,12 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
 .bar > span { display: block; height: 100%; background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
 .bar-v { display: inline-block; min-width: 3ch; text-align: right; }
 table.scores td:first-child { font-size: 11px; }
-.ranking { max-height: 52vh; overflow-y: auto; }
+.tabs[data-item] { padding: 3px; border: 1px solid transparent; }
+.tabs[data-item].focus { border-color: rgba(255, 255, 255, 0.6); }
+/* the list takes the height left by the heading, the tabs and the lines below it */
+.ranking { max-height: max(170px, calc(100vh - 462px)); overflow-y: auto; }
+.ranking th { position: sticky; top: 0; background: #000; }
+.ranking tr.focus td { background: #fff; color: #000; text-shadow: none; }
 /* --- driver cards --- */
 .driver-card { display: flex; flex-direction: column; gap: 14px; width: min(560px, 86vw); }
 .driver-card table.traits td:first-child { padding-right: 18px; white-space: nowrap; vertical-align: top; }
@@ -178,6 +216,7 @@ table.scores td:first-child { font-size: 11px; }
 .car-card .pos { opacity: 0.55; margin-right: 12px; font-size: 0.8em; }
 .car-card .lock { font-size: 12px; letter-spacing: 0.12em; border: 1px solid rgba(255, 255, 255, 0.6); padding: 4px 8px; align-self: flex-start; }
 .car-card .lock.done { opacity: 0.6; border-color: rgba(255, 255, 255, 0.3); }
+.car-card .lock.new { background: #fff; color: #000; text-shadow: none; border-color: #fff; }
 .car-card.locked .car-draw, .car-card.locked .car-cols, .car-card.locked .desc, .car-card.locked .sub, .car-card.locked .note { opacity: 0.3; }
 
 /* globe on the track card: where the circuit is */
@@ -203,7 +242,6 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .car-hero { width: min(240px, 40vw); }
   .heading { font-size: 16px; }
   .item { padding: 7px 18px; }
-  .list.wide { min-width: 0; width: min(460px, 92vw); }
   .card { padding: 10px 12px; }
   .card-title { font-size: 15px; }
   .track-card svg.map { height: 120px; }
@@ -211,11 +249,12 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
 }
 
 /* --- main menu --- */
-.main-menu { min-width: 320px; }
+.main-menu { min-width: min(320px, 100%); }
 .item .sub-line {
   display: block; font-size: 10px; opacity: 0.55; letter-spacing: 0.1em; margin-top: 3px;
   text-transform: none;
 }
+.item .sub-line.news { opacity: 1; }
 .item.primary { font-size: 17px; letter-spacing: 0.22em; border-color: rgba(255, 255, 255, 0.35); padding: 12px 22px; }
 .item.primary.focus { border-color: #fff; }
 .lang-switch { font-size: 12px; letter-spacing: 0.2em; opacity: 0.7; }
@@ -225,3 +264,79 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
 .mode-cols { display: flex; gap: 48px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
 .mode-left { display: flex; flex-direction: column; gap: 18px; align-items: center; }
 .mode-left .desc { min-height: 5.5em; max-width: 40ch; }
+
+/* --- laptops: 650-760 px of height. The main screens fit without scrolling --- */
+@media (max-height: 780px) and (min-height: 521px) {
+  .screen { padding: 26px 32px 18px; gap: 16px; }
+  .logo { font-size: clamp(30px, 4.6vw, 52px); }
+  .car-hero { width: min(380px, 60vw); }
+  .main-menu .item { padding: 7px 22px; }
+  .main-menu .item.primary { padding: 9px 22px; }
+  .card { padding: 12px 18px; gap: 6px; }
+  .card-title { font-size: 18px; }
+  .car-card .car-draw { max-width: 330px; }
+  .car-card table.specs { font-size: 11px; }
+  .car-card table.specs td { padding: 1px 0; }
+  .track-card svg.map { height: 170px; }
+  table.controls td, table.controls th { padding: 1px 18px; }
+  .ranking { max-height: max(170px, calc(100vh - 406px)); }
+}
+
+/* --- narrow windows: portrait phones and tablets, small landscape phones --- */
+@media (max-width: 1000px) {
+  .track-card { width: min(600px, 92vw); }
+  .card.car-card { width: min(860px, 100%); }
+  .driver-card { width: min(560px, 100%); }
+  .carousel { gap: 6px; max-width: 100%; }
+  .carousel .arrow { padding: 12px 6px; }
+}
+@media (max-width: 900px) {
+  .setup { flex-direction: column; align-items: stretch; gap: 20px; width: min(460px, 100%); }
+  .setup .list.wide, .setup .side { width: auto; }
+  .help { min-height: 4.5em; }
+  table.controls td, table.controls th { padding: 3px 8px; }
+  table.results th, table.results td { padding: 4px 6px; }
+  .ranking { max-width: 100%; overflow-x: auto; }
+}
+@media (max-width: 640px) {
+  .screen { padding-left: 12px; padding-right: 12px; }
+  .heading { text-align: center; letter-spacing: 0.2em; }
+  .heading .count { display: block; margin: 4px 0 0; }
+  .back-btn .txt { display: none; }
+  /* no room beside the card: the two arrows sit in a row above it */
+  .carousel { flex-wrap: wrap; justify-content: center; gap: 0 28px; }
+  .carousel .row.single { order: 1; flex: 1 0 100%; }
+  .carousel .arrow { padding: 4px 18px; }
+  .car-cols { grid-template-columns: 1fr; }
+  .track-card { grid-template-columns: 1fr; }
+  .track-card .card-head { grid-column: 1; }
+  .card { width: auto; max-width: 100%; box-sizing: border-box; }
+  .track-card, .card.car-card, .driver-card { width: 100%; }
+  .setup-row { gap: 10px; }
+  .setup-row .v { min-width: 9ch; }
+  .setup-row .value { gap: 4px; }
+  table.results { font-size: 11px; letter-spacing: 0.04em; }
+  table.controls { font-size: 11px; letter-spacing: 0.04em; }
+  .bar { width: 80px; }
+  svg.globe { width: 84px; height: 84px; }
+}
+@media (max-width: 400px) {
+  #menu { letter-spacing: 0.06em; }
+  .item { padding-left: 8px; padding-right: 8px; }
+  .setup-row .v { min-width: 0; }
+  .heading { font-size: 17px; }
+}
+
+/* --- fingers: targets of at least 44 px, no keyboard or pad wording --- */
+@media (hover: none) and (pointer: coarse) {
+  .hint { display: none; }
+  .back-btn { opacity: 0.85; }
+  .item { padding-top: 12px; padding-bottom: 12px; }
+  .setup-row { align-items: center; padding-top: 0; padding-bottom: 0; }
+  .setup-row [data-arrow] { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; opacity: 0.8; }
+  .setup-row .value { gap: 0; }
+  .lang-switch span { display: inline-block; min-width: 44px; padding: 12px 6px; box-sizing: border-box; text-align: center; }
+  .card-actions span { padding: 13px 12px; }
+  .tabs .tab { padding: 12px 14px; }
+  .carousel .arrow { min-width: 44px; min-height: 44px; box-sizing: border-box; text-align: center; opacity: 0.85; }
+}
