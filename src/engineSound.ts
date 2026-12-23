@@ -265,7 +265,7 @@ export function motorPartials(s: EngineSound, rpm: number, load: number): { hz: 
  * stays below full scale with the volume at 10 (tests/engineDsp.test.ts), so
  * the output limiter only works on bangs and on the sum with the rest.
  */
-export const ENGINE_STAGE = 1.25;
+export const ENGINE_STAGE = 1.18;
 export function engineStageGain(s: EngineSound): number {
   return ENGINE_STAGE * s.loudness;
 }
