@@ -1,7 +1,7 @@
 import { DIFFS, TYRES } from '../physics/car';
 import { DEFAULT_SETUP, type Setup } from '../setup';
-import { CAMERA_PRESETS } from '../render/chaseCamera';
-import { isElevationStyle } from '../render/elevation';
+import { CAMERA_PRESETS } from '../render/cameraPresets';
+import { isElevationStyle } from '../render/elevationStyles';
 import type { DrivingStats } from '../stats';
 
 /**

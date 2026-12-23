@@ -4,7 +4,7 @@ import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
-import { carDescription, carTrait, lang, setLang } from '../i18n';
+import { carDescription, carTrait, lang, setLang, t as tr } from '../i18n';
 import { allTracks, GARAGE_TRACKS, RANKED_TRACKS } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import type { TrackGeometryStats } from '../trackStats';
@@ -15,9 +15,9 @@ import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFil
 import { Music, seedOf } from '../music';
 import { AUTO_KEYS, type SetupGroup } from '../setup';
 import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
-import { CAMERA_PRESETS } from '../render/chaseCamera';
+import { CAMERA_PRESETS } from '../render/cameraPresets';
 import { trackEvent } from '../analytics';
-import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevation';
+import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevationStyles';
 import { Nav, NavInput, swipeAction, type NavItem, type NavOptions } from './nav';
 import { TrackCache, type CachedTrack } from './trackCache';
 import { sessionRecordKey } from './sessionKey';
@@ -25,6 +25,7 @@ import { initGarageSeen, markGarageSeen, newCarIndex } from './garageNews';
 import { idealLap, sanitizeSetup, sanitizeStats } from './safe';
 import { controlsTableHtml } from './controls';
 import { esc } from '../util/html';
+import { bestLapOf } from '../race/records';
 import { showEditor } from '../editor/editor';
 import { showPhotoImport } from '../photo/photoImport';
 import { carSideSvg, elevationSvg, trackMapSvg } from './draw';
@@ -83,11 +84,12 @@ export function showMenu(root: HTMLElement): void {
   toastEl.className = 'toast';
   toastEl.id = 'toast';
   toastEl.setAttribute('role', 'status');
+  toastEl.setAttribute('translate', 'no'); // the toast translates its own text
   toastEl.setAttribute('aria-live', 'polite');
   document.body.appendChild(toastEl);
   let toastTimer = 0;
   const toast = (msg: string) => {
-    toastEl.textContent = msg.toUpperCase();
+    toastEl.textContent = tr(msg).toUpperCase(); // translated before the upper case, like the race messages
     toastEl.classList.add('on');
     clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toastEl.classList.remove('on'), 2500);
@@ -510,7 +512,7 @@ export function showMenu(root: HTMLElement): void {
         <div class="card track-card" data-item>
           <div class="card-head">
             <div class="head-text">
-              <div class="card-title">${esc(entry.name)}</div>
+              <div class="card-title"${entry.custom ? ' translate="no"' : ''}>${esc(entry.name)}</div>
               <div class="sub">${esc(entry.place)}</div>
               <div class="desc">${esc(entry.description)}</div>
             </div>
@@ -598,10 +600,11 @@ export function showMenu(root: HTMLElement): void {
     const dataHtml = (): string => {
       const rk = recKey();
       const st = sanitizeStats(loadStats(rk));
-      const best = loadGhost(rk)?.lapTime ?? st.bestLap;
+      // the faster of the ghost's lap and the statistics', as the race shows it
+      const best = bestLapOf(loadGhost(rk)?.lapTime, st.bestLap);
       // best dry lap made before drivers existed: shown, but not counted as this driver's
       const lk = legacyRecordKey(t.key, car.id);
-      const legacy = cs.weather === 'pioggia' ? null : loadGhost(lk)?.lapTime ?? sanitizeStats(loadStats(lk)).bestLap;
+      const legacy = cs.weather === 'pioggia' ? null : bestLapOf(loadGhost(lk)?.lapTime, sanitizeStats(loadStats(lk)).bestLap);
       return `
         <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short} · ${cs.weather.toUpperCase()}</div>
         <table class="specs">

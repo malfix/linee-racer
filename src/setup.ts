@@ -1,6 +1,7 @@
 import { TYRES, type Car, type DiffType } from './physics/car';
 import { setStickExponent } from './input';
-import { isElevationStyle, type ElevationStyle } from './render/elevation';
+import { saveItem } from './race/storage';
+import { isElevationStyle, type ElevationStyle } from './render/elevationStyles';
 import type { Sky, TimeOfDay, Weather } from './render/weather';
 import type { Difficulty } from './opponents';
 
@@ -104,11 +105,8 @@ export function loadSetup(): Setup {
 }
 
 export function saveSetup(s: Setup): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION }));
-  } catch {
-    /* storage disabled: setup lasts for this session */
-  }
+  // when the storage is full old ghosts make room; if it is disabled the setup lasts for this session
+  saveItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION }));
 }
 
 const SPRING_SCALE = { morbide: 0.75, standard: 1, rigide: 1.35 } as const;
