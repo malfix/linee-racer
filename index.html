@@ -146,6 +146,12 @@
       body.manual-box #touch > .t-shift { display: flex; }
       .t-up { right: max(10px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + 44vh + 10px); width: 76px; height: 48px; }
       .t-down { right: calc(max(10px, env(safe-area-inset-right)) + 166px); bottom: max(12px, env(safe-area-inset-bottom)); width: 54px; height: 32vh; }
+      /* left-handed (body.touch-mirror, src/touch.ts): the sides swap, the gas stays on the outside */
+      body.touch-mirror .t-gas, body.touch-mirror .t-up { right: auto; left: max(10px, env(safe-area-inset-left)); }
+      body.touch-mirror .t-brake, body.touch-mirror .t-hand { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 86px); }
+      body.touch-mirror .t-down { right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 166px); }
+      body.touch-mirror .t-steer { left: auto; right: 0; }
+      body.touch-mirror .t-hint { flex-direction: row-reverse; padding: 0 12vw 0 9vw; }
       /* replay: nothing to drive, the pause button leaves it; camera and play / pause beside it */
       #touch .t-rp { display: none; }
       body.replay-mode #touch .t-pedal, body.replay-mode #touch .t-steer, body.replay-mode #touch .t-hint,
@@ -169,6 +175,10 @@
       body.touch-mode #help { display: none !important; }
       body.touch-mode #tach { right: calc(max(10px, env(safe-area-inset-right)) + 172px); }
       body.touch-mode.manual-box #tach { right: calc(max(10px, env(safe-area-inset-right)) + 232px); }
+      /* left-handed: the dial stays in its corner, the map moves right of the pedals */
+      body.touch-mode.touch-mirror #tach { right: max(10px, env(safe-area-inset-right)); }
+      body.touch-mode.touch-mirror #minimap { left: calc(max(10px, env(safe-area-inset-left)) + 172px); }
+      body.touch-mode.touch-mirror.manual-box #minimap { left: calc(max(10px, env(safe-area-inset-left)) + 232px); }
 
       /* ---- compact HUD: no dial, no minimap, small texts. The size of the screen
          decides it, not the way the player steers (COMPACT_QUERY in src/hudLogic.ts) ---- */

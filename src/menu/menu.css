@@ -248,6 +248,22 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .overlay { gap: 10px; }
 }
 
+/* a phone held sideways (about 800 x 390): the title screen in two columns, so
+   every entry is on screen; in the car list the way to the next car comes
+   before the card (the card is taller than the screen and scrolls) */
+@media (max-height: 520px) and (min-width: 641px) {
+  .screen:has(> .main-menu) {
+    display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto auto;
+    align-content: center; justify-content: center; justify-items: center; align-items: center; gap: 8px 36px;
+  }
+  .screen:has(> .main-menu) > .main-menu { grid-column: 2; grid-row: 1 / -1; gap: 2px; }
+  .screen:has(> .main-menu) > .lang-switch { grid-column: 1; }
+  .main-menu .item.primary { padding: 9px 18px; }
+  .screen > .heading { order: -2; }
+  .screen > .garage-progress { order: -1; }
+  .screen > .garage-progress .note { display: none; }
+}
+
 /* --- main menu --- */
 .main-menu { min-width: min(320px, 100%); }
 .item .sub-line {
@@ -297,6 +313,11 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .carousel { gap: 6px; max-width: 100%; }
   .carousel .arrow { padding: 12px 6px; }
 }
+@media (max-width: 1000px) {
+  /* the way back sits in the top left corner: the heading stays clear of it, its second part on a line of its own */
+  .heading { text-align: center; padding: 0 118px; }
+  .heading .count { display: block; margin: 2px 0 0; }
+}
 @media (max-width: 900px) {
   .setup { flex-direction: column; align-items: stretch; gap: 20px; width: min(460px, 100%); }
   .setup .list.wide, .setup .side { width: auto; }
@@ -307,8 +328,8 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
 }
 @media (max-width: 640px) {
   .screen { padding-left: 12px; padding-right: 12px; }
-  .heading { text-align: center; letter-spacing: 0.2em; }
-  .heading .count { display: block; margin: 4px 0 0; }
+  .heading { letter-spacing: 0.2em; padding: 0 44px; }
+  .heading .count { margin: 4px 0 0; }
   .back-btn .txt { display: none; }
   /* no room beside the card: the two arrows sit in a row above it */
   .carousel { flex-wrap: wrap; justify-content: center; gap: 0 28px; }

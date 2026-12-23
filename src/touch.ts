@@ -8,6 +8,9 @@
  *   the left half (relative to where the finger landed); a ring shows while
  *   steering. With tilt on (pause menu), hold the phone like a wheel: roll
  *   from gravity, zeroed when enabled; a tap in the left half re-centres.
+ * - left-handed (pause menu, PEDALI: A SINISTRA): the two sides swap, pedals
+ *   under the left thumb with the gas still on the outside, steering on the
+ *   right (body.touch-mirror; the styles are in index.html).
  * - one small pause button. Back on track, camera and the steering mode are
  *   in the pause menu.
  * - manual gearbox (body.manual-box, set by the HUD): two shift paddles.
@@ -19,7 +22,7 @@
  * put away again after a second of driving with keys or a gamepad. The HUD
  * layout is a separate matter: the size of the screen decides it (index.html).
  */
-import { SteerGrab, TouchModeSwitch, type DriveSource } from './hudLogic';
+import { pedalSide, SteerGrab, TouchModeSwitch, type DriveSource, type PedalSide } from './hudLogic';
 
 export interface TouchState {
   throttle: number;
@@ -30,6 +33,7 @@ export interface TouchState {
 }
 
 const TILT_KEY = 'linee-racer-tilt';
+const SIDE_KEY = 'linee-racer-pedali';
 /** degrees of roll for full lock */
 const TILT_FULL = 32;
 /** drag distance for full lock, as a share of the screen width */
@@ -59,6 +63,7 @@ export class TouchControls {
   private tilt = false;
   private tiltZero: number | null = null;
   private tiltAngle = 0;
+  private side: PedalSide = 'destra';
 
   constructor(private press: (code: string) => void) {
     this.root = document.createElement('div');
@@ -73,7 +78,7 @@ export class TouchControls {
       <button class="t-btn t-pause" data-key="Escape" aria-label="pausa"><span class="t-live">II</span><span class="t-rp">✕</span></button>
       <button class="t-btn t-rp t-rp-cam" data-key="KeyC" aria-label="camera">CAM</button>
       <button class="t-btn t-rp t-rp-play" data-key="Space" aria-label="pausa">▶ ❚❚</button>
-      <div class="t-hint"><span>◀ STERZO ▶</span><span>FRENO · GAS</span></div>
+      <div class="t-hint"><span>◀ STERZO ▶</span><span class="t-hint-pedals">FRENO · GAS</span></div>
       <div class="t-rotate"><span>RUOTA IL TELEFONO</span></div>`;
     document.body.appendChild(this.root);
     this.knob = this.root.querySelector('.t-knob')!;
@@ -95,8 +100,28 @@ export class TouchControls {
       if (upright.matches && this.visible && b.contains('race-mode') && !b.contains('replay-mode')) this.press('Escape');
     });
     try {
+      this.applySide(pedalSide(localStorage.getItem(SIDE_KEY)));
       if (localStorage.getItem(TILT_KEY) === '1') void this.setTilt(true);
     } catch { /* storage disabled */ }
+  }
+
+  /** which thumb has the pedals: 'destra' (default) or 'sinistra' (left-handed) */
+  get pedals(): PedalSide {
+    return this.side;
+  }
+
+  /** swap the sides of pedals and steering (pause menu); kept for the next races */
+  togglePedals(): PedalSide {
+    this.applySide(this.side === 'destra' ? 'sinistra' : 'destra');
+    try { localStorage.setItem(SIDE_KEY, this.side); } catch { /* storage disabled */ }
+    return this.side;
+  }
+
+  private applySide(side: PedalSide): void {
+    this.side = side;
+    document.body.classList.toggle('touch-mirror', side === 'sinistra');
+    // the hint names the pedals in the order they are on screen
+    this.root.querySelector('.t-hint-pedals')!.textContent = side === 'sinistra' ? 'GAS · FRENO' : 'FRENO · GAS';
   }
 
   /** steering by tilting the phone */
