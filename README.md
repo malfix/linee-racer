@@ -63,7 +63,7 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     track* with the car before it. A lap at Monaco unlocks nothing at Monza.
     Locked cars are shown, with what it takes to open them.
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
-  - **Mode**: free practice, or a 3- or 5-lap race against 3 AI opponents. The
+  - **Mode**: free practice, or a 1-, 3- or 5-lap race against 3 AI opponents. The
     conditions of the race are chosen here: **difficulty** of the opponents
     (facile / medio / difficile: pace, how late they brake, how they use the
     slipstream), **weather** (dry or rain) and **time** (day or night). This
