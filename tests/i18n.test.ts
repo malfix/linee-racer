@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { enNumber, translateText } from '../src/i18n';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { enNumber, pickLang, translateText } from '../src/i18n';
 import { UI_EN } from '../src/i18n/uiEn';
 import { CARS_EN } from '../src/i18n/carsEn';
 import { CARS } from '../src/cars';
@@ -21,20 +21,147 @@ describe('English interface', () => {
 
   it('numbers become English', () => {
     expect(enNumber('4,0')).toBe('4.0');
-    expect(enNumber('19.000')).toBe('19,000');
     expect(enNumber('1:23.456')).toBe('1:23.456');
     expect(translateText('GIRO 2 / 5')).toBe('LAP 2 / 5');
     expect(translateText('REPLAY ULTIMI 60 S')).toBe('REPLAY LAST 60 S');
+  });
+
+  it('a number printed by the code passes unchanged: a point is never a thousands mark', () => {
+    expect(enNumber('19.000')).toBe('19.000');
+    expect(enNumber('83.456')).toBe('83.456');
+    expect(translateText('GIRO MIGLIORE 83.456 S')).toBe('BEST LAP 83.456 S');
+    expect(translateText('giro migliore 9.133 s')).toBe('best lap 9.133 s');
+    expect(translateText('curva molto stretta (raggio 4.125 m): un tornante va oltre lo sterzo'))
+      .toBe('very tight corner (radius 4.125 m): the hairpin is beyond the steering lock');
   });
 
   it('templates, case, separators, spec words', () => {
     expect(translateText('NUOVA AUTO SBLOCCATA SU QUESTA PISTA: FERRARI F40')).toBe('NEW CAR UNLOCKED ON THIS TRACK: FERRARI F40');
     expect(translateText('BLOCCATA · completa un giro di SPA con FERRARI F40')).toBe('LOCKED · complete a lap of SPA with FERRARI F40');
     expect(translateText('1987 · motore centrale · trazione posteriore')).toBe('1987 · mid engine · rear-wheel drive');
+    expect(translateText('2021 · elettrica · trazione integrale')).toBe('2021 · electric · all-wheel drive');
     expect(translateText('V8 2,9 BITURBO')).toBe('V8 2.9 TWIN-TURBO');
     expect(translateText('  PAUSA ')).toBe('  PAUSE ');
     expect(translateText('Ferrari F40')).toBe('Ferrari F40');
     expect(translateText('⚠ PISTA MOLTO CORTA')).toBe('⚠ VERY SHORT TRACK');
+  });
+
+  // exact English, so that a half-translated line fails too
+  it('menu, replay and card texts', () => {
+    const cases: [string, string][] = [
+      ['↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO', '↑↓ CHOOSE · ENTER / A CONFIRM · ESC / B BACK'],
+      ['◀ ▶ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO', '◀ ▶ CHOOSE · ENTER / A CONFIRM · ESC / B BACK'],
+      ['↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', '↑↓ CHOOSE · ENTER / A CONFIRM · ESC / B RESUME'],
+      ['GIRO COMPLETATO A MONACO ✓', 'LAP COMPLETED AT MONACO ✓'],
+      ['GIRO COMPLETATO A CITTÀ DEL MESSICO ✓', 'LAP COMPLETED AT MEXICO CITY ✓'],
+      ['CON', 'WITH'],
+      ['1.0 LINEARE', '1.0 LINEAR'],
+      ['INSEGUIMENTO', 'CHASE'],
+      ['C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI', 'C CAMERA · SPACE PAUSE · ◀ ▶ FAST · ESC EXIT'],
+      ['0.76 G · 0.79 G A 117', '0.76 G · 0.79 G AT 117'],
+      ['2:36.455 · 49°/50', '2:36.455 · 49/50'],
+      ['ALTA 40°', 'HIGH 40°'],
+      ['BORDI', 'TRACKSIDE'],
+      ['SCIA', 'SLIPSTREAM'],
+      ['FRENO · GAS', 'BRAKE · THROTTLE'],
+      ['GAS / FRENO', 'THROTTLE / BRAKE'],
+      ['Autodromo Nazionale', 'Autodromo Nazionale'],
+      ['(dichiarati)', '(claimed)'],
+      ['(1100 DICH.)', '(1100 CLAIMED)'],
+      ['MUSCLE CAR E AMERICANE', 'AMERICAN MUSCLE'],
+      // race messages, as flashed (upper-case) and as written
+      ['GIRO 2 / 3', 'LAP 2 / 3'],
+      ['CAMERA: ALTA 40°', 'CAMERA: HIGH 40°'],
+      ['GOMME DI SERIE', 'TYRES STOCK'],
+      ['audio muto', 'audio muted'],
+      ['NUOVA AUTO SBLOCCATA SU QUESTA PISTA: TOYOTA SUPRA RZ', 'NEW CAR UNLOCKED ON THIS TRACK: TOYOTA SUPRA RZ'],
+      ['bloccata: completa un giro di Monza con Honda NSX', 'locked: complete a lap of Monza with Honda NSX'],
+    ];
+    for (const [itx, en] of cases) expect(translateText(itx), itx).toBe(en);
+  });
+
+  it('spec lines read as English, not word by word', () => {
+    const cases: [string, string][] = [
+      ['V6 1,5 TURBO HONDA RA168E', 'V6 1.5 TURBO HONDA RA168E'],
+      ['V10 3,0 ASPIRATO (TIPO 053)', 'V10 3.0 NA (TIPO 053)'],
+      ['V12 6,0 ASPIRATO', 'V12 6.0 NA'],
+      ['6 CILINDRI IN LINEA 3,8 ASPIRATO XK', 'STRAIGHT-6 3.8 NA XK'],
+      ['12 CILINDRI BOXER 4,9 ASPIRATO', 'FLAT-12 4.9 NA'],
+      ['4 CILINDRI 1,275 ASPIRATO A-SERIES', '4-CYL. 1.275 NA A-SERIES'],
+      ['V8 4,6 ASPIRATO + 2 MOTORI ELETTRICI', 'V8 4.6 NA + 2 ELECTRIC MOTORS'],
+      ['7 MARCE DOPPIA FRIZIONE', '7-SPEED DUAL-CLUTCH'],
+      ['7 MARCE ROBOTIZZATO', '7-SPEED AUTOMATED MANUAL'],
+      ['5 MARCE MANUALE', '5-SPEED MANUAL'],
+      ['MONOMARCIA', 'SINGLE-SPEED'],
+      ['471 CV @ 7000 ', '471 PS @ 7000 '],
+      ['(478 CV)', '(478 PS)'],
+      ['(290 CV LORDI)', '(290 PS GROSS)'],
+    ];
+    for (const [itx, en] of cases) expect(translateText(itx), itx).toBe(en);
+  });
+
+  /** words of the Italian keys that no English text uses: a text that still has one is not translated */
+  const words = (s: string) => s.toLowerCase().match(/[a-zàèéìòù]{3,}/g) ?? [];
+  const italianOnly = (() => {
+    const en = new Set<string>();
+    for (const [, e] of UI_EN) for (const w of words(e)) en.add(w);
+    for (const c of Object.values(CARS_EN)) for (const v of Object.values(c)) for (const w of words(String(v))) en.add(w);
+    const out = new Set<string>();
+    for (const [i] of UI_EN) for (const w of words(i)) if (!en.has(w)) out.add(w);
+    // spec-line words that only the word rules know
+    for (const w of ['cilindri', 'aspirato', 'marce', 'frizione', 'robotizzato', 'sequenziale', 'monomarcia', 'motore', 'motori', 'trazione', 'iniezione', 'compressore', 'lordi']) out.add(w);
+    out.delete('tipo'); // "Tipo 053" is the name of Ferrari's engine
+    return out;
+  })();
+  const leftovers = (text: string) => words(translateText(text)).filter((w) => italianOnly.has(w));
+
+  it('every line of every car card is English', () => {
+    for (const c of CARS) {
+      const r = c.real!;
+      const lines = [
+        r.engine.desc.toUpperCase(),
+        r.gearbox.gears === 1 ? 'MONOMARCIA' : `${r.gearbox.gears} MARCE ${r.gearbox.type.toUpperCase()}`,
+        c.layout,
+        `${r.engine.cv} CV${r.engine.gross ? ' LORDI' : ''}`,
+        r.tyres.front, r.tyres.rear,
+      ];
+      for (const l of lines) {
+        const en = translateText(l);
+        expect(leftovers(l), `${c.id}: ${l} -> ${en}`).toEqual([]);
+        expect(en, c.id).not.toMatch(/\d,\d|N\/A| CV\b/);
+      }
+    }
+  });
+
+  /**
+   * The static texts of the interface, read from the sources: tag contents,
+   * labels and help texts, flashed messages (interpolated values become 7).
+   * None may come out of the translation with an Italian word left in it.
+   * A new Italian text fails here until its English is in uiEn.ts.
+   */
+  it('no Italian is left in the texts of the interface sources', () => {
+    // to add once their texts are in the dictionary: src/editor/editor.ts, src/photo/photoImport.ts
+    const sources = import.meta.glob<string>(
+      ['../index.html', '../src/main.ts', '../src/menu/menu.ts', '../src/race.ts', '../src/hud.ts', '../src/touch.ts'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    const bad: string[] = [];
+    let seen = 0;
+    for (const [f, src] of Object.entries(sources)) {
+      const found = new Set<string>();
+      for (const m of src.matchAll(/>([^<>`]*[A-Za-zÀ-ù][^<>`]*)</g)) found.add(m[1]);
+      for (const m of src.matchAll(/(?:label|help|placeholder|title|desc|name): '((?:[^'\\]|\\.)+)'/g)) found.add(m[1].replace(/\\'/g, "'"));
+      for (const m of src.matchAll(/(?:flash|toast)\(\s*[`'"]((?:[^`'"\\]|\\.)+)[`'"]/g)) found.add(m[1]);
+      for (const raw of found) {
+        const text = raw.replace(/\$\{[^{}]*\}/g, '7').trim();
+        if (text.includes('${') || text.includes('\n')) continue; // nested expression or code, not a text
+        seen++;
+        const left = leftovers(text);
+        if (left.length) bad.push(`${f}: ${JSON.stringify(text)} -> ${JSON.stringify(translateText(text))} [${left.join(', ')}]`);
+      }
+    }
+    expect(seen).toBeGreaterThan(150);
+    expect(bad).toEqual([]);
   });
 
   it('every car, track and driver has its English text', () => {
@@ -51,5 +178,43 @@ describe('English interface', () => {
       expect(translateText(d.bonus.desc), d.bonus.desc).not.toBe(d.bonus.desc);
       expect(translateText(d.bonus.label), d.bonus.label).not.toBe(d.bonus.label);
     }
+  });
+});
+
+describe('starting language', () => {
+  it('?lang= first, then the saved choice, then the browser', () => {
+    expect(pickLang('en', 'it', 'it-IT')).toEqual({ lang: 'en', fromQuery: true });
+    expect(pickLang('it', 'en', 'en-GB')).toEqual({ lang: 'it', fromQuery: true });
+    expect(pickLang('fr', 'en', 'it-IT')).toEqual({ lang: 'en', fromQuery: false });
+    expect(pickLang(null, 'it', 'en-US')).toEqual({ lang: 'it', fromQuery: false });
+    expect(pickLang(null, 'xx', 'it-CH')).toEqual({ lang: 'it', fromQuery: false });
+    expect(pickLang(null, null, 'de-DE')).toEqual({ lang: 'en', fromQuery: false });
+    expect(pickLang(null, null, undefined)).toEqual({ lang: 'it', fromQuery: false });
+  });
+
+  describe('at load', () => {
+    const g = globalThis as { location?: unknown; localStorage?: unknown };
+    const before = { location: g.location, localStorage: g.localStorage };
+    afterEach(() => { g.location = before.location; g.localStorage = before.localStorage; vi.resetModules(); });
+    const load = async (search: string, saved: string | null) => {
+      const store = new Map<string, string>(saved ? [['linee-racer:lingua', saved]] : []);
+      g.location = { search };
+      g.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
+      vi.resetModules();
+      const mod = await import('../src/i18n');
+      return { lang: mod.lang, saved: store.get('linee-racer:lingua') ?? null };
+    };
+
+    it('a ?lang= link is saved, so the pages loaded without it keep the language', async () => {
+      expect(await load('?nopad&lang=en', null)).toEqual({ lang: 'en', saved: 'en' });
+      expect(await load('?lang=it', 'en')).toEqual({ lang: 'it', saved: 'it' });
+      // the race page the menu opens has no lang parameter
+      expect(await load('?pista=monza&auto=honda-nsx', 'en')).toEqual({ lang: 'en', saved: 'en' });
+    });
+
+    it('nothing is saved without the parameter, or with an unknown value', async () => {
+      expect((await load('', null)).saved).toBeNull();
+      expect((await load('?lang=de', null)).saved).toBeNull();
+    });
   });
 });

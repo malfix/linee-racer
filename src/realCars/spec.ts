@@ -84,6 +84,8 @@ export interface RealCarSpec {
     gross?: boolean;
     /** power figure shown when the declared one is not the real one (e.g. 280 CV "gentlemen's agreement") */
     declaredCv?: number;
+    /** V8 with a flat-plane crank when its size would suggest a cross-plane one (see engineFromSpec) */
+    flatPlane?: boolean;
   };
   /** declared mass (kg) as usually quoted */
   massKg: number;
@@ -192,9 +194,12 @@ export function torqueCurve(s: RealCarSpec): [number, number][] {
   const idle = e.idle ?? (e.kind === 'elettrico' ? 500 : 900);
   const red = e.redline;
   const w = (n: number) => (n * 2 * Math.PI) / 60;
-  const nT = e.kind === 'elettrico' ? idle : e.nmRpm;
-  const nT2 = e.nmRpmEnd ?? nT;
-  const nP = e.kind === 'elettrico' ? red : e.cvRpm;
+  const ev = e.kind === 'elettrico';
+  const nT = ev ? idle : e.nmRpm;
+  // an electric motor holds its peak torque up to the base speed, where torque × speed
+  // reaches the peak power, and follows constant power from there to the top
+  const nT2 = e.nmRpmEnd ?? (ev ? Math.min(red, Math.max(idle, Math.round((P / Tpk) * 60 / (2 * Math.PI)))) : nT);
+  const nP = ev ? red : e.cvRpm;
   const Tp = P / w(nP);
   const f0 = { aspirato: 0.6, turbo: 0.42, compressore: 0.7, elettrico: 1, ibrido: 0.8 }[e.kind];
   const base = (n: number): number => {
@@ -204,7 +209,9 @@ export function torqueCurve(s: RealCarSpec): [number, number][] {
     return Tp * Math.pow(nP / n, 1.6);
   };
   const pts = new Set<number>([idle, nT, nT2, nP, red]);
-  const N = 24;
+  // the constant-power stretch of an electric motor spans most of the range: more points,
+  // or the straight lines between them would sit above the declared power
+  const N = ev ? 96 : 24;
   for (let i = 0; i <= N; i++) pts.add(Math.round(idle + ((red - idle) * i) / N));
   return [...pts]
     .filter((n) => n >= idle && n <= red)
@@ -232,7 +239,9 @@ export function gearing(s: RealCarSpec, rRear: number): { gears: number[]; final
   return { gears, finalDrive, topKmh };
 }
 
-const RIDE: Record<Category, number> = { formula: 3.2, hyper: 1.8, sport: 1.6, muscle: 1.25, rally: 1.6, classic: 1.3 };
+/** ride frequency (Hz): racing cars, then road cars by menu category */
+const RIDE_RACE = 3.2;
+const RIDE_ROAD: Record<Category, number> = { formula: 1.6, hyper: 1.8, sport: 1.6, muscle: 1.25, rally: 1.6, classic: 1.3 };
 
 /** smallest ratio between consecutive gears (rpm drop after an upshift) */
 function minStep(gears: number[]): number {
@@ -262,7 +271,9 @@ export function buildParams(s: RealCarSpec): CarParams {
   const Ix = (m * (d.width ** 2 + d.height ** 2) / 12) * 0.9;
 
   // suspension: spring for the ride frequency, ~30% damping (45% racing)
-  const ride = s.ride ?? (isRace ? RIDE.formula : RIDE[s.category]);
+  // racing set-up comes from the car (race), not from the menu category it is listed in:
+  // a road car among the competition cars (Delta Integrale) rides and steers like a road car
+  const ride = s.ride ?? (isRace ? RIDE_RACE : RIDE_ROAD[s.category]);
   const cornerF = (m * (b / L)) / 2, cornerR = (m * (a / L)) / 2;
   const kF = cornerF * (2 * Math.PI * ride) ** 2;
   const kR = cornerR * (2 * Math.PI * ride * 1.06) ** 2; // rear slightly stiffer: flat ride
@@ -290,7 +301,7 @@ export function buildParams(s: RealCarSpec): CarParams {
   const shift = s.gearbox.shiftTime ?? { manuale: 0.25, sequenziale: 0.08, 'doppia frizione': 0.07, automatico: 0.18, robotizzato: 0.12, monomarcia: 0.1 }[s.gearbox.type];
   const engineInertia = ev ? 0.04 : (0.05 + 0.03 * e.liters) * (isRace ? 0.6 : 1);
   const wheelInertia = 12 * rR * rR * Math.max(0.7, Math.sqrt(wR / 0.25));
-  const steer = s.maxSteer ?? (open ? 0.4 : s.category === 'formula' ? 0.42 : 0.55);
+  const steer = s.maxSteer ?? (open ? 0.4 : isRace ? 0.42 : 0.55);
 
   return {
     ...DEFAULT_CAR,
