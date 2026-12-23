@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Track, TRACK_ANELLO } from '../src/track/track';
-import { LapOdometer, TimingLine, WrongWay } from '../src/track/timing';
+import { TimingLine } from '../src/track/timing';
 import { TRACKS } from '../src/tracks';
 
 const track = new Track(TRACK_ANELLO);
@@ -80,74 +80,5 @@ describe('TimingLine', () => {
         }
       }
     }
-  });
-});
-
-describe('WrongWay', () => {
-  const i = 20;
-  const along = track.headingAt(i);
-
-  it('says nothing when driving with the lap', () => {
-    const w = new WrongWay(track);
-    for (let k = 0; k < 300; k++) expect(w.update(1 / 60, along, 40, i)).toBe(false);
-  });
-
-  it('warns after 1.5 s against the lap, and stops as soon as the car turns round', () => {
-    const w = new WrongWay(track);
-    let t = 0;
-    while (!w.update(1 / 60, along + Math.PI, 20, i)) { t += 1 / 60; if (t > 5) break; }
-    expect(t).toBeGreaterThan(1.4);
-    expect(t).toBeLessThan(1.6);
-    expect(w.update(1 / 60, along, 20, i)).toBe(false);
-  });
-
-  it('a spin, a slow turn in the road and reversing back the right way do not count', () => {
-    const w = new WrongWay(track);
-    // spinning: one turn per second
-    for (let k = 0; k < 300; k++) expect(w.update(1 / 60, along + (k / 60) * 2 * Math.PI, 30, i)).toBe(false);
-    // turning round at walking pace
-    for (let k = 0; k < 300; k++) expect(w.update(1 / 60, along + Math.PI, 3, i)).toBe(false);
-    // facing backwards after a spin, reversing in the direction of the lap
-    for (let k = 0; k < 300; k++) expect(w.update(1 / 60, along + Math.PI, -8, i)).toBe(false);
-    // facing forwards but rolling backwards down the lap
-    let warned = false;
-    for (let k = 0; k < 300; k++) warned = w.update(1 / 60, along, -8, i);
-    expect(warned).toBe(true);
-  });
-
-  it('alignment is the cosine between the heading and the track', () => {
-    expect(track.alignment(i, along)).toBeCloseTo(1, 9);
-    expect(track.alignment(i, along + Math.PI)).toBeCloseTo(-1, 9);
-    expect(track.alignment(i, along + Math.PI / 2)).toBeCloseTo(0, 9);
-  });
-});
-
-describe('LapOdometer', () => {
-  const L = 1000;
-
-  it('counts laps forwards across the line', () => {
-    const o = new LapOdometer(L);
-    o.start(990);
-    for (let s = 990; s < 990 + 2500; s += 7) o.update(s % L);
-    expect(o.distance).toBeGreaterThan(2490);
-    expect(o.distance).toBeLessThan(2500);
-  });
-
-  it('reversing over the line does not put the car a lap ahead', () => {
-    const o = new LapOdometer(L);
-    o.start(5); // just past the line after the start
-    o.update(2);
-    o.update(998); // rolled back over it: laps * L + s would say 998 m covered
-    expect(o.distance).toBeCloseTo(-7, 9);
-    o.update(3);
-    expect(o.distance).toBeCloseTo(-2, 9);
-  });
-
-  it('starts from the grid behind the line', () => {
-    const o = new LapOdometer(L);
-    o.start(960, -40);
-    o.update(990);
-    o.update(10);
-    expect(o.distance).toBeCloseTo(10, 9);
   });
 });

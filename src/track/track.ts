@@ -256,16 +256,6 @@ export class Track {
     return Math.atan2(s.tx, s.tz);
   }
 
-  /**
-   * How much a heading (rad, Car convention) points along the lap at sample i:
-   * 1 = with the track, −1 = against it (cosine of the angle between the two).
-   */
-  alignment(i: number, heading: number): number {
-    const n = this.samples.length;
-    const s = this.samples[((i % n) + n) % n];
-    return Math.sin(heading) * s.tx + Math.cos(heading) * s.tz;
-  }
-
   indexAtS(s: number): number {
     const n = this.samples.length;
     return ((Math.round(s / (this.length / n)) % n) + n) % n;
