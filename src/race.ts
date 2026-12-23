@@ -589,6 +589,7 @@ function runRace(params: URLSearchParams): void {
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
       ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
+      ...(touch.visible ? [{ label: () => `PEDALI: ${touch.pedals === 'sinistra' ? 'A SINISTRA' : 'A DESTRA'}`, select: () => { touch.togglePedals(); }, stay: true }] : []),
       // each replay is offered only when there is something to show
       ...(lastLapClip ? [{ label: () => 'REPLAY ULTIMO GIRO', select: () => startReplay('lap') }] : []),
       ...(replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),

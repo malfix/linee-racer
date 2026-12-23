@@ -183,6 +183,14 @@ export class TouchModeSwitch {
   }
 }
 
+/** which thumb has the on-screen pedals */
+export type PedalSide = 'destra' | 'sinistra';
+
+/** the saved side of the pedals; anything else (never chosen, a damaged value) is the right */
+export function pedalSide(saved: string | null | undefined): PedalSide {
+  return saved === 'sinistra' ? 'sinistra' : 'destra';
+}
+
 /**
  * The steering thumb: the first finger in the zone owns the steering until it
  * lifts; a palm or a second finger landing there is ignored.

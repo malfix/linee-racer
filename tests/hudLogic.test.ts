@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ControlsCard, countdownStep, decimate, hudScale, mapMarks, replayCaption, SteerGrab, StuckWatch, TouchModeSwitch, TyreAlert,
+  ControlsCard, countdownStep, decimate, hudScale, mapMarks, replayCaption, SteerGrab, StuckWatch, TouchModeSwitch, TyreAlert, pedalSide,
 } from '../src/hudLogic';
 import { translateText } from '../src/i18n';
 
@@ -244,5 +244,15 @@ describe('minimap', () => {
     expect(out.length).toBeLessThan(220);
     expect(out[0]).toEqual([0, 0]);
     expect(out[out.length - 1][0]).toBeGreaterThan(99);
+  });
+});
+
+describe('side of the on-screen pedals', () => {
+  it('is the right unless the player chose the left', () => {
+    expect(pedalSide(null)).toBe('destra');
+    expect(pedalSide(undefined)).toBe('destra');
+    expect(pedalSide('destra')).toBe('destra');
+    expect(pedalSide('1')).toBe('destra'); // a damaged value
+    expect(pedalSide('sinistra')).toBe('sinistra');
   });
 });
