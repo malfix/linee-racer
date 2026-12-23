@@ -12,9 +12,11 @@ export function installAutoPause(deps: {
   canvas: HTMLCanvasElement;
   demo: boolean;
   replayActive: () => boolean;
+  /** a replay is running: a frozen one has no engine note to bring back */
+  replayPlaying: () => boolean;
   pause: () => void;
 }): void {
-  const { state, audio, canvas, demo, replayActive, pause } = deps;
+  const { state, audio, canvas, demo, replayActive, replayPlaying, pause } = deps;
   const driving = () => !state.paused && !replayActive() && !state.finish && !demo && !state.stopped;
   document.addEventListener('visibilitychange', () => {
     audio.setHidden(document.hidden);
@@ -22,7 +24,7 @@ export function installAutoPause(deps: {
     if (document.hidden) {
       if (driving()) pause();
       else audio.suspend(true);
-    } else if (replayActive() || !state.paused) {
+    } else if (replayActive() ? replayPlaying() : !state.paused) {
       audio.suspend(false);
     }
   });

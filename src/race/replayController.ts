@@ -63,7 +63,8 @@ export function createReplay(deps: {
     if (state.finish) {
       // opened from the results: back to them (the race is over, there is no pause to return to)
       showResults();
-      if (state.paused) audio.suspend(true);
+      // the cars may still be racing under the results, and the replay may have been left frozen
+      audio.suspend(state.paused);
     } else {
       state.paused = false;
       pause();
@@ -122,6 +123,8 @@ export function createReplay(deps: {
   return {
     /** a replay is on screen */
     get active() { return replay !== null; },
+    /** a replay is on screen and running (not frozen with Space) */
+    get playing() { return replay !== null && replay.playing; },
     start, stop, frame,
   };
 }

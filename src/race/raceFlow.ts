@@ -117,6 +117,8 @@ export function createRaceFlow(deps: {
           // the car is driven round at an easy pace while the others come in
           state.coolPilot = new Autopilot(track);
           state.coolPilot.aggression = 0.4;
+          // it has no hand for the lever: with the manual gearbox the car would stay in the gear of the flag
+          deps.world.car.manual = false;
           trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');
           // with a penalty the place is not known yet: the cars within it are waited for
           if (!placeSettled(field.racers, field.player, field.t)) {
