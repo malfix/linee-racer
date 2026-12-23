@@ -18,7 +18,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'audi-s1-e2': {
     trait: 'All-wheel drive and acceleration',
     description: 'Group B: turbo five-cylinder, four-wheel drive and a very short wheelbase. The long, heavy nose makes it understeer; the traction out of corners is stunning.',
-    notes: '600 CV: 1986 evolution (homologated at 476 CV). Torque: estimated. Short rally gearing.',
+    notes: '600 PS: 1986 evolution (homologated at 476 PS). Torque: estimated. Short rally gearing.',
   },
   'lancia-delta-evo': {
     trait: 'Agility and all-wheel drive',
@@ -60,7 +60,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   },
   'bugatti-veyron-ss': {
     trait: 'Top speed',
-    description: 'Quad-turbo W16 with 1,200 CV and all-wheel drive: the fastest of its time, 431 km/h. Almost two tonnes: in tight corners you feel the weight.',
+    description: 'Quad-turbo W16 with 1,200 PS and all-wheel drive: the fastest of its time, 431 km/h. Almost two tonnes: in tight corners you feel the weight.',
     notes: 'Aerodynamics in top-speed configuration.',
   },
   'koenigsegg-agera-rs': {
@@ -90,12 +90,12 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'pagani-zonda-cinque': {
     trait: 'Aerodynamics and lightness',
     description: 'Five made: 7.3-litre AMG V12, carbo-titanium, roof scoop and a big wing. Torque everywhere, behaves like a race car.',
-    notes: 'Declared downforce 750 kg at 300 km/h.',
+    notes: 'Claimed downforce 750 kg at 300 km/h.',
   },
   'rimac-nevera': {
     trait: 'Electric acceleration',
-    description: 'Four electric motors, one per wheel, 1,914 CV and 2,360 Nm. Instant thrust and torque vectoring; the batteries make it the heaviest of its class.',
-    notes: 'Homologated weight 2,300 kg.',
+    description: 'Four electric motors, one per wheel, 1,914 PS and 2,360 Nm. Instant thrust and torque vectoring; the batteries make it the heaviest of its class.',
+    notes: 'Homologated weight 2,300 kg. Front motors about 2 × 220 kW of 1,408 kW: a third of the thrust at the front. 0-100 km/h 1.97 s (1.85 s is the 0-60 mph time).',
   },
   'porsche-911-gt3-rs': {
     trait: 'Cornering precision',
@@ -103,13 +103,13 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   },
   'nissan-skyline-r34': {
     trait: 'All-wheel drive and turbo',
-    description: 'Twin-turbo RB26 and ATTESA all-wheel drive that sends torque to the front only when needed: it is rear-driven at heart. Declared at 280 CV by a makers’ agreement, really about 330.',
+    description: 'Twin-turbo RB26 and ATTESA all-wheel drive that sends torque to the front only when needed: it is rear-driven at heart. Rated at 280 PS by a makers’ agreement, really about 330.',
     notes: 'Without the Japanese 180 km/h limiter.',
   },
   'toyota-supra-mk4': {
     trait: '2JZ engine and tuning potential',
     description: 'The sequential twin-turbo 2JZ, practically indestructible. A rear-wheel-drive grand tourer: stable, plenty of torque, a bit heavy in quick direction changes.',
-    notes: 'European version, 330 CV, no limiter.',
+    notes: 'European version, 330 PS, no limiter.',
   },
   'mazda-rx7-fd': {
     trait: 'Rotary engine and agility',
@@ -134,7 +134,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   },
   'lotus-elise-s1': {
     trait: 'Extreme lightness',
-    description: 'Bonded aluminium chassis, 725 kg, 120 CV. Unassisted steering and no aids: very slow on the straights, but hard to keep up with in tight corners.',
+    description: 'Bonded aluminium chassis, 725 kg, 120 PS. Unassisted steering and no aids: very slow on the straights, but hard to keep up with in tight corners.',
   },
   'alpine-a110': {
     trait: 'Agility and lightness',
@@ -143,11 +143,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'shelby-gt500-1967': {
     trait: 'Power and torque',
     description: 'The 428 Police Interceptor in the fastback Mustang. Huge torque, 1967 tyres, rear drum brakes and slow steering: fast in a straight line, a challenge in corners.',
-    notes: 'Gross SAE power (about 300 CV net). Weight measured by the press of the time ~1,600 kg.',
+    notes: 'Gross SAE power (about 300 PS net). Weight measured by the press of the time ~1,600 kg.',
   },
   'dodge-challenger-redeye': {
     trait: 'Acceleration and power',
-    description: 'Supercharged Hemi V8 with 797 CV in a two-tonne coupé. Accelerates like a supercar, brakes and corners like… a two-tonne coupé.',
+    description: 'Supercharged Hemi V8 with 797 PS in a two-tonne coupé. Accelerates like a supercar, brakes and corners like… a two-tonne coupé.',
   },
   'camaro-zl1-1le': {
     trait: 'Aerodynamics and grip',
@@ -200,7 +200,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'mercedes-300sl': {
     trait: 'Innovation and speed',
     description: 'The first production car with direct injection, a spaceframe chassis and gullwing doors. Drum brakes and a swing-axle rear: at the limit the rear lets go.',
-    notes: 'Gross SAE power. Swing axles: reduced rear grip.',
+    notes: 'DIN power (240 hp SAE gross). Swing axles: reduced rear grip.',
   },
   'lamborghini-miura-sv': {
     trait: 'Mid engine and power',
@@ -231,7 +231,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   },
   'tesla-model-s-plaid': {
     trait: 'Electric acceleration',
-    description: 'A family saloon with three electric motors and 1,020 CV: 0 to 100 like an F1. Over two tonnes: in corners and under braking you feel the mass.',
+    description: 'A family saloon with three electric motors and 1,020 PS: 0 to 100 like an F1. Over two tonnes: in corners and under braking you feel the mass.',
     notes: 'Combined torque: estimated.',
   },
 };
