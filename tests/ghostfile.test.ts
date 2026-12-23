@@ -34,6 +34,48 @@ describe('ghost files', () => {
   });
 });
 
+describe('hostile ghost files', () => {
+  const head = { format: 'linee-racer-ghost', v: 2, track: 'monza', car: 'bmw-m3-e30', driver: 'nauda', lapTime: 100, date: 'x' };
+  const frames = (n: number, f: (i: number) => unknown) => Array.from({ length: n }, (_, i) => f(i));
+  const good = (i: number) => [i, i * 10, 0, 0, i * 10, 0, 0, 0];
+
+  it('a well-formed v1 ghost inside a file is still accepted', () => {
+    const r = parseGhostFile(JSON.stringify({ ...head, ghost: { v: 1, lap: 100, f: frames(12, good) } }), 'monza', 'bmw-m3-e30', 'nauda');
+    expect(r.ok).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['frames are plain numbers', { ...head, ghost: { v: 1, lap: 100, f: frames(12, (i) => i) } }],
+    ['frames are empty arrays', { ...head, ghost: { v: 1, lap: 100, f: frames(12, () => []) } }],
+    ['frames hold strings', { ...head, ghost: { v: 1, lap: 100, f: frames(12, (i) => [String(i), 'a', 'b', 'c', 'd', 'e', 'f', 'g']) } }],
+    ['frames hold null (NaN in JSON)', { ...head, ghost: { v: 1, lap: 100, f: frames(12, () => [null, null, null, null, null, null, null, null]) } }],
+    ['times go backwards', { ...head, ghost: { v: 1, lap: 100, f: frames(12, (i) => [12 - i, i * 10, 0, 0, 0, 0, 0, 0]) } }],
+    ['lap time is a string', { ...head, ghost: { v: 1, lap: '<img src=x onerror=alert(1)>', f: frames(12, good) } }],
+    ['lap time negative', { ...head, ghost: { v: 1, lap: -5, f: frames(12, good) } }],
+    ['lap shorter than its own recording', { ...head, ghost: { v: 1, lap: 0.001, f: frames(12, good) } }],
+    ['poses a million kilometres away', { ...head, ghost: { v: 1, lap: 100, f: frames(12, (i) => [i, i * 10, 1e9, 1e9, 1e9, 0, 0, 0]) } }],
+    ['a lap of two hours', { ...head, ghost: { v: 1, lap: 7200, f: frames(12, good) } }],
+    ['frames are objects', { ...head, ghost: { v: 1, lap: 100, f: frames(12, () => ({ t: 1 })) } }],
+    ['frames null', { ...head, ghost: { v: 1, lap: 100, f: frames(12, () => null) } }],
+    ['ghost is a string', { ...head, ghost: 'hello' }],
+    ['ghost missing', { ...head }],
+    ['top level null', null],
+    ['top level array', []],
+    ['track is an object', { ...head, track: { toString: 'x' }, ghost: { v: 1, lap: 100, f: frames(12, good) } }],
+    ['car is a number', { ...head, car: 7, ghost: { v: 1, lap: 100, f: frames(12, good) } }],
+  ])('refused without throwing: %s', (_name, data) => {
+    const r = parseGhostFile(JSON.stringify(data), 'monza', 'bmw-m3-e30', 'nauda');
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(typeof r.error).toBe('string');
+  });
+
+  it('a saved ghost with a damaged lap time reads as no ghost (it must not block new best laps)', () => {
+    expect(Ghost.parse(JSON.stringify({ v: 1, lap: 'abc', f: frames(12, good) }))).toBeNull();
+    expect(Ghost.parse('null')).toBeNull();
+    expect(Ghost.parse('{"v":1,"lap":100,"f":[]}')).toBeNull();
+  });
+});
+
 describe('record keys', () => {
   it('records are per track, car and driver; legacy keys unchanged', () => {
     expect(legacyRecordKey('monaco', 'linea-gt')).toBe('monaco');

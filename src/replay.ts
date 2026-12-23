@@ -13,33 +13,72 @@ export interface ReplayFrame {
   gear: number;
   speed: number;
   slip: number;
+  /** the other cars of a race, six numbers each: x, y, z, heading, pitch, roll */
+  others?: number[];
 }
 
 const HZ = 30;
+/** a lap is kept whole however long it takes, up to this many frames (20 minutes) */
+const MAX_FRAMES = 20 * 60 * HZ;
+
+function turn(a: number, b: number, u: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * u;
+}
 
 /** Rolling buffer of the last `seconds` of driving at 30 Hz. */
 export class ReplayBuffer {
   private frames: ReplayFrame[] = [];
   private next = 0;
+  /**
+   * Frames from this time on are kept even when older than `seconds`: set it
+   * to the start of the lap being driven, so that a lap longer than the
+   * buffer can still be replayed whole. null = plain rolling buffer.
+   */
+  keepFrom: number | null = null;
 
   constructor(private seconds = 120) {}
 
+  /** true when a frame at time t would be stored (lets the caller skip building it) */
+  due(t: number): boolean {
+    return t + 1e-6 >= this.next;
+  }
+
   push(f: ReplayFrame): void {
-    if (f.t + 1e-6 < this.next) return;
+    if (!this.due(f.t)) return;
     this.next = Math.max(this.next + 1 / HZ, f.t);
     this.frames.push(f);
-    const oldest = f.t - this.seconds;
-    while (this.frames.length && this.frames[0].t < oldest) this.frames.shift();
+    const oldest = Math.min(f.t - this.seconds, this.keepFrom ?? Infinity);
+    let drop = 0;
+    while (drop < this.frames.length && this.frames[drop].t < oldest) drop++;
+    drop = Math.max(drop, this.frames.length - MAX_FRAMES);
+    if (drop > 0) this.frames.splice(0, drop);
   }
 
   clear(): void {
     this.frames = [];
     this.next = 0;
+    this.keepFrom = null;
   }
 
   get start(): number { return this.frames[0]?.t ?? 0; }
   get end(): number { return this.frames[this.frames.length - 1]?.t ?? 0; }
   get length(): number { return this.frames.length; }
+
+  /**
+   * A copy of the frames between two times, independent of this buffer (it
+   * does not roll): the last lap stays replayable after it has left the
+   * buffer. null when the buffer no longer holds that whole span.
+   */
+  slice(t0: number, t1: number): ReplayBuffer | null {
+    const f = this.frames;
+    if (!f.length || t1 <= t0 || f[0].t > t0 + 2 / HZ || f[f.length - 1].t < t1 - 2 / HZ) return null;
+    const clip = new ReplayBuffer(Infinity);
+    clip.frames = f.filter((q) => q.t >= t0 - 1 / HZ && q.t <= t1 + 1 / HZ);
+    return clip.frames.length >= 2 ? clip : null;
+  }
 
   /** interpolated frame at time t (clamped to the buffer) */
   at(t: number): ReplayFrame | null {
@@ -55,13 +94,16 @@ export class ReplayBuffer {
     const a = f[lo], b = f[hi];
     const u = (t - a.t) / (b.t - a.t || 1);
     const L = (x: number, y: number) => x + (y - x) * u;
-    let dh = b.h - a.h;
-    while (dh > Math.PI) dh -= 2 * Math.PI;
-    while (dh < -Math.PI) dh += 2 * Math.PI;
+    let others: number[] | undefined;
+    if (a.others && b.others && a.others.length === b.others.length) {
+      const ao = a.others, bo = b.others;
+      // every fourth of six numbers is a heading: it turns the short way
+      others = ao.map((v, i) => (i % 6 === 3 ? turn(v, bo[i], u) : L(v, bo[i])));
+    }
     return {
-      t, x: L(a.x, b.x), y: L(a.y, b.y), z: L(a.z, b.z), h: a.h + dh * u, p: L(a.p, b.p), r: L(a.r, b.r),
+      t, x: L(a.x, b.x), y: L(a.y, b.y), z: L(a.z, b.z), h: turn(a.h, b.h, u), p: L(a.p, b.p), r: L(a.r, b.r),
       steer: L(a.steer, b.steer), wheel: L(a.wheel, b.wheel), rpm: L(a.rpm, b.rpm), throttle: L(a.throttle, b.throttle),
-      gear: u < 0.5 ? a.gear : b.gear, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip),
+      gear: u < 0.5 ? a.gear : b.gear, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip), others,
     };
   }
 }

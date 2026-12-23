@@ -1,3 +1,5 @@
+import { GHOST_PREFIX, browserStore, loadItem, saveItem, type Store } from './race/storage';
+
 /**
  * Ghost of the best lap: record the car's pose during a lap, replay the best one.
  * Pure data (no Three.js) → testable. Saved per track in localStorage.
@@ -27,19 +29,29 @@ export interface Pose {
 }
 
 const INTERVAL = 0.05; // 20 Hz is plenty, interpolation does the rest
+/** the longest lap a ghost can hold: 20 minutes at 20 Hz */
+export const GHOST_MAX_FRAMES = 20 * 60 * 20;
+/** the longest lap accepted from a save or a file (s) */
+const MAX_LAP = 3600;
+/** no track is this far from the origin (m): beyond it the data is junk */
+const MAX_COORD = 1e5;
 
 export class GhostRecorder {
   frames: GhostFrame[] = [];
   /** next scheduled sample time (fixed 20 Hz grid, not "time since last") */
   private next = 0;
+  /** the lap outgrew the recorder: what was recorded is not a whole lap */
+  truncated = false;
 
   reset(): void {
     this.frames = [];
     this.next = 0;
+    this.truncated = false;
   }
 
   record(t: number, s: number, pose: Pose): void {
     if (t + 1e-6 < this.next) return;
+    if (this.frames.length >= GHOST_MAX_FRAMES) { this.truncated = true; return; }
     this.frames.push({ t, s, ...pose });
     this.next += INTERVAL;
     if (this.next < t) this.next = t + INTERVAL; // after a pause, don't burst
@@ -51,6 +63,78 @@ function lerpAngle(a: number, b: number, u: number): number {
   while (d > Math.PI) d -= 2 * Math.PI;
   while (d < -Math.PI) d += 2 * Math.PI;
   return a + d * u;
+}
+
+// ---- compact encoding (v2) ----
+// Each value is rounded to a fixed step (1 ms, 1 cm, 0.1 mrad), then stored as
+// the change of its change from the frame before: a car moves smoothly, so
+// those are small integers. They are written as variable-length bytes and the
+// bytes as base64: about a quarter of the size of the v1 list of numbers.
+const SCALE = [1000, 100, 100, 100, 100, 1e4, 1e4, 1e4];
+const FIELDS = SCALE.length;
+
+function encodeFrames(frames: GhostFrame[]): string {
+  const bytes: number[] = [];
+  const prev = new Array<number>(FIELDS).fill(0);
+  const prevD = new Array<number>(FIELDS).fill(0);
+  for (const f of frames) {
+    const v = [f.t, f.s, f.x, f.y, f.z, f.h, f.p, f.r];
+    for (let k = 0; k < FIELDS; k++) {
+      const q = Math.round(v[k] * SCALE[k]);
+      const d = q - prev[k];
+      const dd = d - prevD[k];
+      prev[k] = q;
+      prevD[k] = d;
+      let n = dd >= 0 ? 2 * dd : -2 * dd - 1; // zigzag: small magnitudes, either sign
+      while (n >= 128) { bytes.push((n % 128) + 128); n = Math.floor(n / 128); }
+      bytes.push(n);
+    }
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.slice(i, i + 8192));
+  return btoa(bin);
+}
+
+function decodeFrames(data: string, count: number): GhostFrame[] | null {
+  const bin = atob(data);
+  const frames: GhostFrame[] = [];
+  const prev = new Array<number>(FIELDS).fill(0);
+  const prevD = new Array<number>(FIELDS).fill(0);
+  let i = 0;
+  for (let f = 0; f < count; f++) {
+    const v = new Array<number>(FIELDS);
+    for (let k = 0; k < FIELDS; k++) {
+      let n = 0, mul = 1, b: number;
+      do {
+        if (i >= bin.length || mul > 2 ** 49) return null; // cut short or not a ghost
+        b = bin.charCodeAt(i++);
+        n += (b % 128) * mul;
+        mul *= 128;
+      } while (b >= 128);
+      const dd = n % 2 === 0 ? n / 2 : -(n + 1) / 2;
+      const d = prevD[k] + dd;
+      const q = prev[k] + d;
+      prevD[k] = d;
+      prev[k] = q;
+      v[k] = q / SCALE[k];
+    }
+    frames.push({ t: v[0], s: v[1], x: v[2], y: v[3], z: v[4], h: v[5], p: v[6], r: v[7] });
+  }
+  return i === bin.length ? frames : null;
+}
+
+/** a lap and its frames as the game records them: anything else is refused */
+function plausible(frames: GhostFrame[], lap: unknown): lap is number {
+  if (typeof lap !== 'number' || !Number.isFinite(lap) || lap <= 0 || lap > MAX_LAP) return false;
+  if (frames.length < 2 || frames.length > MAX_LAP * 20 + 100) return false;
+  let lastT = -Infinity;
+  for (const f of frames) {
+    for (const v of [f.t, f.s, f.x, f.y, f.z, f.h, f.p, f.r]) if (typeof v !== 'number' || !Number.isFinite(v)) return false;
+    if (f.t < lastT || Math.abs(f.x) > MAX_COORD || Math.abs(f.z) > MAX_COORD) return false;
+    lastT = f.t;
+  }
+  // the recording starts at the line and ends at the line
+  return frames[0].t >= 0 && frames[0].t <= 1 && lastT <= lap + 0.1;
 }
 
 export class Ghost {
@@ -91,8 +175,14 @@ export class Ghost {
     return a.t + (b.t - a.t) * u;
   }
 
-  // ---- persistence (compact: arrays of rounded numbers) ----
+  // ---- persistence ----
+  /** compact (v2): see encodeFrames */
   serialize(): string {
+    return JSON.stringify({ v: 2, lap: this.lapTime, n: this.frames.length, d: encodeFrames(this.frames) });
+  }
+
+  /** the first format: a list of rounded numbers per frame (still read, no longer written) */
+  serializeV1(): string {
     const r = (v: number, k: number) => Math.round(v * k) / k;
     return JSON.stringify({
       v: 1,
@@ -101,11 +191,19 @@ export class Ghost {
     });
   }
 
+  /** a saved ghost, or null when the text is not one (damaged, edited, junk) */
   static parse(json: string): Ghost | null {
     try {
       const o = JSON.parse(json);
-      if (o.v !== 1 || !Array.isArray(o.f)) return null;
-      const frames: GhostFrame[] = o.f.map((a: number[]) => ({ t: a[0], s: a[1], x: a[2], y: a[3], z: a[4], h: a[5], p: a[6], r: a[7] }));
+      if (!o || typeof o !== 'object') return null;
+      let frames: GhostFrame[] | null = null;
+      if (o.v === 1 && Array.isArray(o.f)) {
+        if (!o.f.every((a: unknown) => Array.isArray(a) && a.length === FIELDS)) return null;
+        frames = o.f.map((a: number[]) => ({ t: a[0], s: a[1], x: a[2], y: a[3], z: a[4], h: a[5], p: a[6], r: a[7] }));
+      } else if (o.v === 2 && typeof o.d === 'string' && Number.isInteger(o.n) && o.n >= 0 && o.n <= MAX_LAP * 20 + 100) {
+        frames = decodeFrames(o.d, o.n);
+      }
+      if (!frames || !plausible(frames, o.lap)) return null;
       return new Ghost(frames, o.lap);
     } catch {
       return null;
@@ -113,21 +211,18 @@ export class Ghost {
   }
 }
 
-const key = (track: string) => `linee-racer:ghost:${track}`;
+const key = (track: string) => `${GHOST_PREFIX}${track}`;
 
-export function loadGhost(track: string): Ghost | null {
-  try {
-    const s = localStorage.getItem(key(track));
-    return s ? Ghost.parse(s) : null;
-  } catch {
-    return null;
-  }
+export function loadGhost(track: string, store: Store | null = browserStore()): Ghost | null {
+  const s = loadItem(key(track), store);
+  return s ? Ghost.parse(s) : null;
 }
 
-export function saveGhost(track: string, ghost: Ghost): void {
-  try {
-    localStorage.setItem(key(track), ghost.serialize());
-  } catch {
-    /* storage full or disabled: ghost lives for this session only */
-  }
+/**
+ * Save the ghost of a best lap. False when it could not be stored (storage
+ * full even after dropping older ghosts, or disabled): it then lives for this
+ * session only, and the caller should say so.
+ */
+export function saveGhost(track: string, ghost: Ghost, store: Store | null = browserStore()): boolean {
+  return saveItem(key(track), ghost.serialize(), store);
 }

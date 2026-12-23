@@ -9,8 +9,8 @@ import { allTracks, trackByKey } from './tracks';
 import { carById, recordKey } from './cars';
 import { applyDriver, driverById, reapplyDriverTyres } from './drivers';
 import { Sim } from './sim';
-import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame } from './ghost';
-import { loadStats, saveStats } from './stats';
+import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from './ghost';
+import { loadStats, recordRace, saveStats } from './stats';
 import { loadRival } from './ghostFile';
 import { applySetup, loadSetup } from './setup';
 import { buildTrackModel, SkidMarks } from './render/trackModel';
@@ -31,14 +31,26 @@ import { engineSound } from './engineSound';
 import { Rumble } from './rumble';
 import { SectorTimer, type SectorEvent } from './sectors';
 import { Autopilot } from './ai/autopilot';
-import { RaceField, RIVAL_COLORS, SKILL_MAX, type Difficulty } from './opponents';
+import { RaceField, RIVAL_COLORS, SKILL_MAX } from './opponents';
 import { Nav, NavInput } from './menu/nav';
 import { TouchControls } from './touch';
 import { applyNight, buildSky, headlights, Rain } from './render/weather';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
+import { t as tr } from './i18n';
+import { LapTimer, type CompletedLap } from './race/lapTimer';
+import { bestLapOf, formatLap, isNewBest } from './race/records';
+import { parseRaceConfig } from './race/config';
+import { classify } from './race/results';
+import { Held, OFF_TRACK_HOLD, againstTrack, ghostOpacity, wheelsOff } from './race/trackLimits';
+import { FlashQueue } from './race/flashQueue';
+import { freshField } from './race/fieldReset';
 
 const PHYSICS_DT = 1 / 1000;
+/** seconds the race runs on after the player's flag before the results open */
+const RUN_OUT = 3;
+/** the cars still racing are given this long after the player's flag (s) */
+const FINISH_WINDOW = 60;
 
 /**
  * A race session on one track with one car. URL parameters:
@@ -46,6 +58,48 @@ const PHYSICS_DT = 1 / 1000;
  *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
  */
 export function startRace(params: URLSearchParams): void {
+  try {
+    runRace(params);
+  } catch (err) {
+    // no WebGL, a damaged save, a bug: say so instead of leaving a black page
+    showFatal(err);
+  }
+}
+
+function el(tag: string, cls = '', text?: string): HTMLElement {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/** the session cannot go on: explain and offer the ways out */
+function showFatal(err: unknown): void {
+  console.error(err);
+  const box = document.getElementById('pause');
+  if (!box) return;
+  const msg = err instanceof Error ? err.message : String(err);
+  const toMenu = () => { location.href = location.pathname; };
+  const menu = el('div', 'item focus', 'MENU PRINCIPALE');
+  const reload = el('div', 'item', 'RICARICA');
+  menu.addEventListener('click', toMenu);
+  reload.addEventListener('click', () => location.reload());
+  const list = el('div', 'list');
+  list.append(menu, reload);
+  box.replaceChildren(
+    el('div', 'heading', 'ERRORE'),
+    el('div', 'desc', /webgl/i.test(msg)
+      ? 'WebGL non disponibile: il browser non riesce a disegnare la pista. Prova ad aggiornarlo o ad attivare l’accelerazione grafica.'
+      : 'Qualcosa è andato storto e la sessione si è fermata.'),
+    el('div', 'note', msg.slice(0, 200)),
+    list,
+    el('div', 'hint', 'INVIO: MENU PRINCIPALE'),
+  );
+  box.style.display = 'flex';
+  addEventListener('keydown', (e) => { if (e.code === 'Enter') toMenu(); });
+}
+
+function runRace(params: URLSearchParams): void {
   // ---------- three.js setup ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -76,8 +130,11 @@ export function startRace(params: URLSearchParams): void {
   const statsTrack = trackLabel(trackEntry);
   let lapCounted = false; // the first valid lap is counted once per session
   const track = new Track(trackEntry.data);
+  const setup = loadSetup();
+  // the URL parameters as checked values (a link can carry anything)
+  const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
-  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? loadSetup().elevation));
+  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? setup.elevation));
   const skids = new SkidMarks();
   const particles = new Particles();
   scene.add(particles.object);
@@ -86,7 +143,6 @@ export function startRace(params: URLSearchParams): void {
   const carEntry = carById(params.get('auto'));
   /** records (ghost, sectors, stats) are per track and per car */
   const car = new Car(carEntry.params);
-  const setup = loadSetup();
   applySetup(car, setup, carEntry.aids);
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
@@ -143,7 +199,7 @@ export function startRace(params: URLSearchParams): void {
     : null;
 
   const chase = new ChaseCamera(camera);
-  chase.preset = setup.camera % CAMERA_PRESETS.length;
+  chase.preset = cfg.camera;
   const input = new Input();
   const touch = new TouchControls((code) => input.press(code));
   input.touch = touch.state;
@@ -159,8 +215,11 @@ export function startRace(params: URLSearchParams): void {
   const rumble = new Rumble(setup.rumble);
   const prevFz = car.wheels.map((w) => w.Fz);
   let lastGear = car.gear;
-  setTimeout(() => { if (!audio.started) hud.flash('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
   const hud = new Hud();
+  // centre messages, one at a time (the HUD's single slot would overwrite them)
+  const flashQ = new FlashQueue((text) => hud.flash(text));
+  const say = (text: string, tag?: string) => flashQ.push(text, tag);
+  setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
 
   let steerAssist = setup.steerAssist;
   let tyreIndex = setup.tyreChoice;
@@ -169,10 +228,9 @@ export function startRace(params: URLSearchParams): void {
   const tyreAt = (i: number) => (i < 0 ? ownTyres : TYRES[i]);
   let trackHint = -1;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
-  // debug hook for browser tests
-  (window as unknown as Record<string, unknown>).__lineeDebug = { car, track, sim, input };
+  /** a demo is a showcase: what the autopilot drives is never saved as the player's */
+  const demo = autopilot !== null;
   if (params.has('tele')) hud.toggleTelemetry();
-  if (params.has('cam')) chase.preset = Number(params.get('cam')) % CAMERA_PRESETS.length;
 
   function placeOnTrack(s: number): void {
     const i = track.indexAtS(s);
@@ -187,39 +245,59 @@ export function startRace(params: URLSearchParams): void {
         return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
       })()
     : null;
-  const startS = params.has('s') ? Number(params.get('s')) : track.length - 40;
+  const startS = cfg.startS ?? track.length - 40;
   placeOnTrack(startS);
 
   // ---------- lap timing ----------
   let simTime = 0;
-  let lapStart: number | null = null;
-  let lastS: number | null = null;
-  let halfway = false;
+  /** when a lap starts, ends and counts (src/race/lapTimer.ts) */
+  const timer = new LapTimer(track.length);
   let lastLap: number | null = null;
-  /** time span of the last valid lap (for the replay) */
-  let lastLapRange: { t0: number; t1: number } | null = null;
-  /** a reset (R) during the lap invalidates it — no teleport shortcuts in the ghost */
-  let lapClean = false;
+  /** all four wheels beyond the white line (open circuits): the lap is void */
+  const offTrack = new Held(OFF_TRACK_HOLD, 0);
+  /** driving against the track's direction for a second */
+  const wrongWay = new Held(1, 0.5);
+  /** what the results screen reports about this session */
+  let session = { record: null as number | null, unlocked: null as string | null };
 
   // ---------- ghost + driving stats (saved per track in the browser) ----------
   let ghost: Ghost | null = loadGhost(recKey);
-  let bestLap: number | null = ghost?.lapTime ?? null;
+  const stats = loadStats(recKey);
+  // the record is the faster of the ghost's lap and the statistics': the ghost alone can be missing
+  let bestLap: number | null = bestLapOf(ghost?.lapTime, stats.bestLap);
   let ghostVisible = true;
   const recorder = new GhostRecorder();
-  const ghostModel = new LoftCarModel(car, carEntry.shape).makeGhost();
+  /** a ghost model and its line materials (to fade it near the car and the camera) */
+  const ghostCar = (dash?: number, gap?: number) => {
+    const model = new LoftCarModel(car, carEntry.shape).makeGhost(dash, gap);
+    const mats = new Set<THREE.Material>();
+    model.root.traverse((o) => { if (o instanceof THREE.LineSegments) mats.add(o.material as THREE.Material); });
+    for (const m of mats) m.transparent = true;
+    model.root.visible = false;
+    scene.add(model.root);
+    models.push(model);
+    return { model, mats: [...mats] };
+  };
+  const ghostView = ghostCar();
   // rival ghost imported from a file: dotted instead of dashed
   const rival = loadRival(recKey);
-  const rivalModel = new LoftCarModel(car, carEntry.shape).makeGhost(0.05, 0.12);
-  models.push(ghostModel, rivalModel);
-  rivalModel.root.visible = false;
-  scene.add(rivalModel.root);
-  ghostModel.root.visible = false;
-  scene.add(ghostModel.root);
+  const rivalView = ghostCar(0.05, 0.12);
+  /** draw a ghost at a pose, faded where it would cover the car or the screen; hidden without a pose */
+  const showGhost = (g: { model: LoftCarModel; mats: THREE.Material[] }, pose: Pose | null) => {
+    if (!pose || !ghostVisible) { g.model.root.visible = false; return; }
+    const dx = pose.x - car.x, dz = pose.z - car.z;
+    const ahead = dx * Math.sin(car.heading) + dz * Math.cos(car.heading);
+    const toCamera = Math.hypot(pose.x - camera.position.x, pose.y - camera.position.y, pose.z - camera.position.z);
+    const o = ghostOpacity(toCamera, Math.hypot(dx, dz), ahead);
+    g.model.root.visible = o > 0.02;
+    for (const m of g.mats) m.opacity = o;
+    if (g.model.root.visible) g.model.updatePose(pose, car.p.wheelRadius);
+  };
 
-  const stats = loadStats(recKey);
   let statsSavedAt = 0;
   let hitsCounted = 0;
   const persistStats = () => {
+    if (demo) return;
     stats.wallHits += sim.hits - hitsCounted;
     hitsCounted = sim.hits;
     if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
@@ -237,81 +315,104 @@ export function startRace(params: URLSearchParams): void {
       frames.push({ t, s: s0 + t * 15, x: smp.x, y: smp.y, z: smp.z, h: track.headingAt(i), p: 0, r: 0 });
     }
     ghost = new Ghost(frames, 120);
-    lapStart = 0;
-    lapClean = true;
+    timer.begin(0);
   }
 
   // ---------- sectors ----------
-  const sectors = new SectorTimer(track.length, recKey);
+  const sectors = new SectorTimer(track.length, recKey, 3, !demo);
   const gauges = new Gauges(track, sectors.bounds);
   // the controls hint fades after a few seconds
   setTimeout(() => document.getElementById('help')?.classList.add('faded'), 8000);
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
   function showSplit(ev: SectorEvent): void {
     const vs = ev.vsBestLap === null ? '' : `   ${fmtDelta(ev.vsBestLap)}`;
-    hud.flash(`S${ev.sector + 1}  ${ev.time.toFixed(2)}${vs}${ev.personalBest ? '  ★' : ''}`);
+    say(`S${ev.sector + 1}  ${ev.time.toFixed(2)}${vs}${ev.personalBest ? '  ★' : ''}`);
+  }
+
+  // ---------- replay buffers (the lap clip is cut from the rolling one) ----------
+  const replayBuf = new ReplayBuffer(120);
+  /** the last valid lap, whole, however long ago it was driven */
+  let lastLapClip: ReplayBuffer | null = null;
+
+  /** a valid lap just ended: records, ghost, unlock, messages */
+  function completeLap(lap: CompletedLap): void {
+    lastLap = lap.time;
+    lastLapClip = replayBuf.slice(lap.t0, lap.t1) ?? lastLapClip;
+    stats.laps++;
+    let unlocked: string | null = null;
+    if (!lapCounted && !demo) {
+      lapCounted = true;
+      trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
+      // garage: a valid lap with this car opens the next one, on this track only
+      unlocked = markCompleted(trackEntry.key, carEntry.id)?.name ?? null;
+    }
+    const isBest = isNewBest(lap.time, bestLap);
+    const ev = sectors.finishLap(lap.time, isBest);
+    if (isBest) {
+      bestLap = lap.time;
+      session.record = lap.time;
+      say(`giro migliore ${formatLap(lap.time)}`);
+      // the ghost is replaced only by a faster lap, recorded whole
+      if (!recorder.truncated && recorder.frames.length >= 2) {
+        ghost = new Ghost(recorder.frames, lap.time);
+        if (!demo && !saveGhost(recKey, ghost)) say('memoria piena: ghost non salvato');
+      }
+    } else if (ev) {
+      showSplit(ev);
+    }
+    if (unlocked) {
+      session.unlocked = unlocked;
+      say(`nuova auto sbloccata su questa pista: ${unlocked}`);
+    }
+    persistStats();
   }
 
   function updateLap(s: number): void {
-    const L = track.length;
-    if (lastS !== null) {
-      if (lastS > 0.8 * L && s < 0.2 * L) {
-        if (lapStart !== null && halfway && lapClean) {
-          lastLap = simTime - lapStart;
-          lastLapRange = { t0: lapStart, t1: simTime };
-          stats.laps++;
-          if (!lapCounted && !autopilot) {
-            lapCounted = true;
-            trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
-            // garage: a valid lap with this car opens the next one, on this track only
-            const unlocked = markCompleted(trackEntry.key, carEntry.id);
-            if (unlocked) window.setTimeout(() => hud.flash(`nuova auto sbloccata su questa pista: ${unlocked.name}`), 2500);
-          }
-          const isBest = bestLap === null || lastLap < bestLap;
-          const ev = sectors.finishLap(lastLap, isBest);
-          if (isBest) {
-            bestLap = lastLap;
-            ghost = new Ghost(recorder.frames, lastLap);
-            saveGhost(recKey, ghost);
-            hud.flash(`giro migliore ${lastLap.toFixed(3)} s`);
-          } else if (ev) {
-            showSplit(ev);
-          }
-          persistStats();
-        } else {
-          sectors.invalidate();
-        }
-        lapStart = simTime;
-        halfway = false;
-        lapClean = true;
-        recorder.reset();
-        sectors.startLap();
-      } else if (lastS < 0.2 * L && s > 0.8 * L) {
-        halfway = false;
-      }
-      if (s > 0.4 * L && s < 0.6 * L) halfway = true;
+    const ev = timer.update(s, simTime);
+    if (ev?.kind === 'jump') {
+      // progress jumped: the car cut across to another part of the lap
+      sectors.invalidate();
+      say('giro annullato: fuori pista', 'void');
+    } else if (ev?.kind === 'line') {
+      if (ev.lap) completeLap(ev.lap);
+      else sectors.invalidate();
+      recorder.reset();
+      sectors.startLap();
+      replayBuf.keepFrom = timer.lapStart; // the lap in progress stays replayable whole
     }
-    lastS = s;
-    if (lapStart !== null) {
-      const ev = sectors.update(s, simTime - lapStart);
-      if (ev) showSplit(ev);
-      recorder.record(simTime - lapStart, s, {
-        x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
-      });
-    }
+    const lapT = timer.lapTime(simTime);
+    if (lapT === null) return;
+    const split = sectors.update(s, lapT);
+    if (split) showSplit(split);
+    // a void lap can never become the ghost: no point recording it
+    if (timer.clean) recorder.record(lapT, s, { x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll });
   }
 
+  /** the session from the start: in a race the whole field goes back to the grid */
   function restart(): void {
     replayBuf.clear();
-    lastLapRange = null;
-    placeOnTrack(startS);
+    lastLapClip = null;
     skids.clear();
-    lapStart = null;
-    lastS = null;
-    halfway = false;
-    lapClean = false;
+    timer.reset();
     recorder.reset();
     sectors.invalidate();
+    offTrack.reset();
+    wrongWay.reset();
+    flashQ.clear();
+    session = { record: null, unlocked: null };
+    if (field) {
+      const fresh = freshField(field, { car, sim });
+      field = fresh;
+      rivalCars.forEach((rc, k) => { rc.r = fresh.racers[k + 1]; rc.m.update(rc.r.car); });
+      lastCount = 99;
+      trackHint = fresh.player.hint;
+      finish = null;
+      coolPilot = null;
+      document.body.classList.remove('results-mode');
+      chase.snap(car);
+    } else {
+      placeOnTrack(startS);
+    }
   }
 
   // ---------- pause menu ----------
@@ -320,12 +421,46 @@ export function startRace(params: URLSearchParams): void {
   new NavInput(pauseNav);
   pauseNav.active = false;
   let paused = false;
+  /** the loop stopped on an error */
+  let stopped = false;
+
+  // A menu that opens while keys are held (the throttle at the flag, the Space
+  // of the handbrake, a key repeating) must not read them as choices: it
+  // listens only once every key that was down when it opened has been released.
+  const heldKeys = new Set<string>();
+  const staleKeys = new Set<string>();
+  let menuOpen = false;
+  const menuReady = () => { if (menuOpen && staleKeys.size === 0) pauseNav.active = true; };
+  addEventListener('keydown', (e) => {
+    if (!e.repeat) { staleKeys.delete(e.code); menuReady(); } // a fresh press: it was released in between
+    heldKeys.add(e.code);
+  });
+  addEventListener('keyup', (e) => { heldKeys.delete(e.code); staleKeys.delete(e.code); menuReady(); });
+  addEventListener('blur', () => { heldKeys.clear(); staleKeys.clear(); menuReady(); });
+  const openMenu = () => {
+    staleKeys.clear();
+    for (const k of heldKeys) staleKeys.add(k);
+    menuOpen = true;
+    pauseNav.active = staleKeys.size === 0;
+  };
+  const closeMenu = () => {
+    menuOpen = false;
+    pauseNav.active = false;
+    pauseEl.style.display = 'none';
+  };
+  /** the handbrake is ignored after a resume until it is released: the A or Space that confirmed must not pull it */
+  let handbrakeMuted = false;
+  /** back to driving: the presses that drove the menu are not driving inputs */
+  const backToDriving = () => {
+    input.read(0); // re-sync the pad's button edges (a held Start is not a new press)
+    input.drain();
+    handbrakeMuted = true;
+  };
   const resume = () => {
     paused = false;
     audio.suspend(false);
-    pauseNav.active = false;
-    pauseEl.style.display = 'none';
-    input.drain();
+    closeMenu();
+    backToDriving();
   };
   const toMenu = () => {
     persistStats();
@@ -333,23 +468,57 @@ export function startRace(params: URLSearchParams): void {
   };
   /** back on the track where the car left it (R / Back / pause menu); the lap is void */
   function resetToTrack(): void {
+    if (field && !field.started) return; // on the grid there is nowhere to go back to
+    // a recovery, not a pit stop: the tyres keep their temperatures
+    const temps = car.wheels.map((w) => w.temp);
     placeOnTrack(track.closest(car.x, car.z, trackHint).s);
-    lastS = null;
-    lapClean = false;
+    car.wheels.forEach((w, i) => { w.temp = temps[i]; });
+    if (timer.lapStart !== null && timer.clean) say('giro non valido', 'void');
+    timer.teleported();
     sectors.invalidate();
   }
+  /** a menu in the overlay: heading, optional extra nodes, entries */
+  function showMenu(
+    heading: string, sub: string, extra: HTMLElement[],
+    entries: { label: () => string; select: () => void; stay?: boolean }[],
+    hint: string, back?: () => void,
+  ): void {
+    // every text goes in as text: track and driver names never become markup
+    const head = el('div', 'heading');
+    head.append(`${heading} `, el('span', 'count', sub));
+    const list = el('div', 'list');
+    const els = entries.map((e) => {
+      const item = el('div', 'item', e.label());
+      item.dataset.item = '';
+      list.append(item);
+      return item;
+    });
+    pauseEl.replaceChildren(head, ...extra, list, el('div', 'hint', hint));
+    pauseEl.style.display = 'flex';
+    pauseNav.set(
+      entries.map((e, i) => ({
+        el: els[i],
+        // toggles stay in the menu and show their new value
+        select: () => { e.select(); if (e.stay) setTimeout(() => (els[i].textContent = e.label()), 50); },
+      })),
+      { back },
+    );
+    openMenu();
+  }
   const pause = () => {
+    if (paused || finish || stopped) return;
     paused = true;
     audio.suspend(true);
     rumble.stop();
-    pauseEl.style.display = 'flex';
     // the race's quick actions live here too: on a phone they have no key
-    const entries: { label: () => string; select: () => void; stay?: boolean }[] = [
+    showMenu('PAUSA', trackEntry.name.toUpperCase(), [], [
       { label: () => 'RIPRENDI', select: resume },
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
       ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
-      { label: () => `REPLAY ${lastLapRange ? 'ULTIMO GIRO' : 'ULTIMI 60 S'}`, select: startReplay },
+      // each replay is offered only when there is something to show
+      ...(lastLapClip ? [{ label: () => 'REPLAY ULTIMO GIRO', select: () => startReplay('lap') }] : []),
+      ...(replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
       ...(music ? [{ label: () => `MUSICA: ${music.current} ▶`, select: () => { music.next(); }, stay: true }] : []),
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
       {
@@ -362,38 +531,25 @@ export function startRace(params: URLSearchParams): void {
         },
       },
       { label: () => 'MENU PRINCIPALE', select: toMenu },
-    ];
-    pauseEl.innerHTML = `
-      <div class="heading">PAUSA <span class="count">${trackEntry.name.toUpperCase()}</span></div>
-      <div class="list">${entries.map((e) => `<div class="item" data-item>${e.label()}</div>`).join('')}</div>
-      <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI</div>`;
-    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
-    pauseNav.set(
-      entries.map((e, i) => ({
-        el: els[i],
-        // toggles stay in the menu and show their new value
-        select: () => { e.select(); if (e.stay) setTimeout(() => (els[i].textContent = e.label()), 50); },
-      })),
-      { back: resume },
-    );
-    pauseNav.active = true;
+    ], '↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', resume);
   };
 
   // ---------- replay ----------
-  const replayBuf = new ReplayBuffer(120);
   const tvCams = tvCameras(track);
-  let replay: { t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
+  let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
   const replayCamPos = new THREE.Vector3();
-  function startReplay(): void {
-    if (replayBuf.length < 30) { hud.flash('niente da rivedere'); return; }
-    const t1 = lastLapRange?.t1 ?? replayBuf.end;
-    const t0 = lastLapRange ? Math.max(lastLapRange.t0, replayBuf.start) : Math.max(replayBuf.start, t1 - 60);
-    replay = { t: t0, t0, t1, playing: true, tv: true, hint: -1 };
-    pauseNav.active = false;
-    pauseEl.style.display = 'none';
+  /** the last valid lap (kept whole), or the last minute of driving */
+  function startReplay(what: 'lap' | 'recent'): void {
+    const src = what === 'lap' ? lastLapClip : replayBuf;
+    if (!src || src.length < 30) { say('niente da rivedere'); return; }
+    const t1 = src.end;
+    const t0 = what === 'lap' ? src.start : Math.max(src.start, t1 - 60);
+    replay = { src, t: t0, t0, t1, playing: true, tv: true, hint: -1 };
+    closeMenu();
+    document.body.classList.remove('results-mode');
     document.body.classList.add('replay-mode');
-    ghostModel.root.visible = false;
-    rivalModel.root.visible = false;
+    ghostView.model.root.visible = false;
+    rivalView.model.root.visible = false;
     audio.suspend(false);
     input.drain();
   }
@@ -401,11 +557,19 @@ export function startRace(params: URLSearchParams): void {
     replay = null;
     document.body.classList.remove('replay-mode');
     hud.setReplayInfo(null);
-    carModel.update(car); // back to the live car
+    carModel.update(car); // back to the live cars
+    for (const { r, m } of rivalCars) m.update(r.car);
     chase.snap(car);
-    pause();
+    if (finish) {
+      // opened from the results: back to them (the race is over, there is no pause to return to)
+      showResults();
+      if (paused) audio.suspend(true);
+    } else {
+      paused = false;
+      pause();
+    }
   }
-  /** one replay frame: advance time, pose the car, TV / chase camera, sound */
+  /** one replay frame: advance time, pose the cars, TV / chase camera, sound */
   function replayFrame(dt: number): void {
     const r = replay!;
     if (input.consume('Escape')) { stopReplay(); return; }
@@ -414,8 +578,16 @@ export function startRace(params: URLSearchParams): void {
     const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
     if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
-    const f = replayBuf.at(r.t)!;
+    const f = r.src.at(r.t)!;
     carModel.updatePose(f, car.p.wheelRadius);
+    // the other cars of the race, where they were at that moment
+    const o = f.others;
+    if (o) {
+      rivalCars.forEach(({ m }, k) => {
+        const i = 6 * k;
+        if (o.length >= i + 6) m.updatePose({ x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5] });
+      });
+    }
     if (r.tv) {
       const q = track.closest(f.x, f.z, r.hint);
       r.hint = q.index;
@@ -437,29 +609,35 @@ export function startRace(params: URLSearchParams): void {
       slip: f.slip, impact: 0, kerb: 0,
     });
     const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
+    // the caption sits in the HUD, which the page translator skips: translate here
     hud.setReplayInfo(
-      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${r.tv ? 'TV' : 'INSEGUIMENTO'}${r.playing ? '' : '  ❚❚'}\n` +
-        `C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI`,
+      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(r.tv ? 'TV' : 'INSEGUIMENTO')}${r.playing ? '' : '  ❚❚'}\n` +
+        tr('C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI'),
     );
   }
 
   // ---------- race against the AI (?gara=laps) ----------
-  const raceLaps = Number(params.get('gara') ?? 0);
+  const raceLaps = cfg.raceLaps;
   {
     const mode = autopilot ? 'demo' : raceLaps > 0 ? 'gara' : 'prova';
     const modeName = { demo: 'Demo', gara: 'Gara', prova: 'Prova libera' }[mode];
     trackPage(`/${mode}/${statsTrack}`, `${modeName} · ${trackEntry.custom ? 'pista personale' : trackEntry.name}`);
     if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
   }
-  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, (params.get('difficolta') ?? setup.difficulty) as Difficulty) : null;
+  let field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, cfg.difficulty) : null;
   let lastCount = 99;
+  /**
+   * After the player's flag the race runs on: the car is driven round at an
+   * easy pace while the others come in, then the results open and fill in.
+   */
+  let finish: { t: number; pos: number; shown: boolean; refreshAt: number } | null = null;
+  let coolPilot: Autopilot | null = null;
   const rivalCars = field
-    ? field.racers.slice(1).map((r) => {
+    ? field.racers.slice(1).map((r, k) => {
         // same model as yours, each in its own colour (none close to yours)
         const own = colorOf(carEntry.id);
         const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
         const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
-        const k = field.racers.indexOf(r) - 1;
         r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
         const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color });
         scene.add(m.root);
@@ -474,27 +652,78 @@ export function startRace(params: URLSearchParams): void {
     trackHint = field.player.hint;
     ghostVisible = false; // racing: no ghost on track
   }
-  function showResults(): void {
-    if (!field) return;
-    const fmt = (t: number | null) => (t === null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`);
-    const rows = field.standings().map((r, i) =>
-      `<tr${r === field.player ? ' class="me"' : ''}><td>${i + 1}</td><td>${r === field.player ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round((r.skill ?? 0) * 100 / SKILL_MAX)}%`}</td><td>${r.entry.name.toUpperCase()}</td><td>${r.finished !== null ? fmt(r.finished) : `${r.laps}/${field.totalLaps} GIRI`}</td><td>${fmt(r.best)}</td></tr>`,
-    ).join('');
-    paused = true;
-    audio.suspend(true);
-    rumble.stop();
-    pauseEl.style.display = 'flex';
-    pauseEl.innerHTML = `
-      <div class="heading">ARRIVO <span class="count">${trackEntry.name.toUpperCase()} · ${field.totalLaps} GIRI · ${field.difficulty.toUpperCase()}</span></div>
-      <table class="specs results"><tr><th>POS</th><th>PILOTA</th><th>AUTO</th><th>TEMPO</th><th>GIRO MIGLIORE</th></tr>${rows}</table>
-      <div class="list">
-        <div class="item" data-item>RIGIOCA</div>
-        <div class="item" data-item>MENU PRINCIPALE</div>
-      </div>`;
-    const els = [...pauseEl.querySelectorAll<HTMLElement>('[data-item]')];
-    pauseNav.set([{ el: els[0], select: () => location.reload() }, { el: els[1], select: toMenu }], {});
-    pauseNav.active = true;
+  // the results cover the driving HUD and the last message (index.html has no rule for it)
+  {
+    const style = document.createElement('style');
+    style.textContent = 'body.results-mode .hud, body.results-mode .gauge, body.results-mode #flash, body.results-mode #help, body.results-mode #telemetry, body.results-mode #touch { display: none !important; }';
+    document.head.appendChild(style);
   }
+  let resultsTable: HTMLElement | null = null;
+  /** the classification as it stands: times and gaps at the flag, estimates for the cars still racing */
+  function fillResults(): void {
+    if (!field || !resultsTable) return;
+    const me = field.player;
+    const head = el('tr');
+    for (const text of ['POS', 'PILOTA', 'AUTO', 'TEMPO', 'GIRO MIGLIORE']) head.append(el('th', '', text));
+    const rows = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }).map((row) => {
+      const r = row.racer;
+      const line = el('tr', r === me ? 'me' : '');
+      const who = r === me ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round(((r.skill ?? 0) * 100) / SKILL_MAX)}%`;
+      for (const text of [String(row.pos), who, r.entry.name.toUpperCase(), row.time, row.best + (row.fastest ? ' ★' : '')]) line.append(el('td', '', text));
+      return line;
+    });
+    resultsTable.replaceChildren(head, ...rows);
+  }
+  function showResults(): void {
+    if (!field || !finish) return;
+    finish.shown = true;
+    flashQ.clear();
+    document.body.classList.add('results-mode');
+    const total = field.racers.length, laps = field.totalLaps;
+    const notes: HTMLElement[] = [];
+    if (session.record !== null) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
+    if (session.unlocked) notes.push(el('div', 'note', `NUOVA AUTO SBLOCCATA SU QUESTA PISTA: ${session.unlocked.toUpperCase()}`));
+    resultsTable = el('table', 'specs results');
+    const again = () => {
+      restart();
+      paused = false;
+      audio.suspend(false);
+      closeMenu();
+      backToDriving();
+    };
+    showMenu(
+      finish.pos === 1 ? 'VITTORIA' : `ARRIVO · P${finish.pos} / ${total}`,
+      `${trackEntry.name.toUpperCase()} · ${laps} ${laps === 1 ? 'GIRO' : 'GIRI'} · ${field.difficulty.toUpperCase()}`,
+      [...notes, resultsTable],
+      [
+        { label: () => 'RIGIOCA', select: again },
+        ...(replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
+        { label: () => 'MENU PRINCIPALE', select: toMenu },
+      ],
+      '↑↓ SCEGLI · INVIO / A CONFERMA',
+    );
+    fillResults();
+  }
+
+  // ---------- leaving the game pauses it ----------
+  // Another tab or app, the window losing focus, the controller unplugged:
+  // the game pauses. Where there is nothing to pause (replay, results, demo)
+  // a hidden page at least goes silent.
+  let lastSource = 'tastiera';
+  const driving = () => !paused && !replay && !finish && !demo && !stopped;
+  document.addEventListener('visibilitychange', () => {
+    if (stopped) return;
+    if (document.hidden) {
+      if (driving()) pause();
+      else audio.suspend(true);
+    } else if (replay || !paused) {
+      audio.suspend(false);
+    }
+  });
+  addEventListener('blur', () => { if (driving()) pause(); });
+  addEventListener('gamepaddisconnected', () => { if (driving() && lastSource === 'gamepad') pause(); });
+  // a lost WebGL context draws nothing: do not let the car drive on blind
+  renderer.domElement.addEventListener('webglcontextlost', () => { if (driving()) pause(); });
 
   if (params.has('pausa')) pause(); // debug: open the pause menu at start
 
@@ -508,81 +737,88 @@ export function startRace(params: URLSearchParams): void {
   const perf = { logicMs: [] as number[], renderMs: [] as number[], dtMs: [] as number[], calls: 0, triangles: 0, lines: 0 };
   (window as unknown as { __lineePerf?: typeof perf }).__lineePerf = perf;
   const keep = (a: number[], v: number) => { a.push(v); if (a.length > 600) a.shift(); };
+  const render = () => {
+    refreshModels();
+    if (bloomOn) composer.render();
+    else renderer.render(scene, camera);
+  };
+  const hudLeft = document.getElementById('hud-left')!;
 
   function frame(now: number): void {
     const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
     lastT = now;
     const tStart = performance.now();
     renderer.info.reset();
+    flashQ.tick();
 
     if (replay) {
       input.read(0); // poll the gamepad (Start → Escape)
       replayFrame(dt);
-      refreshModels();
-    if (bloomOn) composer.render();
-      else renderer.render(scene, camera);
-      requestAnimationFrame(frame);
+      render();
       return;
     }
 
     if (paused) {
-      refreshModels();
-    if (bloomOn) composer.render();
-      else renderer.render(scene, camera);
-      requestAnimationFrame(frame);
+      render();
       return;
     }
 
+    /** the player's race was already over when this frame began: the car is no longer theirs */
+    const over = finish !== null;
+    if (over) input.drain(); // no hot keys after the flag
     if (input.consume('Escape')) pause();
     if (input.consume('KeyR')) resetToTrack();
-    if (input.consume('KeyF')) { ghostVisible = !ghostVisible; hud.flash(`ghost ${ghostVisible ? 'on' : 'off'}`); }
+    if (input.consume('KeyF')) { ghostVisible = !ghostVisible; say(`ghost ${ghostVisible ? 'on' : 'off'}`, 'key'); }
     if (input.consume('KeyN')) {
       persistStats();
       const keys = allTracks().map((t) => t.key);
       params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
       location.search = params.toString();
     }
-    if (input.consume('KeyC')) hud.flash(`camera: ${chase.cycle()}`);
-    if (looks && input.consume('KeyV')) hud.flash(`modello: ${looks.next()}`);
+    if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
+    if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
-    if (input.consume('KeyB')) { bloomOn = !bloomOn; hud.flash(`glow ${bloomOn ? 'on' : 'off'}`); }
-    if (music && input.consume('KeyJ')) hud.flash(`musica: ${music.next()}`);
-    if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); hud.flash(m ? 'audio muto' : 'audio on'); }
-    if (input.consume('KeyE') && car.manual && !car.shiftUp()) hud.flash('marcia massima');
-    if (input.consume('KeyQ') && car.manual && !car.shiftDown()) hud.flash(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata');
-    if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; hud.flash(`TC ${car.assists.tc ? 'on' : 'off'}`); }
-    if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; hud.flash(`ABS ${car.assists.abs ? 'on' : 'off'}`); }
+    if (input.consume('KeyB')) { bloomOn = !bloomOn; say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
+    if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
+    if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }
+    if (input.consume('KeyE') && car.manual && !car.shiftUp()) say('marcia massima', 'key');
+    if (input.consume('KeyQ') && car.manual && !car.shiftDown()) say(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata', 'key');
+    if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; say(`TC ${car.assists.tc ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; say(`ABS ${car.assists.abs ? 'on' : 'off'}`, 'key'); }
     if (input.consume('KeyL')) {
       const next = DIFFS[(DIFFS.indexOf(car.p.diff) + 1) % DIFFS.length];
       car.setDiff(next);
-      hud.flash(`differenziale ${next}`);
+      say(`differenziale ${next}`, 'key');
     }
     if (input.consume('KeyK')) {
       const curves = [1.0, 1.4, 1.8, 2.2];
       const next = curves[(curves.indexOf(STICK_EXPONENT) + 1) % curves.length];
       setStickExponent(next);
-      hud.flash(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`);
+      say(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`, 'key');
     }
     if (input.consume('KeyG')) {
       tyreIndex = tyreIndex + 1 >= TYRES.length ? -1 : tyreIndex + 1;
       car.setTyres(tyreAt(tyreIndex));
       reapplyDriverTyres(car, driver);
-      hud.flash(`gomme ${tyreAt(tyreIndex).name}`);
+      say(`gomme ${tyreAt(tyreIndex).name}`, 'key');
     }
-    if (input.consume('Digit3')) { steerAssist = !steerAssist; hud.flash(`sterzo assistito ${steerAssist ? 'on' : 'off'}`); }
-    if (paused) {
-      requestAnimationFrame(frame);
-      return;
-    }
+    if (input.consume('Digit3')) { steerAssist = !steerAssist; say(`sterzo assistito ${steerAssist ? 'on' : 'off'}`, 'key'); }
+    if (paused) return;
 
     const drv = input.read(dt);
+    lastSource = drv.source;
+    if (handbrakeMuted) {
+      if (drv.handbrake > 0) drv.handbrake = 0;
+      else handbrakeMuted = false;
+    }
 
     sim.updateSurface();
     trackHint = sim.trackIndex;
     const onGrass = sim.onGrass;
 
-    let ctl: CarInput = autopilot
-      ? autopilot.drive(car, trackHint, dt)
+    const pilot = autopilot ?? (over ? coolPilot : null);
+    let ctl: CarInput = pilot
+      ? pilot.drive(car, trackHint, dt)
       : {
           throttle: drv.throttle,
           brake: drv.brake,
@@ -597,13 +833,46 @@ export function startRace(params: URLSearchParams): void {
         const n = Math.ceil(-field.t);
         if (n !== lastCount) {
           lastCount = n;
-          hud.flash(n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '');
+          const text = n > 0 && n <= 3 ? String(n) : n <= 0 ? 'via!' : '';
+          if (text) flashQ.now(text); // the countdown does not wait its turn
         }
         ctl = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
       }
+      let arrivals = false;
       for (const ev of field.frame(dt)) {
-        if (ev.startsWith('lap:')) hud.flash(`giro ${ev.slice(4)} / ${field.totalLaps}`);
-        if (ev === 'player-finish') { showResults(); trackEvent(`gara-finita-${statsTrack}`, 'Gara finita'); }
+        // the lap counter is in the HUD: only the last lap is announced
+        if (ev === `lap:${field.totalLaps}` && field.totalLaps > 1) say('ultimo giro');
+        if (ev.startsWith('finish:')) {
+          arrivals = true;
+          if (!finish && field.racers.filter((r) => r.finished !== null).length === 1) say(`${ev.slice(7)} ha vinto`);
+        }
+        if (ev === 'player-finish') {
+          const pos = field.standings().indexOf(field.player) + 1;
+          finish = { t: 0, pos, shown: false, refreshAt: 0 };
+          // the car is driven round at an easy pace while the others come in
+          coolPilot = new Autopilot(track);
+          coolPilot.aggression = 0.4;
+          recordRace(stats, pos);
+          persistStats();
+          flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
+          trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');
+        }
+      }
+      if (finish && over) {
+        finish.t += dt;
+        if (!finish.shown) {
+          if (finish.t >= RUN_OUT) showResults();
+        } else if (arrivals || finish.t >= finish.refreshAt) {
+          finish.refreshAt = finish.t + 1; // the estimates of the cars still racing move
+          fillResults();
+        }
+        if (finish.shown && (field.racers.every((r) => r.finished !== null) || finish.t >= FINISH_WINDOW)) {
+          // everybody is classified: the world can stop
+          fillResults();
+          paused = true;
+          audio.suspend(true);
+          rumble.stop();
+        }
       }
     }
 
@@ -615,11 +884,13 @@ export function startRace(params: URLSearchParams): void {
       acc -= PHYSICS_DT;
     }
 
-    // driving stats
-    stats.distanceKm += (car.speed * dt) / 1000;
-    stats.minutes += dt / 60;
-    stats.topSpeed = Math.max(stats.topSpeed, Math.abs(car.vx) * 3.6);
-    if (simTime - statsSavedAt > 5) { statsSavedAt = simTime; persistStats(); }
+    // driving stats (the player's driving only: not the lap after the flag)
+    if (!over) {
+      stats.distanceKm += (car.speed * dt) / 1000;
+      stats.minutes += dt / 60;
+      stats.topSpeed = Math.max(stats.topSpeed, Math.abs(car.vx) * 3.6);
+      if (simTime - statsSavedAt > 5) { statsSavedAt = simTime; persistStats(); }
+    }
 
     // sound + gamepad vibration
     const hitNow = sim.hits !== soundHits;
@@ -650,30 +921,40 @@ export function startRace(params: URLSearchParams): void {
       limiter: car.rpm > car.p.redlineRpm - 60 && ctl.throttle > 0.5,
     }, simTime);
 
-    replayBuf.push({
-      t: simTime, x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
-      steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: ctl.throttle,
-      gear: car.gear, speed: car.speed, slip: worstSlip,
-    });
+    if (replayBuf.due(simTime)) {
+      replayBuf.push({
+        t: simTime, x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll,
+        steer: car.steerAngle, wheel: car.wheels[2].angle, rpm: car.rpm, throttle: ctl.throttle,
+        gear: car.gear, speed: car.speed, slip: worstSlip,
+        // in a race the others are recorded too, or the replay shows a lone car among parked ones
+        others: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.x, r.car.bodyY, r.car.z, r.car.heading, r.car.pitch, r.car.roll]) : undefined,
+      });
+    }
 
     const sLap = track.closest(car.x, car.z, trackHint).s;
-    updateLap(sLap);
-
-    // ghost playback + live delta
-    let delta: number | null = null;
-    const lapT = lapStart !== null ? simTime - lapStart : null;
-    const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
-    ghostModel.root.visible = ghostVisible && pose !== null;
-    const rivalPose = rival && lapT !== null ? rival.poseAt(lapT) : null;
-    rivalModel.root.visible = ghostVisible && rivalPose !== null;
-    if (rivalPose) rivalModel.updatePose(rivalPose, car.p.wheelRadius);
-    let rivalDelta: number | null = null;
-    if (rival && lapT !== null && lapClean && lapT > 1) {
-      const tr = rival.timeAtS(sLap);
-      if (tr !== null) rivalDelta = lapT - tr;
+    if (!over) {
+      updateLap(sLap);
+      // track limits: all four wheels beyond the white line void the lap
+      offTrack.update(dt, wheelsOff(track, car, trackHint) === 4);
+      if (offTrack.on && timer.lapStart !== null && timer.clean) {
+        timer.voidLap();
+        sectors.invalidate();
+        say('giro annullato: fuori pista', 'void');
+      }
+      if (wrongWay.update(dt, againstTrack(car.heading, track.headingAt(trackHint), car.vx))) say('contromano', 'way');
     }
-    if (pose) ghostModel.updatePose(pose, car.p.wheelRadius);
-    if (ghost && lapT !== null && lapClean && lapT > 1) {
+
+    // live delta to the ghosts (they are drawn below, once the camera is placed)
+    let delta: number | null = null;
+    const lapT = over ? null : timer.lapTime(simTime);
+    const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
+    const rivalPose = rival && lapT !== null ? rival.poseAt(lapT) : null;
+    let rivalDelta: number | null = null;
+    if (rival && lapT !== null && timer.clean && lapT > 1) {
+      const tRival = rival.timeAtS(sLap);
+      if (tRival !== null) rivalDelta = lapT - tRival;
+    }
+    if (ghost && lapT !== null && timer.clean && lapT > 1) {
       const tg = ghost.timeAtS(sLap);
       if (tg !== null) delta = lapT - tg;
     }
@@ -702,6 +983,9 @@ export function startRace(params: URLSearchParams): void {
     } else {
       chase.update(car, dt);
     }
+    // ghosts: faded where they would cover the car or cross the screen
+    showGhost(ghostView, pose);
+    showGhost(rivalView, rivalPose);
     if (rainFx) { const [vx, vz] = car.velocityWorld(); rainFx.update(dt, camera.position, vx, vz); }
     // bonnet view: the camera sits inside the body, which would black out the road
     carModel.setShellVisible(!chase.inside || !!aerial);
@@ -711,7 +995,9 @@ export function startRace(params: URLSearchParams): void {
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
     else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
     particles.update(dt, camera);
-    gauges.draw(car, ghostModel.root.visible && pose ? pose : null, rivalCars.map(({ r }) => ({ x: r.car.x, z: r.car.z, color: r.color })));
+    // the minimap keeps the ghost's dot even while its model is faded out
+    gauges.draw(car, ghostVisible && pose ? pose : null, rivalCars.map(({ r }) => ({ x: r.car.x, z: r.car.z, color: r.color })));
+    const raceNow = field;
     hud.update({
       car,
       source: drv.source,
@@ -723,11 +1009,11 @@ export function startRace(params: URLSearchParams): void {
       rival: rival ? { lap: rival.lapTime, delta: rivalDelta } : null,
       sectors: sectors.current,
       ideal: sectors.ideal,
-      race: field
+      race: raceNow
         ? (() => {
-            const st = field.standings();
-            const pos = st.indexOf(field.player);
-            return { pos: pos + 1, total: st.length, lap: Math.min(field.totalLaps, field.player.laps + 1), laps: field.totalLaps };
+            const st = raceNow.standings();
+            const pos = st.indexOf(raceNow.player);
+            return { pos: pos + 1, total: st.length, lap: Math.min(raceNow.totalLaps, raceNow.player.laps + 1), laps: raceNow.totalLaps };
           })()
         : null,
       onGrass,
@@ -737,11 +1023,16 @@ export function startRace(params: URLSearchParams): void {
       stickExp: STICK_EXPONENT,
       camera: CAMERA_PRESETS[chase.preset].name,
     });
+    // warnings the HUD has no field for, next to its own badges
+    {
+      const warn: string[] = [];
+      if (!field && timer.voided) warn.push('GIRO NON VALIDO');
+      if (wrongWay.on && !over) warn.push('CONTROMANO');
+      if (warn.length) hudLeft.insertAdjacentHTML('beforeend', warn.map((w) => ` <span class="badge warn">${tr(w)}</span>`).join(''));
+    }
 
     const tRender = performance.now();
-    refreshModels();
-    if (bloomOn) composer.render();
-    else renderer.render(scene, camera);
+    render();
     keep(perf.logicMs, tRender - tStart);
     keep(perf.renderMs, performance.now() - tRender);
     keep(perf.dtMs, dt * 1000);
@@ -749,7 +1040,26 @@ export function startRace(params: URLSearchParams): void {
     perf.calls = Math.max(perf.calls, renderer.info.render.calls);
     perf.triangles = Math.max(perf.triangles, renderer.info.render.triangles);
     perf.lines = Math.max(perf.lines, renderer.info.render.lines);
-    requestAnimationFrame(frame);
   }
-  requestAnimationFrame(frame);
+
+  /** the only place that asks for the next frame: an error stops the loop and says so */
+  function tick(now: number): void {
+    try {
+      frame(now);
+    } catch (err) {
+      stopped = true;
+      closeMenu();
+      try { audio.suspend(true); rumble.stop(); } catch { /* already failing */ }
+      showFatal(err);
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+  // debug hook for browser tests
+  (window as unknown as Record<string, unknown>).__lineeDebug = {
+    car, track, sim, input, timer,
+    get field() { return field; },
+    get paused() { return paused; },
+  };
+  requestAnimationFrame(tick);
 }
