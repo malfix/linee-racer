@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Track, TrackQuery } from '../track/track';
 import { FILL, segments } from './vector';
 import { groundMaterial, isPlainBlack, lookOf, SEA, type ElevationLook, type ElevationStyle } from './elevation';
+import { SampleGrid } from './sampleGrid';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -18,6 +19,17 @@ export interface TerrainOptions {
 
 const CELL = 10;
 const MARGIN = 400;
+/** height of the far ground plane that reaches the horizon (m) */
+const FAR_Y = -0.6;
+
+/** ground height (m) at a point of the world: what stands on the ground asks this */
+export type HeightAt = (x: number, z: number) => number;
+
+export interface Terrain {
+  group: THREE.Group;
+  /** height of the drawn ground at (x, z); the far plane outside the detailed area */
+  heightAt: HeightAt;
+}
 
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -33,12 +45,15 @@ function smoothstep(e0: number, e1: number, x: number): number {
  * The mesh writes depth (nothing shows through it). Optional contour lines
  * give the hills a shape in the vector style. A huge black plane reaches the
  * horizon so the mountains stand on something.
+ *
+ * Returns the group to draw and a sampler of the ground height, so scenery can
+ * be planted on the ground instead of at the height of the nearest road.
  */
 export function buildTerrain(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
   opt: TerrainOptions = {},
-): THREE.Group {
+): Terrain {
   const g = new THREE.Group();
   const x0 = b.minX - MARGIN, z0 = b.minZ - MARGIN;
   const nx = Math.ceil((b.maxX - b.minX + 2 * MARGIN) / CELL) + 1;
@@ -48,11 +63,20 @@ export function buildTerrain(
   const land = new Uint8Array(nx * nz); // 1 = land away from the road (for contours)
   const seaV = new Float32Array(nx * nz); // 1 = sea (coloured apart from the land)
   const S = track.samples;
+  const near = new SampleGrid(track);
+  // one closure for the whole build (not one per grid point)
+  let px = 0, pz = 0, wsum = 0, hsum = 0;
+  const weigh = (k: number) => {
+    if (k % 4) return; // every 8 m is plenty
+    const s = S[k];
+    const w = Math.exp(-((s.x - px) ** 2 + (s.z - pz) ** 2) / 3600);
+    wsum += w; hsum += w * s.y;
+  };
 
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * CELL, z = z0 + j * CELL;
-      const q = track.closestFar(x, z, track.lastFarDistance + 15);
+      const q = near.closest(x, z, near.lastDistance + 15);
       const d = Math.abs(q.lateral);
       const roadY = S[q.index].y;
       const band = track.pavedOffset(q.index); // local paved half-width
@@ -63,13 +87,8 @@ export function buildTerrain(
         target = 0;
       } else {
         // smooth average of road heights within ~150 m (gaussian, 60 m)
-        let wsum = 0, hsum = 0;
-        track.forEachNear(x, z, 120, (k) => {
-          if (k % 4) return; // every 8 m is plenty
-          const s = S[k];
-          const w = Math.exp(-((s.x - x) ** 2 + (s.z - z) ** 2) / 3600);
-          wsum += w; hsum += w * s.y;
-        });
+        px = x; pz = z; wsum = 0; hsum = 0;
+        near.forEachNear(x, z, 120, weigh);
         target = wsum > 1e-6 ? hsum / wsum : roadY;
         if (opt.inlandRise) target += Math.min(opt.inlandMax ?? 100, Math.max(0, d - 60) * opt.inlandRise);
       }
@@ -147,12 +166,26 @@ export function buildTerrain(
   // ---- far ground to the horizon (below the detailed terrain) ----
   const far = new THREE.CircleGeometry(3600, 48);
   far.rotateX(-Math.PI / 2);
-  far.translate((b.minX + b.maxX) / 2, -0.6, (b.minZ + b.maxZ) / 2);
+  far.translate((b.minX + b.maxX) / 2, FAR_Y, (b.minZ + b.maxZ) / 2);
   // the far ground has the colour the near ground fades to (black on the
   // black looks; seen against a light sky it must not be a black band)
   const lk = lookOf(opt.style ?? 'nero');
   const farColor = lk.base === 'sagoma' ? new THREE.Color(opt.isSea ? SEA : lk.fill).multiplyScalar(0.75) : null;
   g.add(new THREE.Mesh(far, farColor ? new THREE.MeshBasicMaterial({ color: farColor, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }) : FILL));
 
-  return g;
+  // the height of the mesh as drawn: each cell is two triangles split along
+  // the diagonal (i+1, j) - (i, j+1)
+  const heightAt: HeightAt = (x, z) => {
+    const fx = (x - x0) / CELL, fz = (z - z0) / CELL;
+    if (!(fx >= 0 && fz >= 0 && fx <= nx - 1 && fz <= nz - 1)) return FAR_Y;
+    const i = Math.min(Math.floor(fx), nx - 2), j = Math.min(Math.floor(fz), nz - 2);
+    const u = fx - i, v = fz - j;
+    const k = j * nx + i;
+    const b2 = H[k + 1], c = H[k + nx];
+    if (u + v <= 1) { const a = H[k]; return a + (b2 - a) * u + (c - a) * v; }
+    const d = H[k + nx + 1];
+    return d + (c - d) * (1 - u) + (b2 - d) * (1 - v);
+  };
+
+  return { group: g, heightAt };
 }
