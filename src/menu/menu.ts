@@ -14,7 +14,7 @@ import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
 import { Music, seedOf } from '../music';
 import { AUTO_KEYS, type SetupGroup } from '../setup';
-import { applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
+import { AID_MODES, applySetup, DEFAULT_SETUP, lastCarId, loadSetup, saveLastCarId, saveSetup, tyreChoiceName, type AidMode, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/cameraPresets';
 import { trackEvent } from '../analytics';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevationStyles';
@@ -693,7 +693,7 @@ export function showMenu(root: HTMLElement): void {
   function setupScreen(group: SetupGroup = 'auto', start = 0): void {
     const s: Setup = sanitizeSetup(loadSetup());
     const car0 = CARS.find((c) => c.id === lastCarId()) ?? CARS[0];
-    const aidName = (m: AidMode, serie: boolean) => (m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
+    const aidName = (m: AidMode, serie: boolean) => (m === 'auto' ? 'AUTOMATICO' : m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
     type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
     const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
     const cycle = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
@@ -723,10 +723,10 @@ export function showMenu(root: HTMLElement): void {
       { label: 'BILANCIAMENTO', group: 'auto', value: () => balanceName[s.balance + 2],
         step: (d) => (s.balance = Math.max(-2, Math.min(2, s.balance + d))),
         help: 'Barre antirollio. Verso sottosterzo: l\'auto allarga di muso, più sicura. Verso sovrasterzo: il posteriore gira di più, più agile ma più nervosa.' },
-      { label: 'CONTROLLO TRAZIONE', group: 'guida', value: () => aidName(s.tcMode, car0.aids.tc), step: (d) => (s.tcMode = cycle(['serie', 'on', 'off'] as const, s.tcMode, d)),
-        help: 'Taglia la coppia quando le ruote motrici pattinano. Di serie: solo se l\'auto vera lo aveva. Spento: devi dosare il gas in uscita di curva.' },
-      { label: 'ABS', group: 'guida', value: () => aidName(s.absMode, car0.aids.abs), step: (d) => (s.absMode = cycle(['serie', 'on', 'off'] as const, s.absMode, d)),
-        help: 'Impedisce il bloccaggio delle ruote in frenata. Di serie: solo se l\'auto vera lo aveva. Spento: frenata a fondo = ruote bloccate e l\'auto non sterza.' },
+      { label: 'CONTROLLO TRAZIONE', group: 'guida', value: () => aidName(s.tcMode, car0.aids.tc), step: (d) => (s.tcMode = cycle(AID_MODES, s.tcMode, d)),
+        help: 'Taglia la coppia quando le ruote motrici pattinano. Automatico: acceso con tastiera e pedali touch, che non si possono dosare; con i grilletti del joypad come l\'auto vera. Di serie: solo se l\'auto vera lo aveva. Off: devi dosare il gas. In pista: tasto 1.' },
+      { label: 'ABS', group: 'guida', value: () => aidName(s.absMode, car0.aids.abs), step: (d) => (s.absMode = cycle(AID_MODES, s.absMode, d)),
+        help: 'Impedisce il bloccaggio delle ruote in frenata. Automatico: acceso con tastiera e pedali touch, che non si possono dosare; con i grilletti del joypad come l\'auto vera. Di serie: solo se l\'auto vera lo aveva. Off: frenata a fondo = ruote bloccate e l\'auto non sterza. In pista: tasto 2.' },
       { label: 'STERZO ASSISTITO', group: 'guida', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
         help: 'Tiene le gomme anteriori al massimo grip anche con lo sterzo a fondo. Consigliato con tastiera e joypad.' },
       { label: 'CURVA STICK', group: 'guida', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,

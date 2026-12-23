@@ -3,7 +3,7 @@ import { DRAFT_MAX } from './slipstream';
 import { alphaPeakOf } from './physics/tyre';
 import { colored, LEVEL_COLOR, rpmLevel, slipLevel, tcLevel, tyreTempLevel } from './status';
 import { plateauRpm } from './engineSound';
-import { ControlsCard, countdownStep, hudScale, replayCaption, StuckWatch, TyreAlert } from './hudLogic';
+import { ControlsCard, countdownStep, hudScale, replayCaption, StuckWatch, TyreAlert, type DriveInputs } from './hudLogic';
 import { t as tr } from './i18n';
 
 /** a HUD label in the current language, padded to the value column */
@@ -12,6 +12,8 @@ const L = (it: string, w = 11) => tr(it).padEnd(w);
 export interface HudState {
   car: Car;
   source: string;
+  /** the driver's own inputs; null while the car is not theirs (countdown, autopilot) */
+  drive: DriveInputs | null;
   lapTime: number | null;
   lastLap: number | null;
   bestLap: number | null;
@@ -54,7 +56,10 @@ const CARD_ROWS: [string, string, string][] = [
   ['PAUSA', 'ESC', 'START'],
 ];
 const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIU (MANUALE)', 'E / Q', 'RB / LB'];
+/** sessions that showed the card, as older versions counted them (3 = a player who knows the keys) */
 const CARD_KEY = 'linee-racer:comandi-visti';
+/** set at the player's first completed lap: the card and the touch hints stop coming up by themselves */
+const FIRST_LAP_KEY = 'linee-racer:primo-giro';
 const TELE_W = 260, TELE_H = 240;
 
 /**
@@ -125,6 +130,7 @@ export class Hud {
   private card: ControlsCard;
   private cardEl = document.getElementById('help');
   private cardKey = '';
+  private teaching = false;
   private hintEl = document.getElementById('hud-hint');
   private hintText = '';
   private cdEl = document.getElementById('countdown');
@@ -141,12 +147,9 @@ export class Hud {
   private plateauCache = new WeakMap<object, number>();
 
   constructor() {
-    let seen = 0;
-    try { seen = Number(localStorage.getItem(CARD_KEY)) || 0; } catch { /* storage disabled */ }
-    this.card = new ControlsCard(seen);
-    if (this.card.visible) {
-      try { localStorage.setItem(CARD_KEY, String(seen + 1)); } catch { /* storage disabled */ }
-    }
+    let known = false;
+    try { known = localStorage.getItem(FIRST_LAP_KEY) !== null || Number(localStorage.getItem(CARD_KEY)) >= 3; } catch { /* storage disabled */ }
+    this.card = new ControlsCard(!known);
     // H: the controls again, at any time
     addEventListener('keydown', (e) => {
       if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.showControls();
@@ -296,8 +299,18 @@ export class Hud {
 
     // ---- help: the controls card on the first sessions, "back on track" when stopped ----
     this.renderCard(c.manual);
-    this.cardEl?.classList.toggle('on', this.card.update(c.vx, dt));
-    this.setHint(this.stuck.update(c.vx, c.x, c.z, dt) ? tr(`${this.touchMode ? 'II' : 'R / BACK'} · RIMETTI IN PISTA`) : '');
+    if (s.drive && s.lastLap !== null && this.card.teaching) {
+      this.card.lapDone();
+      try { localStorage.setItem(FIRST_LAP_KEY, '1'); } catch { /* storage disabled */ }
+    }
+    this.cardEl?.classList.toggle('on', this.card.update(s.drive, dt));
+    // the touch layer keeps its own hints up for as long (index.html)
+    if (this.card.teaching !== this.teaching) {
+      this.teaching = this.card.teaching;
+      document.body.classList.toggle('first-drive', this.teaching);
+    }
+    const pedal = s.drive ? Math.max(s.drive.throttle, s.drive.brake) : 0;
+    this.setHint(this.stuck.update(c.vx, c.x, c.z, dt, s.onGrass, pedal) ? tr(`${this.touchMode ? 'II' : 'R / BACK'} · RIMETTI IN PISTA`) : '');
 
     if (!this.showTele) return;
     if (now - this.teleAt >= 80) { // the numbers at 12 Hz: readable, and a fraction of the work

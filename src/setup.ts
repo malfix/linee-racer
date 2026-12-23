@@ -9,7 +9,23 @@ import type { Difficulty } from './opponents';
  * Car setup chosen in the ASSETTO menu, saved in the browser.
  * Applied on top of the car's base parameters when a race starts.
  */
-export type AidMode = 'serie' | 'on' | 'off';
+/**
+ * 'auto' (the default): on while the pedals are keys or on-screen buttons,
+ * which cannot be eased the way a foot does; as the real car with the
+ * analogue triggers of a gamepad. 'serie': always as the real car.
+ */
+export type AidMode = 'auto' | 'serie' | 'on' | 'off';
+export const AID_MODES: readonly AidMode[] = ['auto', 'serie', 'on', 'off'];
+
+/**
+ * Whether an aid is working: `serie` = the real car had it, `digitalPedals` =
+ * the driver is on keys or on-screen pedals. No car parameter is touched: the
+ * aid is the car's own simulated ABS / traction control.
+ */
+export function aidOn(mode: AidMode, serie: boolean, digitalPedals: boolean): boolean {
+  if (mode === 'auto') return serie || digitalPedals;
+  return mode === 'serie' ? serie : mode === 'on';
+}
 
 export interface Setup {
   /** index into TYRES, -1 = the car's own tyres (di serie) */
@@ -22,7 +38,7 @@ export interface Setup {
   springs: 'morbide' | 'standard' | 'rigide';
   /** anti-roll bar balance: −2 (more understeer, stable) … +2 (more oversteer, agile) */
   balance: number;
-  /** traction control / ABS: as the car left the factory, or forced on/off */
+  /** traction control / ABS: by the pedals in use, as the car left the factory, or forced on/off */
   tcMode: AidMode;
   absMode: AidMode;
   steerAssist: boolean;
@@ -64,8 +80,8 @@ export const DEFAULT_SETUP: Setup = {
   brakeShift: 0,
   springs: 'standard',
   balance: 0,
-  tcMode: 'serie',
-  absMode: 'serie',
+  tcMode: 'auto',
+  absMode: 'auto',
   steerAssist: true,
   stickExp: 1.8,
   camera: 0,
@@ -91,12 +107,24 @@ const KEY = 'linee-racer:setup';
  */
 const ELEVATION_VERSION = 2;
 
+/**
+ * Version of the aids in the saved setup. Before 'auto' existed 'serie' was
+ * the default, saved with everything else the first time any setting changed:
+ * it moves to 'auto' once. A forced 'on' or 'off' was a choice and is kept,
+ * and so is a 'serie' picked from now on.
+ */
+const AIDS_VERSION = 2;
+
 export function loadSetup(): Setup {
   try {
     const s = localStorage.getItem(KEY);
     if (!s) return { ...DEFAULT_SETUP };
-    const { elevationVersion, ...saved } = JSON.parse(s) as Partial<Setup> & { elevationVersion?: number };
+    const { elevationVersion, aidsVersion, ...saved } = JSON.parse(s) as Partial<Setup> & { elevationVersion?: number; aidsVersion?: number };
     const out: Setup = { ...DEFAULT_SETUP, ...saved };
+    if (aidsVersion !== AIDS_VERSION) {
+      if (out.tcMode === 'serie') out.tcMode = DEFAULT_SETUP.tcMode;
+      if (out.absMode === 'serie') out.absMode = DEFAULT_SETUP.absMode;
+    }
     if (elevationVersion !== ELEVATION_VERSION || !isElevationStyle(out.elevation)) out.elevation = DEFAULT_SETUP.elevation;
     return out;
   } catch {
@@ -106,7 +134,7 @@ export function loadSetup(): Setup {
 
 export function saveSetup(s: Setup): void {
   // when the storage is full old ghosts make room; if it is disabled the setup lasts for this session
-  saveItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION }));
+  saveItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION, aidsVersion: AIDS_VERSION }));
 }
 
 const SPRING_SCALE = { morbide: 0.75, standard: 1, rigide: 1.35 } as const;
@@ -118,9 +146,10 @@ export function tyreChoiceName(i: number): string {
 
 /**
  * Apply a setup to a car built from its base parameters.
- * `aids` = what the car had from the factory ("di serie").
+ * `aids` = what the car had from the factory ("di serie"); `digitalPedals` =
+ * the driver is on keys or on-screen pedals (see `AidMode`).
  */
-export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean } = { abs: true, tc: true }): void {
+export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean } = { abs: true, tc: true }, digitalPedals = true): void {
   if (s.tyreChoice >= 0) car.setTyres(TYRES[Math.min(TYRES.length - 1, s.tyreChoice)]);
   if (s.diff !== 'serie') car.setDiff(s.diff);
   const k = SPRING_SCALE[s.springs];
@@ -137,9 +166,8 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
     arbFront: Math.max(Math.min(2000, p.arbFront), p.arbFront * (1 - 0.2 * s.balance)),
     arbRear: Math.max(0.1 * p.arbRear, p.arbRear + 3500 * s.balance * (p.arbFront / 24000)),
   };
-  const mode = (m: AidMode, serie: boolean) => (m === 'serie' ? serie : m === 'on');
-  car.assists.tc = mode(s.tcMode, aids.tc);
-  car.assists.abs = mode(s.absMode, aids.abs);
+  car.assists.tc = aidOn(s.tcMode, aids.tc, digitalPedals);
+  car.assists.abs = aidOn(s.absMode, aids.abs, digitalPedals);
   setStickExponent(s.stickExp);
 }
 

@@ -101,6 +101,31 @@ describe('"back on track" hint', () => {
     expect(run(w, 2, 0.1)).toBe(false); // moving again
   });
 
+  it('a pedal held with the car not moving (a wall, wheels spinning) for 3 s', () => {
+    const w = new StuckWatch();
+    const push = (speed: number, pedal: number, seconds: number): boolean => {
+      let on = false;
+      for (let t = 0; t < seconds; t += 1 / 60) on = w.update(speed, 0, 0, 1 / 60, false, pedal);
+      return on;
+    };
+    expect(push(0.5, 1, 2.5)).toBe(false);
+    expect(push(0.5, 1, 1)).toBe(true);
+    expect(push(0.5, 0, 0.1)).toBe(false); // pedal released, never driven: nothing to say
+    expect(push(6, 1, 5)).toBe(false); // a slow car pulling away is not stuck
+  });
+
+  it('off the road for 5 s, whatever the speed; back on the road clears it', () => {
+    const w = new StuckWatch();
+    const off = (on: boolean, seconds: number): boolean => {
+      let hint = false;
+      for (let t = 0; t < seconds; t += 1 / 60) hint = w.update(12, 0, 0, 1 / 60, on);
+      return hint;
+    };
+    expect(off(true, 4.5)).toBe(false);
+    expect(off(true, 1)).toBe(true);
+    expect(off(false, 0.1)).toBe(false);
+  });
+
   it('a restart (the car jumps to the grid) is not a stuck car', () => {
     const w = new StuckWatch();
     w.update(30, 0, 0, 1 / 60);
@@ -110,27 +135,59 @@ describe('"back on track" hint', () => {
 });
 
 describe('controls card', () => {
-  it('first sessions: up until 4 s after the car moves', () => {
-    const c = new ControlsCard(0);
+  const idle = { throttle: 0, brake: 0, steer: 0 };
+  const run = (c: ControlsCard, drive: typeof idle | null, seconds: number): boolean => {
+    let on = c.visible;
+    for (let t = 0; t < seconds; t += 1 / 60) on = c.update(drive, 1 / 60);
+    return on;
+  };
+
+  it('a new player: up until gas, steering and brake have all been used, then 3 s more', () => {
+    const c = new ControlsCard(true);
     expect(c.visible).toBe(true);
-    for (let i = 0; i < 600; i++) c.update(0, 1 / 60); // waiting on the grid
-    expect(c.visible).toBe(true);
-    for (let i = 0; i < 60 * 3.9; i++) c.update(20, 1 / 60);
-    expect(c.visible).toBe(true);
-    for (let i = 0; i < 12; i++) c.update(20, 1 / 60);
-    expect(c.visible).toBe(false);
+    expect(run(c, null, 10)).toBe(true); // countdown: the pedals are not theirs yet
+    expect(run(c, { ...idle, throttle: 1 }, 30)).toBe(true); // driving straight for half a minute
+    expect(run(c, { ...idle, throttle: 1, steer: -0.05 }, 5)).toBe(true); // at speed the assist leaves the keys little lock
+    expect(c.teaching).toBe(true);
+    expect(run(c, { ...idle, brake: 1 }, 0.1)).toBe(true);
+    expect(c.teaching).toBe(false);
+    expect(run(c, idle, 2.5)).toBe(true);
+    expect(run(c, idle, 1)).toBe(false);
   });
 
-  it('from the fourth session only on demand, and the same call puts it away', () => {
-    const c = new ControlsCard(3);
+  it('a light touch does not count', () => {
+    const c = new ControlsCard(true);
+    run(c, null, 5);
+    run(c, { throttle: 0.2, brake: 0.2, steer: 0.01 }, 5);
+    expect(c.teaching).toBe(true);
+  });
+
+  it('the first completed lap puts it away for good', () => {
+    const c = new ControlsCard(true);
+    run(c, { ...idle, throttle: 1 }, 60);
+    c.lapDone();
     expect(c.visible).toBe(false);
+    expect(c.teaching).toBe(false);
+  });
+
+  it('a player who has done a lap: only on demand, and the same call puts it away', () => {
+    const c = new ControlsCard(false);
+    expect(c.visible).toBe(false);
+    expect(run(c, { throttle: 1, brake: 1, steer: 1 }, 5)).toBe(false);
     c.toggle(5);
-    expect(c.update(40, 1)).toBe(true);
+    expect(c.update(idle, 1)).toBe(true);
     c.toggle();
     expect(c.visible).toBe(false);
     c.toggle(5);
-    for (let i = 0; i < 6; i++) c.update(40, 1);
+    for (let i = 0; i < 6; i++) c.update(idle, 1);
     expect(c.visible).toBe(false);
+  });
+
+  it('H while it is teaching puts it away', () => {
+    const c = new ControlsCard(true);
+    c.toggle();
+    expect(c.visible).toBe(false);
+    expect(run(c, { throttle: 1, brake: 1, steer: 1 }, 1)).toBe(false);
   });
 });
 

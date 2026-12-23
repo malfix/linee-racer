@@ -62,57 +62,92 @@ export function replayCaption(text: string, touch: boolean, tr: (it: string) => 
 }
 
 /**
- * "Back on track" hint: the car has been driven and is now standing still.
+ * "Back on track" hint, for a driver who cannot get going again:
+ * - the car has been driven and has now stood still for `after` seconds;
+ * - a pedal is held and the car does not move (nose in a wall, wheels spinning);
+ * - the car has been off the road for `offAfter` seconds.
  * A jump of the car (restart, reset) starts over, so the grid is not "stuck".
  */
 export class StuckWatch {
   private driven = false;
   private still = 0;
+  private pushing = 0;
+  private off = 0;
   private last: { x: number; z: number } | null = null;
 
-  constructor(private after = 3) {}
+  constructor(private after = 3, private offAfter = 5) {}
 
-  /** speed in m/s, position in m, dt in s; true while the hint should show */
-  update(speed: number, x: number, z: number, dt: number): boolean {
+  /**
+   * speed in m/s, position in m, dt in s; `offRoad` = the car is off the
+   * road, `pedal` = the larger of the driver's throttle and brake (0 while the
+   * car is not the driver's: countdown, autopilot). True while the hint should show.
+   */
+  update(speed: number, x: number, z: number, dt: number, offRoad = false, pedal = 0): boolean {
     const v = Math.abs(speed);
     if (this.last && Math.hypot(x - this.last.x, z - this.last.z) > 5 + v * dt * 2) {
       this.driven = false;
-      this.still = 0;
+      this.still = this.pushing = this.off = 0;
     }
     this.last = { x, z };
     if (v > 8) this.driven = true;
     this.still = v < 0.6 ? this.still + dt : 0;
-    return this.driven && this.still >= this.after;
+    this.pushing = v < 1.5 && pedal > 0.5 ? this.pushing + dt : 0;
+    this.off = offRoad ? this.off + dt : 0;
+    return (this.driven && this.still >= this.after) || this.pushing >= this.after || this.off >= this.offAfter;
   }
 }
 
+/** what the driver is doing with the controls, each 0..1 (steer −1..1) */
+export interface DriveInputs {
+  throttle: number;
+  brake: number;
+  steer: number;
+}
+
 /**
- * First-run controls card: on for the first sessions until the car has been
- * moving for a few seconds, and on demand afterwards.
+ * Controls card. For a new player it stays up until they have really
+ * accelerated, steered and braked (then a few seconds more), in every session
+ * until their first completed lap; after that only on demand.
  */
 export class ControlsCard {
   private left: number;
-  private moving = false;
+  private done = { throttle: false, steer: false, brake: false };
 
-  /** `sessions` = how many sessions have already shown the card */
-  constructor(sessions: number, maxSessions = 3, private afterMove = 4) {
-    this.left = sessions < maxSessions ? Infinity : 0;
+  /** `newPlayer` = no lap completed yet on this browser */
+  constructor(newPlayer: boolean, private afterDone = 3) {
+    this.left = newPlayer ? Infinity : 0;
   }
 
   get visible(): boolean {
     return this.left > 0;
   }
 
+  /** still waiting for the new player to try every control */
+  get teaching(): boolean {
+    return this.left === Infinity;
+  }
+
   /** show it for `seconds` (the H key, the pause menu) or hide it if it is on */
   toggle(seconds = 12): void {
-    this.moving = true; // a timed showing: driving does not restart the clock
     this.left = this.left > 0 ? 0 : seconds;
   }
 
-  update(speed: number, dt: number): boolean {
-    if (this.left === Infinity) {
-      if (Math.abs(speed) > 3) { this.moving = true; this.left = this.afterMove; }
-    } else if (this.left > 0 && this.moving) {
+  /** the first lap is done: the card has nothing left to teach */
+  lapDone(): void {
+    if (this.teaching) this.left = 0;
+  }
+
+  /** `drive` = the driver's inputs, null while the car is not theirs (countdown, autopilot) */
+  update(drive: DriveInputs | null, dt: number): boolean {
+    if (this.teaching) {
+      if (drive) {
+        if (drive.throttle > 0.3) this.done.throttle = true;
+        if (drive.brake > 0.3) this.done.brake = true;
+        // any steering counts: at speed the steering assist keeps the keys to a few percent of the lock
+        if (Math.abs(drive.steer) > 0.02) this.done.steer = true;
+      }
+      if (this.done.throttle && this.done.steer && this.done.brake) this.left = this.afterDone;
+    } else if (this.left > 0) {
       this.left = Math.max(0, this.left - dt);
     }
     return this.visible;
