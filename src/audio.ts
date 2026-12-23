@@ -246,6 +246,11 @@ export class CarAudio {
     return this.ctx !== null && this.ctx.state === 'running';
   }
 
+  /** nothing can be heard: muted by the player, or the browser has not let the sound start yet */
+  get silent(): boolean {
+    return this.muted || !this.started;
+  }
+
   toggleMute(): boolean {
     this.muted = !this.muted;
     this.applyVolume();

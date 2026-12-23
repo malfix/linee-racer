@@ -1,6 +1,6 @@
 import './menu/menu.css';
 import { trackEvent, trackPage } from './analytics';
-import { describeFailure, shouldReloadOnce, showFailure, type BootTarget } from './boot';
+import { describeFailure, loadingLine, LOADING_KEY, shouldReloadOnce, showFailure, type BootTarget } from './boot';
 import { watchTranslate } from './i18n';
 
 /**
@@ -18,6 +18,14 @@ watchTranslate(document.body);
 
 const params = new URLSearchParams(location.search);
 const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race' : 'menu';
+
+// a race takes a moment to build: the loading mark says which track is coming
+if (params.has('pista')) {
+  const line = document.getElementById('loading');
+  let saved: string | null = null;
+  try { saved = sessionStorage.getItem(LOADING_KEY); } catch { /* no storage */ }
+  if (line) line.textContent = loadingLine(params.get('pista'), saved);
+}
 
 /** true until the chosen page has been running for a moment */
 let starting = true;

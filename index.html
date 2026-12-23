@@ -217,6 +217,11 @@
         box-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
         animation: boot-line 1.1s 0.25s ease-in-out infinite alternate both;
       }
+      /* under the mark: which track is being built (src/main.ts), gone with the mark */
+      #loading { position: fixed; z-index: 51; left: 0; right: 0; top: calc(50% + clamp(44px, 7vw, 76px)); text-align: center;
+        color: #fff; font: 12px ui-monospace, Menlo, monospace; letter-spacing: 0.24em; opacity: 0.75;
+        animation: boot-in 0.3s 0.25s both; pointer-events: none; }
+      body.booted #loading { display: none; }
       @keyframes boot-in { from { color: transparent; text-shadow: none; } }
       @keyframes boot-line { from { transform: scaleX(0); opacity: 0; } to { transform: scaleX(1); opacity: 1; } }
       @media (prefers-reduced-motion: reduce) {
@@ -265,6 +270,7 @@
     <div id="help"></div>
     <div id="pause" class="overlay"></div>
     <div id="menu"></div>
+    <div id="loading"></div>
     <script type="module" src="/src/main.ts"></script>
     <!-- visit counting (GoatCounter, no cookies): page views are sent by src/analytics.ts -->
     <script data-goatcounter="https://lineeracer.goatcounter.com/count"
