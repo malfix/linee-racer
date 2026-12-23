@@ -29,8 +29,10 @@ export interface Racer {
   laps: number;
   lapStart: number;
   best: number | null;
-  /** race time at the finish, null while racing */
+  /** race time at the finish, penalty included; null while racing */
   finished: number | null;
+  /** seconds added to the race time for shortcuts (the player; see RaceField.penalise) */
+  penalty: number;
   /** the start line, watched at every physics step: laps and the finish are timed inside the step, not at the frame */
   line: TimingLine;
   /** line offset this AI prefers (variety) */
@@ -141,7 +143,7 @@ export class RaceField {
     const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
-      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, baseOffset, skill: null, craft: 0,
+      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, penalty: 0, baseOffset, skill: null, craft: 0,
       line: new TimingLine(track, 0),
     });
     // AI cars: all the player's own model, so the race is about the drivers:
@@ -204,6 +206,16 @@ export class RaceField {
     return r.crossedStart ? r.laps * this.track.length + r.s : r.s - this.track.length;
   }
 
+  /**
+   * A time penalty for the player (a shortcut): added to the race time at the
+   * flag, so a rival that comes in within it finishes ahead. Nothing before
+   * the start or after the flag.
+   */
+  penalise(seconds: number): void {
+    const p = this.player;
+    if (this.started && p.finished === null) p.penalty += seconds;
+  }
+
   standings(): Racer[] {
     return [...this.racers].sort((a, b) => this.progress(b) - this.progress(a));
   }
@@ -239,7 +251,7 @@ export class RaceField {
           r.laps++;
           r.lapStart = at;
           if (r.laps >= this.totalLaps) {
-            r.finished = at;
+            r.finished = at + r.penalty;
             // the race is over for this car: it drives round at an easy pace
             if (r.ai) r.ai.aggression = Math.min(r.ai.aggression, COOL_DOWN);
             this.events.push(r === this.player ? 'player-finish' : `finish:${r.name}`);
