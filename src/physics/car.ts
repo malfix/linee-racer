@@ -285,7 +285,7 @@ export interface Telemetry {
 const G = 9.81;
 /** suspension travel from static ride height to the bump stop (m) */
 const BUMP_TRAVEL = 0.2;
-/** largest load one corner can carry, in car weights (bump stop / damper blow-off) */
+/** largest load one corner can carry, in car weights incl. downforce (bump stop / damper blow-off) */
 const BUMP_STOP_LOAD = 4;
 
 function interp(curve: [number, number][], x: number): number {
@@ -534,18 +534,21 @@ export class Car {
     force[2] += arbR; force[3] -= arbR;
 
     let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
+    let aeroLoad = 0;
     // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
     if (p.downforce !== 0) {
       // negative = lift (1960s–70s bodies)
       // in another car's wake the turbulent air costs downforce (dirty air)
       const D = p.downforce * this.vx * this.vx * (1 - DIRTY_AIR * this.draft);
       heave -= D;
+      aeroLoad = Math.max(0, D);
       pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
     }
-    // bump stop, part 1: no corner pushes with more than BUMP_STOP_LOAD times the car's
-    // weight. Far above anything the road or a kerb produces, far below what a linear
-    // spring and damper give on a step in the ground (hundreds of times the weight)
-    const fzCap = BUMP_STOP_LOAD * m * G;
+    // bump stop, part 1: no corner pushes with more than BUMP_STOP_LOAD times what the
+    // car weighs on the road (weight + downforce). Far above anything the road or a
+    // kerb produces, far below what a linear spring and damper give on a step in the
+    // ground (hundreds of times the weight)
+    const fzCap = BUMP_STOP_LOAD * (m * G + aeroLoad);
     ws.forEach((w, i) => {
       w.comp = comp[i];
       w.Fz = Math.min(fzCap, Math.max(0, force[i]));

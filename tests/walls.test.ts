@@ -4,6 +4,7 @@ import { CARS, carById } from '../src/cars';
 import { Sim } from '../src/sim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { trackByKey } from '../src/tracks';
+import { Autopilot } from '../src/ai/autopilot';
 
 const DT = 1 / 1000;
 const idle: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
@@ -23,12 +24,12 @@ function straightIndex(): number {
 }
 const I0 = straightIndex();
 
-/** a car on the straight, its side 1 cm clear of the right-hand wall, then turned `angle` degrees into it */
-function atWall(carId: string, angle: number, speed: number): { car: Car; sim: Sim } {
+/** a car on the straight, its centre `gap` metres from the right-hand wall (0.96: its side 1 cm clear), turned `angle` degrees into it */
+function atWall(carId: string, angle: number, speed: number, gap = 0.96): { car: Car; sim: Sim } {
   const car = new Car(carById(carId).params);
   const sim = new Sim(car, track);
   const s = track.samples[I0];
-  const lat = -(track.wallOffset(I0) - 0.95 - 0.01);
+  const lat = -(track.wallOffset(I0) - gap);
   car.reset(s.x + s.nx * lat, s.z + s.nz * lat, track.headingAt(I0) - (angle * Math.PI) / 180);
   if (speed > 0) { car.setSpeed(speed); car.gear = speed > 20 ? 2 : 1; }
   return { car, sim };
@@ -126,6 +127,38 @@ describe('walls', () => {
       expect(worstGain, e.id).toBeLessThan(1000);
     }
   }, 120_000);
+});
+
+describe('autopilot pinned on a wall', () => {
+  const drive = (autoReverse: boolean): { moved: number; sim: Sim } => {
+    const { car, sim } = atWall('ferrari-f40', 75, 0, 3.5);
+    sim.autoReverse = autoReverse;
+    const ai = new Autopilot(track);
+    let hint = I0, ctl = ai.drive(car, hint, 0.016);
+    const s0 = track.closest(car.x, car.z, hint).s;
+    for (let i = 0; i < 20000; i++) {
+      if (i % 16 === 0) {
+        hint = track.closest(car.x, car.z, hint).index;
+        ctl = ai.drive(car, hint, 0.016);
+      }
+      sim.step(DT, ctl);
+    }
+    return { moved: (track.closest(car.x, car.z, hint).s - s0 + track.length) % track.length, sim };
+  };
+
+  it('with autoReverse it backs away and drives on', () => {
+    const r = drive(true);
+    expect(r.moved).toBeGreaterThan(50);
+    expect(r.moved).toBeLessThan(track.length / 2); // forwards, not backwards round the track
+    expect(r.sim.recoveries).toBe(0);
+  });
+
+  it('the input is never touched unless autoReverse is on', () => {
+    const { car, sim } = atWall('ferrari-f40', 75, 0, 3.5);
+    for (let i = 0; i < 6000; i++) sim.step(DT, { ...idle, throttle: 1 });
+    expect(sim.pinned).toBeGreaterThan(3); // the hook is there for whoever drives the car
+    expect(car.gear).toBeGreaterThan(0);
+  });
 });
 
 describe('non-finite state', () => {
