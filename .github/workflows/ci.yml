@@ -1,53 +1,98 @@
 name: CI
 
+# One workflow: the build that is tested is the build that is published.
+# A push to main is deployed to GitHub Pages only after every check passed.
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # a newer push replaces the run of a branch; on main every run finishes
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
 
-      - name: Typecheck
-        run: npx tsc --noEmit
+      - name: Typecheck (game, tests, tools)
+        run: npm run typecheck
 
       - name: Physics and game logic tests
-        run: npx vitest run
+        run: npm test
 
-      - name: Build
-        run: npx vite build
+      # information only: the instrumented run is slower, and a few tests
+      # still assert on time
+      - name: Coverage summary
+        continue-on-error: true
+        run: npm run coverage
 
-      - name: Install Chrome for the browser smoke test
+      - name: Build as it is published (served from /linee-racer/)
+        run: npx vite build --base=/linee-racer/
+
+      - name: Install Chrome for the browser checks
         id: chrome
-        uses: browser-actions/setup-chrome@v1
+        uses: browser-actions/setup-chrome@v2
 
-      - name: Browser smoke test (menu → race → drive → audio → pause)
+      # the three scripts serve dist/ themselves, under its base path
+      - name: Browser smoke test (menu → race → drive → audio → pause → English → no WebGL)
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
-        run: |
-          npx vite preview --port 4173 --strictPort &
-          npx --yes wait-on http://localhost:4173 --timeout 30000
-          node tools/smoke.mjs "http://localhost:4173/?nopad" .
+        run: node tools/smoke.mjs smoke-out
 
-      - name: Performance budget (draw calls, triangles, logic CPU, bundle size)
+      - name: Performance budget (draw calls, triangles, logic CPU, JS size per page)
         env:
           CHROME: ${{ steps.chrome.outputs.chrome-path }}
-        run: node tools/perf.mjs "http://localhost:4173/"
+        run: node tools/perf.mjs
+
+      - name: Offline play and updates (service worker)
+        env:
+          CHROME: ${{ steps.chrome.outputs.chrome-path }}
+        run: node tools/offline.mjs
 
       - name: Upload smoke screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-screenshots
-          path: smoke_*.png
+          path: smoke-out/
           if-no-files-found: ignore
+
+      - name: Keep the tested build for the deploy
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

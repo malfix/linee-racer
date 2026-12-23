@@ -1,30 +1,72 @@
-import { startRace } from './race';
-import { startShowroom } from './vetrina';
-import { showMenu } from './menu/menu';
 import './menu/menu.css';
-import { trackPage } from './analytics';
+import { trackEvent, trackPage } from './analytics';
+import { describeFailure, shouldReloadOnce, showFailure, type BootTarget } from './boot';
 import { watchTranslate } from './i18n';
 
 /**
  * Entry point: ?pista=… starts a race directly (the menu links there);
  * otherwise show the menus.
+ *
+ * The menu, the race and the showroom are separate chunks loaded on demand,
+ * so a page downloads only what it shows. Until the chosen one is up the
+ * page shows the loading mark of index.html; if it can not start, the player
+ * gets a readable panel with a way out (src/boot.ts) instead of a black page.
  */
-// English on top of the Italian texts, when chosen (ASSETTO → LINGUA, ?lang=en)
+// English on top of the Italian texts, when chosen
+// (IMPOSTAZIONI → LINGUA, the IT · EN switch on the title screen, ?lang=en)
 watchTranslate(document.body);
 
 const params = new URLSearchParams(location.search);
-if (params.has('vetrina')) {
-  // prototype: old vs lofted vs sprite car shapes
-  document.body.classList.add('race-mode');
-  startShowroom(params);
-} else if (params.has('pista')) {
-  document.body.classList.add('race-mode');
-  startRace(params);
-} else {
-  document.body.classList.add('menu-mode');
-  trackPage('/', 'Menu');
-  showMenu(document.getElementById('menu')!);
+const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race' : 'menu';
+
+/** true until the chosen page has been running for a moment */
+let starting = true;
+let failed = false;
+
+function sessionStore(): Storage | null {
+  try { return sessionStorage; } catch { return null; }
 }
+
+function fail(err: unknown): void {
+  if (failed) return;
+  failed = true;
+  console.error(err); // the original error stays available for debugging
+  const text = describeFailure(err, target);
+  if (shouldReloadOnce(text.kind, Date.now(), sessionStore())) { location.reload(); return; }
+  trackEvent(`errore-avvio-${text.kind}`, 'Errore di avvio');
+  showFailure(text, target);
+}
+
+// an exception in the first frames (bad saved data, a failing renderer) is a
+// failed start too; later errors never interrupt the game
+addEventListener('error', (e) => { if (starting && e.error) fail(e.error); });
+// a lazy chunk removed by a deploy while this tab was open: load the new page, once
+addEventListener('vite:preloadError', (e) => {
+  if (shouldReloadOnce('download', Date.now(), sessionStore())) { e.preventDefault(); location.reload(); }
+});
+
+async function start(): Promise<void> {
+  if (params.has('vetrina')) {
+    // prototype: old vs lofted vs sprite car shapes
+    document.body.classList.add('race-mode');
+    (await import('./vetrina')).startShowroom(params);
+  } else if (params.has('pista')) {
+    document.body.classList.add('race-mode');
+    (await import('./race')).startRace(params);
+  } else {
+    document.body.classList.add('menu-mode');
+    trackPage('/', 'Menu');
+    const menu = document.getElementById('menu');
+    if (!menu) throw new Error('index.html: #menu not found');
+    (await import('./menu/menu')).showMenu(menu);
+  }
+}
+
+start().then(() => {
+  if (failed) return;
+  document.body.classList.add('booted'); // the loading mark goes away
+  window.setTimeout(() => { starting = false; }, 1500);
+}, fail);
 
 // offline play + "install app": service worker in production builds only
 // (in dev it would cache Vite's live modules)

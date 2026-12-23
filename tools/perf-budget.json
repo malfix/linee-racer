@@ -18,6 +18,8 @@
     "logicMsPerSec": 80
   },
   "bundle": {
-    "jsGzipKb": 486
+    "jsGzipKb": 486,
+    "menuJsGzipKb": 464,
+    "raceJsGzipKb": 442
   }
 }
