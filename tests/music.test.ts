@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MINOR, seedOf, songFor, STYLES, stylesFor } from '../src/music';
+import { MINOR, Music, musicGain, seedOf, songFor, STYLES, stylesFor } from '../src/music';
 
 describe('composed music', () => {
   it('the same track always gets the same song, different tracks different ones', () => {
@@ -42,5 +42,65 @@ describe('composed music', () => {
       expect(song.lead).toHaveLength(128);
       expect(song.lead.filter((d) => d >= 0).length).toBeGreaterThan(20);
     }
+  });
+});
+
+/** a stand-in AudioContext: every node accepts anything; counts the nodes created */
+function fakeContext(): { ctx: AudioContext; created: () => number; clock: (t: number) => void } {
+  let created = 0, now = 0;
+  const node = (): unknown => new Proxy(() => undefined, {
+    get: (_t, k) => (k === 'connect' ? (to: unknown) => to : k === 'value' ? 0 : node()),
+    set: () => true,
+    apply: () => node(),
+  });
+  const ctx = new Proxy({}, {
+    get: (_t, k) => {
+      if (k === 'sampleRate') return 100;
+      if (k === 'currentTime') return now;
+      if (k === 'state') return 'running';
+      if (k === 'destination') return node();
+      if (k === 'createBuffer') return (_ch: number, len: number) => ({ getChannelData: () => new Float32Array(len) });
+      return () => { created++; return node(); };
+    },
+  });
+  return { ctx: ctx as AudioContext, created: () => created, clock: (t) => { now = t; } };
+}
+
+describe('music player', () => {
+  it('the slider is a squared law and 0 is silence', () => {
+    expect(musicGain(0)).toBe(0);
+    expect(musicGain(10) / musicGain(5)).toBeCloseTo(4, 9);
+    expect(musicGain(99)).toBe(musicGain(10));
+  });
+
+  it('with MUSICA at 0 or the game muted nothing is composed; it starts when the slider leaves 0', async () => {
+    const { ctx, created, clock } = fakeContext();
+    const music = new Music(ctx);
+    try {
+      music.setVolume(0);
+      music.play(seedOf('monza'), 'gara');
+      expect(music.playing).toBe(false);
+      expect(music.current).not.toBe(''); // the song is chosen, only not played
+      const idle = created();
+      clock(1);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(created()).toBe(idle);
+      music.setVolume(5);
+      expect(music.playing).toBe(true);
+      clock(2);
+      await new Promise((r) => setTimeout(r, 80));
+      expect(created()).toBeGreaterThan(idle);
+      music.setMuted(true);
+      expect(music.playing).toBe(false);
+      music.setMuted(false);
+      expect(music.playing).toBe(true);
+      // changing song while silent does not start it
+      music.setVolume(0);
+      music.next();
+      expect(music.playing).toBe(false);
+    } finally {
+      music.stop();
+    }
+    expect(music.playing).toBe(false);
   });
 });

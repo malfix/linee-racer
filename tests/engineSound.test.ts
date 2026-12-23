@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CARS, carById } from '../src/cars';
 import {
-  boostTarget, engineSound, engineTone, firingPulses, harmonics, HARMONICS, onLimiter, popsPerSecond,
-  type EngineSpec,
+  BlowOff, boostTarget, engineLabel, engineSound, engineTone, firingPulses, harmonics, HARMONICS, motorPartials, onLimiter,
+  popsPerSecond, superchargerWhine, type EngineSpec,
 } from '../src/engineSound';
 
 // stand-ins for the retired Linea cars, one per engine kind
@@ -112,5 +112,84 @@ describe('engine sound from the engine spec', () => {
       expect(c.engine.exhaust).toBeGreaterThanOrEqual(0);
       expect(c.engine.exhaust).toBeLessThanOrEqual(1);
     }
+  });
+});
+
+describe('turbo blow-off', () => {
+  /** throttle over time at 60 fps → how many times the valve opened */
+  const run = (throttle: (t: number) => number, boost: number, seconds: number, shifting: (t: number) => boolean = () => false) => {
+    const valve = new BlowOff();
+    let fired = 0;
+    for (let f = 0; f < seconds * 60; f++) {
+      const t = f / 60;
+      if (valve.step(t, throttle(t), boost, shifting(t)) > 0) fired++;
+    }
+    return fired;
+  };
+  /** the keyboard: the throttle falls at 10 per second from `at` */
+  const keyboardLift = (at: number) => (t: number) => Math.max(0, Math.min(1, 1 - (t - at) * 10));
+
+  it('fires once on a keyboard lift (0.1 s from open to closed), which no single frame can show', () => {
+    expect(run(keyboardLift(0.5), 0.9, 2)).toBe(1);
+  });
+
+  it('fires on an instant lift too, and reports the boost that was dumped', () => {
+    const valve = new BlowOff();
+    expect(valve.step(0, 1, 0.8)).toBe(0);
+    expect(valve.step(1 / 60, 0, 0.7)).toBe(0.8);
+    expect(valve.step(2 / 60, 0, 0.5)).toBe(0);
+  });
+
+  it('not without boost, not on a slow lift, not while the throttle hovers', () => {
+    expect(run(keyboardLift(0.5), 0.3, 2)).toBe(0);
+    expect(run((t) => Math.max(0, 1 - t), 0.9, 2)).toBe(0); // one second to close
+    expect(run((t) => 0.4 + 0.15 * Math.sin(t * 40), 0.9, 2)).toBe(0); // 0.25 … 0.55
+  });
+
+  it('once per lift: again only after the throttle was opened again', () => {
+    const twice = (t: number) => (t < 0.5 ? 1 : t < 1 ? 0 : t < 1.5 ? 1 : 0);
+    expect(run(twice, 0.9, 2)).toBe(2);
+    expect(run((t) => (t < 0.5 ? 1 : t < 1 ? 0 : t < 1.5 ? 0.4 : 0), 0.9, 2)).toBe(1);
+  });
+
+  it('a gear change on boost with the pedal down opens it once, a very short one does not', () => {
+    expect(run(() => 1, 0.9, 2, (t) => t > 0.5 && t < 0.75)).toBe(1);
+    expect(run(() => 1, 0.9, 2, (t) => t > 0.5 && t < 0.55)).toBe(0);
+    expect(run(() => 1, 0.2, 2, (t) => t > 0.5 && t < 0.75)).toBe(0);
+  });
+});
+
+describe('superchargers and electric motors', () => {
+  const p = CARS[0].params;
+  const base = { cylinders: 8, layout: 'V', crossplane: true, displacement: 6.2, exhaust: 0.6 } as const;
+  const sc = engineSound({ ...base, aspiration: 'compressore' }, p);
+  const ev = engineSound({ cylinders: 4, layout: 'linea', aspiration: 'elettrico', displacement: 1, exhaust: 0 }, { ...p, idleRpm: 500, redlineRpm: 16000 });
+
+  it('a supercharger whines with the revs, at once: no spool, no blow-off valve to dump', () => {
+    expect(sc.supercharged).toBe(true);
+    expect(sc.turboSpoolRpm).toBeNull();
+    expect(boostTarget(sc, 6000, 1)).toBe(0);
+    const lo = superchargerWhine(sc, 2000, 1), hi = superchargerWhine(sc, 6000, 1);
+    expect(hi.hz / lo.hz).toBeCloseTo(3, 6);
+    expect(hi.hz).toBeGreaterThan(1000);
+    expect(hi.hz).toBeLessThan(4000);
+    expect(hi.gain).toBeGreaterThan(lo.gain);
+    expect(superchargerWhine(sc, 6000, 1).gain).toBeGreaterThan(superchargerWhine(sc, 6000, 0).gain * 2);
+    expect(superchargerWhine(engineSound({ ...base, aspiration: 'aspirato' }, p), 6000, 1).gain).toBe(0);
+  });
+
+  it('an electric motor: silent at a standstill, pitch with motor speed, level with torque, nothing of an engine', () => {
+    expect(ev.electric).toBe(true);
+    expect(ev.turboSpoolRpm).toBeNull();
+    expect(ev.popRate).toBe(0);
+    expect(onLimiter(ev, 16000, 1)).toBe(false);
+    for (const part of motorPartials(ev, 500, 1)) expect(part.gain).toBe(0);
+    const a = motorPartials(ev, 4000, 1), b = motorPartials(ev, 8000, 1);
+    expect(a.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < a.length; i++) expect(b[i].hz / a[i].hz).toBeCloseTo(2, 6);
+    expect(a[0].gain).toBeGreaterThan(motorPartials(ev, 4000, 0).reduce((m, x) => Math.max(m, x.gain), 0) * 2);
+    // nothing above the audible range
+    for (const part of motorPartials(ev, 20000, 1)) if (part.hz > 14000) expect(part.gain).toBe(0);
+    expect(engineLabel({ cylinders: 4, layout: 'linea', aspiration: 'elettrico', displacement: 1, exhaust: 0 })).toBe('motore elettrico');
   });
 });
