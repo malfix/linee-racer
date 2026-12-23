@@ -281,7 +281,9 @@ fa fare all'autopilota un giro completo.
 ```
 src/
   main.ts boot.ts     ingresso: carica il menu o la gara quando servono; pannello di avvio fallito
-  race.ts             una sessione in pista: scena, ciclo, HUD, avversari, pausa
+  race.ts             una sessione in pista: ne costruisce le parti e avvia il ciclo
+  race/               le parti di una sessione: scena e mondo, tempi sul giro e record,
+                      menu di pausa, replay, risultati, gara, tasti rapidi, suono, ciclo, hook di debug
   physics/            gomme (Pacejka) e auto (ruote, sospensioni, motore, cambio, aiuti)
   sim.ts              auto + pista: quota del suolo, erba, muri
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
@@ -302,7 +304,7 @@ src/
   setup.ts            impostazioni e assetto salvati
   i18n/               inglese sopra i testi italiani
   analytics.ts        conteggio delle visite (senza cookie)
-  menu/ editor/ photo/  menu, editor piste, pista da foto
+  menu/ editor/ photo/  menu (un modulo per schermata in menu/screens/), editor piste, pista da foto
 public/               icone, manifest web, modello del service worker (sw.js), script del contatore
 tests/                realismo della fisica, auto, piste, piloti, dati del menu, build e service worker
 tools/                script OSM → pista, generatori dei dati auto, controlli nel browser, galleria 3D

@@ -1,0 +1,69 @@
+import type { Hud } from '../hud';
+import { Input, STICK_EXPONENT, setStickExponent } from '../input';
+import { DIFFS, TYRES } from '../physics/car';
+import { reapplyDriverTyres } from '../drivers';
+import type { ChaseCamera } from '../render/chaseCamera';
+import type { Aids } from './aids';
+import type { SessionControl } from './sessionControl';
+import type { Sound } from './sound';
+import type { Stage } from './stage';
+import type { RaceState, Say } from './state';
+import type { World } from './world';
+
+/** the keys of a driving frame (src/menu/controls.ts lists them for the player) */
+export function createHotkeys(deps: {
+  world: World;
+  stage: Stage;
+  state: RaceState;
+  aids: Aids;
+  control: SessionControl;
+  sound: Sound;
+  input: Input;
+  hud: Hud;
+  chase: ChaseCamera;
+  say: Say;
+  pause: () => void;
+}): () => void {
+  const { state, aids, control, input, hud, chase, say, pause } = deps;
+  const { audio, music } = deps.sound;
+  const { bloomPass } = deps.stage;
+  const { car, driver, looks } = deps.world;
+  const { aidAuto, tyreAt } = aids;
+
+  let bloomOn = true;
+
+  return function hotkeys(): void {
+    if (input.consume('Escape')) pause();
+    if (input.consume('KeyR')) control.resetToTrack();
+    if (input.consume('KeyF')) { state.ghostVisible = !state.ghostVisible; say(`ghost ${state.ghostVisible ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('KeyN')) control.nextTrack();
+    if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
+    if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
+    if (input.consume('KeyT')) hud.toggleTelemetry();
+    if (input.consume('KeyB')) { bloomOn = !bloomOn; bloomPass.enabled = bloomOn; say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
+    if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
+    if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }
+    if (input.consume('KeyE') && car.manual && !car.shiftUp()) say('marcia massima', 'key');
+    if (input.consume('KeyQ') && car.manual && !car.shiftDown()) say(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata', 'key');
+    if (input.consume('Digit1')) { aidAuto.tc = false; car.assists.tc = !car.assists.tc; say(`TC ${car.assists.tc ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('Digit2')) { aidAuto.abs = false; car.assists.abs = !car.assists.abs; say(`ABS ${car.assists.abs ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('KeyL')) {
+      const next = DIFFS[(DIFFS.indexOf(car.p.diff) + 1) % DIFFS.length];
+      car.setDiff(next);
+      say(`differenziale ${next}`, 'key');
+    }
+    if (input.consume('KeyK')) {
+      const curves = [1.0, 1.4, 1.8, 2.2];
+      const next = curves[(curves.indexOf(STICK_EXPONENT) + 1) % curves.length];
+      setStickExponent(next);
+      say(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`, 'key');
+    }
+    if (input.consume('KeyG')) {
+      aids.tyreIndex = aids.tyreIndex + 1 >= TYRES.length ? -1 : aids.tyreIndex + 1;
+      car.setTyres(tyreAt(aids.tyreIndex));
+      reapplyDriverTyres(car, driver);
+      say(`gomme ${tyreAt(aids.tyreIndex).name}`, 'key');
+    }
+    if (input.consume('Digit3')) { aids.steerAssist = !aids.steerAssist; say(`sterzo assistito ${aids.steerAssist ? 'on' : 'off'}`, 'key'); }
+  };
+}

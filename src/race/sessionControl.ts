@@ -1,0 +1,91 @@
+import type { CarAudio } from '../audio';
+import type { Input } from '../input';
+import type { ChaseCamera } from '../render/chaseCamera';
+import { allTracks } from '../tracks';
+import { freshField } from './fieldReset';
+import type { FlashQueue } from './flashQueue';
+import type { LapSession } from './lapSession';
+import type { Overlay } from './overlay';
+import type { RaceState, Say } from './state';
+import type { World } from './world';
+
+/** the ways a session is steered from outside the driving: resume, restart, back on track, leave */
+export function createSessionControl(deps: {
+  world: World;
+  state: RaceState;
+  params: URLSearchParams;
+  laps: LapSession;
+  overlay: Overlay;
+  input: Input;
+  audio: CarAudio;
+  chase: ChaseCamera;
+  flashQ: FlashQueue;
+  say: Say;
+  placeOnTrack: (s: number) => void;
+  /** where the session starts (metres along the lap) */
+  startS: number;
+}) {
+  const { state, params, laps, overlay, input, audio, chase, flashQ, say, placeOnTrack, startS } = deps;
+  const { track, trackKey, car, sim, skids } = deps.world;
+
+  /** the session from the start: in a race the whole field goes back to the grid */
+  function restart(): void {
+    skids.clear();
+    laps.restart();
+    flashQ.clear();
+    audio.silenceRivals();
+    if (state.field) {
+      const fresh = freshField(state.field, { car, sim });
+      state.field = fresh;
+      state.rivalCars.forEach((rc, k) => { rc.r = fresh.racers[k + 1]; rc.m.update(rc.r.car); });
+      state.lastCount = 99;
+      state.trackHint = fresh.player.hint;
+      state.resetLines();
+      state.finish = null;
+      state.coolPilot = null;
+      document.body.classList.remove('results-mode');
+      chase.snap(car);
+    } else {
+      placeOnTrack(startS);
+    }
+  }
+
+  /** back to driving: the presses that drove the menu are not driving inputs */
+  const backToDriving = () => {
+    input.read(0); // re-sync the pad's button edges (a held Start is not a new press)
+    input.drain();
+    state.handbrakeMuted = true;
+  };
+  const resume = () => {
+    state.paused = false;
+    audio.suspend(false);
+    overlay.closeMenu();
+    backToDriving();
+  };
+  const toMenu = () => {
+    laps.persistStats();
+    location.href = location.pathname;
+  };
+  /** the same session on the next track of the list */
+  const nextTrack = () => {
+    laps.persistStats();
+    const keys = allTracks().map((t) => t.key);
+    params.set('pista', keys[(keys.indexOf(trackKey) + 1) % keys.length]);
+    location.search = params.toString();
+  };
+  /** back on the track where the car left it (R / Back / pause menu); the lap is void */
+  function resetToTrack(): void {
+    if (state.field && !state.field.started) return; // on the grid there is nowhere to go back to
+    // a recovery, not a pit stop: the tyres keep their temperatures
+    const temps = car.wheels.map((w) => w.temp);
+    placeOnTrack(track.closest(car.x, car.z, state.trackHint).s);
+    car.wheels.forEach((w, i) => { w.temp = temps[i]; });
+    if (laps.timer.lapStart !== null && laps.timer.clean) say('giro non valido', 'void');
+    laps.timer.teleported();
+    laps.sectors.invalidate();
+  }
+
+  return { restart, backToDriving, resume, toMenu, nextTrack, resetToTrack };
+}
+
+export type SessionControl = ReturnType<typeof createSessionControl>;

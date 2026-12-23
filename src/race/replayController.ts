@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import type { CarAudio } from '../audio';
+import type { Hud } from '../hud';
+import { t as tr } from '../i18n';
+import type { Input } from '../input';
+import { fovForAspect, type ChaseCamera } from '../render/chaseCamera';
+import { ReplayBuffer, pickTvCamera, tvCameras, tvFov } from '../replay';
+import type { GhostViews } from './ghostViews';
+import type { LapSession } from './lapSession';
+import type { Overlay } from './overlay';
+import type { Stage } from './stage';
+import type { RaceState, Say } from './state';
+import type { World } from './world';
+
+/** the replay of the last lap or of the last minute: TV cameras, pause, fast forward and rewind */
+export function createReplay(deps: {
+  world: World;
+  stage: Stage;
+  state: RaceState;
+  laps: LapSession;
+  ghosts: GhostViews;
+  overlay: Overlay;
+  audio: CarAudio;
+  input: Input;
+  hud: Hud;
+  chase: ChaseCamera;
+  say: Say;
+  /** the two places a replay is opened from, and goes back to */
+  pause: () => void;
+  showResults: () => void;
+}) {
+  const { state, laps, overlay, audio, input, hud, chase, say, pause, showResults } = deps;
+  const { camera } = deps.stage;
+  const { track, car, carModel } = deps.world;
+  const { ghostView, rivalView } = deps.ghosts;
+
+  const tvCams = tvCameras(track);
+  let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
+  const replayCamPos = new THREE.Vector3();
+  /** the last valid lap (kept whole), or the last minute of driving */
+  function start(what: 'lap' | 'recent'): void {
+    const src = what === 'lap' ? laps.lastLapClip : laps.replayBuf;
+    if (!src || src.length < 30) { say('niente da rivedere'); return; }
+    const t1 = src.end;
+    const t0 = what === 'lap' ? src.start : Math.max(src.start, t1 - 60);
+    replay = { src, t: t0, t0, t1, playing: true, tv: true, hint: -1 };
+    overlay.closeMenu();
+    document.body.classList.remove('results-mode');
+    document.body.classList.add('replay-mode');
+    ghostView.model.root.visible = false;
+    rivalView.model.root.visible = false;
+    audio.silenceRivals(); // a replay stores where the others were, not their engines
+    audio.suspend(false);
+    input.drain();
+  }
+  function stop(): void {
+    replay = null;
+    document.body.classList.remove('replay-mode');
+    hud.setReplayInfo(null);
+    carModel.update(car); // back to the live cars
+    for (const { r, m } of state.rivalCars) m.update(r.car);
+    chase.snap(car);
+    if (state.finish) {
+      // opened from the results: back to them (the race is over, there is no pause to return to)
+      showResults();
+      if (state.paused) audio.suspend(true);
+    } else {
+      state.paused = false;
+      pause();
+    }
+  }
+  /** one replay frame: advance time, pose the cars, TV / chase camera, sound */
+  function frame(dt: number): void {
+    const r = replay!;
+    if (input.consume('Escape')) { stop(); return; }
+    if (input.consume('KeyC')) r.tv = !r.tv;
+    if (input.consume('Space')) {
+      r.playing = !r.playing;
+      audio.suspend(!r.playing); // a frozen picture has no engine note
+    }
+    const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
+    r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
+    if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
+    const f = r.src.at(r.t)!;
+    carModel.updatePose(f, car.p.wheelRadius);
+    // the other cars of the race, where they were at that moment
+    const o = f.others;
+    if (o) {
+      state.rivalCars.forEach(({ m }, k) => {
+        const i = 6 * k;
+        if (o.length >= i + 6) m.updatePose({ x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5] });
+      });
+    }
+    if (r.tv) {
+      const q = track.closest(f.x, f.z, r.hint);
+      r.hint = q.index;
+      const cam = tvCams[pickTvCamera(tvCams, q.s, track.length)];
+      camera.position.set(cam.x, cam.y, cam.z);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(f.x, f.y + 0.8, f.z);
+      camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
+    } else {
+      const fx = Math.sin(f.h), fz = Math.cos(f.h);
+      replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), Math.min(1, dt * 6));
+      camera.position.copy(replayCamPos);
+      camera.lookAt(f.x + fx * 6, f.y + 0.8, f.z + fz * 6);
+      camera.fov = fovForAspect(62, camera.aspect);
+    }
+    camera.updateProjectionMatrix();
+    audio.update({
+      rpm: f.rpm, throttle: f.throttle, gear: f.gear, shifting: f.shifting ?? false, speed: f.speed,
+      slip: f.slip, impact: 0, kerb: 0,
+    });
+    const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
+    // the caption sits in the HUD, which the page translator skips: translate here
+    hud.setReplayInfo(
+      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(r.tv ? 'TV' : 'INSEGUIMENTO')}${r.playing ? '' : '  ❚❚'}\n` +
+        tr('C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI'),
+    );
+  }
+
+  return {
+    /** a replay is on screen */
+    get active() { return replay !== null; },
+    start, stop, frame,
+  };
+}
+
+export type ReplayController = ReturnType<typeof createReplay>;
