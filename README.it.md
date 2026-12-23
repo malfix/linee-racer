@@ -64,7 +64,7 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     pista* con l'auto precedente. Un giro a Monaco non sblocca nulla a Monza. Le
     auto bloccate si vedono, con cosa serve per aprirle.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
-  - **Modalità**: prova libera, o gara da 3 o 5 giri contro 3 avversari IA. Qui si
+  - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
     medio / difficile: ritmo, quanto tardi frenano, come usano la scia),
     **meteo** (asciutto o pioggia) e **ora** (giorno o notte). Ci sono anche i
