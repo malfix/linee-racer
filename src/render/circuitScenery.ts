@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { findCorners } from '../track/corners';
 import { FILL, segments } from './vector';
-import { buildStand } from './monzaScenery';
+import { buildStand, standSkirt } from './monzaScenery';
+import type { HeightAt } from './terrain';
 
 /**
  * Scenery for the circuits built from OpenStreetMap (all but Monaco and
@@ -17,6 +18,10 @@ import { buildStand } from './monzaScenery';
  *
  * Boxes and trees are merged into one black fill mesh + one set of lines, so
  * the whole lot costs two draw calls (grandstands add a few each).
+ *
+ * `ground` gives the height of the terrain: trees and poles stand on it and
+ * the walls of buildings reach down to it (away from the road the ground is
+ * not at the road's height). Without it everything sits at road height.
  */
 
 /** races held at night under floodlights */
@@ -29,10 +34,13 @@ type V3 = [number, number, number];
 export function buildCircuitScenery(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
+  ground?: HeightAt,
 ): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const name = track.data.name;
+  /** ground height at (x, z); `roadY` when the terrain is not known */
+  const groundY = (x: number, z: number, roadY: number): number => (ground ? ground(x, z) : roadY);
   let seed = 7;
   for (const ch of name) seed = (seed * 31 + ch.charCodeAt(0)) % 2147483647;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -61,7 +69,7 @@ export function buildCircuitScenery(
     const [x, z] = beside(i, lat);
     if (clearance(x, z) < 12) continue;
     const yaw = Math.atan2(S[i].tx, S[i].tz);
-    box(tris, lines, x, S[i].y, z, yaw, 14, 30, 8);
+    box(tris, lines, x, S[i].y, z, yaw, 14, 30, 8, ground);
     // garage doors on the face towards the track
     for (const u of [-10, 0, 10]) {
       const fx = x - S[i].nx * inside * 7 + S[i].tx * u, fz = z - S[i].nz * inside * 7 + S[i].tz * u;
@@ -81,6 +89,7 @@ export function buildCircuitScenery(
     stand.position.set(x, S[i].y, z);
     stand.rotation.y = Math.atan2(S[i].tx, S[i].tz) + (side > 0 ? 0 : Math.PI);
     g.add(stand);
+    if (ground) standSkirt(tris, stand, length, ground);
   };
   standAt(-180, -inside, 120);
   const corners = findCorners(track).sort((a, b2) => b2.angle - a.angle).slice(0, 3);
@@ -96,7 +105,7 @@ export function buildCircuitScenery(
         const lat = side * (S[i].hw + 10 + d / 2 + rnd() * 18);
         const [x, z] = beside(i, lat);
         if (clearance(x, z) < d / 2 + 8) continue;
-        box(tris, lines, x, S[i].y - 0.5, z, Math.atan2(S[i].tx, S[i].tz), d, w, h);
+        box(tris, lines, x, S[i].y - 0.5, z, Math.atan2(S[i].tx, S[i].tz), d, w, h, ground);
       }
     }
   }
@@ -109,7 +118,7 @@ export function buildCircuitScenery(
       const side = k % 2 ? 1 : -1;
       const [x, z] = beside(i, side * (S[i].hw + 9));
       if (clearance(x, z) < 6) continue;
-      const y = S[i].y, top = y + 16;
+      const y = groundY(x, z, S[i].y), top = S[i].y + 16;
       lines.push(x, y, z, x, top, z);
       // a crossbar with three lamps, leaning over the track
       const ox = -S[i].nx * side * 1.2, oz = -S[i].nz * side * 1.2;
@@ -135,7 +144,10 @@ export function buildCircuitScenery(
         if (off < 24 || off > 320) continue;
         const y = S[q.index].y;
         const count = 1 + Math.floor(rnd() * 4);
-        for (let t = 0; t < count; t++) tree(tris, lines, cx + (rnd() - 0.5) * 14, y, cz + (rnd() - 0.5) * 14, rnd);
+        for (let t = 0; t < count; t++) {
+          const tx = cx + (rnd() - 0.5) * 14, tz = cz + (rnd() - 0.5) * 14;
+          tree(tris, lines, tx, groundY(tx, tz, y), tz, rnd);
+        }
       }
     }
   }
@@ -146,13 +158,18 @@ export function buildCircuitScenery(
   return g;
 }
 
-/** a box: `along` m along the track direction `yaw`, `across` m across, `h` high */
-function box(tris: number[], lines: number[], x: number, y: number, z: number, yaw: number, across: number, along: number, h: number): void {
+/**
+ * a box: `along` m along the track direction `yaw`, `across` m across, its roof
+ * `h` above `y`. With `ground`, each wall goes down to the ground at its corners
+ * (never above `y`), so on a slope the building neither floats nor shows a gap.
+ */
+function box(tris: number[], lines: number[], x: number, y: number, z: number, yaw: number, across: number, along: number, h: number, ground?: HeightAt): void {
   const tx = Math.sin(yaw), tz = Math.cos(yaw); // along
   const nx = tz, nz = -tx; // across
   const corner = (a: number, c: number, up: number): V3 => [x + tx * a + nx * c, y + up, z + tz * a + nz * c];
   const A = along / 2, C = across / 2;
   const base = [corner(-A, -C, 0), corner(A, -C, 0), corner(A, C, 0), corner(-A, C, 0)];
+  if (ground) for (const p of base) p[1] = Math.min(y, ground(p[0], p[2]));
   const top = [corner(-A, -C, h), corner(A, -C, h), corner(A, C, h), corner(-A, C, h)];
   for (let k = 0; k < 4; k++) {
     const k2 = (k + 1) % 4;
