@@ -44,6 +44,8 @@ describe('English interface', () => {
     expect(translateText('  PAUSA ')).toBe('  PAUSE ');
     expect(translateText('Ferrari F40')).toBe('Ferrari F40');
     expect(translateText('⚠ PISTA MOLTO CORTA')).toBe('⚠ VERY SHORT TRACK');
+    expect(translateText('TC + ABS ON · TASTI 1 / 2')).toBe('TC + ABS ON · KEYS 1 / 2');
+    expect(translateText('JOYPAD: ABS DI SERIE (OFF)')).toBe('GAMEPAD: ABS STOCK (OFF)');
   });
 
   // exact English, so that a half-translated line fails too

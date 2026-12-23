@@ -12,7 +12,7 @@ import { Sim } from './sim';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from './ghost';
 import { loadStats, recordRace, saveStats } from './stats';
 import { loadRival } from './ghostFile';
-import { applySetup, loadSetup } from './setup';
+import { aidOn, applySetup, loadSetup } from './setup';
 import { buildTrackModel, CoverProbe, SkidMarks } from './render/trackModel';
 import { antialiasedComposer, renderPixelRatio } from './render/postfx';
 import { parseLook } from './render/elevation';
@@ -151,7 +151,8 @@ function runRace(params: URLSearchParams): void {
   const carEntry = carById(params.get('auto'));
   /** records (ghost, sectors, stats) are per track and per car */
   const car = new Car(carEntry.params);
-  applySetup(car, setup, carEntry.aids);
+  // the aids start as for a keyboard; a demo is the real car (the autopilot has a foot)
+  applySetup(car, setup, carEntry.aids, !params.has('demo'));
   car.manual = setup.gearbox === 'manuale' && !params.has('demo');
   car.startTemp = setup.warmers ? null : car.p.ambientTemp; // no tyre warmers: start cold
   // the driver's bonus goes on top of the setup (tyres included)
@@ -234,6 +235,21 @@ function runRace(params: URLSearchParams): void {
   setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
 
   let steerAssist = setup.steerAssist;
+  /**
+   * Aids left on 'auto' follow the pedals in use: on with keys and on-screen
+   * pedals, as the real car with the triggers of a gamepad. Keys 1 and 2 take
+   * an aid over for the rest of the session.
+   */
+  const aidAuto = { tc: setup.tcMode === 'auto', abs: setup.absMode === 'auto' };
+  let pedals: 'digital' | 'analog' | null = null;
+  function pedalsInUse(kind: 'digital' | 'analog'): void {
+    pedals = kind;
+    if (aidAuto.tc) car.assists.tc = aidOn('auto', carEntry.aids.tc, kind === 'digital');
+    if (aidAuto.abs) car.assists.abs = aidOn('auto', carEntry.aids.abs, kind === 'digital');
+    // say what is on that the real car does not have (first pedal, and when the pedals change)
+    const added = [aidAuto.tc && !carEntry.aids.tc ? 'TC' : '', aidAuto.abs && !carEntry.aids.abs ? 'ABS' : ''].filter(Boolean).join(' + ');
+    if (added) say(kind === 'digital' ? `${added} on · tasti 1 / 2` : `joypad: ${added} di serie (off)`, 'aids');
+  }
   let tyreIndex = setup.tyreChoice;
   /** the car's own tyres, to go back to "di serie" */
   const ownTyres = { name: 'di serie', mu: carEntry.params.mu, B: carEntry.params.tyreB, C: carEntry.params.tyreC, kappaPeak: carEntry.params.kappaPeak, tempLo: carEntry.params.tyreTempLo, tempHi: carEntry.params.tyreTempHi };
@@ -804,8 +820,8 @@ function runRace(params: URLSearchParams): void {
     if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }
     if (input.consume('KeyE') && car.manual && !car.shiftUp()) say('marcia massima', 'key');
     if (input.consume('KeyQ') && car.manual && !car.shiftDown()) say(car.gear === 1 ? 'retro solo da fermo' : 'fuori giri: scalata rifiutata', 'key');
-    if (input.consume('Digit1')) { car.assists.tc = !car.assists.tc; say(`TC ${car.assists.tc ? 'on' : 'off'}`, 'key'); }
-    if (input.consume('Digit2')) { car.assists.abs = !car.assists.abs; say(`ABS ${car.assists.abs ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('Digit1')) { aidAuto.tc = false; car.assists.tc = !car.assists.tc; say(`TC ${car.assists.tc ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('Digit2')) { aidAuto.abs = false; car.assists.abs = !car.assists.abs; say(`ABS ${car.assists.abs ? 'on' : 'off'}`, 'key'); }
     if (input.consume('KeyL')) {
       const next = DIFFS[(DIFFS.indexOf(car.p.diff) + 1) % DIFFS.length];
       car.setDiff(next);
@@ -838,6 +854,10 @@ function runRace(params: URLSearchParams): void {
     const onGrass = sim.onGrass;
 
     const pilot = autopilot ?? (over ? coolPilot : null);
+    if (!pilot && (drv.throttle > 0.05 || drv.brake > 0.05)) {
+      const kind = drv.analogPedals ? 'analog' : 'digital';
+      if (kind !== pedals) pedalsInUse(kind);
+    }
     const steerOut = steerAssist ? car.assistSteer(drv.steer) : drv.steer;
     if (steerAssist && !pilot) input.limitSteer(steerOut);
     let ctl: CarInput = pilot
@@ -1038,6 +1058,7 @@ function runRace(params: URLSearchParams): void {
     hud.update({
       car,
       source: drv.source,
+      drive: pilot || (field && !field.started) ? null : { throttle: drv.throttle, brake: drv.brake, steer: drv.steer },
       draft: car.draft,
       lapTime: lapT,
       lastLap,

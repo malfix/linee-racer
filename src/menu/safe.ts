@@ -1,5 +1,5 @@
 import { DIFFS, TYRES } from '../physics/car';
-import { DEFAULT_SETUP, type Setup } from '../setup';
+import { AID_MODES, DEFAULT_SETUP, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/cameraPresets';
 import { isElevationStyle } from '../render/elevationStyles';
 import type { DrivingStats } from '../stats';
@@ -25,8 +25,8 @@ export function sanitizeSetup(raw: Partial<Record<keyof Setup, unknown>> | null 
     brakeShift: shift,
     springs: oneOf(['morbide', 'standard', 'rigide'] as const, s.springs, d.springs),
     balance: int(s.balance, -2, 2, d.balance),
-    tcMode: oneOf(['serie', 'on', 'off'] as const, s.tcMode, d.tcMode),
-    absMode: oneOf(['serie', 'on', 'off'] as const, s.absMode, d.absMode),
+    tcMode: oneOf(AID_MODES, s.tcMode, d.tcMode),
+    absMode: oneOf(AID_MODES, s.absMode, d.absMode),
     steerAssist: bool(s.steerAssist, d.steerAssist),
     stickExp: oneOf([1.0, 1.4, 1.8, 2.2], s.stickExp, d.stickExp),
     camera: int(s.camera, 0, CAMERA_PRESETS.length - 1, d.camera),

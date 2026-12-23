@@ -15,6 +15,12 @@ export interface DriverInput {
   steer: number;
   handbrake: number;
   source: 'tastiera' | 'gamepad' | 'touch';
+  /**
+   * The pedals pressed this frame are the analogue triggers of a gamepad.
+   * Keys and on-screen pedals are "digital": there is no foot to ease them,
+   * and the automatic aids are for them (see `AidMode` in setup.ts).
+   */
+  analogPedals: boolean;
 }
 
 function approach(cur: number, target: number, rate: number, dt: number): number {
@@ -125,6 +131,7 @@ export class Input {
       steer: this.kbSteer,
       handbrake: this.down('Space') ? 1 : 0,
       source: 'tastiera',
+      analogPedals: false,
     };
 
     // ---- touch ----
@@ -148,6 +155,7 @@ export class Input {
         out.source = 'gamepad';
         active = 'gamepad';
         if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = steer; this.kbSteerWon = false; }
+        if (thr > out.throttle || brk > out.brake) out.analogPedals = true;
         out.throttle = Math.max(out.throttle, thr);
         out.brake = Math.max(out.brake, brk);
         out.handbrake = Math.max(out.handbrake, hb);

@@ -76,7 +76,10 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
 - **IMPOSTAZIONI** (settings):
   - **ASSETTO AUTO** (car setup): tyres, brakes, suspension, differential;
   - **GUIDA E AIUTI** (driving and aids): gearbox, traction control, ABS,
-    steering assist, gamepad curve and rumble;
+    steering assist, gamepad curve and rumble. TC and ABS default to
+    **AUTOMATICO**: on while you drive with keys or on-screen pedals (which go
+    straight to 100%), as the real car with a gamepad's analogue triggers;
+    **DI SERIE** keeps every car as it left the factory, whatever you drive with;
   - **GRAFICA** (graphics): camera, terrain style, sky, colours;
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo

@@ -157,6 +157,8 @@
       .t-hint { left: 0; right: 0; bottom: calc(44vh + 30px); display: flex; justify-content: space-between; padding: 0 9vw 0 12vw;
         opacity: 0.6; transition: opacity 1s; pointer-events: none; text-shadow: 0 0 4px #000; }
       #touch.hint-off .t-hint { opacity: 0; }
+      /* a new player: the hints stay until gas, brake and steering have all been tried (src/hud.ts) */
+      body.first-drive #touch .t-hint { opacity: 0.6; }
       /* a phone held upright: the layout is for landscape, ask to turn it (touch.ts also pauses) */
       #touch .t-rotate { display: none; inset: 0; z-index: 9; background: #000; align-items: center; justify-content: center;
         text-align: center; font-size: 14px; letter-spacing: 0.2em; }

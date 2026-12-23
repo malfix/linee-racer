@@ -83,4 +83,33 @@ describe('keyboard steering behind the steering assist', () => {
     key('keyup', 'ArrowLeft');
     expect(input.read(FRAME).steer).toBeCloseTo(0.2 - 5 * FRAME, 6);
   });
+
+  it('says whether the pedals are keys / on-screen (digital) or gamepad triggers (analogue)', () => {
+    const input = new InputClass();
+    listeners.get('blur')?.forEach((fn) => fn({ code: '', preventDefault() {} }));
+    const nav = navigator as { getGamepads?: () => unknown[] };
+    const before = nav.getGamepads;
+    const pad = (rt: number, lt: number) => ({ connected: true, axes: [0, 0], buttons: Array.from({ length: 10 }, (_, i) => ({ value: i === 7 ? rt : i === 6 ? lt : 0, pressed: false })) });
+    try {
+      key('keydown', 'ArrowUp');
+      expect(input.read(FRAME).analogPedals).toBe(false);
+      key('keyup', 'ArrowUp');
+      for (let i = 0; i < 20; i++) input.read(FRAME);
+      // on-screen pedals count as digital too
+      input.touch = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };
+      expect(input.read(FRAME)).toMatchObject({ source: 'touch', analogPedals: false });
+      input.touch = null;
+      nav.getGamepads = () => [pad(0.6, 0)];
+      expect(input.read(FRAME)).toMatchObject({ throttle: 0.6, analogPedals: true });
+      nav.getGamepads = () => [pad(0, 0.4)];
+      expect(input.read(FRAME)).toMatchObject({ brake: 0.4, analogPedals: true });
+      // a pad that is only connected does not make the keys analogue
+      nav.getGamepads = () => [pad(0, 0)];
+      key('keydown', 'ArrowDown');
+      expect(input.read(FRAME).analogPedals).toBe(false);
+      key('keyup', 'ArrowDown');
+    } finally {
+      nav.getGamepads = before;
+    }
+  });
 });

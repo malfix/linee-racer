@@ -54,10 +54,15 @@ describe('menu data', () => {
   it('default setup keeps the real car as it left the factory', () => {
     const f40 = CARS.find((c) => c.id === 'ferrari-f40')!;
     const car = new Car(f40.params);
-    applySetup(car, DEFAULT_SETUP, f40.aids);
+    // analogue pedals (gamepad triggers): the automatic aids stay as the real car's
+    applySetup(car, DEFAULT_SETUP, f40.aids, false);
     expect(car.p.mu).toBe(f40.params.mu);
     expect(car.p.brakeBias).toBe(f40.params.brakeBias);
     expect(car.assists.abs).toBe(false); // the F40 had no ABS nor traction control
     expect(car.assists.tc).toBe(false);
+    // keys or on-screen pedals: the same car, with the aids a key cannot replace
+    applySetup(car, DEFAULT_SETUP, f40.aids, true);
+    expect(car.p.mu).toBe(f40.params.mu);
+    expect(car.assists).toEqual({ abs: true, tc: true });
   });
 });
