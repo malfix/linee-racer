@@ -18,7 +18,7 @@ import type { Track } from './track';
 
 type V3 = [number, number, number];
 
-export interface BankingQuad {
+interface BankingQuad {
   /** inner (low) edge, from a to b */
   a0: V3;
   b0: V3;
@@ -34,12 +34,12 @@ export interface BankingGeometry {
 }
 
 /** full width of the strip and how much it climbs over it */
-export const BANK_W = 12;
-export const BANK_H = 6;
+const BANK_W = 12;
+const BANK_H = 6;
 /** horizontal gap kept from the road edge (beyond kerbs / run-off) */
-export const BANK_MARGIN = 4;
+const BANK_MARGIN = 4;
 /** vertical clearance over the asphalt where the oval crosses the road */
-export const BANK_CLEARANCE = 6.5;
+const BANK_CLEARANCE = 6.5;
 /** ramp grade up to a bridge */
 const RAMP = 0.05;
 const STEP = 4;
@@ -85,7 +85,7 @@ function densify(line: [number, number][], step: number): { x: number; z: number
 }
 
 /** nearest road point: horizontal distance from centreline, road surface height, clear distance */
-export function roadNear(track: Track, x: number, z: number): { d: number; roadY: number; clear: number } {
+function roadNear(track: Track, x: number, z: number): { d: number; roadY: number; clear: number } {
   const q = track.closestFar(x, z, track.lastFarDistance + 2 * STEP);
   const smp = track.samples[q.index];
   return { d: Math.hypot(x - smp.x, z - smp.z), roadY: smp.y, clear: track.pavedOffset(q.index) };

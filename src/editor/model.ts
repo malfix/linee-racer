@@ -139,7 +139,7 @@ export function selfIntersects(track: Track, bridgeClearance = Infinity): boolea
 }
 
 /** height difference (m) from which two roads one above the other do not touch */
-export const BRIDGE_CLEARANCE = 6;
+const BRIDGE_CLEARANCE = 6;
 
 /**
  * Sample indices where two different stretches of road lie on top of each

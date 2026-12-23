@@ -8,7 +8,7 @@ import { loadItem, removeItem, saveItem } from './storage/store';
  * on the wrong combination (driver bonuses change lap times).
  * v1 files (before drivers) have no driver and are refused.
  */
-export interface GhostFileData {
+interface GhostFileData {
   format: 'linee-racer-ghost';
   v: 2;
   track: string;
@@ -58,7 +58,7 @@ export function loadRival(recKey: string): Ghost | null {
 }
 
 /** false when the rival could not be stored (storage full or disabled) */
-export function saveRival(recKey: string, ghost: Ghost): boolean {
+function saveRival(recKey: string, ghost: Ghost): boolean {
   return saveItem(rivalKey(recKey), ghost.serialize());
 }
 
@@ -82,7 +82,7 @@ export function downloadGhost(recKey: string, track: string, car: string, driver
 }
 
 /** files larger than this are not ghosts (an hour-long lap is under 1 MB) */
-export const MAX_GHOST_FILE = 5 * 1024 * 1024;
+const MAX_GHOST_FILE = 5 * 1024 * 1024;
 
 /** ask for a file and store it as the rival ghost; resolves with a message (also when cancelled) */
 export function pickRivalFile(recKey: string, track: string, car: string, driver: string): Promise<string> {

@@ -13,7 +13,7 @@ const KERB_COLORS: [number, number, number][] = [0xff3b30, 0xffffff, 0x2fd35a].m
   return [c.r, c.g, c.b];
 });
 /** barrier and post lines: grey, apart from the white road edges */
-export const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
+const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
 import { buildMonzaScenery } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 

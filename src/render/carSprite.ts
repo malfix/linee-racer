@@ -14,9 +14,9 @@ import { LoftCarModel } from './carLoft';
  * What a sprite cannot do: pitch and roll of the body, steering wheels,
  * smooth turning between pictures (it steps every 360/YAW degrees).
  */
-export const YAW = 32;
+const YAW = 32;
 /** camera heights the pictures are taken from (degrees above the horizon) */
-export const PITCH = [5, 22, 40];
+const PITCH = [5, 22, 40];
 
 export class CarSprite {
   readonly object: THREE.Mesh;

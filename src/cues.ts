@@ -80,7 +80,7 @@ const QUEUE_GAP = 0.08;
 /** a queued cue that would start later than this is not worth playing any more (s) */
 const QUEUE_MAX_WAIT = 2;
 /** how fast a cue that is cut goes silent (s) */
-export const CUE_CUT = 0.015;
+const CUE_CUT = 0.015;
 
 /** length of a cue (s) */
 export function cueLength(spec: CueSpec): number {

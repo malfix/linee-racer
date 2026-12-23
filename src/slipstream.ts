@@ -11,9 +11,9 @@ import type { Car } from './physics/car';
 /** drag reduction right behind the leader (share of the drag) */
 export const DRAFT_MAX = 0.38;
 /** m: distance over which the wake's strength falls to 1/e */
-export const DRAFT_DECAY = 18;
+const DRAFT_DECAY = 18;
 /** m: the wake is felt up to this far behind */
-export const DRAFT_RANGE = 45;
+const DRAFT_RANGE = 45;
 /** share of the draft that is lost as downforce */
 export const DIRTY_AIR = 0.4;
 

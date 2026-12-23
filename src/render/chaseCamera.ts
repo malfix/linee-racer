@@ -3,7 +3,7 @@ import type { Car } from '../physics/car';
 
 import { CAMERA_PRESETS } from './cameraPresets';
 
-export { CAMERA_PRESETS, type CameraPreset } from './cameraPresets';
+export { CAMERA_PRESETS } from './cameraPresets';
 
 /**
  * Feel of the chase views, for the owner to tune.

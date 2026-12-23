@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
 /** software rendering: the same picture on a laptop and on a CI machine without a GPU */
-export const SOFTWARE_GL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
+const SOFTWARE_GL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];
 
 /**
  * Headless Chrome: the executable named by CHROME, or the Chrome installed

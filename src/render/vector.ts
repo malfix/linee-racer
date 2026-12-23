@@ -33,12 +33,3 @@ export function segments(flat: number[]): THREE.LineSegments {
   return new THREE.LineSegments(geom, LINE);
 }
 
-/** Closed polyline from points [x,y,z][] → segments. */
-export function loop(points: [number, number, number][]): number[] {
-  const out: number[] = [];
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i], b = points[(i + 1) % points.length];
-    out.push(...a, ...b);
-  }
-  return out;
-}

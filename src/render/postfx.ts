@@ -13,7 +13,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
  */
 
 /** samples of the scene target: 4 is smooth, and the most a phone GPU is sure to have */
-export const MSAA_SAMPLES = 4;
+const MSAA_SAMPLES = 4;
 
 /**
  * Pixel ratio to render at. Multisampling a full retina target costs more

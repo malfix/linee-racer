@@ -34,7 +34,7 @@ const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AW
  * Wankel 2-rotor fires like an inline-4; electric cars have no engine sound
  * model yet and get a near-silent small turbo.
  */
-export function engineFromSpec(s: RealCarSpec): EngineSpec {
+function engineFromSpec(s: RealCarSpec): EngineSpec {
   const e = s.engine;
   const d = e.desc;
   const exhaust = s.race ? 0.9 : s.category === 'hyper' || s.category === 'muscle' ? 0.6 : 0.4;

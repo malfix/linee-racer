@@ -22,7 +22,7 @@ import type { CarParams } from './physics/car';
  * Everything here is pure (testable); `audio.ts` turns it into Web Audio nodes.
  */
 
-export type EngineLayout = 'linea' | 'V' | 'boxer';
+type EngineLayout = 'linea' | 'V' | 'boxer';
 
 export interface EngineSpec {
   cylinders: number;
@@ -265,7 +265,7 @@ export function motorPartials(s: EngineSound, rpm: number, load: number): { hz: 
  * stays below full scale with the volume at 10 (tests/engineDsp.test.ts), so
  * the output limiter only works on bangs and on the sum with the rest.
  */
-export const ENGINE_STAGE = 1.18;
+const ENGINE_STAGE = 1.18;
 export function engineStageGain(s: EngineSound): number {
   return ENGINE_STAGE * s.loudness;
 }

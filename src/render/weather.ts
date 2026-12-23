@@ -16,8 +16,8 @@ export type TimeOfDay = 'giorno' | 'notte';
 export type Weather = 'asciutto' | 'pioggia';
 
 /** fog distances at night (m): fully visible within NEAR, gone at FAR */
-export const NIGHT_NEAR = 20;
-export const NIGHT_FAR = 150;
+const NIGHT_NEAR = 20;
+const NIGHT_FAR = 150;
 
 export function applyNight(scene: THREE.Scene): void {
   scene.fog = new THREE.Fog(0x000000, NIGHT_NEAR, NIGHT_FAR);
