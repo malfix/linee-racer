@@ -58,12 +58,10 @@ const FINISH_WINDOW = 60;
  *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
  */
 export function startRace(params: URLSearchParams): void {
-  try {
-    runRace(params);
-  } catch (err) {
-    // no WebGL, a damaged save, a bug: say so instead of leaving a black page
-    showFatal(err);
-  }
+  // a failure while the session is built (no WebGL, a damaged save, a bug) is
+  // left to src/main.ts, which shows the start-up panel of src/boot.ts;
+  // showFatal below covers a failure once the race is running
+  runRace(params);
 }
 
 function el(tag: string, cls = '', text?: string): HTMLElement {
