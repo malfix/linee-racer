@@ -1,0 +1,29 @@
+/* Track editor and photo import: additions to the base rules in menu/menu.css */
+
+/* the panel scrolls instead of squeezing its rows (warnings used to cover the buttons) */
+.editor .ed-panel > * { flex-shrink: 0; }
+.editor .ed-warn { margin-bottom: 0; }
+
+/* real buttons with the line look of .btn */
+.editor button.btn {
+  background: #000; color: inherit; font: inherit; font-size: 11px;
+  letter-spacing: inherit; text-transform: inherit; border-radius: 0; margin: 0;
+}
+.editor button.btn:focus-visible { outline: 1px solid #fff; outline-offset: 2px; }
+.editor button.btn:disabled { opacity: 0.35; cursor: default; box-shadow: none; border-color: rgba(255, 255, 255, 0.6); }
+.editor .ed-panel input:focus-visible, .editor .ed-panel select:focus-visible { outline: 1px solid #fff; outline-offset: 1px; }
+
+.editor .ed-point-fields { display: flex; flex-direction: column; gap: 6px; }
+
+/* in-game question (unsaved changes, delete) */
+.ed-dialog {
+  position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.78);
+}
+.ed-dialog-box {
+  border: 1px solid #fff; background: #000; padding: 22px 24px; max-width: min(440px, 88vw);
+  display: flex; flex-direction: column; gap: 14px; font-size: 12px; line-height: 1.6;
+}
+.ed-dialog-title { font-size: 15px; }
+.ed-dialog-detail { opacity: 0.8; font-size: 11px; }
+.ed-dialog-buttons { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -2,21 +2,39 @@ import { Track, type TrackData } from '../track/track';
 import { trackStats } from '../trackStats';
 import { CARS } from '../cars';
 import { lastCarId } from '../setup';
-import { deleteCustomTrack, loadCustomTracks, newCustomKey, saveCustomTrack, type CustomTrack } from '../customTracks';
+import { t } from '../i18n';
+import {
+  MAX_WIDTH, MIN_WIDTH, NAME_MAX, cleanName, clearTrackTimes, deleteCustomTrack, escapeHtml, loadCustomTracks, newCustomKey,
+  saveCustomTrack, type CustomTrack,
+} from '../customTracks';
+import { History, dataSignature, insertIndex, layoutSignature, validateTrack, zoomFactor, type EdPoint } from './model';
+import { ask, blurAfterPointer, dialogOpen, watchPad } from './ui';
 
-type Pt = { x: number; z: number; y?: number; w?: number };
+export { selfIntersects } from './model';
+
+type Pt = EdPoint;
+/** everything undo brings back */
+interface Snap { points: Pt[]; name: string; width: string; walls: boolean; selected: number; view?: { k: number; ox: number; oz: number } }
+
+const FORM_TAGS = new Set(['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON']);
+const clampWidth = (w: number) => Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, w));
 
 /**
  * Track editor (mouse + keyboard), top view, north up.
- *  click empty: add a point (inserted into the nearest stretch) · drag a point: move
- *  right click: delete · drag empty: pan · wheel: zoom
+ *  click empty: new point after the last one · click on the road: insert there
+ *  drag a point: move · right click: delete · drag empty: pan · wheel: zoom
  *  selected point: Q/E elevation ±1 m (Shift ±5), [ ] width ±0.5 m, Del delete
+ *  Ctrl/Cmd+Z undo · Ctrl/Cmd+Shift+Z or Ctrl+Y redo · Esc (or gamepad B) leave
  */
 export function showEditor(root: HTMLElement, back: () => void, initial?: CustomTrack): void {
   let cur: CustomTrack = initial ?? blank();
   let pts: Pt[] = cur.data.points.map((p) => ({ ...p }));
   let selected = -1;
-  let dirty = false;
+  /** signatures of the stored copy; null = this track is not in storage (new, or just imported) */
+  let savedSig: string | null = null;
+  let savedLayout: string | null = null;
+  const history = new History<Snap>();
+  let status = '';
 
   root.innerHTML = `
     <div class="editor">
@@ -24,27 +42,37 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
       <div class="ed-panel">
         <div class="heading">EDITOR PISTE</div>
         <label>PISTA <select id="ed-list"></select></label>
-        <label>NOME <input id="ed-name" maxlength="24" /></label>
-        <label>LARGHEZZA BASE (M) <input id="ed-width" type="number" min="6" max="20" step="0.5" /></label>
+        <label>NOME <input id="ed-name" maxlength="${NAME_MAX}" translate="no" /></label>
+        <label>LARGHEZZA BASE (M) <input id="ed-width" type="number" min="${MIN_WIDTH}" max="${MAX_WIDTH}" step="0.5" /></label>
         <label class="row-check"><input id="ed-walls" type="checkbox" /> MURI (CITTADINO) INVECE DELL'ERBA</label>
-        <div class="ed-point" id="ed-point"></div>
-        <table class="specs" id="ed-stats"></table>
-        <div class="ed-warn" id="ed-warn"></div>
-        <div class="ed-buttons">
-          <span class="btn" data-b="oval">OVALE</span>
-          <span class="btn" data-b="save">SALVA</span>
-          <span class="btn" data-b="test">PROVA</span>
-          <span class="btn" data-b="delete">ELIMINA</span>
-          <span class="btn" data-b="menu">MENU</span>
+        <div class="ed-point">
+          <div id="ed-point-title"></div>
+          <div class="ed-point-fields" id="ed-point-fields"></div>
         </div>
-        <div class="ed-help">CLIC: AGGIUNGI PUNTO · TRASCINA: SPOSTA · CLIC DESTRO: TOGLI<br/>
+        <table class="specs" id="ed-stats"></table>
+        <div class="ed-warn" id="ed-warn" role="status"></div>
+        <div class="ed-buttons">
+          <button type="button" class="btn" data-b="undo">↶ ANNULLA</button>
+          <button type="button" class="btn" data-b="redo">↷ RIPETI</button>
+          <button type="button" class="btn" data-b="oval">OVALE</button>
+          <button type="button" class="btn" data-b="save">SALVA</button>
+          <button type="button" class="btn" data-b="test">PROVA</button>
+          <button type="button" class="btn" data-b="delete">ELIMINA</button>
+          <button type="button" class="btn" data-b="menu">MENU</button>
+        </div>
+        <div class="ed-help">CLIC: NUOVO PUNTO IN CODA · CLIC SULLA LINEA: INSERISCI<br/>
+          TRASCINA: SPOSTA · CLIC DESTRO: TOGLI<br/>
           TRASCINA IL VUOTO: SCORRI · ROTELLA: ZOOM<br/>
-          PUNTO SELEZIONATO: Q/E QUOTA (SHIFT ×5) · [ ] LARGHEZZA · CANC TOGLI</div>
+          PUNTO SELEZIONATO: Q/E QUOTA (SHIFT ×5) · [ ] LARGHEZZA · CANC TOGLI<br/>
+          CTRL+Z: ANNULLA · CTRL+Y: RIPETI · ESC: MENU</div>
       </div>
     </div>`;
   const $ = <T extends HTMLElement>(id: string) => root.querySelector<T>(`#${id}`)!;
+  const host = root.querySelector<HTMLElement>('.editor')!;
   const canvas = $<HTMLCanvasElement>('ed-canvas');
   const g = canvas.getContext('2d')!;
+  const nameEl = $<HTMLInputElement>('ed-name'), widthEl = $<HTMLInputElement>('ed-width'), wallsEl = $<HTMLInputElement>('ed-walls');
+  const alive = () => root.contains(canvas);
 
   // ---- view: north up, east right (game x = −east) ----
   let k = 0.8, ox = 0, oz = 0; // px per metre, centre in metres
@@ -60,40 +88,72 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
   };
 
   let track: Track | null = null;
+  let errors: string[] = [];
   let warnings: string[] = [];
+  let marks: number[] = [];
 
   function data(): TrackData {
     return {
-      name: $<HTMLInputElement>('ed-name').value.trim() || 'Pista senza nome',
-      width: Number($<HTMLInputElement>('ed-width').value) || 11,
-      walls: $<HTMLInputElement>('ed-walls').checked,
+      name: cleanName(nameEl.value, t('Pista senza nome')),
+      width: Number(widthEl.value) || 11,
+      walls: wallsEl.checked,
       scenery: 'anello',
       points: pts.map((p) => ({ ...p })),
     };
   }
 
+  // ---- undo history: `committed` is the state after the last change ----
+  const snapshot = (): Snap => ({ points: pts.map((p) => ({ ...p })), name: nameEl.value, width: widthEl.value, walls: wallsEl.checked, selected });
+  let committed: Snap = snapshot();
+  /** call after every change: the state before it becomes an undo step (changes with the same tag are one step) */
+  function commit(tag: string | null = null, viewBefore?: Snap['view']): void {
+    history.record(viewBefore ? { ...committed, view: viewBefore } : committed, tag);
+    committed = snapshot();
+    status = '';
+  }
+  function restore(s: Snap): void {
+    pts = s.points.map((p) => ({ ...p }));
+    nameEl.value = s.name;
+    widthEl.value = s.width;
+    wallsEl.checked = s.walls;
+    selected = s.selected < pts.length ? s.selected : -1;
+    committed = snapshot();
+    status = '';
+    // a change that re-framed the view (OVALE) gives the old view back; otherwise the view stays,
+    // unless what came back is out of sight
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    if (s.view) ({ k, ox, oz } = s.view);
+    else if (pts.some((p) => { const [sx, sy] = toScreen(p.x, p.z); return sx < 0 || sy < 0 || sx > W || sy > H; })) fit();
+    rebuild(true);
+  }
+  const undo = () => { const s = history.undo(committed); if (s) restore(s); };
+  const redo = () => { const s = history.redo(committed); if (s) restore(s); };
+
+  /** the drawing differs from what is stored (a track never stored counts once it has a road) */
+  const unsaved = (): boolean => (savedSig === null ? pts.length >= 4 : dataSignature(data()) !== savedSig);
+
   function rebuild(check: boolean): void {
     track = null;
-    warnings = [];
+    const d = data();
     if (pts.length >= 4) {
       try {
-        track = new Track(data());
-      } catch {
-        warnings.push('tracciato non valido');
-      }
-    } else {
-      warnings.push(`servono almeno 4 punti (${pts.length})`);
+        const built = new Track(d);
+        if (built.samples.length > 0) track = built;
+      } catch { /* reported by the validation */ }
     }
-    if (track && check) {
-      if (selfIntersects(track)) warnings.push('il tracciato si incrocia: le piste si sovrapporrebbero');
-      const st = trackStats(track);
-      if (st.tightestRadius < 10) warnings.push(`curva molto stretta (raggio ${st.tightestRadius.toFixed(0)} m): un tornante va oltre lo sterzo`);
-      if (st.length < 400) warnings.push('pista molto corta');
+    if (check) {
+      ({ errors, warnings, marks } = validateTrack(d, track));
+    } else {
+      // while dragging: only what is cheap; the full checks run on mouse-up
+      errors = track ? [] : validateTrack(d, null).errors;
+      warnings = [];
+      marks = [];
     }
     renderPanel();
     draw();
   }
 
+  let panelFor = -2;
   function renderPanel(): void {
     const stats = $('ed-stats');
     if (track) {
@@ -105,22 +165,53 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
         <tr><td>RAGGIO MIN</td><td>${s.tightestRadius.toFixed(0)} M</td></tr>
         <tr><td>RETTILINEO</td><td>${s.longestStraight.toFixed(0)} M</td></tr>`;
     } else stats.innerHTML = '';
-    $('ed-warn').innerHTML = warnings.map((w) => `⚠ ${w}`).join('<br/>');
+    $('ed-warn').innerHTML = [status.toUpperCase(), ...[...errors, ...warnings].map((w) => `⚠ ${w}`)]
+      .filter(Boolean).map((line) => `<div>${escapeHtml(line)}</div>`).join('');
+    renderPoint();
+    root.querySelector<HTMLButtonElement>('[data-b="undo"]')!.disabled = !history.canUndo;
+    root.querySelector<HTMLButtonElement>('[data-b="redo"]')!.disabled = !history.canRedo;
+    root.querySelector<HTMLButtonElement>('[data-b="delete"]')!.disabled = savedSig === null;
+  }
+
+  /**
+   * The fields of the selected point are built once per selection and then only
+   * updated: rebuilding them on every change destroyed the field being typed in
+   * (Tab lost the focus, and the next Backspace deleted the point).
+   */
+  function renderPoint(): void {
     const p = pts[selected];
-    $('ed-point').innerHTML = p
-      ? `PUNTO ${selected + 1}${selected === 0 ? ' (PARTENZA)' : ''}
-         <label>QUOTA (M) <input id="ed-py" type="number" step="0.5" value="${p.y ?? 0}" /></label>
-         <label>LARGHEZZA (M) <input id="ed-pw" type="number" step="0.5" min="6" max="20" value="${p.w ?? ''}" placeholder="base" /></label>`
-      : 'NESSUN PUNTO SELEZIONATO';
-    if (p) {
-      $<HTMLInputElement>('ed-py').onchange = (e) => { p.y = Number((e.target as HTMLInputElement).value) || 0; dirty = true; rebuild(true); };
-      $<HTMLInputElement>('ed-pw').onchange = (e) => {
-        const v = Number((e.target as HTMLInputElement).value);
-        if (v > 0) p.w = Math.max(6, Math.min(20, v)); else delete p.w;
-        dirty = true;
-        rebuild(true);
-      };
+    $('ed-point-title').textContent = p ? `PUNTO ${selected + 1}${selected === 0 ? ' (PARTENZA)' : ''}` : 'NESSUN PUNTO SELEZIONATO';
+    const fields = $('ed-point-fields');
+    const want = p ? selected : -1;
+    if (want !== panelFor) {
+      panelFor = want;
+      fields.innerHTML = p
+        ? `<label>QUOTA (M) <input id="ed-py" type="number" step="0.5" /></label>
+           <label>LARGHEZZA (M) <input id="ed-pw" type="number" step="0.5" min="${MIN_WIDTH}" max="${MAX_WIDTH}" placeholder="base" /></label>`
+        : '';
+      if (p) {
+        $<HTMLInputElement>('ed-py').onchange = (e) => {
+          const q = pts[selected];
+          if (!q) return;
+          const v = Number((e.target as HTMLInputElement).value) || 0;
+          if (v) q.y = v; else delete q.y;
+          commit();
+          rebuild(true);
+        };
+        $<HTMLInputElement>('ed-pw').onchange = (e) => {
+          const q = pts[selected];
+          if (!q) return;
+          const v = Number((e.target as HTMLInputElement).value);
+          if (v > 0) q.w = clampWidth(v); else delete q.w;
+          commit();
+          rebuild(true);
+        };
+      }
     }
+    if (!p) return;
+    const py = $<HTMLInputElement>('ed-py'), pw = $<HTMLInputElement>('ed-pw');
+    if (document.activeElement !== py) py.value = String(p.y ?? 0);
+    if (document.activeElement !== pw || (p.w !== undefined && Number(pw.value) !== p.w)) pw.value = p.w === undefined ? '' : String(p.w);
   }
 
   function draw(): void {
@@ -136,7 +227,7 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
 
     // 50 m grid (faint) + scale bar
     g.globalAlpha = 0.12;
-    const step = k * 50 > 12 ? 50 : 250;
+    const step = k * 50 > 12 ? 50 : k * 250 > 12 ? 250 : 1000;
     const [wx0, wz0] = toWorld(0, 0), [wx1, wz1] = toWorld(W, H);
     for (let x = Math.floor(Math.min(wx0, wx1) / step) * step; x <= Math.max(wx0, wx1); x += step) {
       const [sx] = toScreen(x, 0);
@@ -168,6 +259,18 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
       g.closePath();
       g.stroke();
       g.setLineDash([]);
+      // stretches that lie on top of another one: hatched across the road
+      if (marks.length) {
+        g.beginPath();
+        for (const i of marks) {
+          const s = S[i];
+          if (!s) continue;
+          const [ax, ay] = toScreen(s.x + s.nx * s.hw, s.z + s.nz * s.hw);
+          const [bx, by] = toScreen(s.x - s.nx * s.hw, s.z - s.nz * s.hw);
+          g.moveTo(ax, ay); g.lineTo(bx, by);
+        }
+        g.stroke();
+      }
     } else if (pts.length > 1) {
       g.setLineDash([3, 4]);
       g.beginPath();
@@ -209,28 +312,37 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
     });
     return best;
   };
-  let drag: { kind: 'point'; i: number } | { kind: 'pan'; sx: number; sy: number; ox: number; oz: number; moved: boolean } | null = null;
+  let dragSeq = 0;
+  let drag: { kind: 'point'; i: number; tag: string; moved: boolean } | { kind: 'pan'; sx: number; sy: number; ox: number; oz: number; moved: boolean } | null = null;
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('mousedown', (e) => {
+    if (dialogOpen(host)) return;
+    history.seal(); // key presses after a click are a new undo step
+    // a field being typed in keeps its value: leave it first (its change is then stored)
+    if (FORM_TAGS.has((document.activeElement as HTMLElement | null)?.tagName ?? '')) (document.activeElement as HTMLElement).blur();
     const r = canvas.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     const i = nearest(sx, sy);
     if (e.button === 2) {
-      if (i >= 0) { pts.splice(i, 1); selected = -1; dirty = true; rebuild(true); }
+      if (i >= 0) { pts.splice(i, 1); selected = -1; commit(); rebuild(true); }
       return;
     }
-    if (i >= 0) { selected = i; drag = { kind: 'point', i }; renderPanel(); draw(); }
+    if (e.button !== 0) return;
+    if (i >= 0) { selected = i; drag = { kind: 'point', i, tag: `drag:${++dragSeq}`, moved: false }; renderPanel(); draw(); }
     else drag = { kind: 'pan', sx, sy, ox, oz, moved: false };
   });
-  addEventListener('mousemove', (e) => {
-    if (!drag || !root.contains(canvas)) return;
+  const onMove = (e: MouseEvent) => {
+    if (!drag || !alive()) return;
     const r = canvas.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     if (drag.kind === 'point') {
       const [x, z] = toWorld(sx, sy);
-      pts[drag.i].x = Math.round(x);
-      pts[drag.i].z = Math.round(z);
-      dirty = true;
+      const p = pts[drag.i];
+      if (!p || (p.x === Math.round(x) && p.z === Math.round(z))) return;
+      p.x = Math.round(x);
+      p.z = Math.round(z);
+      drag.moved = true;
+      commit(drag.tag);
       rebuild(false);
     } else {
       if (Math.hypot(sx - drag.sx, sy - drag.sy) > 4) drag.moved = true;
@@ -238,24 +350,31 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
       oz = drag.oz - (sy - drag.sy) / k;
       draw();
     }
-  });
-  addEventListener('mouseup', (e) => {
-    if (!drag || !root.contains(canvas)) return;
+  };
+  const onUp = (e: MouseEvent) => {
+    if (!drag || !alive()) return;
     if (drag.kind === 'pan' && !drag.moved) {
       const r = canvas.getBoundingClientRect();
       const [x, z] = toWorld(e.clientX - r.left, e.clientY - r.top);
-      selected = insertPoint({ x: Math.round(x), z: Math.round(z) });
-      dirty = true;
+      const p = { x: Math.round(x), z: Math.round(z) };
+      // on the road (10 px, or the drawn half width when larger): into that stretch; elsewhere: after the last point
+      const at = insertIndex(pts, track, p, 10 / k);
+      pts.splice(at, 0, p);
+      selected = at;
+      commit();
     }
+    const changed = drag.kind !== 'pan' || !drag.moved;
     drag = null;
-    rebuild(true);
-  });
+    if (changed) rebuild(true);
+  };
+  addEventListener('mousemove', onMove);
+  addEventListener('mouseup', onUp);
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
     const sx = e.clientX - r.left, sy = e.clientY - r.top;
     const [wx, wz] = toWorld(sx, sy);
-    k = Math.max(0.05, Math.min(8, k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    k = Math.max(0.05, Math.min(8, k * zoomFactor(e.deltaY, e.deltaMode, e.ctrlKey)));
     // keep the point under the cursor still: x = −((sx − W/2)/k + ox) must stay wx
     const [nx, nz] = toWorld(sx, sy);
     ox += nx - wx;
@@ -263,48 +382,80 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
     draw();
   }, { passive: false });
 
-  /** insert into the stretch of polyline nearest to the new point */
-  function insertPoint(p: Pt): number {
-    if (pts.length < 3) { pts.push(p); return pts.length - 1; }
-    let best = pts.length, bd = Infinity;
-    for (let i = 0; i < pts.length; i++) {
-      const a = pts[i], b = pts[(i + 1) % pts.length];
-      const d = segDist(p.x, p.z, a.x, a.z, b.x, b.z);
-      if (d < bd) { bd = d; best = i + 1; }
-    }
-    pts.splice(best, 0, p);
-    return best;
+  // ---- leaving ----
+  const onUnload = (e: BeforeUnloadEvent) => {
+    if (!alive() || !unsaved()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  };
+  function cleanup(): void {
+    removeEventListener('keydown', onKey);
+    removeEventListener('mousemove', onMove);
+    removeEventListener('mouseup', onUp);
+    removeEventListener('beforeunload', onUnload);
+  }
+  const leave = () => { cleanup(); back(); };
+  /** run `go` at once when nothing would be lost, otherwise ask first */
+  function guard(go: () => void, stay: () => void = () => {}): void {
+    if (!unsaved()) { go(); return; }
+    ask(host, 'MODIFICHE NON SALVATE', nameEl.value.trim() || null, [
+      { label: 'SALVA', run: () => { if (save()) go(); else stay(); } },
+      { label: 'NON SALVARE', run: go },
+      { label: 'RESTA QUI', run: stay },
+    ]);
   }
 
   // ---- keyboard ----
   const onKey = (e: KeyboardEvent) => {
-    if (!root.contains(canvas)) { removeEventListener('keydown', onKey); return; }
-    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    if (!alive()) { cleanup(); return; }
+    const target = e.target as HTMLElement | null;
+    const inField = FORM_TAGS.has(target?.tagName ?? '');
+    if (e.code === 'Escape') {
+      // in a field Esc only leaves the field; on the page it is "back", as on every other screen
+      if (inField) target!.blur(); else guard(leave);
+      return;
+    }
+    if (inField) return; // typing: the browser's own keys (and its own undo) apply
+    if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+      const redoKey = (e.code === 'KeyZ' && e.shiftKey) || e.code === 'KeyY';
+      if (e.code === 'KeyZ' || e.code === 'KeyY') { e.preventDefault(); if (redoKey) redo(); else undo(); }
+      return;
+    }
     const p = pts[selected];
     const big = e.shiftKey ? 5 : 1;
-    if (e.code === 'Escape') { back(); return; }
     if (!p) return;
-    if (e.code === 'KeyE') p.y = (p.y ?? 0) + big;
-    else if (e.code === 'KeyQ') p.y = (p.y ?? 0) - big;
-    else if (e.code === 'BracketRight') p.w = Math.min(20, (p.w ?? Number($<HTMLInputElement>('ed-width').value)) + 0.5);
-    else if (e.code === 'BracketLeft') p.w = Math.max(6, (p.w ?? Number($<HTMLInputElement>('ed-width').value)) - 0.5);
-    else if (e.code === 'Delete' || e.code === 'Backspace') { pts.splice(selected, 1); selected = -1; }
+    let tag: string | null = null;
+    if (e.code === 'KeyE' || e.code === 'KeyQ') {
+      const y = (p.y ?? 0) + (e.code === 'KeyE' ? big : -big);
+      if (y) p.y = y; else delete p.y;
+      tag = `y:${selected}`;
+    } else if (e.code === 'BracketRight' || e.code === 'BracketLeft') {
+      const base = p.w ?? clampWidth(Number(widthEl.value) || 11);
+      p.w = clampWidth(base + (e.code === 'BracketRight' ? 0.5 : -0.5));
+      tag = `w:${selected}`;
+    } else if (e.code === 'Delete' || e.code === 'Backspace') { pts.splice(selected, 1); selected = -1; }
     else return;
     e.preventDefault();
-    dirty = true;
+    commit(tag);
     rebuild(true);
   };
   addEventListener('keydown', onKey);
+  addEventListener('beforeunload', onUnload);
 
   // ---- panel: list, fields, buttons ----
-  function loadInto(t: CustomTrack): void {
-    cur = t;
-    pts = t.data.points.map((p) => ({ ...p }));
+  function loadInto(tr: CustomTrack): void {
+    cur = tr;
+    pts = tr.data.points.map((p) => ({ ...p }));
     selected = -1;
-    dirty = false;
-    $<HTMLInputElement>('ed-name').value = t.data.name;
-    $<HTMLInputElement>('ed-width').value = String(t.data.width);
-    $<HTMLInputElement>('ed-walls').checked = !!t.data.walls;
+    nameEl.value = tr.data.name;
+    widthEl.value = String(tr.data.width);
+    wallsEl.checked = !!tr.data.walls;
+    const stored = loadCustomTracks().find((x) => x.key === tr.key);
+    savedSig = stored ? dataSignature(stored.data) : null;
+    savedLayout = stored ? layoutSignature(stored.data) : null;
+    history.clear();
+    committed = snapshot();
+    status = '';
     fillList();
     fit();
     rebuild(true);
@@ -312,55 +463,83 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
   function fillList(): void {
     const list = loadCustomTracks();
     const sel = $<HTMLSelectElement>('ed-list');
+    // names are the player's own words: shown as typed, never as markup, never translated
     sel.innerHTML = `<option value="">+ NUOVA PISTA</option>` +
-      list.map((t) => `<option value="${t.key}" ${t.key === cur.key ? 'selected' : ''}>${t.data.name.toUpperCase()}</option>`).join('');
-    if (!list.some((t) => t.key === cur.key)) sel.value = '';
+      list.map((x) => `<option translate="no" value="${escapeHtml(x.key)}" ${x.key === cur.key ? 'selected' : ''}>${escapeHtml(x.data.name.toUpperCase())}</option>`).join('');
+    if (!list.some((x) => x.key === cur.key)) sel.value = '';
   }
   $<HTMLSelectElement>('ed-list').onchange = (e) => {
-    const key = (e.target as HTMLSelectElement).value;
-    const t = loadCustomTracks().find((x) => x.key === key);
-    loadInto(t ?? blank());
+    const sel = e.target as HTMLSelectElement;
+    const key = sel.value;
+    guard(
+      () => loadInto(loadCustomTracks().find((x) => x.key === key) ?? blank()),
+      () => fillList(), // put the list back on the track being edited
+    );
   };
-  for (const id of ['ed-name', 'ed-width', 'ed-walls']) $(id).addEventListener('change', () => { dirty = true; rebuild(true); });
-
-  const msg = (m: string) => {
-    const w = $('ed-warn');
-    w.innerHTML = `${m.toUpperCase()}${warnings.length ? '<br/>' + warnings.map((x) => `⚠ ${x}`).join('<br/>') : ''}`;
-  };
-  const save = (): boolean => {
+  nameEl.addEventListener('change', () => { nameEl.value = cleanName(nameEl.value, ''); commit(); rebuild(true); });
+  widthEl.addEventListener('change', () => {
+    // the min and max of the field enforce nothing by themselves
+    const v = Number(widthEl.value);
+    widthEl.value = String(Number.isFinite(v) && v !== 0 ? clampWidth(v) : 11);
+    commit();
     rebuild(true);
-    if (!track) { msg('impossibile salvare: ' + warnings.join(', ')); return false; }
-    cur = { ...cur, data: data() };
-    saveCustomTrack(cur);
-    dirty = false;
+  });
+  wallsEl.addEventListener('change', () => { commit(); rebuild(true); });
+
+  const say = (m: string) => { status = m; renderPanel(); };
+  /** store the track; false (with the reason on screen) when it could not be stored */
+  function save(): boolean {
+    rebuild(true);
+    if (errors.length || !track) { say('impossibile salvare'); return false; }
+    const d = data();
+    const next = { ...cur, data: d };
+    if (!saveCustomTrack(next)) {
+      say('impossibile salvare: memoria del browser piena. Elimina piste che non usi');
+      return false;
+    }
+    cur = next;
+    // times set on another layout belong to another circuit
+    const cleared = savedLayout !== null && layoutSignature(d) !== savedLayout ? clearTrackTimes(cur.key) : 0;
+    savedSig = dataSignature(d);
+    savedLayout = layoutSignature(d);
     fillList();
-    msg('salvata');
+    say(cleared ? 'salvata · tempi e ghost azzerati: il tracciato è cambiato' : 'salvata');
     return true;
-  };
-  root.querySelectorAll<HTMLElement>('[data-b]').forEach((b) =>
-    b.addEventListener('click', () => {
+  }
+  root.querySelectorAll<HTMLButtonElement>('[data-b]').forEach((b) =>
+    b.addEventListener('click', (e) => {
+      blurAfterPointer(b, e);
       const a = b.dataset.b;
-      if (a === 'oval') { pts = oval(); selected = -1; dirty = true; fit(); rebuild(true); }
+      if (a === 'undo') undo();
+      if (a === 'redo') redo();
+      // no question: undo brings the old layout back
+      if (a === 'oval') { const view = { k, ox, oz }; pts = oval(); selected = -1; commit(null, view); fit(); rebuild(true); }
       if (a === 'save') save();
       if (a === 'test' && save()) {
         const q = new URLSearchParams({ pista: cur.key, auto: lastCarId() ?? CARS[0].id });
         if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
         location.search = q.toString();
       }
-      if (a === 'delete') { deleteCustomTrack(cur.key); loadInto(blank()); msg('eliminata'); }
-      if (a === 'menu') {
-        if (dirty && pts.length >= 4 && !confirm('Uscire senza salvare le modifiche?')) return;
-        back();
+      if (a === 'delete' && savedSig !== null) {
+        ask(host, 'ELIMINARE QUESTA PISTA? TEMPI E GHOST VANNO PERSI', cur.data.name, [
+          { label: 'ELIMINA', run: () => {
+            if (deleteCustomTrack(cur.key)) { loadInto(blank()); say('eliminata'); }
+            else say('impossibile eliminare: memoria del browser non disponibile');
+          } },
+          { label: 'TIENI', run: () => {} },
+        ]);
       }
+      if (a === 'menu') guard(leave);
     }),
   );
 
-  new ResizeObserver(() => draw()).observe(canvas);
+  watchPad(host, alive, () => guard(leave));
+  new ResizeObserver(() => { if (alive()) draw(); }).observe(canvas);
   loadInto(cur);
 }
 
 function blank(): CustomTrack {
-  return { key: newCustomKey(), origin: 'editor', updated: '', data: { name: 'Nuova pista', width: 11, walls: false, scenery: 'anello', points: [] } };
+  return { key: newCustomKey(), origin: 'editor', updated: '', data: { name: t('Nuova pista'), width: 11, walls: false, scenery: 'anello', points: [] } };
 }
 
 /** starter shape: an oval with a kink, ~1.3 km */
@@ -371,29 +550,4 @@ function oval(): Pt[] {
     out.push({ x: Math.round(Math.sin(a) * 260), z: Math.round(Math.cos(a) * 150 + (i === 3 ? 60 : 0)) });
   }
   return out;
-}
-
-function segDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
-  const dx = bx - ax, dz = bz - az;
-  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1)));
-  return Math.hypot(px - (ax + t * dx), pz - (az + t * dz));
-}
-
-/** true if the centerline crosses itself (checked on a coarse polyline) */
-export function selfIntersects(track: Track): boolean {
-  const S = track.samples;
-  const step = 3;
-  const P = S.filter((_, i) => i % step === 0);
-  const n = P.length;
-  const cross = (a: { x: number; z: number }, b: { x: number; z: number }, c: { x: number; z: number }, d: { x: number; z: number }) => {
-    const o = (p: typeof a, q: typeof a, r: typeof a) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
-    return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
-  };
-  for (let i = 0; i < n; i++) {
-    for (let j = i + 2; j < n; j++) {
-      if (i === 0 && j === n - 1) continue; // closing segment touches the first
-      if (cross(P[i], P[(i + 1) % n], P[j], P[(j + 1) % n])) return true;
-    }
-  }
-  return false;
 }
