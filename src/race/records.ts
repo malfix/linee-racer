@@ -1,6 +1,3 @@
-import { loadGhost } from '../ghost';
-import { loadStats } from '../stats';
-
 /**
  * The best lap of a track + car + driver is stored twice: with the ghost of
  * that lap and in the driving statistics. The ghost is big and can fail to
@@ -14,11 +11,6 @@ export function bestLapOf(...laps: (number | null | undefined)[]): number | null
     if (best === null || lap < best) best = lap;
   }
   return best;
-}
-
-/** the stored record for a record key (what the race and the menus should show) */
-export function storedBestLap(recKey: string): number | null {
-  return bestLapOf(loadGhost(recKey)?.lapTime, loadStats(recKey).bestLap);
 }
 
 /** a lap is a new record only below the stored one */

@@ -54,7 +54,7 @@ export const STYLES: Record<StyleKey, Style> = {
 };
 
 /** what plays in a section */
-export interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; drums: boolean; stab: boolean }
+interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; drums: boolean; stab: boolean }
 
 export interface Song {
   style: StyleKey;

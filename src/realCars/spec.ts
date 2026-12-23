@@ -56,7 +56,7 @@ export const BRAKE_NAMES: Record<Brakes, string> = {
   dischi: 'a disco maggiorati', carboceramici: 'carboceramici', corsa: 'da corsa', carbonio: 'carbonio-carbonio',
 };
 
-export type Gearbox = 'manuale' | 'sequenziale' | 'doppia frizione' | 'automatico' | 'robotizzato' | 'monomarcia';
+type Gearbox = 'manuale' | 'sequenziale' | 'doppia frizione' | 'automatico' | 'robotizzato' | 'monomarcia';
 
 export interface RealCarSpec {
   id: string;
@@ -151,7 +151,7 @@ const G = 9.81;
 const RHO_HALF = 0.6125; // ½ ρ air (kg/m³)
 
 /** "245/40 ZR18" → rolling radius (m), section width (m) */
-export function parseTyre(size: string): { r: number; w: number } | null {
+function parseTyre(size: string): { r: number; w: number } | null {
   const m = /(\d{3})\/(\d{2,3})\s*[A-Z]{0,2}R\s*(\d{2,3})/.exec(size);
   if (!m) return null;
   const w = Number(m[1]) / 1000, ar = Number(m[2]), rim = Number(m[3]);
@@ -173,12 +173,12 @@ export function wheelSizes(s: RealCarSpec): { rF: number; rR: number; wF: number
 }
 
 /** sim mass: running mass + a 75 kg driver */
-export function simMass(s: RealCarSpec): number {
+function simMass(s: RealCarSpec): number {
   return (s.massRunKg ?? s.massKg) + (s.driverIncluded ? 0 : 75);
 }
 
 /** effective (net) peak power in watts */
-export function netPowerW(s: RealCarSpec): number {
+function netPowerW(s: RealCarSpec): number {
   return s.engine.cv * 735.5 * (s.engine.gross ? 0.85 : 1);
 }
 
@@ -187,7 +187,7 @@ export function netPowerW(s: RealCarSpec): number {
  * is capped by the constant-power hyperbola, so the curve reaches exactly the
  * declared torque and power at their rpm and never exceeds them.
  */
-export function torqueCurve(s: RealCarSpec): [number, number][] {
+function torqueCurve(s: RealCarSpec): [number, number][] {
   const e = s.engine;
   const P = netPowerW(s);
   const Tpk = e.nm * (e.gross ? 0.85 : 1);
@@ -222,7 +222,7 @@ export function torqueCurve(s: RealCarSpec): [number, number][] {
 const SPREAD: Record<number, number> = { 1: 1, 4: 2.9, 5: 3.5, 6: 4.2, 7: 4.8, 8: 6.0 };
 
 /** gear ratios (gearbox × final drive split at 3.5 for display) */
-export function gearing(s: RealCarSpec, rRear: number): { gears: number[]; finalDrive: number; topKmh: number } {
+function gearing(s: RealCarSpec, rRear: number): { gears: number[]; finalDrive: number; topKmh: number } {
   const e = s.engine;
   const n = s.gearbox.gears;
   // default: the real top speed is reached between peak power and the redline

@@ -28,7 +28,7 @@ export interface TyreForce {
 }
 
 /** Magic Formula with peak at s = 1. */
-export function shape(s: number, C: number): number {
+function shape(s: number, C: number): number {
   const Bs = Math.tan(Math.PI / (2 * C));
   return Math.sin(C * Math.atan(Bs * s));
 }

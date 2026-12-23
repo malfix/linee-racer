@@ -16,7 +16,7 @@ export interface RaceConfig {
   difficulty: Difficulty;
 }
 
-export const MAX_RACE_LAPS = 99;
+const MAX_RACE_LAPS = 99;
 
 const isDifficulty = (v: unknown): v is Difficulty => typeof v === 'string' && Object.prototype.hasOwnProperty.call(DIFFICULTY, v);
 

@@ -8,7 +8,7 @@
 export const SITE_URL = 'https://malfix.github.io/linee-racer/';
 
 /** Where the visit counter sends its hits (src/analytics.ts, index.html). */
-export const COUNTER_ORIGIN = 'https://lineeracer.goatcounter.com';
+const COUNTER_ORIGIN = 'https://lineeracer.goatcounter.com';
 
 const SITE_TITLE = 'Linee Racer';
 const SITE_DESCRIPTION = 'Driving game in the browser: white vector lines on black, realistic physics, real cars and circuits.';

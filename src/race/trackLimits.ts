@@ -66,7 +66,7 @@ export const OFF_TRACK_HOLD = 0.2;
 /** seconds added to the race time for a shortcut */
 export const CUT_PENALTY = 5;
 /** ground gained off the track (m) beyond which an excursion is a shortcut */
-export const CUT_GAIN = 3;
+const CUT_GAIN = 3;
 
 export type CutEvent =
   /** off the track on the inside: the car went further along the lap than it drove */

@@ -64,8 +64,8 @@ export interface ElevationLook {
 }
 
 /** ground colours for the silhouette base */
-export const SLATE = 0x10161c;
-export const DARK_GREEN = 0x0c1f12;
+const SLATE = 0x10161c;
+const DARK_GREEN = 0x0c1f12;
 /** the sea (Monaco) under the silhouette styles */
 export const SEA = 0x0a1a3a;
 /** steep ground: mountains, rock and bare earth */

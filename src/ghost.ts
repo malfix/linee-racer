@@ -31,7 +31,7 @@ export interface Pose {
 
 const INTERVAL = 0.05; // 20 Hz is plenty, interpolation does the rest
 /** the longest lap a ghost can hold: 20 minutes at 20 Hz */
-export const GHOST_MAX_FRAMES = 20 * 60 * 20;
+const GHOST_MAX_FRAMES = 20 * 60 * 20;
 /** the longest lap accepted from a save or a file (s) */
 const MAX_LAP = 3600;
 /** no track is this far from the origin (m): beyond it the data is junk */

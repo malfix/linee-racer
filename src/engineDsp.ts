@@ -109,9 +109,7 @@ export const RAMP_MIN = 128, RAMP_MAX = 4800;
 const IDLE_FADE = 0.04;
 
 /** level into the final soft clip */
-export let DRIVE = 0.35;
-/** tests: try another drive */
-export function setDrive(d: number): void { DRIVE = d; }
+const DRIVE = 0.35;
 
 /** Bank of each firing for the classic crossplane V8 order 1-8-4-3-6-5-7-2 (L = 0, R = 1). */
 const CROSSPLANE_BANKS: (0 | 1)[] = [0, 1, 0, 0, 1, 1, 1, 0];

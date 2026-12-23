@@ -70,7 +70,7 @@ export function warp(g: Gray, Hout2src: number[], outW: number, outH: number): G
 }
 
 /** ink = pixel darker than its local mean by C (robust to shadows / uneven light) */
-export function adaptiveThreshold(g: Gray, win = 31, C = 14): Uint8Array {
+function adaptiveThreshold(g: Gray, win = 31, C = 14): Uint8Array {
   const { w, h } = g;
   const I = new Float64Array((w + 1) * (h + 1));
   for (let y = 0; y < h; y++) {
@@ -113,20 +113,12 @@ function morph(mask: Uint8Array, w: number, h: number, dilate: boolean): Uint8Ar
   return out;
 }
 
-/** morphological closing with radius r: joins small gaps in the pen line */
-export function closeMask(mask: Uint8Array, w: number, h: number, r: number): Uint8Array {
-  let m = mask;
-  for (let i = 0; i < r; i++) m = morph(m, w, h, true);
-  for (let i = 0; i < r; i++) m = morph(m, w, h, false);
-  return m;
-}
-
 /**
  * Background regions NOT connected to the image border (what a drawn loop
  * encloses), largest first, with at least `minArea` pixels. `label` holds the
  * region id of every background pixel (-1 on ink).
  */
-export function enclosedHoles(mask: Uint8Array, w: number, h: number, minArea = 1): { label: Int32Array; holes: { id: number; area: number }[]; largest: number } {
+function enclosedHoles(mask: Uint8Array, w: number, h: number, minArea = 1): { label: Int32Array; holes: { id: number; area: number }[]; largest: number } {
   const label = new Int32Array(w * h).fill(-1);
   const stack: number[] = [];
   const holes: { id: number; area: number }[] = [];
@@ -159,20 +151,8 @@ export function enclosedHoles(mask: Uint8Array, w: number, h: number, minArea = 
   return { label, holes, largest };
 }
 
-/**
- * The largest background region NOT connected to the image border: the
- * inside of the drawn loop. Returns its mask and area (pixels).
- */
-export function largestHole(mask: Uint8Array, w: number, h: number): { region: Uint8Array; area: number } {
-  const { label, holes } = enclosedHoles(mask, w, h);
-  const region = new Uint8Array(w * h);
-  const best = holes[0];
-  if (best) for (let i = 0; i < w * h; i++) if (label[i] === best.id) region[i] = 1;
-  return { region, area: best?.area ?? 0 };
-}
-
 /** Moore-neighbour tracing of the outer boundary of a binary region (ordered, closed) */
-export function traceBoundary(region: Uint8Array, w: number, h: number): Pt[] {
+function traceBoundary(region: Uint8Array, w: number, h: number): Pt[] {
   const at = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && region[y * w + x] === 1;
   let sx = -1, sy = -1;
   outer: for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y)) { sx = x; sy = y; break outer; }
@@ -201,7 +181,7 @@ export function traceBoundary(region: Uint8Array, w: number, h: number): Pt[] {
 }
 
 /** Douglas–Peucker on a closed polyline */
-export function simplify(pts: Pt[], eps: number): Pt[] {
+function simplify(pts: Pt[], eps: number): Pt[] {
   const dp = (a: number, b: number, keep: boolean[]) => {
     let maxD = 0, idx = -1;
     const [ax, ay] = pts[a], [bx, by] = pts[b];
@@ -244,7 +224,7 @@ export function perimeter(pts: Pt[]): number {
   return L;
 }
 
-export function resampleClosed(pts: Pt[], n: number): Pt[] {
+function resampleClosed(pts: Pt[], n: number): Pt[] {
   const L = perimeter(pts);
   const out: Pt[] = [];
   let i = 0, acc = 0;
@@ -265,7 +245,7 @@ export function resampleClosed(pts: Pt[], n: number): Pt[] {
   return out;
 }
 
-export function smoothClosed(pts: Pt[], passes: number): Pt[] {
+function smoothClosed(pts: Pt[], passes: number): Pt[] {
   let p = pts;
   for (let k = 0; k < passes; k++) {
     p = p.map((q, i) => {
@@ -277,7 +257,7 @@ export function smoothClosed(pts: Pt[], passes: number): Pt[] {
 }
 
 /** signed area in image coordinates (y down): > 0 = clockwise on paper */
-export function signedArea(pts: Pt[]): number {
+function signedArea(pts: Pt[]): number {
   let a = 0;
   for (let i = 0; i < pts.length; i++) {
     const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % pts.length];
@@ -308,7 +288,7 @@ const median = (v: number[]): number => {
  * with the gray just past the ink outside. `margin`: gray levels of difference
  * (in either direction: the table may be darker or brighter than the paper).
  */
-export function looksLikeSheetEdge(g: Gray, loop: Pt[], mask: Uint8Array, region: Uint8Array, margin: number): boolean {
+function looksLikeSheetEdge(g: Gray, loop: Pt[], mask: Uint8Array, region: Uint8Array, margin: number): boolean {
   const { w, h } = g;
   const n = loop.length;
   const inImg = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h;

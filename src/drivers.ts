@@ -15,7 +15,7 @@ import type { CarPerformance } from './carStats';
  * Traits are character only for now: they have no effect in the race yet, and
  * their texts only name things the game has (no fuel, no tyre wear…).
  */
-export interface DriverTrait {
+interface DriverTrait {
   name: string;
   desc: string;
 }
@@ -53,9 +53,9 @@ const scaleTorque = (p: CarParams, k: number): CarParams => ({
 });
 
 /** tuned with tests/drivers.test.ts */
-export const SETTEL_DOWNFORCE = 0.55;
-export const GILLENEUVE_INERTIA = 0.6;
-export const NAUDA_BRAKE_GRIP = 1.07;
+const SETTEL_DOWNFORCE = 0.55;
+const GILLENEUVE_INERTIA = 0.6;
+const NAUDA_BRAKE_GRIP = 1.07;
 
 export const DRIVERS: DriverEntry[] = [
   {
