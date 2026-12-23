@@ -1,5 +1,6 @@
 import { Ghost, loadGhost } from './ghost';
-import { loadItem, saveItem } from './race/storage';
+import { recordStorageKey } from './storage/keys';
+import { loadItem, removeItem, saveItem } from './storage/store';
 
 /**
  * Ghost files: share a best lap as a .json file and race against it as a
@@ -49,7 +50,7 @@ export function parseGhostFile(text: string, track: string, car: string, driver:
   return { ok: true, ghost, data };
 }
 
-const rivalKey = (recKey: string) => `linee-racer:rival:${recKey}`;
+const rivalKey = (recKey: string) => recordStorageKey('rival', recKey);
 
 export function loadRival(recKey: string): Ghost | null {
   const s = loadItem(rivalKey(recKey));
@@ -62,11 +63,7 @@ export function saveRival(recKey: string, ghost: Ghost): boolean {
 }
 
 export function clearRival(recKey: string): void {
-  try {
-    localStorage.removeItem(rivalKey(recKey));
-  } catch {
-    /* ignore */
-  }
+  removeItem(rivalKey(recKey));
 }
 
 /** download your best ghost for this track+car+driver; false if there is none */

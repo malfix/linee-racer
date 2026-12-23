@@ -302,6 +302,7 @@ src/
   music.ts            musica composta mentre suona
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
   setup.ts            impostazioni e assetto salvati
+  storage/            l'unico accesso alla memoria del browser, e ogni nome sotto cui sono salvati i dati
   i18n/               inglese sopra i testi italiani
   analytics.ts        conteggio delle visite (senza cookie)
   menu/ editor/ photo/  menu (un modulo per schermata in menu/screens/), editor piste, pista da foto

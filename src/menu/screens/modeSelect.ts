@@ -3,7 +3,8 @@ import { garageProgress, raceMultiplier } from '../../garage';
 import { DRIVERS, type DriverEntry } from '../../drivers';
 import { carRecord } from '../../carData';
 import { loadStats, withOlderDriving } from '../../stats';
-import { LOADING_KEY } from '../../boot';
+import { KEYS } from '../../storage/keys';
+import { putItem, sessionStore } from '../../storage/store';
 import { loadGhost } from '../../ghost';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../../ghostFile';
 import { loadSetup, saveSetup } from '../../setup';
@@ -26,7 +27,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
     if (laps > 0) q.set('gara', String(laps));
     if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
     // the loading mark of the race names the track (src/main.ts)
-    try { sessionStorage.setItem(LOADING_KEY, JSON.stringify({ key: t.key, name: t.name })); } catch { /* no storage: no name */ }
+    putItem(KEYS.loading, JSON.stringify({ key: t.key, name: t.name }), sessionStore()); // no storage: no name
     location.search = q.toString();
   };
   const walls = ctx.tracks[ti].geo.walls;

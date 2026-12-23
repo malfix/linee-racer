@@ -1,4 +1,7 @@
-import { GARAGE_SEEN_KEY as KEY } from '../garage';
+import { KEYS } from '../storage/keys';
+import { browserStore, loadJson, putItem, type Store } from '../storage/store';
+
+const KEY = KEYS.garageSeen;
 
 /**
  * "There is a new car in the garage": the menu remembers how many cars were
@@ -7,23 +10,15 @@ import { GARAGE_SEEN_KEY as KEY } from '../garage';
  * opens on the newest one and tags the new ones, once.
  */
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
-
-function storage(): Store | null {
-  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
-}
+const storage = browserStore;
 
 function load(ls: Store | null): Record<string, number> {
-  try {
-    const v: unknown = JSON.parse(ls?.getItem(KEY) ?? '{}');
-    return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : {};
-  } catch {
-    return {};
-  }
+  const v = loadJson(KEY, ls);
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, number>) : {};
 }
 
 function store(ls: Store | null, seen: Record<string, number>): void {
-  try { ls?.setItem(KEY, JSON.stringify(seen)); } catch { /* storage disabled: the tag shows again next time */ }
+  putItem(KEY, JSON.stringify(seen), ls); // storage disabled: the tag shows again next time
 }
 
 /**

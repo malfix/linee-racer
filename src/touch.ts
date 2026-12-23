@@ -23,6 +23,8 @@
  * layout is a separate matter: the size of the screen decides it (index.html).
  */
 import { pedalSide, SteerGrab, TouchModeSwitch, type DriveSource, type PedalSide } from './hudLogic';
+import { KEYS } from './storage/keys';
+import { browserStore, loadItem, putItem } from './storage/store';
 
 export interface TouchState {
   throttle: number;
@@ -32,8 +34,8 @@ export interface TouchState {
   handbrake: number;
 }
 
-const TILT_KEY = 'linee-racer-tilt';
-const SIDE_KEY = 'linee-racer-pedali';
+const TILT_KEY = KEYS.touchTilt;
+const SIDE_KEY = KEYS.touchPedals;
 /** degrees of roll for full lock */
 const TILT_FULL = 32;
 /** drag distance for full lock, as a share of the screen width */
@@ -99,10 +101,11 @@ export class TouchControls {
       const b = document.body.classList;
       if (upright.matches && this.visible && b.contains('race-mode') && !b.contains('replay-mode')) this.press('Escape');
     });
-    try {
-      this.applySide(pedalSide(localStorage.getItem(SIDE_KEY)));
-      if (localStorage.getItem(TILT_KEY) === '1') void this.setTilt(true);
-    } catch { /* storage disabled */ }
+    const saved = browserStore();
+    if (saved) { // storage disabled: the defaults
+      this.applySide(pedalSide(loadItem(SIDE_KEY, saved)));
+      if (loadItem(TILT_KEY, saved) === '1') void this.setTilt(true);
+    }
   }
 
   /** which thumb has the pedals: 'destra' (default) or 'sinistra' (left-handed) */
@@ -113,7 +116,7 @@ export class TouchControls {
   /** swap the sides of pedals and steering (pause menu); kept for the next races */
   togglePedals(): PedalSide {
     this.applySide(this.side === 'destra' ? 'sinistra' : 'destra');
-    try { localStorage.setItem(SIDE_KEY, this.side); } catch { /* storage disabled */ }
+    putItem(SIDE_KEY, this.side);
     return this.side;
   }
 
@@ -263,7 +266,7 @@ export class TouchControls {
     }
     this.tilt = on;
     this.root.classList.toggle('tilt', on);
-    try { localStorage.setItem(TILT_KEY, on ? '1' : '0'); } catch { /* storage disabled */ }
+    putItem(TILT_KEY, on ? '1' : '0');
   }
 
   /** current roll vs the zero, degrees (telemetry / tests) */

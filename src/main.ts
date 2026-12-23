@@ -1,6 +1,8 @@
 import './menu/menu.css';
 import { trackEvent, trackPage } from './analytics';
-import { describeFailure, loadingLine, LOADING_KEY, shouldReloadOnce, showFailure, type BootTarget } from './boot';
+import { describeFailure, loadingLine, shouldReloadOnce, showFailure, type BootTarget } from './boot';
+import { KEYS } from './storage/keys';
+import { loadItem, sessionStore } from './storage/store';
 import { watchTranslate } from './i18n';
 
 /**
@@ -22,18 +24,12 @@ const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race'
 // a race takes a moment to build: the loading mark says which track is coming
 if (params.has('pista')) {
   const line = document.getElementById('loading');
-  let saved: string | null = null;
-  try { saved = sessionStorage.getItem(LOADING_KEY); } catch { /* no storage */ }
-  if (line) line.textContent = loadingLine(params.get('pista'), saved);
+  if (line) line.textContent = loadingLine(params.get('pista'), loadItem(KEYS.loading, sessionStore()));
 }
 
 /** true until the chosen page has been running for a moment */
 let starting = true;
 let failed = false;
-
-function sessionStore(): Storage | null {
-  try { return sessionStorage; } catch { return null; }
-}
 
 function fail(err: unknown): void {
   if (failed) return;

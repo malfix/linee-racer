@@ -1,6 +1,8 @@
 import { GARAGE, garageProgress } from '../garage';
 import { DRIVERS } from '../drivers';
 import { lastCarId } from '../setup';
+import { KEYS } from '../storage/keys';
+import { loadItem } from '../storage/store';
 import type { MenuContext } from './context';
 
 /** The last track, car and driver chosen: where the lists open and what GARA RAPIDA starts. */
@@ -13,14 +15,14 @@ export const carStart = (): number => {
 };
 
 // ---------------- driver selection ----------------
-export const DRIVER_KEY = 'linee-racer:pilota';
 export const lastDriver = (): number => {
-  try { return Math.max(0, DRIVERS.findIndex((d) => d.id === localStorage.getItem(DRIVER_KEY))); } catch { return 0; }
+  const saved = loadItem(KEYS.lastDriver);
+  return Math.max(0, DRIVERS.findIndex((d) => d.id === saved));
 };
 
 // ---------------- track selection ----------------
-export const TRACK_KEY = 'linee-racer:ultima-pista';
 export const lastTrackIndex = (ctx: MenuContext): number => {
   ctx.refreshTracks();
-  try { return Math.max(0, ctx.tracks.findIndex((t) => t.entry.key === localStorage.getItem(TRACK_KEY))); } catch { return 0; }
+  const saved = loadItem(KEYS.lastTrack);
+  return Math.max(0, ctx.tracks.findIndex((t) => t.entry.key === saved));
 };
