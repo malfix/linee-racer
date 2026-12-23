@@ -2,7 +2,9 @@
 
 Ci sono **50 auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
-su ogni pista le prime 10 sono libere e le altre si sbloccano una alla volta.
+le prime 10 sono libere e le altre si sbloccano una alla volta, ogni 15 punti
+(1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 4 volte,
+secondo arrivo e difficoltà).
 Ogni auto reale ha una scheda tecnica (`src/realCars/data.ts`), che `buildParams`
 (`src/realCars/spec.ts`) traduce in parametri fisici. La sagoma laterale è in
 `src/realCars/shapes.ts`. Nessun numero è inventato per il gameplay: prestazioni,

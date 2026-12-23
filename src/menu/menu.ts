@@ -1,6 +1,6 @@
 import { Car, TYRES, DIFFS } from '../physics/car';
 import { CARS, carsByCategory, legacyRecordKey, type CarEntry } from '../cars';
-import { completedCars, GARAGE, trackTotals, unlockedCount } from '../garage';
+import { CAR_COST, completedCars, GARAGE, GARAGE_SEEN, garageProgress, type GarageProgress, nextCarLine, raceMultiplier, trackTotals, unlockedCount } from '../garage';
 import { DRIVERS, withDriver, type DriverEntry } from '../drivers';
 import { carRecord, lapRanking } from '../carData';
 import { SCORE_NAMES, type CarScores } from '../carScores';
@@ -21,7 +21,7 @@ import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/ele
 import { Nav, NavInput, swipeAction, type NavItem, type NavOptions } from './nav';
 import { TrackCache, type CachedTrack } from './trackCache';
 import { sessionRecordKey } from './sessionKey';
-import { initGarageSeen, markGarageSeen, newCarIndex } from './garageNews';
+import { initGarageSeen, markGarageSeen, newCarCount } from './garageNews';
 import { idealLap, sanitizeSetup, sanitizeStats } from './safe';
 import { controlsTableHtml } from './controls';
 import { esc } from '../util/html';
@@ -75,10 +75,17 @@ export function showMenu(root: HTMLElement): void {
   let tracks: CachedTrack[] = [];
   const refreshTracks = () => {
     tracks = trackCache.resolve(allTracks());
-    // tracks seen for the first time: their garage has no news yet
-    initGarageSeen(tracks.map((t) => t.entry.key), (k) => unlockedCount(k));
   };
   refreshTracks();
+  // the garage seen for the first time has no news yet; the count is read first,
+  // because an older save brought over on this read can leave news of its own
+  const openAtStart = unlockedCount();
+  initGarageSeen([GARAGE_SEEN], () => openAtStart);
+  /** the open cars in garage order, and how many of the fastest ones the player has not seen yet */
+  const garageNews = (g: GarageProgress) => {
+    const open = GARAGE.map((c, i) => (g.open.has(c.id) ? i : -1)).filter((i) => i >= 0);
+    return { open, fresh: new Set(open.slice(open.length - Math.min(open.length, newCarCount(GARAGE_SEEN, open.length)))) };
+  };
 
   // messages live outside the screens so they survive a re-render
   const toastEl = document.createElement('div');
@@ -188,16 +195,20 @@ export function showMenu(root: HTMLElement): void {
   // GARA RAPIDA (last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
   function title(start = 0): void {
     const ti = lastTrackIndex();
-    const quickCar = GARAGE[carStart(tracks[ti].entry.key)];
+    const quickCar = GARAGE[carStart()];
     const quickDriver = DRIVERS[lastDriver()];
-    // a car unlocked on the last track and not seen in the garage yet
-    const fresh = newCarIndex(tracks[ti].entry.key, unlockedCount(tracks[ti].entry.key));
+    // cars unlocked and not seen in the garage yet, or else how far the next one is
+    const prog = garageProgress();
+    const news = garageNews(prog);
+    const newest = GARAGE[news.open[news.open.length - 1]];
+    const garageLine = news.fresh.size > 1 ? `${news.fresh.size} NUOVE AUTO · FINO A ${newest.name}`
+      : news.fresh.size === 1 ? `NUOVA AUTO: ${newest.name}` : nextCarLine(prog);
     const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(tracks[ti].entry.name)} · ${quickCar.name} · ${quickDriver.short}</span></div>
-        <div class="item" data-item>GIOCA${fresh !== null ? `<span class="sub-line news">NUOVA AUTO: ${GARAGE[fresh].name}</span>` : ''}</div>
+        <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
@@ -316,36 +327,51 @@ export function showMenu(root: HTMLElement): void {
       </div>`;
   }
 
-  /** where the car list opens: the last car used, if open on this track, else the last open one */
-  const carStart = (trackKey: string): number => {
-    const open = unlockedCount(trackKey);
+  /** where the car list opens: the last car used, if open, else the fastest open one */
+  const carStart = (): number => {
+    const { open } = garageProgress();
     const last = GARAGE.findIndex((c) => c.id === lastCarId());
-    return last >= 0 && last < open ? last : open - 1;
+    return last >= 0 && open.has(GARAGE[last].id) ? last : Math.max(0, ...GARAGE.map((c, i) => (open.has(c.id) ? i : 0)));
+  };
+  /** the garage rule, in one line */
+  const GARAGE_RULE = `1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 4 volte, secondo arrivo e difficoltà. Ogni ${CAR_COST} punti si apre un'auto.`;
+
+  /** the way to the next car: its name, a bar, the points */
+  const progressHtml = (g: GarageProgress): string => {
+    if (!g.next) return '<div class="next-car">TUTTE LE AUTO SBLOCCATE</div>';
+    const have = Math.floor(g.have + 1e-9);
+    return `<div class="next-car"><span>PROSSIMA AUTO: ${g.next.name.toUpperCase()}</span><span class="bar"><span style="width:${Math.round((have / CAR_COST) * 100)}%"></span></span><span>${have} / ${CAR_COST} PUNTI</span></div>`;
   };
 
   function carSelect(ti: number, start?: number): void {
-    // the garage, slowest to fastest; unlocks are per track; locked cars are shown, not selectable
+    // the garage, slowest to fastest, one for every track; locked cars are shown, not selectable
     const t = tracks[ti].entry;
     const done = completedCars(t.key);
-    const open = unlockedCount(t.key, done);
-    // a car opened since the last visit: the garage opens on it and tags it, once
-    const fresh = newCarIndex(t.key, open);
-    markGarageSeen(t.key, open);
+    const prog = garageProgress();
+    const open = prog.open;
+    // cars opened since the last visit: the garage opens on the newest and tags them, once
+    const news = garageNews(prog);
+    const fresh = news.fresh.size ? news.open[news.open.length - 1] : undefined;
+    markGarageSeen(GARAGE_SEEN, open.size);
     const where = esc(t.name.toUpperCase());
+    // points still missing for each locked car: they open one at a time, slowest first
+    const missing = new Map<string, number>();
+    GARAGE.filter((c) => !open.has(c.id)).forEach((c, k) => missing.set(c.id, Math.ceil(prog.need + k * CAR_COST - 1e-9)));
     const cards = GARAGE.map((c, i) => {
-      const lock = i >= open
-        ? `<div class="lock">BLOCCATA · completa un giro di ${where} con ${GARAGE[i - 1].name.toUpperCase()}</div>`
-        : i === fresh ? '<div class="lock new">NUOVA · APPENA SBLOCCATA SU QUESTA PISTA</div>'
+      const lock = !open.has(c.id)
+        ? `<div class="lock">${c === prog.next ? 'PROSSIMA AUTO' : 'BLOCCATA'} · MANCANO ${missing.get(c.id)} PUNTI</div>`
+        : news.fresh.has(i) ? '<div class="lock new">NUOVA · APPENA SBLOCCATA</div>'
         : done.has(c.id) ? `<div class="lock done">GIRO COMPLETATO A ${where} ✓</div>` : '';
-      return carCard(c, `${i + 1}`, lock, i >= open);
+      return carCard(c, `${i + 1}`, lock, !open.has(c.id));
     }).join('');
     const el = screen(`
-      <div class="heading">SCEGLI L'AUTO <span class="count">${where} · DALLA PIÙ LENTA ALLA PIÙ VELOCE · ${open} / ${GARAGE.length} SBLOCCATE SU QUESTA PISTA</span></div>
+      <div class="heading">SCEGLI L'AUTO <span class="count">DALLA PIÙ LENTA ALLA PIÙ VELOCE · ${open.size} / ${GARAGE.length} SBLOCCATE</span></div>
       <div class="carousel">
         <span class="arrow" data-dir="left">◀</span>
         <div class="row single">${cards}</div>
         <span class="arrow" data-dir="right">▶</span>
       </div>
+      <div class="garage-progress">${progressHtml(prog)}<div class="note">${GARAGE_RULE}</div></div>
       <div class="count" id="car-count"></div>
       <div class="hint">◀ ▶ AUTO · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
     bindCarousel(el);
@@ -354,7 +380,7 @@ export function showMenu(root: HTMLElement): void {
         el: card,
         select: () => {
           const c = GARAGE[i];
-          if (i >= open) { toast(`bloccata: completa un giro di ${t.name} con ${GARAGE[i - 1].name}`); return; }
+          if (!open.has(c.id)) { toast(`bloccata: mancano ${missing.get(c.id)} punti`); return; }
           saveLastCarId(c.id);
           driverSelect(ti, c);
         },
@@ -362,7 +388,7 @@ export function showMenu(root: HTMLElement): void {
       {
         horizontal: true,
         back: () => trackSelect(ti),
-        start: Math.max(0, Math.min(GARAGE.length - 1, start ?? fresh ?? carStart(t.key))),
+        start: Math.max(0, Math.min(GARAGE.length - 1, start ?? fresh ?? carStart())),
         onFocus: (i) => { el.querySelector('#car-count')!.textContent = `${i + 1} / ${GARAGE.length}`; },
       },
     );
@@ -537,12 +563,13 @@ export function showMenu(root: HTMLElement): void {
           <div class="mine">
             <div class="mine-title">I TUOI DATI SU QUESTA PISTA</div>
             <table class="specs">
-              <tr><td>AUTO SBLOCCATE</td><td class="big">${unlockedCount(entry.key)} / ${GARAGE.length}</td></tr>
-              <tr><td>GIRO MIGLIORE</td><td>${fmtLap3(tot.best?.lap)}</td></tr>
+              <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap3(tot.best?.lap)}</td></tr>
               ${bestCar ? `<tr><td>CON</td><td>${bestCar.name.toUpperCase()}</td></tr>` : ''}
               <tr><td>GIRI</td><td>${tot.laps}</td></tr>
               <tr><td>KM PERCORSI</td><td>${tot.distanceKm.toFixed(1)}</td></tr>
               <tr><td>TEMPO IN PISTA</td><td>${Math.round(tot.minutes)} MIN</td></tr>
+              <tr><td>GARE · VITTORIE</td><td>${tot.races} · ${tot.wins}</td></tr>
+              <tr><td>MIGLIOR ARRIVO</td><td>${tot.bestFinish ? `P${tot.bestFinish}` : '—'}</td></tr>
             </table>
           </div>
           </div>
@@ -598,6 +625,11 @@ export function showMenu(root: HTMLElement): void {
     ];
     // wet laps have their own records, ghost and rival: the panel follows METEO, like the race
     const recKey = () => sessionRecordKey(t.key, car.id, driver.id, cs.weather === 'pioggia');
+    // what a km of race is worth at the chosen difficulty, place by place
+    const raceLine = (): string => {
+      const places = [1, 2, 3, 4].map((p) => raceMultiplier(p, cs.difficulty)).filter((m) => m > 1).map((m, i) => `P${i + 1} ×${m}`);
+      return `<div class="note">1 PUNTO PER KM DI GIRO VALIDO</div><div class="note">IN GARA A ${cs.difficulty.toUpperCase()}: ${places.join(' · ')} · ALTRI ×1</div>`;
+    };
     const dataHtml = (): string => {
       const rk = recKey();
       const st = sanitizeStats(loadStats(rk));
@@ -616,9 +648,12 @@ export function showMenu(root: HTMLElement): void {
           <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
           <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
           <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
+          <tr><td>GARE · VITTORIE</td><td>${st.races} · ${st.wins}</td></tr>
+          <tr><td>MIGLIOR ARRIVO</td><td>${st.bestFinish ? `P${st.bestFinish}` : '—'}</td></tr>
           <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
           ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
-        </table>`;
+        </table>
+        <div class="garage-progress">${progressHtml(garageProgress())}${raceLine()}</div>`;
     };
     // how long each race lasts with this car here, from its reference lap
     const refLap = carRecord(car).laps[t.key]?.lap;

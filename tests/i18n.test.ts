@@ -36,8 +36,8 @@ describe('English interface', () => {
   });
 
   it('templates, case, separators, spec words', () => {
-    expect(translateText('NUOVA AUTO SBLOCCATA SU QUESTA PISTA: FERRARI F40')).toBe('NEW CAR UNLOCKED ON THIS TRACK: FERRARI F40');
-    expect(translateText('BLOCCATA · completa un giro di SPA con FERRARI F40')).toBe('LOCKED · complete a lap of SPA with FERRARI F40');
+    expect(translateText('NUOVA AUTO SBLOCCATA: FERRARI F40')).toBe('NEW CAR UNLOCKED: FERRARI F40');
+    expect(translateText('BLOCCATA · MANCANO 36 PUNTI')).toBe('LOCKED · 36 POINTS TO GO');
     expect(translateText('1987 · motore centrale · trazione posteriore')).toBe('1987 · mid engine · rear-wheel drive');
     expect(translateText('2021 · elettrica · trazione integrale')).toBe('2021 · electric · all-wheel drive');
     expect(translateText('V8 2,9 BITURBO')).toBe('V8 2.9 TWIN-TURBO');
@@ -76,8 +76,21 @@ describe('English interface', () => {
       ['CAMERA: ALTA 40°', 'CAMERA: HIGH 40°'],
       ['GOMME DI SERIE', 'TYRES STOCK'],
       ['audio muto', 'audio muted'],
-      ['NUOVA AUTO SBLOCCATA SU QUESTA PISTA: TOYOTA SUPRA RZ', 'NEW CAR UNLOCKED ON THIS TRACK: TOYOTA SUPRA RZ'],
-      ['bloccata: completa un giro di Monza con Honda NSX', 'locked: complete a lap of Monza with Honda NSX'],
+      ['NUOVA AUTO SBLOCCATA: TOYOTA SUPRA RZ, HONDA NSX', 'NEW CAR UNLOCKED: TOYOTA SUPRA RZ, HONDA NSX'],
+      ['bloccata: mancano 21 punti', 'locked: 21 points to go'],
+      // the garage: the way to the next car, on the title, the car and mode screens, the pause and the results
+      ['PROSSIMA AUTO: BMW M3 E30 · 9 / 15 PUNTI', 'NEXT CAR: BMW M3 E30 · 9 / 15 POINTS'],
+      ['+46 PUNTI · KM DI GARA ×3 · PROSSIMA AUTO: LANCIA STRATOS HF · 1 / 15 PUNTI', '+46 POINTS · RACE KM ×3 · NEXT CAR: LANCIA STRATOS HF · 1 / 15 POINTS'],
+      ['+6 PUNTI · TUTTE LE AUTO SBLOCCATE', '+6 POINTS · ALL CARS UNLOCKED'],
+      ['PROSSIMA AUTO · MANCANO 6 PUNTI', 'NEXT CAR · 6 POINTS TO GO'],
+      ['DALLA PIÙ LENTA ALLA PIÙ VELOCE · 12 / 50 SBLOCCATE', 'SLOWEST TO FASTEST · 12 / 50 UNLOCKED'],
+      ['8 NUOVE AUTO · FINO A Honda NSX', '8 NEW CARS · UP TO Honda NSX'],
+      ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A DIFFICILE: P1 ×4 · P2 ×3 · P3 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON HARD: P1 ×4 · P2 ×3 · P3 ×2 · OTHERS ×1'],
+      ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A FACILE: P1 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON EASY: P1 ×2 · OTHERS ×1'],
+      ["1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 4 volte, secondo arrivo e difficoltà. Ogni 15 punti si apre un'auto.",
+        '1 point for every km of valid lap, on any track. In a race the km count up to 4 times, by finishing place and difficulty. Every 15 points a car opens.'],
+      ['GARE · VITTORIE', 'RACES · WINS'],
+      ['MIGLIOR ARRIVO', 'BEST FINISH'],
     ];
     for (const [itx, en] of cases) expect(translateText(itx), itx).toBe(en);
   });

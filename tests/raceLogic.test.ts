@@ -174,7 +174,7 @@ describe('centre messages', () => {
 
   it('a long message stays longer: it is shown again before the HUD hides it', () => {
     const { q, shown, run } = setupQueue();
-    const text = 'nuova auto sbloccata su questa pista: Ferrari F40';
+    const text = 'nuova auto sbloccata su tutte le piste: Ferrari F40';
     q.push(text);
     run(5000);
     expect(FlashQueue.duration(text)).toBeGreaterThan(3000);

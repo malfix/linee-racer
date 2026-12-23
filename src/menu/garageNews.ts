@@ -1,9 +1,11 @@
+import { GARAGE_SEEN_KEY as KEY } from '../garage';
+
 /**
- * "There is a new car in the garage": the menu remembers, per track, how many
- * cars were open the last time the player saw that track's garage. When more
- * are open now, the garage opens on the newest one and tags it, once.
+ * "There is a new car in the garage": the menu remembers how many cars were
+ * open the last time the player saw the garage (one entry per garage: there
+ * is one, GARAGE_SEEN in src/garage.ts). When more are open now, the garage
+ * opens on the newest one and tags the new ones, once.
  */
-const KEY = 'linee-racer:garage-visto';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -45,7 +47,13 @@ export function newCarIndex(trackKey: string, open: number, ls: Store | null = s
   return typeof seen === 'number' && Number.isFinite(seen) && open > seen ? open - 1 : null;
 }
 
-/** the player has seen this track's garage with `open` cars open */
+/** how many cars were opened since the garage was last seen (`open` = cars open now) */
+export function newCarCount(trackKey: string, open: number, ls: Store | null = storage()): number {
+  const seen = load(ls)[trackKey];
+  return typeof seen === 'number' && Number.isFinite(seen) && open > seen ? open - seen : 0;
+}
+
+/** the player has seen this garage with `open` cars open */
 export function markGarageSeen(trackKey: string, open: number, ls: Store | null = storage()): void {
   const seen = load(ls);
   if (seen[trackKey] === open) return;
