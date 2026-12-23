@@ -1,4 +1,5 @@
 import { Ghost, loadGhost } from './ghost';
+import { loadItem, saveItem } from './race/storage';
 
 /**
  * Ghost files: share a best lap as a .json file and race against it as a
@@ -34,13 +35,16 @@ export function parseGhostFile(text: string, track: string, car: string, driver:
   } catch {
     return { ok: false, error: 'file non valido (non è JSON)' };
   }
-  if (data?.format !== 'linee-racer-ghost') return { ok: false, error: 'non è un ghost di Linee Racer' };
+  if (!data || typeof data !== 'object' || data.format !== 'linee-racer-ghost') return { ok: false, error: 'non è un ghost di Linee Racer' };
   if ((data.v as number) === 1) return { ok: false, error: 'ghost di una versione precedente, senza pilota' };
   if (data.v !== 2) return { ok: false, error: 'versione del ghost non supportata' };
+  // a hand-edited file: these are shown to the player, so they must be plain texts
+  if (typeof data.track !== 'string' || typeof data.car !== 'string' || typeof data.driver !== 'string') return { ok: false, error: 'ghost danneggiato' };
   if (data.track !== track) return { ok: false, error: `ghost di un'altra pista (${data.track})` };
   if (data.car !== car) return { ok: false, error: `ghost di un'altra auto (${data.car})` };
   if (data.driver !== driver) return { ok: false, error: `ghost di un altro pilota (${data.driver})` };
-  const ghost = Ghost.parse(JSON.stringify(data.ghost));
+  // Ghost.parse refuses anything that is not a lap as the game records it
+  const ghost = Ghost.parse(JSON.stringify(data.ghost ?? null));
   if (!ghost || ghost.frames.length < 10) return { ok: false, error: 'ghost danneggiato' };
   return { ok: true, ghost, data };
 }
@@ -48,20 +52,13 @@ export function parseGhostFile(text: string, track: string, car: string, driver:
 const rivalKey = (recKey: string) => `linee-racer:rival:${recKey}`;
 
 export function loadRival(recKey: string): Ghost | null {
-  try {
-    const s = localStorage.getItem(rivalKey(recKey));
-    return s ? Ghost.parse(s) : null;
-  } catch {
-    return null;
-  }
+  const s = loadItem(rivalKey(recKey));
+  return s ? Ghost.parse(s) : null;
 }
 
-export function saveRival(recKey: string, ghost: Ghost): void {
-  try {
-    localStorage.setItem(rivalKey(recKey), ghost.serialize());
-  } catch {
-    /* storage full/disabled */
-  }
+/** false when the rival could not be stored (storage full or disabled) */
+export function saveRival(recKey: string, ghost: Ghost): boolean {
+  return saveItem(rivalKey(recKey), ghost.serialize());
 }
 
 export function clearRival(recKey: string): void {
@@ -87,20 +84,29 @@ export function downloadGhost(recKey: string, track: string, car: string, driver
   return true;
 }
 
-/** ask for a file and store it as the rival ghost; resolves with a message */
+/** files larger than this are not ghosts (an hour-long lap is under 1 MB) */
+export const MAX_GHOST_FILE = 5 * 1024 * 1024;
+
+/** ask for a file and store it as the rival ghost; resolves with a message (also when cancelled) */
 export function pickRivalFile(recKey: string, track: string, car: string, driver: string): Promise<string> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json,application/json';
+    input.addEventListener('cancel', () => resolve('nessun file'));
     input.onchange = async () => {
-      const f = input.files?.[0];
-      if (!f) return resolve('nessun file');
-      const r = parseGhostFile(await f.text(), track, car, driver);
-      if (!r.ok) return resolve(r.error);
-      saveRival(recKey, r.ghost);
-      const t = r.ghost.lapTime, m = Math.floor(t / 60);
-      resolve(`rivale caricato: ${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`);
+      try {
+        const f = input.files?.[0];
+        if (!f) return resolve('nessun file');
+        if (f.size > MAX_GHOST_FILE) return resolve('file troppo grande per essere un ghost');
+        const r = parseGhostFile(await f.text(), track, car, driver);
+        if (!r.ok) return resolve(r.error);
+        if (!saveRival(recKey, r.ghost)) return resolve('memoria piena: rivale non salvato');
+        const t = r.ghost.lapTime, m = Math.floor(t / 60);
+        resolve(`rivale caricato: ${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`);
+      } catch {
+        resolve('ghost danneggiato');
+      }
     };
     input.click();
   });

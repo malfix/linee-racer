@@ -1,3 +1,5 @@
+import { loadItem, saveItem } from './race/storage';
+
 /**
  * Sector timing: the lap is split into equal sectors. Tracks per-sector bests,
  * the splits of the best lap (for live comparison) and the ideal lap.
@@ -30,7 +32,11 @@ export class SectorTimer {
   private lastSplitT = 0;
   private active = false;
 
-  constructor(readonly trackLength: number, readonly key: string | null, count = 3) {
+  /**
+   * `persist` false: the saved bests are read but never written (a demo lap
+   * driven by the autopilot is not the player's).
+   */
+  constructor(readonly trackLength: number, readonly key: string | null, count = 3, private persist = true) {
     this.count = count;
     this.bounds = Array.from({ length: count - 1 }, (_, i) => ((i + 1) * trackLength) / count);
     const saved = key ? SectorTimer.load(key) : null;
@@ -88,21 +94,29 @@ export class SectorTimer {
   }
 
   private save(): void {
-    if (!this.key) return;
-    try {
-      const data: Saved = { best: this.best, bestLapSectors: this.bestLapSectors };
-      localStorage.setItem(`linee-racer:sectors:${this.key}`, JSON.stringify(data));
-    } catch {
-      /* storage disabled */
-    }
+    if (!this.key || !this.persist) return;
+    const data: Saved = { best: this.best, bestLapSectors: this.bestLapSectors };
+    saveItem(`linee-racer:sectors:${this.key}`, JSON.stringify(data));
   }
 
+  /** the saved bests, or null; a damaged save (wrong kinds of values) counts as none */
   static load(key: string): Saved | null {
-    try {
-      const s = localStorage.getItem(`linee-racer:sectors:${key}`);
-      return s ? (JSON.parse(s) as Saved) : null;
-    } catch {
-      return null;
-    }
+    return parseSectors(loadItem(`linee-racer:sectors:${key}`));
+  }
+}
+
+const time = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+
+/** only lists of times (or null for "no time yet") are accepted */
+export function parseSectors(json: string | null): Saved | null {
+  try {
+    const o: unknown = json ? JSON.parse(json) : null;
+    if (!o || typeof o !== 'object') return null;
+    const { best, bestLapSectors } = o as Record<string, unknown>;
+    if (!Array.isArray(best) || !best.every((b) => b === null || time(b))) return null;
+    const lap = Array.isArray(bestLapSectors) && bestLapSectors.every(time) ? (bestLapSectors as number[]) : null;
+    return { best: best as (number | null)[], bestLapSectors: lap };
+  } catch {
+    return null;
   }
 }
