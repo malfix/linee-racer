@@ -210,7 +210,7 @@ table.scores td:first-child { font-size: 11px; }
 .driver-card .bonus { border: 1px solid #fff; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .driver-card .bonus-head { display: flex; justify-content: space-between; gap: 18px; font-size: 15px; }
 .driver-card .desc { max-width: none; }
-.track-card tr.legacy td { opacity: 0.55; }
+.track-card tr.legacy td, .mode-data tr.legacy td { opacity: 0.55; }
 
 /* garage: position in pace order, locked cars */
 .car-card .pos { opacity: 0.55; margin-right: 12px; font-size: 0.8em; }

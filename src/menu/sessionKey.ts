@@ -1,4 +1,4 @@
-import { recordKey } from '../cars';
+import { oldRecordKey, recordKey } from '../cars';
 
 /**
  * Storage key of a session's records (ghost, sectors, statistics, rival):
@@ -8,4 +8,10 @@ import { recordKey } from '../cars';
  */
 export function sessionRecordKey(trackKey: string, carId: string, driverId: string, wet: boolean): string {
   return recordKey(trackKey, carId, driverId) + (wet ? '@pioggia' : '');
+}
+
+/** the same session's records made with the driver's previous bonus (null if it never changed): shown, not raced against */
+export function oldSessionRecordKey(trackKey: string, carId: string, driverId: string, wet: boolean): string | null {
+  const key = oldRecordKey(trackKey, carId, driverId);
+  return key === null ? null : key + (wet ? '@pioggia' : '');
 }

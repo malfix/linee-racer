@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Ghost, GhostRecorder } from '../src/ghost';
 import { buildGhostFile, parseGhostFile } from '../src/ghostFile';
-import { legacyRecordKey, recordKey } from '../src/cars';
+import { legacyRecordKey, oldRecordKey, recordKey } from '../src/cars';
+import { oldSessionRecordKey, sessionRecordKey } from '../src/menu/sessionKey';
+import { DRIVERS } from '../src/drivers';
+import { parseStatsKey } from '../src/garage';
+import { parseStats, withOlderDriving } from '../src/stats';
 
 const rec = new GhostRecorder();
 for (let t = 0; t <= 60; t += 0.01) rec.record(t, t * 30, { x: t, y: 0, z: t * 30, h: 0, p: 0, r: 0 });
@@ -82,5 +86,31 @@ describe('record keys', () => {
     expect(legacyRecordKey('monaco', 'linea-500')).toBe('monaco@linea-500');
     expect(recordKey('monaco', 'linea-gt', 'nauda')).toBe('monaco#nauda');
     expect(recordKey('monaco', 'linea-500', 'nauda')).not.toBe(recordKey('monaco', 'linea-500', 'aenna'));
+  });
+
+  it('the records of a driver whose bonus was made weaker start again; the old ones stay where they were', () => {
+    // Lamilton's rear grip used to be applied again at every tyre change
+    expect(recordKey('monza', 'ferrari-f40', 'lamilton')).toBe('monza@ferrari-f40#lamilton~2');
+    expect(oldRecordKey('monza', 'ferrari-f40', 'lamilton')).toBe('monza@ferrari-f40#lamilton');
+    expect(sessionRecordKey('monza', 'ferrari-f40', 'lamilton', true)).toBe('monza@ferrari-f40#lamilton~2@pioggia');
+    expect(oldSessionRecordKey('monza', 'ferrari-f40', 'lamilton', true)).toBe('monza@ferrari-f40#lamilton@pioggia');
+    // every other driver keeps its key, and has no old records
+    for (const d of DRIVERS) {
+      if (d.id === 'lamilton') continue;
+      expect(recordKey('monza', 'ferrari-f40', d.id)).toBe(`monza@ferrari-f40#${d.id}`);
+      expect(oldRecordKey('monza', 'ferrari-f40', d.id)).toBeNull();
+      expect(oldSessionRecordKey('monza', 'ferrari-f40', d.id, false)).toBeNull();
+    }
+    // the garage still finds track and car in the new key (kilometres and unlocks)
+    expect(parseStatsKey('linee-racer:stats:monza@ferrari-f40#lamilton~2@pioggia')).toEqual({ track: 'monza', car: 'ferrari-f40' });
+  });
+
+  it('driving done with the old bonus still counts, its best lap does not', () => {
+    const old = { laps: 12, distanceKm: 70, minutes: 30, topSpeed: 310, bestLap: 95.2, wallHits: 3, races: 2, wins: 1, bestFinish: 1 };
+    const fresh = parseStats(null);
+    expect(withOlderDriving(fresh, old)).toEqual({ ...old, bestLap: null });
+    const now = { laps: 2, distanceKm: 11.6, minutes: 4, topSpeed: 305, bestLap: 99.9, wallHits: 0, races: 1, wins: 0, bestFinish: 3 };
+    expect(withOlderDriving(now, old)).toEqual({ laps: 14, distanceKm: 81.6, minutes: 34, topSpeed: 310, bestLap: 99.9, wallHits: 3, races: 3, wins: 1, bestFinish: 1 });
+    expect(withOlderDriving(now, fresh).bestFinish).toBe(3);
   });
 });

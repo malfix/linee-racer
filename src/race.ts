@@ -37,7 +37,7 @@ import { Autopilot } from './ai/autopilot';
 import { RaceField, RIVAL_COLORS, rivalPace, SKILL_MAX } from './opponents';
 import { carRecord } from './carData';
 import { Nav, NavInput } from './menu/nav';
-import { sessionRecordKey } from './menu/sessionKey';
+import { oldSessionRecordKey, sessionRecordKey } from './menu/sessionKey';
 import { sanitizeSetup } from './menu/safe';
 import { TouchControls } from './touch';
 import { applyNight, buildSky, headlights, Rain } from './render/weather';
@@ -339,6 +339,12 @@ function runRace(params: URLSearchParams): void {
   const stats = loadStats(recKey);
   // the record is the faster of the ghost's lap and the statistics': the ghost alone can be missing
   let bestLap: number | null = bestLapOf(ghost?.lapTime, stats.bestLap);
+  // a record made with the driver's previous bonus is no longer the target: said until there is a new one
+  {
+    const oldKey = oldSessionRecordKey(trackKey, carEntry.id, driver.id, rain);
+    const oldBest = oldKey === null ? null : bestLapOf(loadGhost(oldKey)?.lapTime, loadStats(oldKey).bestLap);
+    if (bestLap === null && oldBest !== null && !demo) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
+  }
   let ghostVisible = true;
   const recorder = new GhostRecorder();
   /** a ghost model and its line materials (to fade it near the car and the camera) */

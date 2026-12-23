@@ -43,6 +43,25 @@ export function parseStats(json: string | null): DrivingStats {
   }
 }
 
+/**
+ * The driving done under two record keys as one (the records of a driver
+ * start again when its bonus changes, see cars.ts; the kilometres do not).
+ * The best lap is `now`'s alone: the old one is no longer the target.
+ */
+export function withOlderDriving(now: DrivingStats, old: DrivingStats): DrivingStats {
+  return {
+    laps: now.laps + old.laps,
+    distanceKm: now.distanceKm + old.distanceKm,
+    minutes: now.minutes + old.minutes,
+    topSpeed: Math.max(now.topSpeed, old.topSpeed),
+    bestLap: now.bestLap,
+    wallHits: now.wallHits + old.wallHits,
+    races: now.races + old.races,
+    wins: now.wins + old.wins,
+    bestFinish: now.bestFinish === null ? old.bestFinish : old.bestFinish === null ? now.bestFinish : Math.min(now.bestFinish, old.bestFinish),
+  };
+}
+
 export function loadStats(track: string): DrivingStats {
   return parseStats(loadItem(key(track)));
 }
