@@ -9,7 +9,7 @@
 //   the game starts offline after a single visit (bundle, worklet, icons)
 // - activate: the caches of older builds are deleted (only our own: the
 //   origin may host other sites)
-// - pages (navigations): network first, so a new deploy shows up at once;
+// - pages (navigations): network first and never the HTTP cache's copy, so a new deploy shows up at once;
 //   offline, or when the server fails, the stored page is served (any
 //   ?pista=… URL maps to the same page). Pages are never stored at run time:
 //   an error page can not replace the game
@@ -50,7 +50,9 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      // past the HTTP cache (the server is asked whether its copy changed): a page kept
+      // from before a deploy would ask for scripts that the new build no longer has
+      fetch(req, { cache: 'no-cache' })
         .then((res) => (res.status < 500 ? res : stored('./').then((page) => page ?? res)))
         .catch(() => stored('./').then((page) => page ?? Response.error())),
     );
