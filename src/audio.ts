@@ -1,25 +1,38 @@
 import {
-  boostTarget, engineTone, idleWobble, onLimiter, popsPerSecond, whistleHz, type EngineSound,
+  BlowOff, boostTarget, engineStageGain, engineTone, idleWobble, motorPartials, onLimiter, popsPerSecond,
+  superchargerWhine, whistleHz, type EngineSound,
 } from './engineSound';
+import { createLimiter } from './audioLimiter';
 import type { EngineDspConfig } from './engineDsp';
 import engineWorkletUrl from './engineWorklet.ts?worker&url';
 
 /**
  * Synthesized car sound (Web Audio, no samples):
- *  - engine: one oscillator at the cycle frequency (rpm/120) whose waveform is
- *    the car's own firing pulse train (see engineSound.ts), soft-clipped,
- *    through the exhaust body and rasp resonances and a low-pass that opens
- *    with throttle; turbo whistle + blow-off, overrun pops, limiter cut and
- *    idle lumpiness when the engine has them
+ *  - engine: the physical model of engineDsp.ts in an AudioWorklet. Until it
+ *    has loaded (or where there is no AudioWorklet) one oscillator at the
+ *    cycle frequency (rpm/120) whose waveform is the car's own firing pulse
+ *    train (see engineSound.ts), soft-clipped, through the exhaust body and
+ *    rasp resonances and a low-pass that opens with throttle. Turbo whistle +
+ *    blow-off, supercharger whine, overrun pops, limiter cut and idle
+ *    lumpiness when the engine has them; an electric car gets the partials of
+ *    its motor instead of an engine
  *  - tyres: band-passed noise when a tyre goes past its grip peak
  *  - wind: low-passed noise rising with speed²
  *  - impacts: noise burst + low thump on wall hits
  *  - gear shifts: short dip of the engine
  *
+ * Output: every car sound goes into the `sfx` bus (faded out while the game
+ * is paused), then the master volume, then the limiter of audioLimiter.ts.
+ * The music joins at `musicInput`, after the master volume (it has its own
+ * slider) and before the limiter, through a duck (quieter and duller) that
+ * closes while the pause or the results are on screen.
+ *
  * Browsers only allow audio after a user gesture (key, click or touch); a
  * gamepad press doesn't count. Chrome/Edge carry a gesture made in the menu
  * over to the race page, so there it starts at once; until it runs `started`
- * is false.
+ * is false. The browser can also stop the context later (a phone call, an
+ * app switch): every later gesture, and the page coming back into view, try
+ * to start it again.
  */
 
 export interface SoundState {
@@ -41,20 +54,47 @@ export interface SoundState {
 /** events that count as a user gesture for the browser's autoplay policy */
 const GESTURES = ['keydown', 'pointerdown', 'pointerup', 'touchend', 'click'] as const;
 
+/*
+ * Mix levels, set against the engine stage (engineStageGain): at a full slide
+ * the squeal sits a few dB under an engine on throttle, and at 250 km/h the
+ * wind about 10 dB under it.
+ */
+const SQUEAL_LEVEL = 0.9;
+const WIND_LEVEL = 0.4;
+/** music while the pause or the results are up: half as loud, low-passed */
+const DUCK_GAIN = 0.5;
+const DUCK_HZ = 800;
+
 export function squealGain(slip: number, speed: number): number {
-  return Math.max(0, Math.min(1, (slip - 0.95) * 2.2)) * Math.min(1, speed / 8) * 0.28;
+  return Math.max(0, Math.min(1, (slip - 0.95) * 2.2)) * Math.min(1, speed / 8) * SQUEAL_LEVEL;
+}
+
+export function windGain(speed: number): number {
+  return Math.min(1, (speed / 70) ** 2) * WIND_LEVEL;
 }
 
 export class CarAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
+  /** all the car's sounds; closed while the game is paused */
+  private sfx!: GainNode;
+  private musicDuck!: GainNode;
+  private musicLp!: BiquadFilterNode;
+  private out!: AudioNode;
+  private analyser: AnalyserNode | null = null;
+  /** electric car: one oscillator and gain per motor partial */
+  private motor: { osc: OscillatorNode; gain: GainNode }[] = [];
+  private blowOff = new BlowOff();
+  /** the page is hidden and the game asked for silence: gestures do not restart the context */
+  private hidden = false;
+  /** called when the context starts or stops running (for an "audio off" hint) */
+  onStateChange: ((running: boolean) => void) | null = null;
   private engineOsc!: OscillatorNode;
   private engineGain!: GainNode;
   private limiterDepth!: GainNode;
   private whistle!: OscillatorNode;
   private whistleGain!: GainNode;
   private boost = 0;
-  private lastThrottle = 0;
   private lastT = 0;
   private engineFilter!: BiquadFilterNode;
   private squeal!: GainNode;
@@ -75,18 +115,53 @@ export class CarAudio {
     // context is already running. Elsewhere it starts suspended and the first
     // gesture on this page resumes it.
     try { this.init(); } catch { /* no Web Audio */ }
-    const resume = () => {
+    // The listeners stay for the life of the page: the browser can stop the
+    // context again at any time, and only a gesture may restart it.
+    const unlock = () => {
       if (!this.ctx) { try { this.init(); } catch { return; } }
-      const ctx = this.ctx!;
-      if (ctx.state === 'running') { stop(); return; }
-      if (this.paused) return;
-      void ctx.resume().then(() => { if (ctx.state === 'running') stop(); });
+      this.wake();
     };
-    const stop = () => { for (const ev of GESTURES) removeEventListener(ev, resume, true); };
-    for (const ev of GESTURES) addEventListener(ev, resume, true);
-    // hook for the browser smoke test
-    (window as unknown as { __lineeAudioState?: () => string }).__lineeAudioState = () => this.ctx?.state ?? 'none';
-    (window as unknown as { __lineeEnginePhysical?: () => boolean }).__lineeEnginePhysical = () => this.physical !== null;
+    for (const ev of GESTURES) addEventListener(ev, unlock, true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.wake(); });
+    // hooks for the browser smoke test
+    const w = window as unknown as {
+      __lineeAudioState?: () => string; __lineeEnginePhysical?: () => boolean; __lineeAudioPeak?: () => number;
+    };
+    w.__lineeAudioState = () => this.ctx?.state ?? 'none';
+    w.__lineeEnginePhysical = () => this.physical !== null;
+    w.__lineeAudioPeak = () => this.outputPeak();
+  }
+
+  /** start the context again if the browser stopped it (works only inside a gesture on most browsers) */
+  private wake(): void {
+    const ctx = this.ctx;
+    if (!ctx || this.hidden || ctx.state === 'running' || ctx.state === 'closed') return;
+    void ctx.resume().catch(() => { /* not allowed yet: the next gesture tries again */ });
+  }
+
+  /** largest sample (absolute) at the output over the last few milliseconds; above 1 is clipping */
+  outputPeak(): number {
+    const ctx = this.ctx;
+    if (!ctx) return 0;
+    if (!this.analyser) {
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 2048;
+      this.out.connect(this.analyser);
+    }
+    const buf = new Float32Array(this.analyser.fftSize);
+    this.analyser.getFloatTimeDomainData(buf);
+    let m = 0;
+    for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i]));
+    return m;
+  }
+
+  /**
+   * Where the music connects (`new Music(ctx, audio.musicInput)`): it then
+   * shares the output limiter and is ducked while the game is paused. Null
+   * when there is no Web Audio.
+   */
+  get musicInput(): AudioNode | null {
+    return this.ctx ? this.musicDuck : null;
   }
 
   /** the audio context (music plays on it too); null before the first gesture on old browsers */
@@ -109,26 +184,70 @@ export class CarAudio {
     this.applyVolume();
   }
 
-  /** pause: silence everything (keeps the graph) */
+  /**
+   * Pause or results on screen (true) and back (false): the car goes silent
+   * in about 40 ms and its engine stops computing, the music plays on,
+   * ducked. The context keeps running, so the pause menu can make sounds and
+   * a song chosen there is heard.
+   */
   suspend(on: boolean): void {
     this.paused = on;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.sfx.gain.setTargetAtTime(on ? 0 : 1, t, 0.012);
+    this.physical?.port.postMessage({ idle: on });
+    this.musicDuck.gain.setTargetAtTime(on ? DUCK_GAIN : 1, t, 0.08);
+    this.musicLp.frequency.setTargetAtTime(on ? DUCK_HZ : this.openHz(), t, 0.08);
+    if (!on) this.wake();
+  }
+
+  /**
+   * Page hidden (true): stop the whole context, music included, since the
+   * game is frozen; shown again (false): restart it.
+   */
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
     if (!this.ctx) return;
-    if (on) void this.ctx.suspend();
-    else void this.ctx.resume();
+    if (hidden) void this.ctx.suspend();
+    else this.wake();
+  }
+
+  /** cutoff of the music low-pass when it is not ducking: out of the way */
+  private openHz(): number {
+    return Math.min(20000, (this.ctx?.sampleRate ?? 44100) * 0.45);
+  }
+
+  private masterGain(): number {
+    return this.muted ? 0 : (this.volume / 10) ** 2;
   }
 
   private applyVolume(): void {
     if (!this.ctx) return;
-    const v = this.muted ? 0 : (this.volume / 10) ** 2;
-    this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    this.master.gain.setTargetAtTime(this.masterGain(), this.ctx.currentTime, 0.05);
   }
 
   private init(): void {
     if (this.ctx) return;
     const ctx = (this.ctx = new AudioContext());
+    ctx.onstatechange = () => this.onStateChange?.(ctx.state === 'running');
+    // output stage: sfx → master volume → limiter ← duck ← music
+    const limiter = createLimiter(ctx);
+    this.out = limiter.output;
+    this.out.connect(ctx.destination);
     this.master = ctx.createGain();
-    this.master.connect(ctx.destination);
-    this.applyVolume();
+    this.master.gain.value = this.masterGain(); // at once: no glide from 1 at the start
+    this.master.connect(limiter.input);
+    this.sfx = ctx.createGain();
+    this.sfx.gain.value = this.paused ? 0 : 1;
+    this.sfx.connect(this.master);
+    this.musicDuck = ctx.createGain();
+    this.musicDuck.gain.value = this.paused ? DUCK_GAIN : 1;
+    this.musicLp = ctx.createBiquadFilter();
+    this.musicLp.type = 'lowpass';
+    this.musicLp.Q.value = 0.7;
+    this.musicLp.frequency.value = this.paused ? DUCK_HZ : this.openHz();
+    this.musicDuck.connect(this.musicLp).connect(limiter.input);
 
     // white noise, 2 s loop
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
@@ -167,29 +286,43 @@ export class CarAudio {
     this.engineFilter = ctx.createBiquadFilter();
     this.engineFilter.type = 'lowpass';
     this.engineFilter.Q.value = 1.2;
-    // limiter: a square LFO chops the level while the ignition is being cut
-    const limiter = ctx.createGain();
+    // rev limiter: a square LFO chops the level while the ignition is being cut
+    const revLimiter = ctx.createGain();
     const limiterLfo = ctx.createOscillator();
     limiterLfo.type = 'square';
     limiterLfo.frequency.value = 17;
     this.limiterDepth = ctx.createGain();
     this.limiterDepth.gain.value = 0;
-    limiterLfo.connect(this.limiterDepth).connect(limiter.gain);
+    limiterLfo.connect(this.limiterDepth).connect(revLimiter.gain);
     limiterLfo.start();
     this.engineGain = ctx.createGain();
     this.engineGain.gain.value = 0;
     this.engineOsc.connect(shaper).connect(body).connect(rasp).connect(this.engineFilter)
-      .connect(limiter).connect(this.engineGain).connect(this.master);
+      .connect(revLimiter).connect(this.engineGain).connect(this.sfx);
+
+    // ---- electric motor: a few sine partials instead of an engine ----
+    if (this.sound.electric) {
+      for (let i = 0; i < motorPartials(this.sound, 0, 0).length; i++) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+        osc.connect(gain).connect(this.sfx);
+        osc.start();
+        this.motor.push({ osc, gain });
+      }
+    }
 
     // ---- the physical engine (engineDsp.ts) in the audio thread; it takes over when loaded ----
-    if (this.dspCfg && ctx.audioWorklet) {
+    if (this.dspCfg && ctx.audioWorklet && !this.sound.electric) {
       const cfg = this.dspCfg;
       ctx.audioWorklet.addModule(engineWorkletUrl).then(() => {
         const node = new AudioWorkletNode(ctx, 'linee-engine', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { cfg } });
         const g = ctx.createGain();
-        g.gain.value = 2.2 * this.sound.loudness;
-        node.connect(g).connect(this.master);
+        g.gain.value = engineStageGain(this.sound);
+        node.connect(g).connect(this.sfx);
         this.physical = node;
+        if (this.paused) node.port.postMessage({ idle: true });
         this.engineGain.gain.cancelScheduledValues(ctx.currentTime);
         this.engineGain.gain.setValueAtTime(0, ctx.currentTime);
       }).catch(() => { /* no AudioWorklet: the oscillator engine stays */ });
@@ -201,7 +334,7 @@ export class CarAudio {
     this.whistle.frequency.value = 2000;
     this.whistleGain = ctx.createGain();
     this.whistleGain.gain.value = 0;
-    this.whistle.connect(this.whistleGain).connect(this.master);
+    this.whistle.connect(this.whistleGain).connect(this.sfx);
     this.whistle.start();
 
     // ---- tyres ----
@@ -211,7 +344,7 @@ export class CarAudio {
     this.squealFilter.Q.value = 7;
     this.squeal = ctx.createGain();
     this.squeal.gain.value = 0;
-    noiseSrc().connect(this.squealFilter).connect(this.squeal).connect(this.master);
+    noiseSrc().connect(this.squealFilter).connect(this.squeal).connect(this.sfx);
 
     // ---- wind ----
     const windFilter = ctx.createBiquadFilter();
@@ -219,7 +352,7 @@ export class CarAudio {
     windFilter.frequency.value = 700;
     this.wind = ctx.createGain();
     this.wind.gain.value = 0;
-    noiseSrc().connect(windFilter).connect(this.wind).connect(this.master);
+    noiseSrc().connect(windFilter).connect(this.wind).connect(this.sfx);
 
     // ---- kerb rumble: low noise, amplitude-modulated at the rib rate ----
     const kerbFilter = ctx.createBiquadFilter();
@@ -236,7 +369,7 @@ export class CarAudio {
     this.kerbLfo.start();
     this.kerbGain = ctx.createGain();
     this.kerbGain.gain.value = 0;
-    noiseSrc().connect(kerbFilter).connect(kerbMod).connect(this.kerbGain).connect(this.master);
+    noiseSrc().connect(kerbFilter).connect(kerbMod).connect(this.kerbGain).connect(this.sfx);
   }
 
   private bang(strength: number): void {
@@ -250,7 +383,7 @@ export class CarAudio {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     lp.frequency.value = 1800;
-    src.connect(lp).connect(g).connect(this.master);
+    src.connect(lp).connect(g).connect(this.sfx);
     src.start(t, Math.random());
     src.stop(t + 0.4);
     const thump = ctx.createOscillator();
@@ -274,14 +407,14 @@ export class CarAudio {
     f.Q.value = type === 'bandpass' ? 1.5 : 0.8;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
-    src.connect(f).connect(g).connect(this.master);
+    src.connect(f).connect(g).connect(this.sfx);
     src.start(t, Math.random());
     src.stop(t + length + 0.05);
   }
 
   update(s: SoundState): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || this.paused) return;
     const t = ctx.currentTime;
     const dt = Math.min(0.1, Math.max(0, t - this.lastT));
     this.lastT = t;
@@ -292,17 +425,29 @@ export class CarAudio {
     this.engineFilter.frequency.setTargetAtTime(tone.cutoff, t, 0.04);
     this.limiterDepth.gain.setTargetAtTime(onLimiter(snd, s.rpm, s.throttle) ? 0.45 : 0, t, 0.01);
 
-    // turbo: spools up slowly, drops fast; lifting on boost dumps it through the blow-off valve
-    const target = boostTarget(snd, s.rpm, s.throttle);
-    const tau = target > this.boost ? 0.45 : 0.12;
-    const boostBefore = this.boost;
-    this.boost += (target - this.boost) * Math.min(1, dt / tau);
-    if (snd.turboSpoolRpm !== null && this.lastThrottle > 0.6 && s.throttle < 0.2 && boostBefore > 0.45) {
-      this.burst(0.22 * boostBefore, 'bandpass', 3200, 0.3);
+    if (snd.supercharged) {
+      // supercharger: driven by the crank, so the whine follows the revs at once
+      const whine = superchargerWhine(snd, s.rpm, s.throttle);
+      this.whistle.frequency.setTargetAtTime(whine.hz, t, 0.02);
+      this.whistleGain.gain.setTargetAtTime(whine.gain, t, 0.03);
+    } else {
+      // turbo: spools up slowly, drops fast; lifting on boost dumps it through the blow-off valve
+      const target = boostTarget(snd, s.rpm, s.throttle);
+      const tau = target > this.boost ? 0.45 : 0.12;
+      const dumped = this.blowOff.step(t, s.throttle, this.boost, s.shifting);
+      this.boost += (target - this.boost) * Math.min(1, dt / tau);
+      if (snd.turboSpoolRpm !== null && dumped > 0) this.burst(0.22 * dumped, 'bandpass', 3200, 0.3);
+      this.whistle.frequency.setTargetAtTime(whistleHz(snd, s.rpm, this.boost), t, 0.05);
+      this.whistleGain.gain.setTargetAtTime(0.045 * this.boost ** 2, t, 0.05);
     }
-    this.whistle.frequency.setTargetAtTime(whistleHz(snd, s.rpm, this.boost), t, 0.05);
-    this.whistleGain.gain.setTargetAtTime(0.045 * this.boost ** 2, t, 0.05);
-    this.lastThrottle = s.throttle;
+
+    if (snd.electric) {
+      const partials = motorPartials(snd, s.rpm, s.throttle);
+      for (let i = 0; i < this.motor.length; i++) {
+        this.motor[i].osc.frequency.setTargetAtTime(Math.max(1, partials[i].hz), t, 0.02);
+        this.motor[i].gain.gain.setTargetAtTime(partials[i].gain, t, 0.04);
+      }
+    }
 
     if (this.physical) {
       this.physical.port.postMessage({ rpm: s.rpm, throttle: s.throttle, limiter: onLimiter(snd, s.rpm, s.throttle), shifting: s.shifting });
@@ -314,12 +459,12 @@ export class CarAudio {
     // gear change: brief dip, the next gear comes in at lower revs
     const dip = s.shifting || s.gear !== this.lastGear ? 0.35 : 1;
     this.lastGear = s.gear;
-    this.engineGain.gain.setTargetAtTime(this.physical ? 0 : tone.gain * dip, t, s.shifting ? 0.01 : 0.05);
+    this.engineGain.gain.setTargetAtTime(this.physical || snd.electric ? 0 : tone.gain * dip, t, s.shifting ? 0.01 : 0.05);
 
     this.squeal.gain.setTargetAtTime(squealGain(s.slip, s.speed), t, 0.04);
     this.squealFilter.frequency.setTargetAtTime(1150 + Math.min(1, s.slip - 0.9) * 700, t, 0.05);
 
-    this.wind.gain.setTargetAtTime(Math.min(0.25, (s.speed / 70) ** 2 * 0.25), t, 0.2);
+    this.wind.gain.setTargetAtTime(windGain(s.speed), t, 0.2);
 
     if (s.impact > 1.5) this.bang(s.impact);
 

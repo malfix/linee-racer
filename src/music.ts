@@ -11,7 +11,10 @@
  * Music plays it with Web Audio: pad, bass, arpeggio through a dotted-eighth
  * delay, chord stabs, lead, drums (analog or chip) and a shared reverb. The
  * scheduler looks 120 ms ahead, so the timing holds when the game stutters.
+ *
+ * With the slider at 0 or the game muted nothing is scheduled at all.
  */
+import { createLimiter } from './audioLimiter';
 
 export type Mood = 'menu' | 'gara';
 export type StyleKey = 'outrun' | 'eurobeat' | 'italo' | 'chiptune' | 'bigbeat' | 'synthwave' | 'chillwave' | 'ambient';
@@ -142,6 +145,21 @@ const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 const degree = (d: number) => MINOR[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
 const at = (pattern: string, step: number) => pattern.length > 0 && pattern[step % pattern.length] !== '.';
 
+/** reverb tail (s) */
+const REVERB_SECONDS = 1.2;
+
+/**
+ * Level of the music in the mix. With the slider at its default (5) a race
+ * song sits some 8 dB under an engine on throttle, and the menu song is not
+ * far from the level of a race.
+ */
+const MUSIC_LEVEL = 1.2;
+
+/** output gain for the MUSICA slider (0..10): squared law, 0 is silence */
+export function musicGain(volume: number): number {
+  return (Math.max(0, Math.min(10, volume)) / 10) ** 2 * MUSIC_LEVEL;
+}
+
 export class Music {
   private bus: GainNode;
   private out: GainNode;
@@ -162,10 +180,13 @@ export class Music {
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.2;
     this.bus = ctx.createGain();
-    this.bus.connect(comp).connect(this.out).connect(dest);
+    // its own limiter: in the menus the music goes straight to the speakers
+    const limiter = createLimiter(ctx);
+    this.bus.connect(comp).connect(this.out).connect(limiter.input);
+    limiter.output.connect(dest);
     // reverb: a generated hall (decaying stereo noise)
     this.verb = ctx.createConvolver();
-    const len = Math.round(ctx.sampleRate * 2.4);
+    const len = Math.round(ctx.sampleRate * REVERB_SECONDS);
     const ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
@@ -189,14 +210,28 @@ export class Music {
     this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const nd = this.noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    this.applyVolume();
+    this.out.gain.value = this.gain(); // at once: no glide down from 1 on the first beat
   }
 
   setVolume(v: number): void { this.volume = v; this.applyVolume(); }
   setMuted(m: boolean): void { this.muted = m; this.applyVolume(); }
+
+  /** output gain for the slider (0..10, squared law), the mute and the level of this player */
+  private gain(): number {
+    return this.muted ? 0 : musicGain(this.volume) * this.level;
+  }
+
   private applyVolume(): void {
-    const v = this.muted ? 0 : (this.volume / 10) ** 2 * 0.8 * this.level;
+    const v = this.gain();
     this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.1);
+    // silent: stop composing (no nodes, no work); audible again: pick the song up from here
+    if (v === 0) this.halt();
+    else if (this.song && !this.timer) this.run();
+  }
+
+  /** true while notes are being scheduled */
+  get playing(): boolean {
+    return this.timer !== 0;
   }
 
   /** name of the style playing (pause menu) */
@@ -222,15 +257,25 @@ export class Music {
   }
 
   start(song: Song): void {
-    this.stop();
+    this.halt();
     this.song = song;
     this.step = 0;
     this.next_ = this.ctx.currentTime + 0.15;
     this.delay.delayTime.value = (60 / song.bpm) * 0.75;
-    this.timer = window.setInterval(() => this.schedule(), 25);
+    if (this.gain() > 0) this.run();
   }
 
+  /** stop the music and forget the song */
   stop(): void {
+    this.halt();
+    this.song = null;
+  }
+
+  private run(): void {
+    if (!this.timer) this.timer = setInterval(() => this.schedule(), 25) as unknown as number;
+  }
+
+  private halt(): void {
     if (this.timer) clearInterval(this.timer);
     this.timer = 0;
   }

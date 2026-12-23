@@ -539,6 +539,7 @@ export const WORDS_EN: [RegExp, string][] = [
   [/\bCOMPRESSORE\b/g, 'SUPERCHARGED'],
   [/\bINIEZIONE\b/g, 'INJECTION'],
   [/\bMOTORI ELETTRICI\b/g, 'ELECTRIC MOTORS'],
+  [/\bMOTORE ELETTRICO\b/g, 'ELECTRIC MOTOR'],
   [/\bBIROTORE\b/g, 'TWIN-ROTOR'],
   [/\bTRASVERSALE\b/g, 'TRANSVERSE'],
   [/\(TIPO\b/g, '(TYPE'],

@@ -18,6 +18,12 @@ import type { EngineSpec } from './engineSound';
  * the throttle), mechanical noise rising with rpm, afterfire pops on a closed
  * throttle at high revs (free exhausts), ignition cut at the rev limiter and
  * during gear changes. Bank 0 is panned left, bank 1 right.
+ *
+ * The pressure pulse lasts as long as the exhaust valve lets it: 6 ms at low
+ * revs, a fixed share of the cycle once the cycle gets shorter than that
+ * (otherwise the pulses of a 19000 rpm V10 pile up into a constant level and
+ * the note drowns in its own combustion noise). After the soft clip the level
+ * rises with revs, as a real engine at wide-open throttle does.
  */
 
 export interface EngineDspConfig {
@@ -47,6 +53,60 @@ export interface EngineInput {
   /** clutch out / ignition cut for a gear change */
   shifting?: boolean;
 }
+
+/** pressure pulses that can sound at once (a V16 at its redline overlaps about ten) */
+const MAX_VOICES = 64;
+
+/** longest pressure pulse (s): the blowdown of a slow-turning engine */
+const PULSE_SECONDS = 0.006;
+/** the pulse never lasts longer than this share of the 720° cycle (the exhaust valve is open about a third of it) */
+const PULSE_CYCLE_SHARE = 0.3;
+
+/** how fast the pulse table is read at this rpm (1 = the full 6 ms pulse) */
+export function pulseRate(rpm: number): number {
+  const cycle = 120 / Math.max(1, rpm);
+  return Math.max(1, PULSE_SECONDS / (PULSE_CYCLE_SHARE * cycle));
+}
+
+const REV_FLOOR = 0.4;
+const REV_POWER = 3;
+/**
+ * Loudness with revs (0..1, applied after the soft clip so the timbre does
+ * not change): a real engine at full throttle gains several dB from mid revs
+ * to the redline; `rev` is rpm / redline.
+ */
+export function revLevel(rev: number): number {
+  const r = Math.max(0, Math.min(1, rev));
+  return REV_FLOOR + (1 - REV_FLOOR) * Math.pow(r, REV_POWER);
+}
+
+/**
+ * The controls arrive once per rendered frame; each new value is reached with
+ * a straight ramp as long as the time since the previous message, so the
+ * pitch glides instead of moving in frame-sized steps, whatever the display
+ * rate (30, 60, 120 Hz).
+ */
+export class ControlRamp {
+  value: number;
+  private step = 0;
+  private left = 0;
+  constructor(initial: number) { this.value = initial; }
+  /** head for `target` over `samples` samples */
+  to(target: number, samples: number): void {
+    this.left = Math.max(1, Math.round(samples));
+    this.step = (target - this.value) / this.left;
+  }
+  /** advance one sample */
+  tick(): number {
+    if (this.left > 0) { this.value += this.step; this.left--; }
+    return this.value;
+  }
+}
+/** shortest and longest control ramp, in samples (one audio block … 0.1 s at 48 kHz) */
+export const RAMP_MIN = 128, RAMP_MAX = 4800;
+
+/** fade to and from silence when the game pauses (s) */
+const IDLE_FADE = 0.04;
 
 /** level into the final soft clip */
 export let DRIVE = 0.35;
@@ -157,14 +217,23 @@ class Exhaust {
 
 export class EngineDsp {
   private phase = 0;
-  private rpm: number;
-  private throttle = 0;
+  private rpm: ControlRamp;
+  private throttle = new ControlRamp(0);
+  /** samples since the last control message; -1 before the first */
+  private sinceMsg = -1;
+  private idle = false;
+  private fade = 1;
   private target: Required<EngineInput>;
   private exhausts: Exhaust[];
   private intake: Biquad;
   private mech: Biquad;
   private pulse: Float32Array; // pulse shape
-  private active: { pos: number; amp: number; bank: number }[] = [];
+  // pulses being played: a fixed pool, so the audio thread never allocates
+  private voicePos = new Float32Array(MAX_VOICES);
+  private voiceRate = new Float32Array(MAX_VOICES);
+  private voiceAmp = new Float32Array(MAX_VOICES);
+  private voiceBank = new Uint8Array(MAX_VOICES);
+  private voices = 0;
   private intakeEnv = 0;
   private cutPhase = 0;
   private pop = 0;
@@ -174,14 +243,14 @@ export class EngineDsp {
   private gain = 0;
 
   constructor(private sr: number, private cfg: EngineDspConfig) {
-    this.rpm = cfg.idleRpm;
+    this.rpm = new ControlRamp(cfg.idleRpm);
     this.target = { rpm: cfg.idleRpm, throttle: 0, limiter: false, shifting: false };
-    this.exhausts = [new Exhaust(sr, cfg, 0), new Exhaust(sr, cfg, cfg.twoBanks ? 1 : 0)];
+    this.exhausts = cfg.twoBanks ? [new Exhaust(sr, cfg, 0), new Exhaust(sr, cfg, 1)] : [new Exhaust(sr, cfg, 0)];
     this.intake = new Biquad(sr).set('bandpass', 520 + 180 * Math.min(1, 2 / Math.max(0.6, cfg.displacement)), 1.2);
     this.mech = new Biquad(sr).set('bandpass', 3200, 0.9);
     // pressure pulse: quick rise, exponential fall (~2.5 ms), a little ringing
-    const len = Math.round(0.006 * sr);
-    this.pulse = new Float32Array(len);
+    const len = Math.round(PULSE_SECONDS * sr);
+    this.pulse = new Float32Array(len + 1); // one extra zero: the table is read with interpolation
     for (let i = 0; i < len; i++) {
       const t = i / sr;
       this.pulse[i] = (1 - Math.exp(-t / 0.00025)) * Math.exp(-t / 0.0022) * (1 + 0.25 * Math.sin(2 * Math.PI * 900 * t));
@@ -190,6 +259,30 @@ export class EngineDsp {
 
   setTarget(input: EngineInput): void {
     this.target = { limiter: false, shifting: false, ...input };
+    const span = this.sinceMsg < 0 ? RAMP_MIN : Math.max(RAMP_MIN, Math.min(RAMP_MAX, this.sinceMsg));
+    this.sinceMsg = 0;
+    this.rpm.to(input.rpm, span);
+    this.throttle.to(input.throttle, span);
+  }
+
+  /** game paused: fade out and stop computing (true), or come back (false) */
+  setIdle(on: boolean): void {
+    this.idle = on;
+  }
+
+  /** the rpm being played right now (tests) */
+  get currentRpm(): number {
+    return this.rpm.value;
+  }
+
+  /** start a pressure pulse (dropped when the pool is full: never in practice) */
+  private fire(amp: number, bank: number, pos: number, rate: number): void {
+    if (this.voices >= MAX_VOICES) return;
+    const v = this.voices++;
+    this.voicePos[v] = pos;
+    this.voiceRate[v] = rate;
+    this.voiceAmp[v] = amp;
+    this.voiceBank[v] = bank;
   }
 
   private rand(): number {
@@ -204,13 +297,21 @@ export class EngineDsp {
   process(left: Float32Array, right: Float32Array): void {
     const cfg = this.cfg, sr = this.sr, tg = this.target;
     const n = cfg.firings.length;
+    const fadeStep = 1 / (IDLE_FADE * sr);
+    const last = this.pulse.length - 1;
+    if (this.idle && this.fade <= 0) {
+      // paused: silence, and nothing to compute
+      left.fill(0);
+      if (right !== left) right.fill(0);
+      return;
+    }
     for (let s = 0; s < left.length; s++) {
-      // smooth the controls (no zipper noise between the 60 Hz updates)
-      this.rpm += (tg.rpm - this.rpm) * 0.0025;
-      this.throttle += (tg.throttle - this.throttle) * 0.004;
-      const rpm = Math.max(cfg.idleRpm * 0.6, this.rpm);
-      const load = this.throttle;
+      // glide to the controls of the last message
+      if (this.sinceMsg >= 0) this.sinceMsg++;
+      const rpm = Math.max(cfg.idleRpm * 0.6, this.rpm.tick());
+      const load = this.throttle.tick();
       const rev = Math.min(1.1, rpm / cfg.redlineRpm);
+      this.fade = this.idle ? Math.max(0, this.fade - fadeStep) : Math.min(1, this.fade + fadeStep);
 
       // muffler opens with throttle and revs (every 64 samples: coefficients are not free)
       if (--this.mufflerTimer <= 0) {
@@ -226,23 +327,28 @@ export class EngineDsp {
 
       // crank: one cycle = two revolutions
       const prev = this.phase;
-      this.phase += rpm / 120 / sr;
+      const dPhase = rpm / 120 / sr;
+      this.phase += dPhase;
       const wrapped = this.phase >= 1;
       if (wrapped) this.phase -= 1;
       for (let k = 0; k < n; k++) {
         const f = cfg.firings[k];
         const crossed = wrapped ? f.phase >= prev || f.phase < this.phase : f.phase >= prev && f.phase < this.phase;
         if (!crossed) continue;
+        // the firing fell between two samples: start the pulse that far in
+        const rate = pulseRate(rpm);
+        const since = ((wrapped ? this.phase + 1 : this.phase) - (f.phase < prev ? f.phase + 1 : f.phase)) / dPhase;
+        const pos = Math.max(0, Math.min(1, since)) * rate;
         // intake stroke of this cylinder: a puff of intake roar (faint while the ignition is cut)
         this.intakeEnv = Math.min(1.5, this.intakeEnv + (cut ? 0.1 : 0.5 + load));
         if (cut) {
           // unburnt fuel in a hot exhaust: the odd bang while the ignition is cut
-          if (cfg.popRate > 0 && this.rand() > 0.8) this.active.push({ pos: 0, amp: 0.9 + this.rand() * 0.2, bank: f.bank });
+          if (cfg.popRate > 0 && this.rand() > 0.8) this.fire(0.9 + this.rand() * 0.2, f.bank, pos, rate);
           continue;
         }
         // combustion: stronger with load; small cycle-to-cycle variation
         const amp = f.amp * (0.45 + 0.55 * load) * (1 + 0.07 * this.rand());
-        this.active.push({ pos: 0, amp, bank: f.bank });
+        this.fire(amp, f.bank, pos, rate);
       }
 
       // afterfire on overrun: closed throttle, high revs, free exhaust
@@ -253,11 +359,20 @@ export class EngineDsp {
 
       // excitation of each bank
       let x0 = 0, x1 = 0;
-      for (let a = this.active.length - 1; a >= 0; a--) {
-        const p = this.active[a];
-        const v = this.pulse[p.pos] * p.amp;
-        if (p.bank === 0) x0 += v; else x1 += v;
-        if (++p.pos >= this.pulse.length) this.active.splice(a, 1);
+      for (let a = this.voices - 1; a >= 0; a--) {
+        const pos = this.voicePos[a];
+        const i = pos | 0;
+        const v = (this.pulse[i] + (this.pulse[i + 1] - this.pulse[i]) * (pos - i)) * this.voiceAmp[a];
+        if (this.voiceBank[a] === 0) x0 += v; else x1 += v;
+        const next = pos + this.voiceRate[a];
+        if (next >= last) {
+          // done: the last voice takes its slot
+          const end = --this.voices;
+          this.voicePos[a] = this.voicePos[end];
+          this.voiceRate[a] = this.voiceRate[end];
+          this.voiceAmp[a] = this.voiceAmp[end];
+          this.voiceBank[a] = this.voiceBank[end];
+        } else this.voicePos[a] = next;
       }
       // combustion noise rides on the pulses
       const noise = this.rand();
@@ -280,10 +395,9 @@ export class EngineDsp {
       const mech = this.mech.run(this.rand()) * 0.025 * rev * rev;
 
       // soft clip: gentle saturation on the peaks only (a hot drive turns it into a square wave)
-      const l = Math.tanh(DRIVE * (this.gain * (0.75 * e0 + 0.25 * e1) + intake + mech));
-      const r = Math.tanh(DRIVE * (this.gain * (0.25 * e0 + 0.75 * e1) + intake + mech));
-      left[s] = l;
-      if (right !== left) right[s] = r;
+      const level = revLevel(rev) * this.fade;
+      left[s] = level * Math.tanh(DRIVE * (this.gain * (0.75 * e0 + 0.25 * e1) + intake + mech));
+      if (right !== left) right[s] = level * Math.tanh(DRIVE * (this.gain * (0.25 * e0 + 0.75 * e1) + intake + mech));
     }
   }
 }
