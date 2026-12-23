@@ -101,6 +101,73 @@ describe('legendary cars', () => {
     }
   });
 
+  it('racing set-up comes from the car, not from the category it is listed in', () => {
+    const car = (id: string) => CARS.find((c) => c.id === id)!;
+    /** front ride frequency (Hz) of the built parameters */
+    const rideHz = (id: string) => {
+      const p = car(id).params;
+      return Math.sqrt(p.springFront / ((p.mass * (p.b / (p.a + p.b))) / 2)) / (2 * Math.PI);
+    };
+    // the road-going Delta sits among the competition cars: road suspension, lock and exhaust
+    const delta = car('lancia-delta-evo');
+    expect(delta.category).toBe('formula');
+    expect(delta.real!.race).toBeFalsy();
+    expect(rideHz('lancia-delta-evo')).toBeCloseTo(1.6, 2);
+    expect(delta.params.maxSteer).toBe(0.55);
+    expect(delta.engine.exhaust).toBe(0.4);
+    // real racing cars listed among the classics: racing lock and an open exhaust
+    for (const id of ['bmw-m1-procar', 'ferrari-250-gto']) {
+      expect(car(id).real!.race, id).toBe(true);
+      expect(car(id).params.maxSteer, id).toBe(0.42);
+      expect(car(id).engine.exhaust, id).toBe(0.9);
+    }
+    // every other road car keeps the ride of its category, every racing car its own
+    expect(rideHz('ferrari-f40')).toBeCloseTo(1.8, 2);
+    expect(rideHz('shelby-cobra-427')).toBeCloseTo(1.25, 2);
+    expect(rideHz('ferrari-f2004')).toBeCloseTo(4, 2);
+    for (const c of REAL) {
+      if (c.real!.race) expect(c.engine.exhaust === 0.9 || c.real!.engine.kind === 'elettrico', c.id).toBe(true);
+      else expect(c.engine.exhaust, c.id).toBeLessThan(0.9);
+    }
+  });
+
+  it('V8 voice: flat-plane where the spec says so, cross-plane on the big American ones', () => {
+    const crank = (id: string) => CARS.find((c) => c.id === id)!.engine.crossplane;
+    expect(crank('corvette-c8-z06')).toBe(false); // LT6: 5.5 l, flat-plane
+    expect(crank('ferrari-f40')).toBe(false);
+    expect(crank('camaro-zl1-1le')).toBe(true);
+    expect(crank('shelby-cobra-427')).toBe(true);
+    expect(crank('ford-gt40-mk2')).toBe(true);
+    expect(crank('honda-nsx')).toBeUndefined();
+  });
+
+  it('an electric motor holds its torque to the base speed, then constant power', () => {
+    for (const id of ['rimac-nevera', 'tesla-model-s-plaid']) {
+      const c = CARS.find((e) => e.id === id)!;
+      const e = c.real!.engine;
+      const P = e.cv * 735.5;
+      const base = (P / e.nm) * 60 / (2 * Math.PI); // rpm where peak torque × speed = peak power
+      const curve = c.params.torqueCurve;
+      const at = (rpm: number) => {
+        const i = curve.findIndex(([n]) => n >= rpm);
+        const [n0, t0] = curve[Math.max(0, i - 1)], [n1, t1] = curve[i];
+        return n1 === n0 ? t1 : t0 + ((t1 - t0) * (rpm - n0)) / (n1 - n0);
+      };
+      expect(base, id).toBeGreaterThan(4000);
+      expect(base, id).toBeLessThan(e.redline / 2);
+      for (const rpm of [600, base * 0.5, base * 0.95]) expect(at(rpm), `${id} @ ${rpm.toFixed(0)}`).toBeGreaterThan(e.nm * 0.99);
+      for (const [n, tq] of curve) {
+        const power = tq * n * 2 * Math.PI / 60;
+        expect(power, `${id} @ ${n}`).toBeLessThanOrEqual(P * 1.002); // torque is stored in whole Nm
+        expect(tq, `${id} @ ${n}`).toBeLessThanOrEqual(e.nm);
+        // above the base speed the motor gives its full power, not a fraction of it
+        if (n > base * 1.05) expect(power, `${id} @ ${n}`).toBeGreaterThan(P * 0.97);
+      }
+      expect(c.layout).toContain('· elettrica ·');
+      expect(c.layout).not.toContain('motore');
+    }
+  });
+
   it('precomputed data is up to date (re-measured sample)', () => {
     const track = new Track(TRACK_ANELLO);
     for (const id of ['ferrari-f40', 'mini-cooper-s']) {

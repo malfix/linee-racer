@@ -125,7 +125,7 @@ export const UI_EN: [string, string][] = [
   ['motore anteriore', 'front engine'],
   ['motore centrale', 'mid engine'],
   ['motore posteriore', 'rear engine'],
-  ['motori elettrici', 'electric motors'],
+  ['elettrica', 'electric'],
   ['trazione anteriore', 'front-wheel drive'],
   ['trazione posteriore', 'rear-wheel drive'],
   ['trazione integrale', 'all-wheel drive'],

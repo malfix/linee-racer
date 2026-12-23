@@ -28,21 +28,23 @@ const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AW
 /**
  * Engine sound spec from the published engine (desc like "V8 5,5 biturbo",
  * "6 cilindri boxer 4,0 aspirato"). V8 crank: crossplane on American and big
- * V8s, flat-plane on the small racing/supercar ones (F40, DFV, 918, Agera).
+ * V8s, flat-plane on the small racing/supercar ones (F40, DFV, 918, Agera)
+ * and where the spec says so (engine.flatPlane: the 5.5 l LT6 of the C8 Z06).
+ * Exhaust: open on the cars built for racing, whatever category lists them.
  * Wankel 2-rotor fires like an inline-4; electric cars have no engine sound
  * model yet and get a near-silent small turbo.
  */
 export function engineFromSpec(s: RealCarSpec): EngineSpec {
   const e = s.engine;
   const d = e.desc;
-  const exhaust = s.category === 'formula' ? 0.9 : s.category === 'hyper' || s.category === 'muscle' ? 0.6 : 0.4;
+  const exhaust = s.race ? 0.9 : s.category === 'hyper' || s.category === 'muscle' ? 0.6 : 0.4;
   if (e.kind === 'elettrico') return { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 1.0, exhaust: 0 };
   if (/wankel/i.test(d)) return { cylinders: 4, layout: 'linea', aspiration: 'turbo', displacement: 2.6, exhaust };
   const v = /\b[VW](\d+)\b/.exec(d);
   const cylinders = v ? Number(v[1]) : Number(/(\d+) cilindri/.exec(d)?.[1] ?? 4);
   const layout = v ? 'V' : /boxer/.test(d) ? 'boxer' : 'linea';
   const aspiration = e.kind === 'turbo' || e.kind === 'compressore' || /turbo/.test(d) ? 'turbo' : 'aspirato';
-  const crossplane = cylinders === 8 && layout === 'V' ? s.category === 'muscle' || e.liters >= 5.4 : undefined;
+  const crossplane = cylinders === 8 && layout === 'V' ? !e.flatPlane && (s.category === 'muscle' || e.liters >= 5.4) : undefined;
   return { cylinders, layout, crossplane, aspiration, displacement: e.liters, exhaust };
 }
 
@@ -52,7 +54,8 @@ function realEntry(s: RealCarSpec): CarEntry {
     id: s.id,
     name: s.name,
     description: s.description,
-    layout: `${s.year} · motore ${s.engine.position} · ${drive}`,
+    // an electric car has motors at the axles, not an engine somewhere
+    layout: `${s.year} · ${s.engine.kind === 'elettrico' ? 'elettrica' : `motore ${s.engine.position}`} · ${drive}`,
     engine: engineFromSpec(s),
     params: buildParams(s),
     shape: realShape(s),

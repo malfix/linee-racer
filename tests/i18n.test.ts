@@ -39,7 +39,7 @@ describe('English interface', () => {
     expect(translateText('NUOVA AUTO SBLOCCATA SU QUESTA PISTA: FERRARI F40')).toBe('NEW CAR UNLOCKED ON THIS TRACK: FERRARI F40');
     expect(translateText('BLOCCATA · completa un giro di SPA con FERRARI F40')).toBe('LOCKED · complete a lap of SPA with FERRARI F40');
     expect(translateText('1987 · motore centrale · trazione posteriore')).toBe('1987 · mid engine · rear-wheel drive');
-    expect(translateText('2021 · motori elettrici · trazione integrale')).toBe('2021 · electric motors · all-wheel drive');
+    expect(translateText('2021 · elettrica · trazione integrale')).toBe('2021 · electric · all-wheel drive');
     expect(translateText('V8 2,9 BITURBO')).toBe('V8 2.9 TWIN-TURBO');
     expect(translateText('  PAUSA ')).toBe('  PAUSE ');
     expect(translateText('Ferrari F40')).toBe('Ferrari F40');

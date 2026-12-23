@@ -95,7 +95,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'rimac-nevera': {
     trait: 'Electric acceleration',
     description: 'Four electric motors, one per wheel, 1,914 PS and 2,360 Nm. Instant thrust and torque vectoring; the batteries make it the heaviest of its class.',
-    notes: 'Homologated weight 2,300 kg.',
+    notes: 'Homologated weight 2,300 kg. Front motors about 2 × 220 kW of 1,408 kW: a third of the thrust at the front. 0-100 km/h 1.97 s (1.85 s is the 0-60 mph time).',
   },
   'porsche-911-gt3-rs': {
     trait: 'Cornering precision',
@@ -200,7 +200,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'mercedes-300sl': {
     trait: 'Innovation and speed',
     description: 'The first production car with direct injection, a spaceframe chassis and gullwing doors. Drum brakes and a swing-axle rear: at the limit the rear lets go.',
-    notes: 'Gross SAE power. Swing axles: reduced rear grip.',
+    notes: 'DIN power (240 hp SAE gross). Swing axles: reduced rear grip.',
   },
   'lamborghini-miura-sv': {
     trait: 'Mid engine and power',
