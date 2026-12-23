@@ -13,7 +13,11 @@ import { parseStatsKey } from '../src/garage';
 import { DEFAULT_SETUP } from '../src/setup';
 import { CAMERA_PRESETS } from '../src/render/chaseCamera';
 import { translateText } from '../src/i18n';
-import raceSource from '../src/race.ts?raw';
+
+/** the race, as source text: its composition root and every part of it under src/race/ */
+const raceSource = Object.values(
+  import.meta.glob<string>(['../src/race.ts', '../src/race/*.ts'], { query: '?raw', import: 'default', eager: true }),
+).join('\n');
 
 /** minimal localStorage for node */
 class MemStorage {

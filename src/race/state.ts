@@ -1,0 +1,67 @@
+import type { Autopilot } from '../ai/autopilot';
+import type { RaceField, Racer } from '../opponents';
+import type { LoftCarModel } from '../render/carLoft';
+
+/**
+ * After the player's flag the race runs on: the car is driven round at an
+ * easy pace while the others come in, then the results open and fill in.
+ * `settled`: the place is final (at once, unless a time penalty lets the cars behind still pass)
+ */
+export interface Finish { t: number; pos: number; shown: boolean; refreshAt: number; settled: boolean }
+
+/** an opponent and the model that draws it */
+export interface RivalCar { r: Racer; m: LoftCarModel }
+
+/** a centre message; a tag says what it is about (src/race/flashQueue.ts) */
+export type Say = (text: string, tag?: string) => void;
+
+/**
+ * What the parts of a session share and change: one object, handed to each
+ * of them, in place of the variables one closure used to hold.
+ */
+export interface RaceState {
+  /** seconds of simulated time since the session began */
+  simTime: number;
+  /** index of the track sample the car is at (a hint for the next search) */
+  trackHint: number;
+  paused: boolean;
+  /** the loop stopped on an error */
+  stopped: boolean;
+  ghostVisible: boolean;
+  /** the handbrake is ignored after a resume until it is released: the A or Space that confirmed must not pull it */
+  handbrakeMuted: boolean;
+  /** what the player last drove with (keyboard, gamepad, touch) */
+  lastSource: string;
+  /** debug: a fixed camera set from the browser tests (window.__lineeDebug.view) */
+  debugView: number[] | null;
+  /** the race against the AI; null in practice and in a demo */
+  field: RaceField | null;
+  /** the opponents' cars and models, in grid order; empty without a race */
+  rivalCars: RivalCar[];
+  /** the countdown number last announced */
+  lastCount: number;
+  finish: Finish | null;
+  /** drives the player's car round after the flag */
+  coolPilot: Autopilot | null;
+  /** timing lines forget where the car was (after any teleport) */
+  resetLines: () => void;
+}
+
+export function newRaceState(): RaceState {
+  return {
+    simTime: 0,
+    trackHint: -1,
+    paused: false,
+    stopped: false,
+    ghostVisible: true,
+    handbrakeMuted: false,
+    lastSource: 'tastiera',
+    debugView: null,
+    field: null,
+    rivalCars: [],
+    lastCount: 99,
+    finish: null,
+    coolPilot: null,
+    resetLines: () => {},
+  };
+}

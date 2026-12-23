@@ -283,7 +283,9 @@ pool 3 m) because the terrain model is not reliable in the city.
 ```
 src/
   main.ts boot.ts     entry point: loads the menu or the race on demand; start-up failure panel
-  race.ts             a session on track: scene, loop, HUD, opponents, pause
+  race.ts             a session on track: builds its parts and starts the loop
+  race/               the parts of a session: stage and world, lap timing and records,
+                      pause menu, replay, results, race flow, hot keys, sound, frame loop, debug hooks
   physics/            tyres (Pacejka) and car (wheels, suspension, engine, gearbox, aids)
   sim.ts              car + track: ground height, grass, walls
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
@@ -304,7 +306,7 @@ src/
   setup.ts            saved settings and car setup
   i18n/               English on top of the Italian texts
   analytics.ts        visit counting (no cookies)
-  menu/ editor/ photo/  menus, track editor, track from photo
+  menu/ editor/ photo/  menus (one module per screen in menu/screens/), track editor, track from photo
 public/               icons, web manifest, service worker template (sw.js), counter script
 tests/                physics realism, cars, tracks, drivers, menu data, build and service worker
 tools/                OSM → track scripts, car data generators, browser checks, 3D car gallery

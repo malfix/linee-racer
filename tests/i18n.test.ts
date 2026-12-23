@@ -156,7 +156,7 @@ describe('English interface', () => {
    */
   it('no Italian is left in the texts of the interface sources', () => {
     const sources = import.meta.glob<string>(
-      ['../index.html', '../src/main.ts', '../src/menu/menu.ts', '../src/race.ts', '../src/hud.ts', '../src/touch.ts', '../src/editor/editor.ts', '../src/photo/photoImport.ts'],
+      ['../index.html', '../src/main.ts', '../src/menu/menu.ts', '../src/menu/context.ts', '../src/menu/screens/*.ts', '../src/race.ts', '../src/race/*.ts', '../src/hud.ts', '../src/touch.ts', '../src/editor/editor.ts', '../src/photo/photoImport.ts'],
       { query: '?raw', import: 'default', eager: true },
     );
     const bad: string[] = [];

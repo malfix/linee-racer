@@ -1,0 +1,44 @@
+import type * as THREE from 'three';
+import type { CarAudio } from '../audio';
+import type { Input } from '../input';
+import type { LapTimer } from './lapTimer';
+import type { RaceState } from './state';
+import type { World } from './world';
+
+/**
+ * Per-frame cost, read by the performance budget check (tools/perf.mjs) as
+ * window.__lineePerf: draw counts of all render passes (bloom included) and
+ * CPU time of the game logic and of the render call, last 600 driving frames.
+ */
+export function installPerfMeter(renderer: THREE.WebGLRenderer) {
+  renderer.info.autoReset = false;
+  const perf = { logicMs: [] as number[], renderMs: [] as number[], dtMs: [] as number[], calls: 0, triangles: 0, lines: 0 };
+  (window as unknown as { __lineePerf?: typeof perf }).__lineePerf = perf;
+  const keep = (a: number[], v: number) => { a.push(v); if (a.length > 600) a.shift(); };
+  return {
+    /** a driving frame was drawn: `tStart` and `tRender` are when its logic and its render call began */
+    record(tStart: number, tRender: number, dt: number): void {
+      keep(perf.logicMs, tRender - tStart);
+      keep(perf.renderMs, performance.now() - tRender);
+      keep(perf.dtMs, dt * 1000);
+      // peaks over the run: steadier than one frame (what is in view changes)
+      perf.calls = Math.max(perf.calls, renderer.info.render.calls);
+      perf.triangles = Math.max(perf.triangles, renderer.info.render.triangles);
+      perf.lines = Math.max(perf.lines, renderer.info.render.lines);
+    },
+  };
+}
+
+/** window.__lineeDebug: what the browser tests (tools/*.mjs) read and drive */
+export function installDebugHook(deps: { world: World; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
+  const { state, input, timer, audio } = deps;
+  const { car, track, sim } = deps.world;
+  (window as unknown as Record<string, unknown>).__lineeDebug = {
+    car, track, sim, input, timer,
+    get field() { return state.field; },
+    get paused() { return state.paused; },
+    get audio() { return audio.debug(); },
+    /** look at the scene from a fixed point: [eye x, y, z, target x, y, z], or null for the game camera */
+    set view(v: number[] | null) { state.debugView = v; },
+  };
+}

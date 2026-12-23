@@ -1,0 +1,137 @@
+import type { CarAudio } from '../audio';
+import type { Gauges } from '../gauges';
+import type { Hud } from '../hud';
+import { STICK_EXPONENT, type DriverInput } from '../input';
+import { CAMERA_PRESETS, type ChaseCamera } from '../render/chaseCamera';
+import type { Aids } from './aids';
+import type { GhostViews } from './ghostViews';
+import type { GhostTiming, LapSession } from './lapSession';
+import type { Stage } from './stage';
+import type { RaceState } from './state';
+import type { World } from './world';
+
+/** what one driving frame shows: marks and smoke, the cars, the camera, the ghosts, the weather, the HUD */
+export function createView(deps: {
+  world: World;
+  stage: Stage;
+  state: RaceState;
+  params: URLSearchParams;
+  laps: LapSession;
+  ghosts: GhostViews;
+  aids: Aids;
+  audio: CarAudio;
+  chase: ChaseCamera;
+  hud: Hud;
+  gauges: Gauges;
+}) {
+  const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
+  const { camera } = deps.stage;
+  const { track, car, sim, skids, particles, carModel, rainFx, cover, looks } = deps.world;
+  const { ghostView, rivalView, showGhost } = deps.ghosts;
+  const { timer, sectors, wrongWay, rival } = laps;
+
+  const aerial = params.has('mappa')
+    ? (() => {
+        const xs = track.samples.map((s) => s.x), zs = track.samples.map((s) => s.z);
+        return { x: (Math.min(...xs) + Math.max(...xs)) / 2, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
+      })()
+    : null;
+
+  return function draw(dt: number, now: {
+    drv: DriverInput;
+    /** the car is driven by an autopilot (demo, or after the flag) */
+    piloted: boolean;
+    over: boolean;
+    onGrass: boolean;
+    hitNow: boolean;
+    timing: GhostTiming;
+  }): void {
+    const { drv, over, onGrass, hitNow } = now;
+    const { lapT, pose, rivalPose, delta, rivalDelta } = now.timing;
+    const field = state.field;
+    const rivalCars = state.rivalCars;
+    const trackHint = state.trackHint;
+    const debugView = state.debugView;
+
+    // skid marks
+    {
+      const s = Math.sin(car.heading), c = Math.cos(car.heading);
+      car.wheels.forEach((w, i) => {
+        const wx = car.x + s * w.x + c * w.y;
+        const wz = car.z + c * w.x - s * w.y;
+        const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
+        skids.update(i, wx, w.ground, wz, w.sliding && !onGrass && w.Fz > 0 && (car.speed > 3 || spinning));
+        // tyre smoke (dust on grass) from wheels sliding hard
+        if (w.Fz > 0 && w.slip > 1.3 && (car.speed > 3 || spinning)) particles.smoke(i, wx, w.ground, wz, Math.min(1, (w.slip - 1.3) * 1.5), dt);
+      });
+    }
+
+    carModel.update(car);
+    for (const { r, m } of rivalCars) m.update(r.car);
+    const sNow = track.samples[trackHint].s;
+    chase.ceiling = track.inTunnel(sNow) || track.inTunnel(sNow - 10) ? 3.6 : Infinity;
+    if (aerial) {
+      camera.position.set(aerial.x, 1600, aerial.z);
+      camera.up.set(0, 0, 1);
+      camera.lookAt(aerial.x, 0, aerial.z);
+    } else {
+      chase.update(car, dt);
+      if (debugView) {
+        camera.position.set(debugView[0], debugView[1], debugView[2]);
+        camera.lookAt(debugView[3], debugView[4], debugView[5]);
+      }
+    }
+    // ghosts: faded where they would cover the car or cross the screen
+    showGhost(ghostView, pose);
+    showGhost(rivalView, rivalPose);
+    if (rainFx) {
+      const [vx, vz] = car.velocityWorld();
+      rainFx.update(dt, camera.position, vx, vz);
+      rainFx.object.visible = !cover.at(camera.position.x, camera.position.y, camera.position.z);
+    }
+    // bonnet view: the camera sits inside the body, which would black out the road
+    carModel.setShellVisible(!chase.inside || !!aerial);
+    looks?.frame();
+
+    // sparks: a burst on each wall hit, a trickle while grinding along the barrier
+    if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
+    else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
+    particles.update(dt, camera);
+    // the minimap keeps the ghost's dot even while its model is faded out
+    gauges.draw(car, state.ghostVisible && pose ? pose : null, rivalCars.map(({ r }) => ({ x: r.car.x, z: r.car.z, color: r.color })));
+    const raceNow = field;
+    hud.update({
+      car,
+      source: drv.source,
+      drive: now.piloted || (field && !field.started) ? null : { throttle: drv.throttle, brake: drv.brake, steer: drv.steer },
+      draft: car.draft,
+      lapTime: lapT,
+      lastLap: laps.lastLap,
+      bestLap: laps.bestLap,
+      delta,
+      rival: rival ? { lap: rival.lapTime, delta: rivalDelta } : null,
+      sectors: sectors.current,
+      ideal: sectors.ideal,
+      race: raceNow
+        ? (() => {
+            const st = raceNow.standings();
+            const pos = st.indexOf(raceNow.player);
+            return { pos: pos + 1, total: st.length, lap: Math.min(raceNow.totalLaps, raceNow.player.laps + 1), laps: raceNow.totalLaps };
+          })()
+        : null,
+      onGrass,
+      warnings: [
+        ...(!field && timer.voided ? ['GIRO NON VALIDO'] : []),
+        ...(field && field.player.penalty > 0 ? [`PENALITÀ +${field.player.penalty} S`] : []),
+        ...(wrongWay.on && !over ? ['CONTROMANO'] : []),
+        // silent for a reason the player may not know: muted with M, or the browser waiting for a key or a tap
+        ...(audio.silent && !state.paused ? ['AUDIO SPENTO'] : []),
+      ],
+      steerAssist: aids.steerAssist,
+      tyres: aids.tyreAt(aids.tyreIndex).name,
+      diff: car.p.diff,
+      stickExp: STICK_EXPONENT,
+      camera: CAMERA_PRESETS[chase.preset].name,
+    });
+  };
+}
