@@ -18,6 +18,37 @@ import { buildCircuitScenery } from './circuitScenery';
 
 type V3 = [number, number, number];
 
+/** name of the x-ray road object in the track model (scene.getObjectByName) */
+export const HIDDEN_ROAD = 'hidden-road';
+/** inside height of a tunnel above the road (m): the top of its cross-section */
+const TUNNEL_HEIGHT = 6.2;
+
+/**
+ * Tells whether a moving point (the camera) is inside a tunnel: over a stretch
+ * of road marked as tunnel, between its walls and below its roof. For what
+ * must not be seen from in there: rain, the x-ray of the hidden road.
+ * Keeps the last road sample as a hint, so each call is a short local search.
+ */
+export class CoverProbe {
+  private hint = -1;
+  private readonly any: boolean;
+
+  constructor(private readonly track: Track) {
+    this.any = !!track.data.tunnels?.length;
+  }
+
+  at(x: number, y: number, z: number): boolean {
+    if (!this.any) return false;
+    const t = this.track;
+    const q = t.closest(x, z, this.hint);
+    this.hint = q.index;
+    if (!t.inTunnel(t.samples[q.index].s)) return false;
+    if (Math.abs(q.lateral) > t.wallOffset(q.index) + 0.5) return false;
+    const dy = y - t.samples[q.index].y;
+    return dy > -1 && dy < TUNNEL_HEIGHT;
+  }
+}
+
 /** Builds all static line geometry of a track (heights included). */
 export function buildTrackModel(track: Track, style: ElevationStyle | ElevationLook = 'nero'): THREE.Group {
   const g = new THREE.Group();
@@ -73,7 +104,20 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     kf.setAttribute('color', new THREE.Float32BufferAttribute(kerbFillColors, 3));
     g.add(new THREE.Mesh(kf, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
   }
-  if (showsHiddenRoad(style)) g.add(hiddenRoad(edges));
+  if (showsHiddenRoad(style)) {
+    const hidden = hiddenRoad(edges);
+    hidden.name = HIDDEN_ROAD;
+    // under a roof you only see the tunnel: no x-ray of the rest of the circuit on its walls
+    if (track.data.tunnels?.length) {
+      const cover = new CoverProbe(track);
+      const hide = (hidden.material as THREE.ShaderMaterial).uniforms.uHide;
+      hidden.onBeforeRender = (_r, _s, camera) => {
+        const p = camera.position;
+        hide.value = cover.at(p.x, p.y, p.z) ? 1 : 0;
+      };
+    }
+    g.add(hidden);
+  }
   if (posts.length) { const pl = segments(posts); pl.material = BARRIER_LINE; g.add(pl); }
   g.add(buildRoadSurface(track));
 
@@ -100,27 +144,39 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       inlandMax: 80,
       contourStep: 20,
       style,
-    }));
+    }).group);
     g.add(buildMonacoScenery(track, bounds));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
-    g.add(buildTerrain(track, bounds, { contourStep: 5, style }));
-    g.add(buildMonzaScenery(track, bounds));
+    const terrain = buildTerrain(track, bounds, { contourStep: 5, style });
+    g.add(terrain.group);
+    g.add(buildMonzaScenery(track, bounds, terrain.heightAt));
   } else {
-    g.add(buildTerrain(track, bounds, { style }));
-    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds));
-    // ground crosses on a grid, away from the road — parallax on the grass
-    const crosses: number[] = [];
-    const grid = 40;
-    for (let x = minX - 200; x <= maxX + 200; x += grid) {
-      for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
-        const q = track.closestFar(x, z, track.lastFarDistance + 15);
-        if (Math.abs(q.lateral) < track.halfWidth(q.index) + 8) continue;
-        const y = 0.03;
-        crosses.push(x - 0.6, y, z, x + 0.6, y, z, x, y, z - 0.6, x, y, z + 0.6);
+    const terrain = buildTerrain(track, bounds, { style });
+    g.add(terrain.group);
+    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt));
+    // ground crosses on a grid, away from the road: parallax on the grass. They lie
+    // on the ground (not at height zero, under it); a look that already draws a
+    // grid on the ground does not need them
+    if (!lookOf(style).grid) {
+      const crosses: number[] = [];
+      const grid = 40;
+      for (let x = minX - 200; x <= maxX + 200; x += grid) {
+        for (let z = minZ - 200; z <= maxZ + 200; z += grid) {
+          const q = track.closestFar(x, z, track.lastFarDistance + 15);
+          if (Math.abs(q.lateral) < track.halfWidth(q.index) + 8) continue;
+          // each arm follows the slope, so no end is buried on a hillside
+          const lift = 0.05;
+          crosses.push(
+            x - 0.6, terrain.heightAt(x - 0.6, z) + lift, z, x + 0.6, terrain.heightAt(x + 0.6, z) + lift, z,
+            x, terrain.heightAt(x, z - 0.6) + lift, z - 0.6, x, terrain.heightAt(x, z + 0.6) + lift, z + 0.6,
+          );
+        }
       }
+      const cl = segments(crosses);
+      cl.name = 'ground-crosses';
+      g.add(cl);
     }
-    g.add(segments(crosses));
   }
 
   // mountain range on the horizon; on Monaco the sea side (south-east) stays flat
@@ -219,14 +275,16 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
 /**
  * Tunnel: solid tube (black fill writes depth → from inside you only see the
  * tunnel), longitudinal lines along the profile corners, rings every 20 m,
- * ceiling lights.
+ * ceiling lights. The tube is closed by a floor just under the asphalt (fill
+ * only, no lines): the road fill stops at the barrier line, half a metre short
+ * of the tunnel wall, and the ground would show in that gap.
  */
 function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => V3, s0: number, s1: number): THREE.Group {
   const g = new THREE.Group();
   // cross-section (lateral, height), left → right, sized to the local road width
   const profAt = (i: number): [number, number][] => {
     const wo = track.wallOffset(i) + 0.5;
-    return [[wo, -0.05], [wo, 4.5], [wo - 1.8, 6.2], [-wo + 1.8, 6.2], [-wo, 4.5], [-wo, -0.05]];
+    return [[wo, -0.05], [wo, 4.5], [wo - 1.8, TUNNEL_HEIGHT], [-wo + 1.8, TUNNEL_HEIGHT], [-wo, 4.5], [-wo, -0.05]];
   };
   const i0 = track.indexAtS(s0), i1 = track.indexAtS(s1);
   const n = track.samples.length;
@@ -246,6 +304,11 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
       if (k % 10 === 0 || k === count - 1) lines.push(...a, ...b);
     }
     if (k < count - 1) {
+      // floor: from the foot of one wall to the foot of the other
+      const last = prof.length - 1;
+      const a = at(i, prof[last][0], prof[last][1]), b = at(i, prof[0][0], prof[0][1]);
+      const c = at(i + 1, next[last][0], next[last][1]), d = at(i + 1, next[0][0], next[0][1]);
+      tris.push(...a, ...c, ...d, ...a, ...d, ...b);
       for (let p = 1; p < prof.length - 1; p++) lines.push(...at(i, prof[p][0], prof[p][1]), ...at(i + 1, next[p][0], next[p][1]));
       // ceiling lights: short dash every 6 m
       if (k % 3 === 0) lines.push(...at(i, 0.8, 6.1), ...at(i, -0.8, 6.1));
@@ -254,6 +317,7 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
   g.add(new THREE.Mesh(geom, FILL), segments(lines));
+  g.name = 'tunnel';
   return g;
 }
 
@@ -292,7 +356,7 @@ export class SkidMarks {
   constructor(private capacity = 6000) {
     this.pos = new Float32Array(capacity * 6);
     const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    geom.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     geom.setDrawRange(0, 0);
     this.object = new THREE.LineSegments(geom, LINE);
     this.object.frustumCulled = false;
@@ -310,7 +374,12 @@ export class SkidMarks {
     this.filled = Math.min(this.filled + 1, this.capacity);
     this.last[wheel] = [x, y, z];
     const geom = this.object.geometry;
-    (geom.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    // upload the one new segment, not the whole buffer (three clears the ranges
+    // after each upload; if nothing drew for a long while, fall back to all of it)
+    const attr = geom.attributes.position as THREE.BufferAttribute;
+    if (attr.updateRanges.length >= 32) attr.clearUpdateRanges();
+    else attr.addUpdateRange(o, 6);
+    attr.needsUpdate = true;
     geom.setDrawRange(0, this.filled * 2);
   }
 

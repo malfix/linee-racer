@@ -243,10 +243,12 @@ export function hiddenRoad(flat: number[]): THREE.LineSegments {
   geom.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
   const lines = new THREE.LineSegments(geom, new THREE.ShaderMaterial({
     fog: true,
-    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    // uHide = 1 draws nothing (the camera is in a tunnel: see trackModel)
+    uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uHide: { value: 0 } },
     vertexShader: /* glsl */ `
       #include <fog_pars_vertex>
       attribute float lineDistance;
+      uniform float uHide;
       varying float vLine;
       varying float vDist;
       void main() {
@@ -254,6 +256,8 @@ export function hiddenRoad(flat: number[]): THREE.LineSegments {
         vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         vDist = -mvPosition.z;
         gl_Position = projectionMatrix * mvPosition;
+        // hidden: every vertex outside the clip volume, nothing is rasterised
+        if (uHide > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */ `
