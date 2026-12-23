@@ -92,7 +92,28 @@ export function legacyRecordKey(trackKey: string, carId: string): string {
   return carId === PLAIN_KEY_CAR ? trackKey : `${trackKey}@${carId}`;
 }
 
+/**
+ * Drivers whose records start again: the number goes up when a driver's bonus
+ * is made weaker, so that laps driven with the old one stop being the target
+ * (they are kept, under the key they had, and shown as old).
+ *
+ * lamilton 2: the rear grip bonus used to be applied again at every tyre
+ * change (+15% each time); those laps cannot be repeated with the +15% it is.
+ */
+const RECORD_ERA: Record<string, number> = { lamilton: 2 };
+
+const eraSuffix = (era: number): string => (era > 1 ? `~${era}` : '');
+
 /** storage key for per-track records of a car driven by a driver (bonuses change lap times) */
 export function recordKey(trackKey: string, carId: string, driverId: string): string {
-  return `${legacyRecordKey(trackKey, carId)}#${driverId}`;
+  return `${legacyRecordKey(trackKey, carId)}#${driverId}${eraSuffix(RECORD_ERA[driverId] ?? 1)}`;
+}
+
+/**
+ * Where the records of this driver made with its previous bonus are (see
+ * RECORD_ERA); null for a driver whose bonus never changed.
+ */
+export function oldRecordKey(trackKey: string, carId: string, driverId: string): string | null {
+  const era = RECORD_ERA[driverId] ?? 1;
+  return era > 1 ? `${legacyRecordKey(trackKey, carId)}#${driverId}${eraSuffix(era - 1)}` : null;
 }

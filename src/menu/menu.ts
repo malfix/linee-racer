@@ -8,7 +8,7 @@ import { carDescription, carTrait, lang, setLang, t as tr } from '../i18n';
 import { allTracks, GARAGE_TRACKS, RANKED_TRACKS } from '../tracks';
 import { measureCar, type CarPerformance } from '../carStats';
 import type { TrackGeometryStats } from '../trackStats';
-import { loadStats } from '../stats';
+import { loadStats, withOlderDriving } from '../stats';
 import { loadGhost } from '../ghost';
 import { SectorTimer } from '../sectors';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../ghostFile';
@@ -22,7 +22,7 @@ import { trackEvent } from '../analytics';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../render/elevationStyles';
 import { Nav, NavInput, swipeAction, type NavItem, type NavOptions } from './nav';
 import { TrackCache, type CachedTrack } from './trackCache';
-import { sessionRecordKey } from './sessionKey';
+import { oldSessionRecordKey, sessionRecordKey } from './sessionKey';
 import { initGarageSeen, markGarageSeen, newCarCount } from './garageNews';
 import { idealLap, sanitizeSetup, sanitizeStats } from './safe';
 import { controlsTableHtml } from './controls';
@@ -648,7 +648,12 @@ export function showMenu(root: HTMLElement): void {
     };
     const dataHtml = (): string => {
       const rk = recKey();
-      const st = sanitizeStats(loadStats(rk));
+      const own = sanitizeStats(loadStats(rk));
+      // records made with the driver's previous bonus: the lap is shown as old, the driving still counts
+      const ok = oldSessionRecordKey(t.key, car.id, driver.id, cs.weather === 'pioggia');
+      const older = ok === null ? null : sanitizeStats(loadStats(ok));
+      const oldBest = ok === null ? null : bestLapOf(loadGhost(ok)?.lapTime, older?.bestLap);
+      const st = older ? withOlderDriving(own, older) : own;
       // the faster of the ghost's lap and the statistics', as the race shows it
       const best = bestLapOf(loadGhost(rk)?.lapTime, st.bestLap);
       // best dry lap made before drivers existed: shown, but not counted as this driver's
@@ -667,6 +672,7 @@ export function showMenu(root: HTMLElement): void {
           <tr><td>GARE · VITTORIE</td><td>${st.races} · ${st.wins}</td></tr>
           <tr><td>MIGLIOR ARRIVO</td><td>${st.bestFinish ? `P${st.bestFinish}` : '—'}</td></tr>
           <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
+          ${oldBest !== null ? `<tr class="legacy"><td>CON IL VECCHIO BONUS</td><td>${fmtLap3(oldBest)}</td></tr>` : ''}
           ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
         </table>
         <div class="garage-progress">${progressHtml(garageProgress())}${raceLine()}</div>`;

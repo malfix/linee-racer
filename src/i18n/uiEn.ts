@@ -83,6 +83,8 @@ export const UI_EN: [string, string][] = [
   ['CONTATTI MURO', 'WALL CONTACTS'],
   ['GHOST RIVALE', 'RIVAL GHOST'],
   ['PRIMA DEI PILOTI', 'BEFORE THE DRIVERS'],
+  ['CON IL VECCHIO BONUS', 'WITH THE OLD BONUS'],
+  ['record azzerato: il bonus del pilota è cambiato (prima {n})', 'record reset: the driver\u2019s bonus has changed (it was {n})'],
   ['ESPORTA GHOST', 'EXPORT GHOST'],
   ['IMPORTA RIVALE', 'IMPORT RIVAL'],
   ['RIMUOVI RIVALE', 'REMOVE RIVAL'],
