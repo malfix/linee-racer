@@ -5,7 +5,8 @@
  * The scene is drawn into a multisampled half-float target and then glows
  * (src/render/postfx.ts, src/race/stage.ts): on a slow GPU that, not the
  * game logic, is what a frame waits for. Each step keeps the vector look and
- * gives up what shows least first: the glow, then pixels, then samples.
+ * gives up what shows least first: the glow, then pixels, then samples and
+ * the trackside detail.
  *
  * IMPOSTAZIONI → GRAFICA → QUALITÀ: AUTOMATICA (the default) measures the
  * frame time while driving and moves between the steps; ALTA, MEDIA and
@@ -25,14 +26,16 @@ export interface QualityLevel {
   samples: number;
   /** the glow pass runs (when the player has not switched it off with B) */
   glow: boolean;
+  /** the trackside detail is drawn: fences, marshal posts, tyre walls, footbridges (src/render/trackside.ts) */
+  detail: boolean;
 }
 
 /** from the full picture down; AUTOMATICA walks this list one step at a time */
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { scale: 1, samples: 4, glow: true },
-  { scale: 1, samples: 4, glow: false },
-  { scale: 0.75, samples: 4, glow: false },
-  { scale: 0.6, samples: 2, glow: false },
+  { scale: 1, samples: 4, glow: true, detail: true },
+  { scale: 1, samples: 4, glow: false, detail: true },
+  { scale: 0.75, samples: 4, glow: false, detail: true },
+  { scale: 0.6, samples: 2, glow: false, detail: false },
 ];
 
 /** the step a manual choice stays on */

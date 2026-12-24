@@ -3,6 +3,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { antialiasedComposer, renderPixelRatio } from '../render/postfx';
 import { QUALITY_LEVELS, type QualityLevel } from '../render/quality';
+import { TRACKSIDE_DETAIL } from '../render/trackside';
 
 /** the three.js stage of a session: renderer, scene, camera and the post-processing chain */
 export function createStage() {
@@ -54,6 +55,9 @@ export function createStage() {
       level = next;
       scenePass.setSamples(next.samples);
       bloomPass.enabled = glow && level.glow;
+      // fewer things beside the road on the lowest step
+      const detail = scene.getObjectByName(TRACKSIDE_DETAIL);
+      if (detail) detail.visible = next.detail;
       if (sized) fit();
     },
     /** the glow as the player wants it (B); a quality step without glow keeps it off */

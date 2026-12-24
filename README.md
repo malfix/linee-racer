@@ -263,6 +263,16 @@ the old Monza banking); the others get scenery generated from the layout:
 the pit building, grandstands at the big corners, city blocks on the street
 circuits, floodlights at the night races, trees elsewhere.
 
+Every track, the ones you draw included, also gets its trackside furniture
+from the layout (`src/track/trackside.ts`): the start gantry with its lights,
+chevron boards round the outside of the corners, tyre walls at the end of the
+run-off, marshal posts, footbridges over the long straights, catch fences on
+the barriers of the street circuits, and a few landmark silhouettes of generic
+kinds named per circuit (a tower, an observation wheel, hangars, dunes, wind
+turbines, harbour cranes...), so that one circuit does not look like another.
+None of it stands where a car drives, and the lowest quality step draws less
+of it.
+
 | GP | Track | Length | Climb | Width | Notes |
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | walls; two gaps stitched along the park roads |

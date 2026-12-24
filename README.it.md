@@ -258,6 +258,16 @@ galleria, la vecchia sopraelevata di Monza); le altre hanno uno scenario
 generato dal tracciato: box, tribune alle curve principali, palazzi sui circuiti
 cittadini, riflettori nelle gare in notturna, alberi altrove.
 
+Ogni pista, comprese quelle disegnate da te, riceve inoltre dal tracciato il
+suo arredo di bordo pista (`src/track/trackside.ts`): il portale di partenza
+con i semafori, i cartelli a frecce all'esterno delle curve, le barriere di
+gomme in fondo alle vie di fuga, le postazioni dei commissari, le passerelle
+sui rettilinei lunghi, le reti sopra i muri dei cittadini e qualche sagoma di
+riferimento di tipo generico scelta circuito per circuito (una torre, una ruota
+panoramica, hangar, dune, pale eoliche, gru del porto...), così che un circuito
+non somigli all'altro. Niente di tutto questo sta dove passa un'auto, e la
+qualità più bassa ne disegna meno.
+
 | GP | Pista | Lunghezza | Dislivello | Larghezza | Note |
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | muri; due tratti ricuciti lungo le strade del parco |
