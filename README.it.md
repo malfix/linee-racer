@@ -267,7 +267,11 @@ dall'elenco in `tools/circuits.json`:
 4. senso di gara dai sensi unici e dal verso noto della curva 1; partenza dal nodo di
    start OSM, altrimenti a metà del rettilineo dei box;
 5. ricampiona ogni 8 m, smussa, aggiunge le quote (Copernicus GLO-90 via Open-Meteo)
-   e scrive `src/track/circuits/<chiave>.ts`.
+   e scrive `src/track/circuits/<chiave>.ts`. I punti sono salvati compatti
+   (centimetri interi, differenze seconde: `src/track/packedPoints.ts`), un quinto
+   del peso degli stessi numeri scritti per esteso; `tests/trackData.test.ts`
+   conserva l'impronta di ogni circuito, così un cambio di formato non può
+   spostare un punto.
 
 Esegui `python3 tools/build_circuit.py <chiave> <cartella-cache>` (o `all`), poi
 `npx vitest run tests/circuits.test.ts`: controlla lunghezza, curve e dislivello e
@@ -303,7 +307,7 @@ src/
   cars.ts garage.ts   catalogo auto, ordine del garage e sblocchi per pista
   drivers.ts          piloti: tratti e bonus sull'auto
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
-  data/               dati auto precalcolati, mappa del mondo per il mappamondo
+  data/               dati auto precalcolati, mappa del mondo per il mappamondo (compatta)
   render/             stile vettoriale, auto, pista, terreno, scenari, camera
   opponents.ts slipstream.ts   il gruppo in gara: avversari IA, posizioni, scia
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
@@ -314,7 +318,7 @@ src/
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
   setup.ts            impostazioni e assetto salvati
   storage/            l'unico accesso alla memoria del browser, e ogni nome sotto cui sono salvati i dati
-  i18n/               inglese sopra i testi italiani
+  i18n/               inglese sopra i testi italiani (una parte scaricata solo quando il gioco è in inglese)
   analytics.ts        conteggio delle visite (senza cookie)
   menu/ editor/ photo/  menu (un modulo per schermata in menu/screens/), editor piste, pista da foto
 public/               icone, manifest web, modello del service worker (sw.js), script del contatore
@@ -329,8 +333,8 @@ vite.config.ts        build di produzione: politica della pagina, anteprima del 
 `npx vite build` scrive `dist/`. Oltre al bundle di Vite, `vite.config.ts` e
 `tools/siteBuild.ts`:
 
-- dividono il gioco in parti caricate quando servono (menu, gara, three.js per
-  conto suo, così si riscarica solo quando viene aggiornato);
+- dividono il gioco in parti caricate quando servono (menu, gara, i testi in
+  inglese, three.js per conto suo, così si riscarica solo quando viene aggiornato);
 - scrivono il **service worker** da `public/sw.js` con l'elenco dei file di
   quella build e un nome di cache ricavato dal loro contenuto: una visita basta
   per avere tutto il gioco senza connessione, e ogni rilascio sostituisce la

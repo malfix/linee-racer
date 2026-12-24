@@ -1,5 +1,3 @@
-import { UI_EN, WORDS_EN } from './uiEn';
-import { CARS_EN } from './carsEn';
 import { KEYS } from '../storage/keys';
 import { loadItem, putItem } from '../storage/store';
 
@@ -16,6 +14,11 @@ import { loadItem, putItem } from '../storage/store';
  * Lookup order: exact text → same text with its numbers as placeholders →
  * templates with free parts ({x}) → the parts of a "A · B · C" line one by
  * one → word rules for spec lines. Untranslated text stays Italian.
+ *
+ * The English texts are a chunk of their own (./english.ts), downloaded when
+ * English is the language: at the start (languageReady, awaited before the
+ * first screen is built) or when the player switches (setLang). Until they
+ * are there, and if they can not be had, the texts stay Italian.
  */
 export type Lang = 'it' | 'en';
 const KEY = KEYS.language;
@@ -48,13 +51,19 @@ function initialLang(): Lang {
 
 export let lang: Lang = initialLang();
 
-export function setLang(l: Lang): void {
+/**
+ * Changes the language. Resolves when the texts of the new one are in place
+ * (at once for Italian, after a download the first time English is chosen):
+ * a screen built from `t()` is to be drawn again then.
+ */
+export function setLang(l: Lang): Promise<void> {
   lang = l;
   putItem(KEY, l);
   if (typeof document !== 'undefined') {
     document.documentElement.lang = l;
     retranslateAll();
   }
+  return languageReady();
 }
 
 // ---------- dictionary ----------
@@ -63,20 +72,47 @@ const norm = (s: string) => s.replace(NUM, '{n}');
 const exact = new Map<string, string>();
 const upper = new Map<string, string>();
 const templates: { re: RegExp; out: string; kinds: ('n' | 'x')[] }[] = [];
-for (const [it, en] of UI_EN) {
-  if (it.includes('{x}')) {
-    const kinds: ('n' | 'x')[] = [];
-    const src = it.split(/(\{n\}|\{x\})/).map((p) => {
-      if (p === '{n}') { kinds.push('n'); return '(\\d+(?:[.,:]\\d+)*)'; }
-      if (p === '{x}') { kinds.push('x'); return '(.+?)'; }
-      return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }).join('');
-    templates.push({ re: new RegExp(`^${src}$`, 'i'), out: en, kinds });
-    continue;
+/** word rules for spec lines, and the car texts by car id: empty until the English texts are loaded */
+let WORDS_EN: readonly (readonly [RegExp, string])[] = [];
+let CARS_EN: Record<string, { trait?: string; description?: string }> = {};
+
+function install(en: typeof import('./english')): void {
+  for (const [it, text] of en.UI_EN) {
+    if (it.includes('{x}')) {
+      const kinds: ('n' | 'x')[] = [];
+      const src = it.split(/(\{n\}|\{x\})/).map((p) => {
+        if (p === '{n}') { kinds.push('n'); return '(\\d+(?:[.,:]\\d+)*)'; }
+        if (p === '{x}') { kinds.push('x'); return '(.+?)'; }
+        return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }).join('');
+      templates.push({ re: new RegExp(`^${src}$`, 'i'), out: text, kinds });
+      continue;
+    }
+    const k = norm(it);
+    exact.set(k, norm(text));
+    upper.set(k.toUpperCase(), norm(text).toUpperCase().replace(/\{N\}/g, '{n}'));
   }
-  const k = norm(it);
-  exact.set(k, norm(en));
-  upper.set(k.toUpperCase(), norm(en).toUpperCase().replace(/\{N\}/g, '{n}'));
+  WORDS_EN = en.WORDS_EN;
+  CARS_EN = en.CARS_EN;
+}
+
+let english: Promise<void> | null = null;
+
+/**
+ * Downloads the English texts (once) and translates what is on the page.
+ * Never rejects: without them (no connection and nothing stored yet) the
+ * game goes on in Italian, and the next call tries again.
+ */
+export function loadEnglish(): Promise<void> {
+  return (english ??= import('./english').then((en) => {
+    install(en);
+    if (typeof document !== 'undefined') retranslateAll();
+  }, () => { english = null; }));
+}
+
+/** resolves when the texts of the current language are there: wait for it before building a screen */
+export function languageReady(): Promise<void> {
+  return lang === 'en' ? loadEnglish() : Promise.resolve();
 }
 
 /**

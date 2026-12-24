@@ -3,7 +3,7 @@ import { trackEvent, trackPage } from './analytics';
 import { describeFailure, loadingLine, shouldReloadOnce, showFailure, type BootTarget } from './boot';
 import { KEYS } from './storage/keys';
 import { loadItem, sessionStore } from './storage/store';
-import { watchTranslate } from './i18n';
+import { languageReady, watchTranslate } from './i18n';
 
 /**
  * Entry point: ?pista=… starts a race directly (the menu links there);
@@ -15,8 +15,10 @@ import { watchTranslate } from './i18n';
  * gets a readable panel with a way out (src/boot.ts) instead of a black page.
  */
 // English on top of the Italian texts, when chosen
-// (IMPOSTAZIONI → LINGUA, the IT · EN switch on the title screen, ?lang=en)
+// (IMPOSTAZIONI → LINGUA, the IT · EN switch on the title screen, ?lang=en):
+// its texts are downloaded only then, while the page's own chunk loads
 watchTranslate(document.body);
+const texts = languageReady();
 
 const params = new URLSearchParams(location.search);
 const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race' : 'menu';
@@ -49,20 +51,23 @@ addEventListener('vite:preloadError', (e) => {
   if (shouldReloadOnce('download', Date.now(), sessionStore())) { e.preventDefault(); location.reload(); }
 });
 
+/** the chunk of the page to show, once the texts of the language are there too: its screens are built in that language */
+const withTexts = <T>(page: Promise<T>): Promise<T> => Promise.all([page, texts]).then(([m]) => m);
+
 async function start(): Promise<void> {
   if (params.has('vetrina')) {
     // prototype: old vs lofted vs sprite car shapes
     document.body.classList.add('race-mode');
-    (await import('./vetrina')).startShowroom(params);
+    (await withTexts(import('./vetrina'))).startShowroom(params);
   } else if (params.has('pista')) {
     document.body.classList.add('race-mode');
-    (await import('./race')).startRace(params);
+    (await withTexts(import('./race'))).startRace(params);
   } else {
     document.body.classList.add('menu-mode');
     trackPage('/', 'Menu');
     const menu = document.getElementById('menu');
     if (!menu) throw new Error('index.html: #menu not found');
-    (await import('./menu/menu')).showMenu(menu);
+    (await withTexts(import('./menu/menu'))).showMenu(menu);
   }
 }
 

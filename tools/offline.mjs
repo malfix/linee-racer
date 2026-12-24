@@ -8,7 +8,8 @@
 // so the "deploy" of the last check can rewrite files without touching dist/.
 //  1. one visit, then no connection: the menu starts
 //  2. still offline, a race that was never opened online: it starts, with the
-//     physical engine sound (its worklet is a separate file)
+//     physical engine sound (its worklet is a separate file); and the game in
+//     English, whose texts are a chunk the Italian visit did not download
 //  3. a visit to a missing page does not replace the stored start page
 //  4. after a deploy the old cache is gone and files with a fixed name
 //     (the manifest) are the new ones
@@ -79,8 +80,8 @@ try {
     const ready = await settled(page);
     const want = expected();
     check('first visit: the whole build is stored', ready, `${want.files.length} files in ${want.cache}`);
-    check('the build lists its bundle, styles and engine worklet',
-      ['index-', 'menu-', 'race-', 'engineWorklet-'].every((n) => want.files.some((f) => f.includes(`assets/${n}`))) && want.files.some((f) => f.endsWith('.css')));
+    check('the build lists its bundle, the English texts, styles and engine worklet',
+      ['index-', 'menu-', 'race-', 'english-', 'engineWorklet-'].every((n) => want.files.some((f) => f.includes(`assets/${n}`))) && want.files.some((f) => f.endsWith('.css')));
 
     await context.setOffline(true);
     failed.length = 0;
@@ -97,6 +98,12 @@ try {
     const physical = await page.waitForFunction(() => window.__lineeEnginePhysical?.() === true, null, { timeout: 10000 }).then(() => true, () => false);
     await page.keyboard.up('ArrowUp');
     check('offline: the physical engine sound is available', physical);
+
+    // the English texts are a chunk the Italian visit never asked for: stored all the same
+    failed.length = 0;
+    await page.goto(`${BASE}?nopad&lang=en`).catch(() => undefined);
+    const english = await page.waitForFunction(() => document.body.innerText.includes('QUICK RACE'), null, { timeout: 8000 }).then(() => true, () => false);
+    check('offline: the game in English, never shown online, is in English', english, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
     await context.close();
   }
 

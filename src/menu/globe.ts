@@ -5,7 +5,36 @@ import world from '../data/world.json';
  * orthographic projection, coastlines and land borders (Natural Earth 110m,
  * public domain), a graticule every 30°, and a pulsing marker on the place.
  */
-const W = world as { land: number[][]; borders: number[][] };
+const PACKED = world as { land: number[]; borders: number[] };
+
+/**
+ * The polylines of world.json as flat [lon, lat, ...] in degrees. The file
+ * stores them in tenths of a degree (the precision of the source), each point
+ * as the change from the one before: half the download of the degrees written
+ * out, and the same numbers (a whole number of tenths divided by 10 is the
+ * decimal it stands for).
+ */
+export function unpackLines(packed: readonly number[]): number[][] {
+  const out: number[][] = [];
+  for (let k = 0; k < packed.length;) {
+    const n = packed[k++];
+    const line: number[] = [];
+    let lon = 0, lat = 0;
+    for (let i = 0; i < n; i++) {
+      lon += packed[k++];
+      lat += packed[k++];
+      line.push(lon / 10, lat / 10);
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+let W: { land: number[][]; borders: number[][] } | null = null;
+/** the map, unpacked the first time a globe is drawn */
+export function worldLines(): { land: number[][]; borders: number[][] } {
+  return (W ??= { land: unpackLines(PACKED.land), borders: unpackLines(PACKED.borders) });
+}
 const RAD = Math.PI / 180;
 const cache = new Map<string, string>();
 
@@ -59,8 +88,8 @@ export function globeSvg(lat: number, lon: number): string {
   const svg = `<svg class="globe" viewBox="-56 -56 112 112" aria-label="posizione sul mappamondo">
     <circle r="${R}" class="g-sphere"/>
     <path class="g-grid" d="${path(grid)}"/>
-    <path class="g-borders" d="${path(W.borders)}"/>
-    <path class="g-land" d="${path(W.land)}"/>
+    <path class="g-borders" d="${path(worldLines().borders)}"/>
+    <path class="g-land" d="${path(worldLines().land)}"/>
     <circle class="g-ring" cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="7"/>
     <circle class="g-dot" cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="2.4"/>
   </svg>`;

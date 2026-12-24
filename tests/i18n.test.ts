@@ -10,6 +10,21 @@ import { TRACKS } from '../src/tracks';
 const NUM = /\d+(?:[.,:]\d+)*/g;
 
 describe('English interface', () => {
+  it('the English texts arrive on demand: Italian until they are there, English after', async () => {
+    // a page that has just started (the suite itself loads them beforehand: tests/helpers/english.ts)
+    vi.resetModules();
+    const fresh = await import('../src/i18n');
+    expect(fresh.translateText('GIRO 2 / 5')).toBe('GIRO 2 / 5');
+    expect(fresh.carTagline(CARS[0], 'en')).toBe(fresh.carTagline(CARS[0], 'en').replace(CARS_EN[CARS[0].id].trait, ''));
+    await fresh.setLang('en');
+    expect(fresh.lang).toBe('en');
+    expect(fresh.t('GIRO 2 / 5')).toBe('LAP 2 / 5');
+    expect(fresh.carTagline(CARS[0]).endsWith(CARS_EN[CARS[0].id].trait)).toBe(true);
+    // Italian needs nothing downloaded
+    await fresh.setLang('it');
+    expect(fresh.t('GIRO 2 / 5')).toBe('GIRO 2 / 5');
+  });
+
   it('numbers keep their order and count in every entry', () => {
     for (const [itx, en] of UI_EN) {
       const a = (itx.match(NUM) ?? []).length + (itx.match(/\{n\}/g) ?? []).length;
