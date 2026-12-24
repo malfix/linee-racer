@@ -51,12 +51,16 @@ export function showMenu(root: HTMLElement): void {
 
   // ?schermata=auto|piloti|piste|assetto|classifiche|comandi opens a screen directly (debug/screenshots)
   const direct = new URLSearchParams(location.search).get('schermata');
-  const directIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
+  // a link can carry anything: an entry that is not a whole number is the first, a section that does not exist the car's
+  const askedIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
+  const directIdx = Number.isSafeInteger(askedIdx) ? askedIdx : 0;
+  const askedGroup = new URLSearchParams(location.search).get('sezione');
+  const directGroup: SetupGroup = (['auto', 'guida', 'grafica', 'audio'] as const).find((g) => g === askedGroup) ?? 'auto';
   const open = (): void => {
     if (direct === 'auto') carSelect(0, directIdx);
     else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
     else if (direct === 'piste') trackSelect(directIdx);
-    else if (direct === 'assetto') setupScreen((new URLSearchParams(location.search).get('sezione') as SetupGroup) || 'auto');
+    else if (direct === 'assetto') setupScreen(directGroup);
     else if (direct === 'impostazioni') settingsMenu();
     else if (direct === 'modo') modeSelect(lastTrackIndex(ctx), GARAGE[0], DRIVERS[0]);
     else if (direct === 'classifiche') rankingScreen(directIdx);
