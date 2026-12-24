@@ -1,4 +1,5 @@
 import { DIFFICULTY, type Difficulty } from '../opponents';
+import { isQualityChoice, type QualityChoice } from '../render/quality';
 
 /**
  * The session's URL parameters as checked values. A link can carry anything
@@ -14,6 +15,8 @@ export interface RaceConfig {
   /** camera preset index */
   camera: number;
   difficulty: Difficulty;
+  /** graphics quality: automatic, or one fixed step */
+  quality: QualityChoice;
 }
 
 const MAX_RACE_LAPS = 99;
@@ -22,7 +25,7 @@ const isDifficulty = (v: unknown): v is Difficulty => typeof v === 'string' && O
 
 export function parseRaceConfig(
   params: URLSearchParams,
-  setup: { camera: number; difficulty: string },
+  setup: { camera: number; difficulty: string; quality?: string },
   env: { trackLength: number; cameras: number },
 ): RaceConfig {
   const num = (name: string): number | null => {
@@ -44,5 +47,8 @@ export function parseRaceConfig(
   const wanted = params.get('difficolta');
   const difficulty = isDifficulty(wanted) ? wanted : isDifficulty(setup.difficulty) ? setup.difficulty : 'facile';
 
-  return { raceLaps, startS, camera, difficulty };
+  const asked = params.get('qualita');
+  const quality = isQualityChoice(asked) ? asked : isQualityChoice(setup.quality) ? setup.quality : 'auto';
+
+  return { raceLaps, startS, camera, difficulty, quality };
 }

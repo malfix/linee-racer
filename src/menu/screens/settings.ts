@@ -6,7 +6,7 @@ import type { MenuContext } from '../context';
 export const SECTIONS: { key: SetupGroup | 'comandi' | 'lingua'; name: string; sub: string }[] = [
   { key: 'auto', name: 'ASSETTO AUTO', sub: 'Gomme, freni, sospensioni, differenziale' },
   { key: 'guida', name: 'GUIDA E AIUTI', sub: 'Cambio, controllo trazione, ABS, sterzo, joypad' },
-  { key: 'grafica', name: 'GRAFICA', sub: 'Camera, rilievo, cielo, colori' },
+  { key: 'grafica', name: 'GRAFICA', sub: 'Qualità, camera, rilievo, cielo, colori' },
   { key: 'audio', name: 'AUDIO', sub: 'Effetti e musica' },
   { key: 'comandi', name: 'COMANDI', sub: 'Tastiera e joypad' },
 ];

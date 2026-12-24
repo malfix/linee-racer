@@ -87,7 +87,10 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     **AUTOMATICO**: on while you drive with keys or on-screen pedals (which go
     straight to 100%), as the real car with a gamepad's analogue triggers;
     **DI SERIE** keeps every car as it left the factory, whatever you drive with;
-  - **GRAFICA** (graphics): camera, terrain style, sky, colours;
+  - **GRAFICA** (graphics): quality, camera, terrain style, sky, colours. **QUALITÀ** is
+    **AUTOMATICA** by default: the game measures the frame time while you drive and, when
+    the device does not hold 60 frames a second, gives up the glow first, then resolution,
+    and puts them back when there is room again; ALTA, MEDIA and BASSA stay fixed;
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
     disco, chiptune and big beat in a race (one piece per track), calmer in the menus;
@@ -152,7 +155,7 @@ For debugging and screenshots:
 
 - `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
-- `?cam=1` camera preset · `?cielo=…` sky · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
+- `?cam=1` camera preset · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova`
 - `?nopad` ignores gamepads (the browser checks use it) · `?vetrina` the car-shape showroom
 

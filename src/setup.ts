@@ -5,6 +5,7 @@ import { loadItem, putItem, saveItem } from './storage/store';
 import { isElevationStyle, type ElevationStyle } from './render/elevationStyles';
 import type { Sky, TimeOfDay, Weather } from './render/weather';
 import type { Difficulty } from './opponents';
+import type { QualityChoice } from './render/quality';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -68,6 +69,8 @@ export interface Setup {
   music: number;
   /** opponents' pace and racecraft */
   difficulty: Difficulty;
+  /** graphics quality: chosen by the measured frame time, or fixed (src/render/quality.ts) */
+  quality: QualityChoice;
 }
 
 /** settings sections (IMPOSTAZIONI) */
@@ -97,6 +100,7 @@ export const DEFAULT_SETUP: Setup = {
   sky: 'azzurro',
   music: 5,
   difficulty: 'facile',
+  quality: 'auto',
 };
 
 const KEY = KEYS.setup;

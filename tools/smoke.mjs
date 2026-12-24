@@ -155,6 +155,47 @@ await step('without WebGL: a readable panel and the way back to the menu', async
   }
 });
 
+await step('WebGL context lost mid-race: paused until it is back, the error panel if it never is', async () => {
+  // its own page: three and the game log the loss to the console on purpose
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await hermetic(ctx);
+  const p = await ctx.newPage();
+  const pageErrors = [];
+  p.on('pageerror', (e) => pageErrors.push(e.message));
+  const paused = () => p.evaluate(() => window.__lineeDebug.paused);
+  const context = (lost) => p.evaluate((l) => {
+    const ext = (window.__lose ??= document.querySelector('#app canvas').getContext('webgl2').getExtension('WEBGL_lose_context'));
+    if (l) ext.loseContext(); else ext.restoreContext();
+  }, lost);
+  try {
+    await p.goto(`${base}?${RACE}`);
+    await p.waitForFunction(() => window.__lineeDebug, null, { timeout: 20000 });
+    await driveOff(p);
+    await context(true);
+    await p.waitForFunction(() => window.__lineeDebug.paused, null, { timeout: 10000 });
+    // a resume while nothing can be drawn does not let the car drive on unseen
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(1500);
+    if (!(await paused())) throw new Error('the race runs on with the context lost');
+    await context(false);
+    await p.waitForFunction(() => !document.querySelector('#app canvas').getContext('webgl2').isContextLost(), null, { timeout: 10000 });
+    await p.waitForTimeout(500);
+    if (!(await paused())) throw new Error('the race resumed by itself when the context came back');
+    await p.keyboard.press('Escape');
+    await p.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
+    await driveOff(p);
+    await p.screenshot({ path: `${out}/smoke_context_restored.png` });
+    // lost for good: the session says so, with the ways out
+    await context(true);
+    await p.waitForFunction(() => document.querySelector('#pause .heading')?.textContent === 'ERRORE', null, { timeout: 120000, polling: 250 });
+    const text = await p.locator('#pause').innerText();
+    if (!text.includes('WebGL') || !text.includes('RICARICA')) throw new Error(`unexpected panel text: ${text.replace(/\s+/g, ' ')}`);
+    if (pageErrors.length) throw new Error(`page errors: ${pageErrors.join(' | ')}`);
+  } finally {
+    await ctx.close();
+  }
+});
+
 await browser.close();
 await server.close();
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');

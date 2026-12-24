@@ -1,6 +1,9 @@
 import { isMissingCustomTrack } from './customTracks';
 import { MISSING_TRACK } from './boot';
 import { ChaseCamera } from './render/chaseCamera';
+import { AutoQuality, FIXED_LEVEL, parseAutoQuality, QUALITY_LEVELS } from './render/quality';
+import { KEYS } from './storage/keys';
+import { loadItem } from './storage/store';
 import { Input } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
@@ -30,7 +33,7 @@ import { buildWorld } from './race/world';
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
- *   demo, tele, cam=N, s=metres, mappa, ghostprova — debug
+ *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita — debug
  *
  * This is the composition root: it builds the parts of a session (src/race/)
  * in order, hands each the parts it needs, and starts the loop. What the parts
@@ -101,11 +104,15 @@ export function startRace(params: URLSearchParams): void {
   if (params.has('pausa')) pause(); // debug: open the pause menu at start
 
   // ---------- loop ----------
+  // graphics quality: the fixed step asked for, or the automatic choice starting from the full picture
+  // (from where it stood at the end of the last race: a slow device does not stutter at every start)
+  const autoQuality = cfg.quality === 'auto' ? new AutoQuality(QUALITY_LEVELS.length, parseAutoQuality(loadItem(KEYS.autoQuality))) : null;
+  stage.setQuality(QUALITY_LEVELS[autoQuality ? autoQuality.level : FIXED_LEVEL[cfg.quality as Exclude<typeof cfg.quality, 'auto'>]]);
   const perf = installPerfMeter(stage.renderer);
   const hotkeys = createHotkeys({ world, stage, state, aids, control, sound, input, hud, chase, say, pause });
   const draw = createView({ world, stage, state, params, laps, ghosts, aids, audio, chase, hud, gauges });
-  const tick = createFrameLoop({ world, stage, state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, hotkeys, raceFrame, draw });
+  const tick = createFrameLoop({ world, stage, state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, autoQuality, hotkeys, pause, raceFrame, draw });
   // debug hook for browser tests
-  installDebugHook({ world, state, input, timer: laps.timer, audio });
+  installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
   requestAnimationFrame(tick);
 }

@@ -6,6 +6,7 @@ import { measureCar } from '../../carStats';
 import { AID_MODES, applySetup, AUTO_KEYS, DEFAULT_SETUP, loadSetup, saveSetup, tyreChoiceName, type AidMode, type Setup, type SetupGroup } from '../../setup';
 import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
+import { QUALITY_CHOICES, QUALITY_LABEL } from '../../render/quality';
 import type { NavItem } from '../nav';
 import { sanitizeSetup } from '../safe';
 import { cueVolume, menuCues, menuMusic } from '../menuAudio';
@@ -28,6 +29,8 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
     { label: 'GOMME', group: 'auto', value: () => tyreChoiceName(s.tyreChoice).toUpperCase(),
       step: (d) => (s.tyreChoice = ((s.tyreChoice + 1 + d + TYRES.length + 1) % (TYRES.length + 1)) - 1),
       help: 'Di serie: la mescola e la misura reali dell\'auto. Più grip = curve più veloci e frenate più corte. Le semi-slick perdono meno aderenza quando scivolano.' },
+    { label: 'QUALITÀ', group: 'grafica', value: () => QUALITY_LABEL[s.quality], step: (d) => (s.quality = cycle(QUALITY_CHOICES, s.quality, d)),
+      help: 'Automatica: il gioco misura i fotogrammi mentre guidi e, se il dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione; quando torna margine li rimette. Alta: tutto, sempre. Media: senza bagliore. Bassa: senza bagliore e a risoluzione ridotta.' },
     { label: 'CIELO', group: 'grafica', value: () => s.sky.toUpperCase(), step: () => (s.sky = s.sky === 'azzurro' ? 'nero' : 'azzurro'),
       help: 'Azzurro: cielo di giorno, grigio con la pioggia; edifici, alberi e tribune si stagliano neri contro di esso. Nero: il look classico del display vettoriale. Di notte il cielo è sempre nero.' },
     { label: 'COLORE AUTO', group: 'grafica', value: () => s.carColor.toUpperCase(), step: () => (s.carColor = s.carColor === 'colori' ? 'bianco' : 'colori'),

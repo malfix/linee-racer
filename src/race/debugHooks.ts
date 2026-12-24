@@ -2,6 +2,8 @@ import type * as THREE from 'three';
 import type { CarAudio } from '../audio';
 import type { Input } from '../input';
 import type { LapTimer } from './lapTimer';
+import type { QualityLevel } from '../render/quality';
+import type { Stage } from './stage';
 import type { RaceState } from './state';
 import type { World } from './world';
 
@@ -30,8 +32,8 @@ export function installPerfMeter(renderer: THREE.WebGLRenderer) {
 }
 
 /** window.__lineeDebug: what the browser tests (tools/*.mjs) read and drive */
-export function installDebugHook(deps: { world: World; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
-  const { state, input, timer, audio } = deps;
+export function installDebugHook(deps: { world: World; stage: Stage; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
+  const { stage, state, input, timer, audio } = deps;
   const { car, track, sim } = deps.world;
   (window as unknown as Record<string, unknown>).__lineeDebug = {
     car, track, sim, input, timer,
@@ -40,5 +42,10 @@ export function installDebugHook(deps: { world: World; state: RaceState; input: 
     get audio() { return audio.debug(); },
     /** look at the scene from a fixed point: [eye x, y, z, target x, y, z], or null for the game camera */
     set view(v: number[] | null) { state.debugView = v; },
+    /** what the renderer holds on the GPU (leak checks): geometries, textures, shader programs */
+    get gpu() { return { ...stage.renderer.info.memory, programs: stage.renderer.info.programs?.length ?? 0 }; },
+    /** the quality step being drawn; setting one draws at it (the automatic choice may move it again) */
+    get quality() { return stage.quality; },
+    set quality(q: QualityLevel) { stage.setQuality(q); },
   };
 }
