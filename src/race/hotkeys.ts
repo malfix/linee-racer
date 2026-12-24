@@ -36,7 +36,7 @@ export function createHotkeys(deps: {
     if (input.consume('Escape')) pause();
     if (input.consume('KeyR')) control.resetToTrack();
     if (input.consume('KeyF')) { state.ghostVisible = !state.ghostVisible; say(`ghost ${state.ghostVisible ? 'on' : 'off'}`, 'key'); }
-    if (input.consume('KeyN')) control.nextTrack();
+    if (input.consume('KeyN') && !state.championship) control.nextTrack(); // a championship round is on its own circuit
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();

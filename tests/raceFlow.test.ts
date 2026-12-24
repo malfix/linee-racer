@@ -7,6 +7,9 @@ import { FlashQueue } from '../src/race/flashQueue';
 import type { LapSession } from '../src/race/lapSession';
 import { createRaceFlow, SETTLE_WAIT } from '../src/race/raceFlow';
 import { classify } from '../src/race/results';
+import { loadChampionship, newChampionship, saveChampionship } from '../src/championship/save';
+import { PLAYER } from '../src/championship/standings';
+import { championshipRace, type ChampionshipRace } from '../src/race/championship';
 import { createResultsScreen } from '../src/race/resultsScreen';
 import type { World } from '../src/race/world';
 import { fakeAudio, FakeElement, installPage, raceState, type Page } from './helpers/racePage';
@@ -25,12 +28,12 @@ let page: Page;
 beforeEach(() => { page = installPage(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-interface FakeRacer { name: string; laps: number; s: number; crossedStart: boolean; finished: number | null; penalty: number; best: number | null; driver: { short: string }; entry: { name: string }; skill: number | null }
+interface FakeRacer { name: string; laps: number; s: number; crossedStart: boolean; finished: number | null; penalty: number; best: number | null; driver: { short: string; id: string }; entry: { name: string }; skill: number | null }
 
-function race(totalLaps = 3, difficulty: 'facile' | 'medio' | 'difficile' = 'medio') {
+function race(totalLaps = 3, difficulty: 'facile' | 'medio' | 'difficile' = 'medio', round: ChampionshipRace | null = null) {
   const racers: FakeRacer[] = ['TU', 'ROSSI', 'VERDI', 'BIANCHI'].map((name, i) => ({
     name, laps: 0, s: 0, crossedStart: true, finished: null, penalty: 0, best: null,
-    driver: { short: name }, entry: { name: 'Mini' }, skill: i ? 0.5 : null,
+    driver: { short: name, id: i ? round?.drivers[i - 1].id ?? name : 'mumacher' }, entry: { name: 'Mini' }, skill: i ? 0.5 : null,
   }));
   const events: string[] = [];
   const field = {
@@ -38,7 +41,7 @@ function race(totalLaps = 3, difficulty: 'facile' | 'medio' | 'difficile' = 'med
     get started() { return this.t >= 0; },
     frame: () => events.splice(0),
   };
-  const state = raceState({ field: field as never });
+  const state = raceState({ field: field as never, championship: round });
   let now = 0;
   const shown: string[] = [];
   const flashQ = new FlashQueue((text) => { if (shown[shown.length - 1] !== text) shown.push(text); }, () => now);
@@ -456,5 +459,98 @@ describe('the results screen', () => {
     const entry = s.menus[0].entries.find((e) => e.label() === 'REPLAY ULTIMI 60 S')!;
     entry.select();
     expect(s.replays).toEqual(['recent']);
+  });
+});
+
+describe('a championship round', () => {
+  /** a two-round championship saved in the page's storage, and the race its first round is */
+  function round() {
+    const save = newChampionship({ id: 'primi-passi', level: 'medio', car: 'mini-cooper-s', driver: 'mumacher', seed: 5, rounds: [{ track: 'bahrain', laps: 3 }, { track: 'monza', laps: 2 }] });
+    expect(saveChampionship(save)).toBe(true);
+    const race = championshipRace(new URLSearchParams('campionato=1&pista=bahrain'));
+    if (!race || race === 'gone') throw new Error('no round');
+    return race;
+  }
+  function screen(r: ReturnType<typeof race>) {
+    const menus: { heading: string; sub: string; extra: FakeElement[]; entries: { label: () => string; select: () => void }[] }[] = [];
+    const overlay = { closeMenu() {}, showMenu: (heading: string, sub: string, extra: FakeElement[], entries: { label: () => string; select: () => void }[]) => { menus.push({ heading, sub, extra, entries }); } };
+    const control = { calls: [] as string[], restart() { this.calls.push('restart'); }, backToDriving() {}, toMenu() { this.calls.push('toMenu'); } };
+    const results = createResultsScreen({
+      world: r.world, state: r.state, laps: r.laps as unknown as LapSession, overlay: overlay as never, control: control as never,
+      audio: r.audio as never, flashQ: r.flashQ, startReplay: () => {},
+    });
+    const standings = () => menus[0].extra.find((e) => e.className.includes('standings'))!.children.slice(1).map((tr) => tr.children.map((td) => td.textContent));
+    return { results, menus, control, standings, notes: () => menus[0].extra.map((e) => e.textContent) };
+  }
+
+  it('the order of arrival is entered when the place is settled, and again as the cars behind come in: the player\'s place does not move', () => {
+    const champ = round();
+    const r = race(3, 'medio', champ);
+    r.run(300);
+    const [me, a, b, c] = r.racers;
+    r.flag(a);
+    r.run(2);
+    r.flag(me);
+    r.frame();
+    r.run(SETTLE_WAIT + 0.5);
+    expect(r.state.finish!.settled).toBe(true);
+    expect(champ.recorded).toBe(true);
+    const saved = loadChampionship();
+    if (saved.kind !== 'running') throw new Error(saved.kind);
+    expect(saved.save.results).toHaveLength(1);
+    expect(saved.save.results[0].slice(0, 2)).toEqual([a.driver.id, PLAYER]);
+    // the two behind come in the other way round from where they were heading
+    r.state.finish!.shown = true;
+    const before = saved.save.results[0].slice(2);
+    const [first, second] = before[0] === b.driver.id ? [c, b] : [b, c];
+    r.flag(first);
+    r.run(1.5);
+    r.flag(second);
+    r.run(1.5);
+    const after = loadChampionship();
+    if (after.kind !== 'running') throw new Error(after.kind);
+    expect(after.save.results).toEqual([[a.driver.id, PLAYER, first.driver.id, second.driver.id]]);
+    expect(champ.save.results).toEqual(after.save.results);
+  });
+
+  it('the results show the points of the round and the table, and the way on is the next round: there is no RIGIOCA', () => {
+    const champ = round();
+    const r = race(3, 'medio', champ);
+    r.run(300);
+    r.flag(r.racers[0]);
+    r.frame();
+    r.run(SETTLE_WAIT + 0.5);
+    const s = screen(r);
+    s.results.show();
+    s.results.fill();
+    expect(s.menus[0].sub).toBe('TROFEO PRIMI PASSI · ANELLO · 3 GIRI · MEDIO');
+    expect(s.notes()).toContain('GARA 1 / 2: +10 PUNTI CAMPIONATO');
+    const rows = s.standings();
+    expect(rows[0]).toEqual(['1', 'TU · S. MUMACHER', '10 (+10)', '—']);
+    expect(rows.map((row) => row[2])).toEqual(['10 (+10)', '6 (+6)', '3 (+3)', '1 (+1)']);
+    expect(rows.map((row) => row[3])).toEqual(['—', '−4', '−7', '−9']);
+    expect(s.menus[0].entries.map((e) => e.label())).toEqual(['PROSSIMA GARA: MONZA', 'MENU PRINCIPALE']);
+    s.menus[0].entries[0].select();
+    const q = new URLSearchParams(page.location.search);
+    expect([q.get('pista'), q.get('campionato'), q.get('gara'), q.get('difficolta'), q.get('auto')]).toEqual(['monza', '2', '2', 'medio', 'mini-cooper-s']);
+    expect(s.control.calls).toEqual([]);
+  });
+
+  it('a result the storage refused is not shown as entered: the round is still to drive', () => {
+    const champ = round();
+    const r = race(3, 'medio', champ);
+    r.run(300);
+    page.store.setItem = () => { throw new Error('full'); };
+    r.flag(r.racers[0]);
+    r.frame();
+    r.run(SETTLE_WAIT + 0.5);
+    expect(champ.recorded).toBe(false);
+    const s = screen(r);
+    s.results.show();
+    s.results.fill();
+    expect(s.notes()).toContain('RISULTATO NON SALVATO: LA GARA SARÀ DA RIFARE');
+    expect(s.menus[0].entries[0].label()).toBe('CAMPIONATO');
+    s.menus[0].entries[0].select();
+    expect(page.location.href).toBe('/?schermata=campionato');
   });
 });

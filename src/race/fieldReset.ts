@@ -4,7 +4,7 @@ import type { Sim } from '../sim';
 
 /**
  * The same race from the start: same track, laps, difficulty, drivers in the
- * same grid order and colours, everybody back on the grid with the countdown
+ * same grid order, paces and colours, everybody back on the grid with the countdown
  * to run. A new field is built rather than the old one patched, so nothing
  * of the race just driven (laps, clocks, the AI's line and pedals) survives.
  * The player's car and its physics are the same objects, put back on the grid.
@@ -19,6 +19,7 @@ export function freshField(old: RaceField, player: { car: Car; sim: Sim }): Race
     rivals.map((r) => r.driver),
     old.difficulty,
     old.pace,
+    rivals.map((r) => r.skill ?? 0),
   );
   field.racers.slice(1).forEach((r, k) => {
     r.color = rivals[k].color;

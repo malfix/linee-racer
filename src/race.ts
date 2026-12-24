@@ -11,6 +11,7 @@ import { Autopilot } from './ai/autopilot';
 import { TouchControls } from './touch';
 import { FlashQueue } from './race/flashQueue';
 import { createAids } from './race/aids';
+import { championshipRace } from './race/championship';
 import { installAutoPause } from './race/autoPause';
 import { installDebugHook, installPerfMeter } from './race/debugHooks';
 import { createFrameLoop } from './race/frameLoop';
@@ -33,6 +34,7 @@ import { buildWorld } from './race/world';
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
+ *   gara=laps — a race against the AI; campionato=N — it is round N of the championship in progress
  *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita — debug
  *
  * This is the composition root: it builds the parts of a session (src/race/)
@@ -52,11 +54,20 @@ export function startRace(params: URLSearchParams): void {
     throw gone;
   }
 
+  // a round of the championship in progress (?campionato=N): the save says which car, driver, laps and
+  // difficulty; a round that is not the next one to drive (a reload after its flag) goes back to the menu
+  const championship = championshipRace(params);
+  if (championship === 'gone') {
+    location.replace(`${location.pathname}?schermata=campionato`);
+    return;
+  }
+
   // ---------- three.js setup, world ----------
   const stage = createStage();
   const world = buildWorld(params, stage);
   const { track, cfg } = world;
   const state = newRaceState();
+  state.championship = championship;
 
   const chase = new ChaseCamera(stage.camera);
   chase.preset = cfg.camera;

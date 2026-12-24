@@ -1,4 +1,10 @@
 import type { CarAudio } from '../audio';
+import { roundPoints } from '../championship/series';
+import { tableOf } from '../championship/save';
+import { PLAYER } from '../championship/standings';
+import { driverById } from '../drivers';
+import { startRound } from '../menu/launch';
+import { trackByKey } from '../tracks';
 import { SKILL_MAX } from '../opponents';
 import { el } from './dom';
 import type { FlashQueue } from './flashQueue';
@@ -25,6 +31,38 @@ export function createResultsScreen(deps: {
   const { track, trackEntry } = deps.world;
 
   let resultsTable: HTMLElement | null = null;
+  /** a championship round: what it paid, and the table after it */
+  let roundNote: HTMLElement | null = null;
+  let standingsTable: HTMLElement | null = null;
+  /** the championship after this round, as saved: the points of the round and the table with its gaps */
+  function fillChampionship(): void {
+    const round = state.championship;
+    if (!round || !roundNote || !standingsTable) return;
+    if (!round.recorded) {
+      // nothing is promised that was not saved: the round is still to drive when the championship is opened again
+      roundNote.textContent = 'RISULTATO NON SALVATO: LA GARA SARÀ DA RIFARE';
+      standingsTable.replaceChildren();
+      return;
+    }
+    const save = round.save;
+    const order = save.results[round.round];
+    const table = tableOf(save);
+    const mine = order.indexOf(PLAYER) + 1;
+    const last = save.results.length === save.rounds.length;
+    const place = table.find((row) => row.who === PLAYER)?.pos ?? 0;
+    roundNote.textContent = `GARA ${round.round + 1} / ${save.rounds.length}: +${roundPoints(mine)} PUNTI CAMPIONATO`
+      + (last ? ` · CAMPIONATO CONCLUSO: P${place}` : '');
+    const head = el('tr');
+    for (const text of ['POS', 'CAMPIONATO', 'PUNTI', 'DISTACCO']) head.append(el('th', '', text));
+    const rows = table.map((row) => {
+      const line = el('tr', row.who === PLAYER ? 'me' : '');
+      const who = row.who === PLAYER ? `TU · ${driverById(save.driver).short}` : driverById(row.who).short;
+      const got = roundPoints(order.indexOf(row.who) + 1);
+      for (const text of [String(row.pos), who, `${row.points} (+${got})`, row.gap > 0 ? `−${row.gap}` : '—']) line.append(el('td', '', text));
+      return line;
+    });
+    standingsTable.replaceChildren(head, ...rows);
+  }
   /** the classification as it stands: times and gaps at the flag, estimates for the cars still racing */
   function fill(): void {
     const field = state.field;
@@ -42,6 +80,7 @@ export function createResultsScreen(deps: {
       return line;
     });
     resultsTable.replaceChildren(head, ...rows);
+    fillChampionship();
   }
   function show(): void {
     const field = state.field, finish = state.finish;
@@ -56,6 +95,19 @@ export function createResultsScreen(deps: {
     if (field.player.penalty > 0) notes.push(el('div', 'note', `PENALITÀ PER TAGLI DI PISTA: +${field.player.penalty} S`));
     notes.push(...laps.progressNotes());
     resultsTable = el('table', 'specs results');
+    const round = state.championship;
+    if (round) {
+      roundNote = el('div', 'note news');
+      standingsTable = el('table', 'specs results standings');
+    }
+    /** the next round of the championship, or its final table in the menu after the last one */
+    const onward = () => {
+      laps.persistStats();
+      const save = round!.save;
+      if (round!.recorded && save.results.length < save.rounds.length) startRound(save, (key) => trackByKey(key).name);
+      else location.href = `${location.pathname}?schermata=campionato`;
+    };
+    const next = round?.save.rounds[round.round + 1];
     const again = () => {
       control.restart();
       state.paused = false;
@@ -65,10 +117,13 @@ export function createResultsScreen(deps: {
     };
     overlay.showMenu(
       finish.pos === 1 ? 'VITTORIA' : `ARRIVO · P${finish.pos} / ${total}`,
-      `${trackEntry.name.toUpperCase()} · ${raceLaps} ${raceLaps === 1 ? 'GIRO' : 'GIRI'} · ${field.difficulty.toUpperCase()}`,
-      [...notes, resultsTable],
+      `${round ? `${round.def.name.toUpperCase()} · ` : ''}${trackEntry.name.toUpperCase()} · ${raceLaps} ${raceLaps === 1 ? 'GIRO' : 'GIRI'} · ${field.difficulty.toUpperCase()}`,
+      [...notes, resultsTable, ...(round ? [roundNote!, standingsTable!] : [])],
       [
-        { label: () => 'RIGIOCA', select: again },
+        // a championship round is driven once: its result at the flag stands, and the way on is the next round
+        round
+          ? { label: () => (round.recorded && next ? `PROSSIMA GARA: ${trackByKey(next.track).name.toUpperCase()}` : round.recorded ? 'CLASSIFICA FINALE' : 'CAMPIONATO'), select: onward }
+          : { label: () => 'RIGIOCA', select: again },
         ...(laps.replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
         { label: () => 'MENU PRINCIPALE', select: control.toMenu },
       ],

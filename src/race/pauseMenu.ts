@@ -1,6 +1,8 @@
+import { RESTART_RULE } from '../championship/series';
 import type { Hud } from '../hud';
 import { CAMERA_PRESETS, type ChaseCamera } from '../render/chaseCamera';
 import type { TouchControls } from '../touch';
+import { el } from './dom';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
 import type { SessionControl } from './sessionControl';
@@ -32,7 +34,11 @@ export function createPauseMenu(deps: {
     audio.suspend(true);
     rumble.stop();
     // the race's quick actions live here too: on a phone they have no key
-    overlay.showMenu('PAUSA', trackEntry.name.toUpperCase(), laps.progressNotes(), [
+    const round = state.championship;
+    const where = round ? `${round.def.name.toUpperCase()} · GARA ${round.round + 1} / ${round.save.rounds.length} · ${trackEntry.name.toUpperCase()}` : trackEntry.name.toUpperCase();
+    // the rule of a championship round, where the choice is made
+    const notes = round ? [...laps.progressNotes(), el('div', 'note', RESTART_RULE)] : laps.progressNotes();
+    overlay.showMenu('PAUSA', where, notes, [
       { label: () => 'RIPRENDI', select: resume },
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
@@ -44,7 +50,8 @@ export function createPauseMenu(deps: {
       ...(music ? [{ label: () => `MUSICA: ${music.current} ▶`, select: () => { music.next(); }, stay: true }] : []),
       { label: () => 'COMANDI', select: () => { resume(); hud.showControls(); } },
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
-      { label: () => 'CAMBIA PISTA', select: control.nextTrack },
+      // a championship round is on its own circuit
+      ...(round ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
       { label: () => 'MENU PRINCIPALE', select: toMenu },
     ], '↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', resume);
   };

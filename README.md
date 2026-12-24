@@ -38,7 +38,9 @@ Three checks run the built game in a real browser. They need a build
 - `npm run smoke`: menu → race → drive → audio → pause, the English title
   screen, GARA RAPIDA from the title to the grid, the panel shown without WebGL,
   and a whole 3-lap race driven to the flag by the autopilot on a fast clock
-  (the results must agree with the place, the points and the statistics saved).
+  (the results must agree with the place, the points and the statistics saved),
+  then a whole championship from the menu to the podium: four rounds, the table
+  after each, picked up from the menu half way and the title recorded once.
   Screenshots go to `node_modules/.smoke`.
 - `npm run perf`: the performance budget. Peak draw calls, triangles and lines
   per frame on Monaco, Monza and a race at Spa, CPU of the game logic, and the
@@ -81,6 +83,37 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     slipstream), **weather** (dry or rain) and **time** (day or night). This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
+- **CAMPIONATO** (championship): five series of races with a points table,
+  from the slowest cars on the simplest tracks to the fastest on the hardest:
+  **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
+  Cordoli**, **Caccia ai Trecento** and **Corona delle Linee** (5 rounds).
+  - Nothing is written by hand but the names. The **classes** are the garage
+    order cut in tens (the 10 free cars, then 10 at a time); the **calendars**
+    are the 23 tracks sorted by how much they ask of a driver (corners per km,
+    width, walls, laps the autopilot cannot keep clean) and dealt out in that
+    order: every track is raced once, each series ends on its hardest round and
+    the last one at Monaco.
+  - Entering a championship takes **an open car of its class**, nothing else:
+    the garage sets the pace (15, 165, 315 and 465 points for the first car of
+    classes two to five).
+  - The rounds are **one-make**: the three opponents drive your own car, and
+    they are the same three drivers for the whole series. Each has a strength
+    and a form of the day, drawn from the championship's seed: it does not look
+    at the table and waits for nobody, and it always stays inside the pace of
+    the difficulty chosen.
+  - A round lasts 4 to 8 minutes (the laps depend on car and track). **Points
+    10 · 6 · 3 · 1**; level on points, wins count, then the latest round.
+  - Car, driver and difficulty stay as chosen at the start. A round can be
+    restarted until the flag: the result at the line is final.
+  - The championship is saved after every round: closing the page mid-race
+    loses that race only. From the menu you resume it or abandon it (one runs
+    at a time).
+  - Rounds pay garage points like any other race; winning the championship adds
+    **10 / 15 / 20 points** (facile / medio / difficile), once per championship
+    and difficulty. Won in a row on MEDIO they fill the garage in about two
+    hours, some ten minutes less than without the prizes.
+  - The best final place in each championship, by difficulty, stays on the
+    list; how many you finished and won is in I TUOI DATI too.
 - **CLASSIFICHE** (rankings): autopilot lap times of every car on each of the 23 tracks, by category.
 - **LE MIE PISTE** (my tracks): **EDITOR PISTE** to draw your own track, and
   **PISTA DA FOTO** to photograph a track drawn on paper, drag the sheet's
@@ -154,13 +187,14 @@ vary by brand. No force feedback in the browser.
   driven this way, to try it: it earns no garage points and saves no records or statistics, and the game says so
 - `&difficolta=facile|medio|difficile` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
   (they override the choices saved in the menu); `&touch` forces the on-screen controls
+- `&campionato=2` — the race is round two of the championship in progress: car, driver, laps and difficulty come from the save (the menu uses it)
 - `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — terrain style (see [docs/RILIEVO.md](docs/RILIEVO.md))
 
 For debugging and screenshots:
 
-- `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — open a menu
+- `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
 - `?cam=1` camera preset · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova`
@@ -309,6 +343,7 @@ src/
   realCars/           real spec sheets → physics parameters, side silhouettes
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
   drivers.ts          drivers: traits and car bonus
+  championship/       championships: classes, calendars, points, table, the rivals' form, the save
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
   data/               precomputed car data, world map for the globe (packed)
   render/             vector style, cars, track, terrain, scenery, camera
@@ -359,7 +394,8 @@ The dev server (`npm run dev`) does none of this and registers no service worker
 7. ✅ Driver choice (balanced car bonuses)
 8. ✅ Track from a photo of the sheet
 9. ✅ Garage with unlocks by points, globe
-10. Driver character traits in races, steering wheel mapping
+10. ✅ Championships on points
+11. Driver character traits in races, steering wheel mapping
 
 ## Privacy
 

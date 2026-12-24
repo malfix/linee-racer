@@ -26,6 +26,6 @@ export function openSettingsMenu(ctx: MenuContext, start = 0): void {
   setNav([
     ...SECTIONS.map((x, i) => ({ el: list[i], select: () => (x.key === 'comandi' ? controlsScreen() : setupScreen(x.key as SetupGroup)) })),
     { el: list[SECTIONS.length], select: switchLang, left: switchLang, right: switchLang },
-    { el: list[SECTIONS.length + 1], select: () => title(4) },
-  ], { start, back: () => title(4) });
+    { el: list[SECTIONS.length + 1], select: () => title(5) },
+  ], { start, back: () => title(5) });
 }
