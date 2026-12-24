@@ -36,7 +36,10 @@ Three checks run the built game in a real browser. They need a build
 `CHROME`; each serves `dist/` by itself, no preview server needed:
 
 - `npm run smoke`: menu → race → drive → audio → pause, the English title
-  screen, and the panel shown without WebGL. Screenshots go to `node_modules/.smoke`.
+  screen, GARA RAPIDA from the title to the grid, the panel shown without WebGL,
+  and a whole 3-lap race driven to the flag by the autopilot on a fast clock
+  (the results must agree with the place, the points and the statistics saved).
+  Screenshots go to `node_modules/.smoke`.
 - `npm run perf`: the performance budget. Peak draw calls, triangles and lines
   per frame on Monaco, Monza and a race at Spa, CPU of the game logic, and the
   JS each page downloads, against `tools/perf-budget.json` (CI fails above it;
@@ -317,7 +320,7 @@ src/
   analytics.ts        visit counting (no cookies)
   menu/ editor/ photo/  menus (one module per screen in menu/screens/), track editor, track from photo
 public/               icons, web manifest, service worker template (sw.js), counter script
-tests/                physics realism, cars, tracks, drivers, menu data, build and service worker
+tests/                physics realism, cars, tracks, drivers, menu data, the race session, build and service worker
 tools/                OSM → track scripts, car data generators, browser checks, 3D car gallery
 docs/                 cars (AUTO.md) and terrain styles (RILIEVO.md), in Italian
 vite.config.ts        production build: page policy, link preview, service worker, notices

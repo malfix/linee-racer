@@ -64,7 +64,8 @@ export function createFrameLoop(deps: {
   /** read again after the hot keys: Escape may have paused the session in this very frame */
   const isPaused = () => state.paused;
 
-  function frame(now: number): void {
+  /** `quiet`: an extra frame of an accelerated clock (debug), simulated and not drawn */
+  function frame(now: number, quiet = false): void {
     /** time since the previous frame as the display delivered it (ms), before the clamp */
     const sinceMs = lastT === null ? 0 : now - lastT;
     const dt = Math.max(0, Math.min(sinceMs / 1000, 0.1));
@@ -89,13 +90,13 @@ export function createFrameLoop(deps: {
     if (replay.active) {
       input.read(0); // poll the gamepad (Start → Escape)
       replay.frame(dt);
-      render();
+      if (!quiet) render();
       return;
     }
 
     if (state.paused) {
       autoQuality?.settle(); // a menu on a still picture says nothing about a frame of driving
-      render();
+      if (!quiet) render();
       return;
     }
 
@@ -123,7 +124,7 @@ export function createFrameLoop(deps: {
     state.trackHint = sim.trackIndex;
     const onGrass = sim.onGrass;
 
-    const pilot = autopilot ?? (over ? state.coolPilot : null);
+    const pilot = autopilot ?? (over ? state.coolPilot : state.testPilot);
     if (!pilot && (drv.throttle > 0.05 || drv.brake > 0.05)) {
       const kind = drv.analogPedals ? 'analog' : 'digital';
       if (kind !== aids.pedals) aids.pedalsInUse(kind);
@@ -177,14 +178,23 @@ export function createFrameLoop(deps: {
     const timing = laps.ghostTiming(over, sLap);
 
     draw(dt, { drv, piloted: pilot !== null, over, onGrass, hitNow, timing });
+    if (quiet) return;
     const tRender = performance.now();
     render();
     perf.record(tStart, tRender, dt);
   }
+  /** the clock of an accelerated session (debug): it runs by itself, a tenth of a second a frame */
+  let warped = 0;
   /** the only place that asks for the next frame: an error stops the loop and says so */
   return function tick(now: number): void {
     try {
-      frame(now);
+      const warp = state.debugWarp;
+      if (warp > 0) {
+        warped = Math.max(warped, lastT ?? now);
+        for (let k = 1; k <= warp; k++) frame((warped += 100), k < warp);
+      } else {
+        frame(now);
+      }
     } catch (err) {
       state.stopped = true;
       overlay.closeMenu();
