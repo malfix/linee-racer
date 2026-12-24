@@ -228,6 +228,11 @@ export class SteerGrab {
     this.id = null;
     return true;
   }
+
+  /** nobody holds the steering any more: the lift of the owning pointer was never told (the page was left with the finger down) */
+  cancel(): void {
+    this.id = null;
+  }
 }
 
 /**

@@ -66,6 +66,8 @@ export class TouchControls {
   private tiltZero: number | null = null;
   private tiltAngle = 0;
   private side: PedalSide = 'destra';
+  /** lets go of each control, as if every finger had lifted */
+  private releases: (() => void)[] = [];
 
   constructor(private press: (code: string) => void) {
     this.root = document.createElement('div');
@@ -103,6 +105,11 @@ export class TouchControls {
     });
     // a session that starts with the phone already upright: the race must not run under the prompt
     if (upright?.matches && this.visible) this.press('Escape');
+    // The page left behind with a finger down (another app, the lock screen, a system
+    // gesture): the browser does not always say that the touch ended, and the pedal
+    // would still be pressed when the player comes back.
+    addEventListener('blur', () => this.release());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
     const saved = browserStore();
     if (saved) { // storage disabled: the defaults
       this.applySide(pedalSide(loadItem(SIDE_KEY, saved)));
@@ -158,6 +165,12 @@ export class TouchControls {
     if (!this.visible) return;
     document.body.classList.remove('touch-mode');
     // no finger can lift from a hidden pedal: release everything
+    this.release();
+  }
+
+  /** every control as with no finger on it (the fingers that are still down must touch again) */
+  release(): void {
+    for (const letGo of this.releases) letGo();
     this.state.throttle = this.state.brake = this.state.handbrake = 0;
     this.state.steer = 0;
     this.root.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
@@ -201,6 +214,7 @@ export class TouchControls {
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    this.releases.push(() => ids.clear());
   }
 
   private bindSteer(el: HTMLElement): void {
@@ -232,6 +246,7 @@ export class TouchControls {
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    this.releases.push(() => { this.grab.cancel(); this.knob.style.transform = 'translate(-50%, -50%)'; });
   }
 
   private onMotion = (e: DeviceMotionEvent): void => {
