@@ -1,4 +1,5 @@
 import type { CarAudio } from '../audio';
+import { wasActivePad } from '../gamepad';
 import type { RaceState } from './state';
 
 /**
@@ -29,7 +30,8 @@ export function installAutoPause(deps: {
     }
   });
   addEventListener('blur', () => { if (driving()) pause(); });
-  addEventListener('gamepaddisconnected', () => { if (driving() && state.lastSource === 'gamepad') pause(); });
+  // the controller in hand, not a second one lying idle
+  addEventListener('gamepaddisconnected', (e) => { if (driving() && state.lastSource === 'gamepad' && wasActivePad(e.gamepad)) pause(); });
   // a lost WebGL context draws nothing: do not let the car drive on blind
   canvas.addEventListener('webglcontextlost', () => { if (driving()) pause(); });
 }

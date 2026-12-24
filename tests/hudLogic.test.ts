@@ -236,6 +236,18 @@ describe('steering thumb', () => {
     expect(g.active).toBe(false);
     expect(g.down(2, 300)).toBe(true);
   });
+
+  it('a finger whose lift was never told does not keep the steering for ever', () => {
+    const g = new SteerGrab();
+    expect(g.down(7, 100)).toBe(true);
+    // the page is left with the thumb down: no pointerup, no pointercancel
+    g.cancel();
+    expect(g.active).toBe(false);
+    expect(g.move(7, 200)).toBeNull();
+    // back in the game, a new touch (a new pointer id) steers
+    expect(g.down(8, 120)).toBe(true);
+    expect(g.move(8, 150)).toBe(30);
+  });
 });
 
 describe('minimap', () => {
