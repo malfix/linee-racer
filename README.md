@@ -233,7 +233,7 @@ circuits, floodlights at the night races, trees elsewhere.
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | walls; two gaps stitched along the park roads |
 | 2 | Shanghai (`shanghai`) | 5459 m (5451) | ~6 m | 15 m | |
-| 3 | Suzuka (`suzuka`) | 5807 m (5807) | ~45 m | 12 m | the figure-eight bridge: the upper part runs 7 m above |
+| 3 | Suzuka (`suzuka`) | 5807 m (5807) | ~45 m | 12 m | the figure-eight bridge: the upper part runs 7 m above, between parapets; a pier stands beside the road below |
 | 4 | Sakhir (`bahrain`) | 5420 m (5412) | ~17 m | 15 m | |
 | 5 | Jeddah (`jeddah`) | 6189 m (6174) | ~3 m | 12 m | walls |
 | 6 | Miami (`miami`) | 5410 m (5412) | ~8 m | 13 m | walls |
@@ -289,7 +289,9 @@ pool 3 m) because the terrain model is not reliable in the city.
 - Real TC and ABS acting on the wheel's slip ratio; steering assist that keeps the
   front tyres at peak slip; Ackermann steering.
 - Walls (impact with little bounce + scraping), grass, kerbs, aerodynamics with
-  downforce, rolling resistance.
+  downforce, rolling resistance. Where a track passes over itself the upper road is
+  a bridge for the physics as it is in the picture: parapets and approach rails with
+  the contact of the walls, piers under it, and each car on the level it is at.
 - Fixed 1000 Hz timestep. The physics does not depend on Three.js and is tested on its own.
 
 ## Project layout
@@ -301,7 +303,7 @@ src/
   race/               the parts of a session: stage and world, lap timing and records,
                       pause menu, replay, results, race flow, hot keys, sound, frame loop, debug hooks
   physics/            tyres (Pacejka) and car (wheels, suspension, engine, gearbox, aids)
-  sim.ts              car + track: ground height, grass, walls
+  sim.ts              car + track: ground height, grass, walls, bridges
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
   ai/autopilot.ts     autopilot (demo, opponents, rankings)
   realCars/           real spec sheets → physics parameters, side silhouettes

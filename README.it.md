@@ -228,7 +228,7 @@ cittadini, riflettori nelle gare in notturna, alberi altrove.
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | muri; due tratti ricuciti lungo le strade del parco |
 | 2 | Shanghai (`shanghai`) | 5459 m (5451) | ~6 m | 15 m | |
-| 3 | Suzuka (`suzuka`) | 5807 m (5807) | ~45 m | 12 m | il ponte del “otto”: il tratto sopra passa a 7 m |
+| 3 | Suzuka (`suzuka`) | 5807 m (5807) | ~45 m | 12 m | il ponte del “otto”: il tratto sopra passa a 7 m, tra i parapetti; sotto, una pila accanto alla strada |
 | 4 | Sakhir (`bahrain`) | 5420 m (5412) | ~17 m | 15 m | |
 | 5 | Jeddah (`jeddah`) | 6189 m (6174) | ~3 m | 12 m | muri |
 | 6 | Miami (`miami`) | 5410 m (5412) | ~8 m | 13 m | muri |
@@ -288,7 +288,10 @@ fa fare all'autopilota un giro completo.
 - TC e ABS veri sullo slip ratio della ruota; sterzo assistito che tiene le gomme
   anteriori al picco di slip; sterzo Ackermann.
 - Muri (urto con poco rimbalzo + strisciata), erba, cordoli, aerodinamica con
-  deportanza, resistenza al rotolamento.
+  deportanza, resistenza al rotolamento. Dove una pista passa sopra sé stessa il
+  tratto alto è un ponte anche per la fisica, come nel disegno: parapetti e
+  guardrail d'accesso con lo stesso contatto dei muri, pile sotto, e ogni auto sul
+  livello in cui si trova.
 - Timestep fisso 1000 Hz. La fisica non dipende da Three.js e si testa da sola.
 
 ## Struttura
@@ -300,7 +303,7 @@ src/
   race/               le parti di una sessione: scena e mondo, tempi sul giro e record,
                       menu di pausa, replay, risultati, gara, tasti rapidi, suono, ciclo, hook di debug
   physics/            gomme (Pacejka) e auto (ruote, sospensioni, motore, cambio, aiuti)
-  sim.ts              auto + pista: quota del suolo, erba, muri
+  sim.ts              auto + pista: quota del suolo, erba, muri, ponti
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
   ai/autopilot.ts     pilota automatico (demo, avversari, classifiche)
   realCars/           schede reali → parametri fisici, sagome laterali
