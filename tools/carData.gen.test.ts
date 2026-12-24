@@ -31,7 +31,7 @@ describe.runIf(process.env.GEN_CARS)('car data', () => {
       const perf = measureCar(c.params);
       const laps: Record<string, { lap: number | null; clean: boolean; vmax: number; wallHits: number }> = {};
       for (const { key, track } of tracks) {
-        const l = aiLap(c.params, track, c.aiPace ?? 1);
+        const l = aiLap(c.params, track);
         laps[key] = { lap: isNaN(l.lap) ? null : +l.lap.toFixed(2), clean: l.clean, vmax: Math.round(l.vmax), wallHits: l.wallHits };
       }
       out[c.id] = { perf: round({ ...perf }), scores: carScores(perf), laps };

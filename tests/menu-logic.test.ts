@@ -341,6 +341,8 @@ describe('saved data shown by the menu', () => {
     expect(n.sky).toBe(DEFAULT_SETUP.sky);
     expect(n.weather).toBe(DEFAULT_SETUP.weather);
     expect(n.difficulty).toBe(DEFAULT_SETUP.difficulty);
+    // every level is kept as saved, the newest one too
+    for (const difficulty of ['facile', 'medio', 'difficile', 'esperto'] as const) expect(sanitizeSetup({ ...DEFAULT_SETUP, difficulty }).difficulty).toBe(difficulty);
     expect(n.music).toBe(DEFAULT_SETUP.music);
     expect(n.diff).toBe(DEFAULT_SETUP.diff);
     expect(n.stickExp).toBe(DEFAULT_SETUP.stickExp);

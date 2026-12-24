@@ -3,7 +3,7 @@ import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, RESTART_RULE, R
 import { abandonChampionship, loadChampionship, loadRecord, newChampionship, prizeOpen, saveChampionship, type ChampionshipSave } from '../../championship/save';
 import { DRIVERS } from '../../drivers';
 import { GARAGE, garageProgress } from '../../garage';
-import type { Difficulty } from '../../opponents';
+import { DIFFICULTIES as LEVELS } from '../../difficulty';
 import { raceMinutes } from '../../race/formats';
 import { lastCarId, loadSetup } from '../../setup';
 import { esc } from '../../util/html';
@@ -13,7 +13,6 @@ import { startRound } from '../launch';
 import { sanitizeSetup } from '../safe';
 import type { MenuContext } from '../context';
 
-const LEVELS: readonly Difficulty[] = ['facile', 'medio', 'difficile'];
 const lapsText = (n: number) => `${n} ${n === 1 ? 'GIRO' : 'GIRI'}`;
 /** the rules of every championship, in the lines the player reads before entering one */
 const RULES = `

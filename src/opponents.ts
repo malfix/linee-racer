@@ -1,6 +1,7 @@
 import { Car, type CarInput } from './physics/car';
 import { Sim } from './sim';
-import { AI_TICK_STEPS, Autopilot } from './ai/autopilot';
+import { AI_TICK_STEPS, Autopilot, REFERENCE_BRAKING, REFERENCE_SHARE } from './ai/autopilot';
+import type { Difficulty } from './difficulty';
 import type { CarEntry } from './cars';
 import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
@@ -23,6 +24,8 @@ export interface Racer {
   hint: number;
   s: number;
   lateral: number;
+  /** how fast it is moving across the road (m/s, + = left) */
+  drift: number;
   lastS: number;
   crossedStart: boolean;
   halfway: boolean;
@@ -35,8 +38,6 @@ export interface Racer {
   penalty: number;
   /** the start line, watched at every physics step: laps and the finish are timed inside the step, not at the frame */
   line: TimingLine;
-  /** line offset this AI prefers (variety) */
-  baseOffset: number;
   /** AI skill, 0..1 of the autopilot's full pace (null = the player) */
   skill: number | null;
   /** line colour of the opponent's car (they all drive the player's model) */
@@ -49,64 +50,62 @@ export interface Racer {
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 export const COUNTDOWN = 3.5;
 
-export type Difficulty = 'facile' | 'medio' | 'difficile';
+export { DIFFICULTIES, type Difficulty } from './difficulty';
 
 export interface Level {
-  /** grip share of the slowest and of the fastest opponent (of the autopilot's theoretical grip) */
+  /** pace of the slowest and of the fastest opponent: the share of the car's limit they plan with (Autopilot.aggression) */
   min: number;
   max: number;
   /** racecraft 0..1: how far ahead they plan a pass, how quickly they change line, how close they follow */
   craft: number;
-  /** deceleration planned on a straight (g at the reference grip): lower = brakes earlier */
-  straightBrakingG: number;
+  /** share of the car's braking limit they plan with: lower = they brake earlier */
+  braking: number;
 }
 
 /**
- * Difficulty: what it takes to win, measured against the car's reference AI
- * lap of that track (the one in CLASSIFICHE, grip share 0.68). The lap time
- * moves slowly with the grip share, so the levels are far apart on purpose.
- * Laps alone on the track at Zandvoort, Monaco, Monza and Albert Park, from
- * the Mini to the F2004, slower than the reference by:
+ * Difficulty: what it takes to win, measured against the LIMIT of the car on
+ * that track: the lap of a point mass with the car's grip and power on the
+ * racing line (limitLap in lapSim.ts). The autopilot at the whole of the limit
+ * laps 1 to 3% off it, a little more between the walls of Monaco; nobody,
+ * human or not, has been seen under it by more than 1%. A level is the band
+ * of the limit its rivals plan with, the slowest on pole and the fastest right
+ * ahead of the player. Laps alone on the track, from the Mini to the F2004 at
+ * Monza, Monaco, Spa, Suzuka, Albert Park, Jeddah and Zandvoort, slower than
+ * the limit by:
  *
- *   facile      0.34-0.42   15-25% the slowest, 10-16% the fastest (to 31% and
- *                           21% with a Formula 1 car at Zandvoort): a tidy,
- *                           unhurried lap wins; they brake early
- *   medio       0.48-0.58   7-11% the slowest, 3-5% the fastest (to 15% and
- *                           7%): it takes a good lap
- *   difficile   0.60-0.70   2-5% the slowest; the fastest is 1% quicker than
- *                           the reference: it takes a lap at the reference
+ *   facile      the fastest 28 to 64% (most pairs 40 to 55%), the slowest 38 to 79%
+ *   medio       the fastest 12 to 30% (most pairs 19 to 27%), the slowest 17 to 40%
+ *   difficile   the fastest  6 to 13% (most pairs  8 to 12%), the slowest  8 to 19%
+ *   esperto     the fastest  1 to  5% (most pairs  2 to  3%), the slowest  2 to  7%
  *
- * Each level is a pack, not a procession: the slowest car laps within 8% of
- * the fastest one, so in a short race the leader stays in sight. One lap with
- * the F40 from the back of the grid, the player a driver of the field at a
- * 0.50 share (a lap about 8% off the reference): the win by 3 s at Monaco, 7
- * at Monza, 11 at Suzuka, the last car 9, 15 and 26 s behind; with the bands
- * of before (facile 0.26-0.38, medio 0.42-0.58) by 13 s at Monaco, the last
- * car 32 s behind. FACILE does not go faster than 0.42: from 0.44 that same
- * driver is held behind the pack for the whole lap of Monaco and comes third.
- * The pace of a rival is fixed for the race: nobody waits for the player or
- * is pulled along behind them.
+ * (the widest gaps are the cars with wings, whose grip grows with the speed
+ * they are not using, and Monaco, where the walls take a margin from everybody.)
+ * FACILE is where it was before the limit was measured; MEDIO is a little
+ * quicker than the old DIFFICILE, whose fastest car lapped 17 to 42% off the
+ * limit; DIFFICILE and ESPERTO are new ground. ESPERTO's fastest driver is the
+ * one of the reference laps (CLASSIFICHE), as fast as the autopilot laps clean
+ * with every car on every track.
  *
- * The hard level stops at the reference's own pace and braking on purpose:
- * past it the autopilot crashes more than it gains (at 0.74 with later
- * braking 9 cars of 50 touch a wall at Albert Park, 24 at Jeddah, 29 leave the
- * road at Spa, for 1% of lap time), and a rival in the wall is not a harder
- * race. What makes it hard besides the pace is racecraft.
+ * Each level is a pack, not a procession: the slowest car laps within a few
+ * percent of the fastest one, so in a short race the leader stays in sight.
+ * The pace of a rival is fixed for the race: nobody waits for the player or is
+ * pulled along behind them.
  * tests/difficulty.test.ts keeps these bands true.
  */
 export const DIFFICULTY: Record<Difficulty, Level> = {
-  facile: { min: 0.34, max: 0.42, craft: 0, straightBrakingG: 0.6 },
-  medio: { min: 0.48, max: 0.58, craft: 0.5, straightBrakingG: 0.8 },
-  difficile: { min: 0.60, max: 0.70, craft: 1, straightBrakingG: 0.85 },
+  facile: { min: 0.36, max: 0.42, craft: 0, braking: 0.5 },
+  medio: { min: 0.54, max: 0.62, craft: 0.4, braking: 0.65 },
+  difficile: { min: 0.72, max: 0.80, craft: 0.75, braking: 0.8 },
+  esperto: { min: 0.90, max: REFERENCE_SHARE, craft: 1, braking: REFERENCE_BRAKING },
 };
-/** grip share of opponent `k` of `n` on the grid: the slowest starts in front, the fastest right ahead of the player */
+/** pace of opponent `k` of `n` on the grid: the slowest starts in front, the fastest right ahead of the player */
 export function rivalSkill(level: Level, k: number, n: number): number {
   return level.min + (level.max - level.min) * (n > 1 ? k / (n - 1) : 0.5);
 }
-/** the driver of an opponent: the autopilot at that grip share (times the car's own caution) */
-export function tuneRival(ai: Autopilot, level: Level, skill: number, aiPace = 1): void {
-  ai.aggression = skill * aiPace;
-  ai.straightBrakingG = level.straightBrakingG;
+/** the driver of an opponent: the autopilot at that pace (`pace`: see rivalPace) */
+export function tuneRival(ai: Autopilot, level: Level, skill: number, pace = 1): void {
+  ai.aggression = skill * pace;
+  ai.braking = level.braking;
 }
 /**
  * How much of the level's pace the opponents use with a car on a track: all of
@@ -117,15 +116,29 @@ export function tuneRival(ai: Autopilot, level: Level, skill: number, aiPace = 1
 export function rivalPace(referenceLap: { lap: number | null; clean: boolean } | undefined): number {
   return referenceLap && (referenceLap.lap === null || !referenceLap.clean) ? 0.85 : 1;
 }
-/** pace of a car that has taken the flag and is driving round (grip share) */
+/** pace of a car that has taken the flag and is driving round (share of the limit) */
 const COOL_DOWN = 0.35;
 /** nose to tail of a car, and how far apart two cars must be sideways to pass each other (m) */
 const CAR_LENGTH = 4.4;
 const CAR_CLEAR = 2.3;
 /** the room kept between two cars side by side, centre to centre (m) */
 const ALONGSIDE = 3.2;
+/** from how much further to the side than that a car beside us is watched (m) */
+const ALONGSIDE_WATCH = 1.5;
+/** how fast a car moves over to keep that room (m/s) */
+const GIVE_ROOM = 6;
+/** nearer than this a car ahead is in the way where it is on the road, whatever line it is on (m) */
+const NEARBY = 12;
+/** how far ahead in time two cars coming together are seen (s) */
+const SOON = 0.5;
+/** a car this far ahead of us or more is ahead, not alongside (m, centre to centre) */
+const OVERLAP = 2.2;
+/** a bend tighter than this is taken one car at a time (curvature of the racing line, 1/m: a radius of 90 m) */
+const ONE_AT_A_TIME = 1 / 90;
+/** a car right ahead holds us up when our own lap would be this much faster there (m/s) */
+const HELD_UP = 1.5;
 /** the fastest pace of any level (100% in the results) */
-export const SKILL_MAX = DIFFICULTY.difficile.max;
+export const SKILL_MAX = DIFFICULTY.esperto.max;
 /** opponents' line colours: bright and different from each other */
 export const RIVAL_COLORS = [0x7fd0ff, 0xffd23f, 0xb6ff4a, 0xc58bff, 0xff9a3c, 0xff7ab8];
 
@@ -135,6 +148,8 @@ export class RaceField {
   t = -COUNTDOWN;
   /** hardest contact the player took since last read (m/s of speed change) */
   playerHit = 0;
+  /** hardest contact between any two cars since last read (m/s of speed change) */
+  hardestHit = 0;
   private events: string[] = [];
   /** physics steps left before the next tick */
   private sinceTick = 0;
@@ -159,14 +174,14 @@ export class RaceField {
     skills?: readonly number[],
   ) {
     const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
-    const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
-      name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, lastS: 0, crossedStart: false,
-      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, penalty: 0, baseOffset, skill: null, craft: 0,
+    const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null): Racer => ({
+      name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, drift: 0, lastS: 0, crossedStart: false,
+      halfway: false, laps: 0, lapStart: 0, best: null, finished: null, penalty: 0, skill: null, craft: 0,
       line: new TimingLine(track, 0),
     });
     // AI cars: all the player's own model, so the race is about the drivers:
-    // each with a different skill (share of the autopilot's pace), spread from
-    // the slowest to the fastest, and its own colour
+    // each with a different skill (the share of the car's limit it drives at),
+    // spread from the slowest to the fastest, and its own colour
     const playerDriver = player.driver ?? DRIVERS[0];
     // each AI gets a different driver (not the player's), with its car bonus
     const drivers = aiDrivers ?? DRIVERS.filter((d) => d !== playerDriver)
@@ -182,14 +197,14 @@ export class RaceField {
       sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
       const ai = new Autopilot(track);
       const skill = skills?.[k] ?? rivalSkill(level, k, opponents);
-      tuneRival(ai, level, skill, (entry.aiPace ?? 1) * pace);
-      const r = mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2);
+      tuneRival(ai, level, skill, pace);
+      const r = mk(driver.short, entry, driver, car, sim, ai);
       r.skill = skill;
       r.craft = level.craft;
       r.color = RIVAL_COLORS[k % RIVAL_COLORS.length];
       this.racers.push(r);
     }
-    this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null, 0));
+    this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null));
     // the player starts at the back of the grid
     this.racers.unshift(this.racers.pop()!);
     this.grid();
@@ -213,6 +228,8 @@ export class RaceField {
       r.lastS = smp.s;
       r.s = smp.s;
       r.line.reset();
+      // an opponent leaves its grid slot straight ahead, and comes over to the racing line from there
+      if (r.ai) r.ai.offset = lat - r.ai.line.offset[i];
     });
   }
 
@@ -257,6 +274,7 @@ export class RaceField {
       const q = this.track.closest(r.car.x, r.car.z, r.hint);
       r.hint = q.index;
       r.s = q.s;
+      r.drift = this.started ? (q.lateral - r.lateral) / dt : 0;
       r.lateral = q.lateral;
       if (r.lastS > 0.8 * L && q.s < 0.2 * L && this.started) {
         // the instant the timing line saw, when it belongs to this crossing; else the tick's clock
@@ -292,62 +310,109 @@ export class RaceField {
    *  - never drive into the back of a car on our path: brake down to its speed
    *    within the gap, keeping a driver's reaction time in hand;
    *  - side by side, hold our side of the other car instead of turning in on it;
-   *  - pick a line clear of every slower car ahead (all of them at once: the way
-   *    round one must not end in the back of another); if there is none, follow.
+   *  - behind a car we are catching or that holds us up, pick a way past clear
+   *    of every such car ahead (all of them at once: the way round one must not
+   *    end in the back of another), where the road has the room for it beside
+   *    them; if there is none, follow. A car ahead at our own pace is followed
+   *    on the racing line, in its slipstream.
+   * Every car drives the racing line, which crosses the road from corner to
+   * corner: where the cars are is compared as how far each is to the side of
+   * the line at its own place (and across the road itself when side by side).
    */
   private decide(r: Racer, dt: number): void {
     const ai = r.ai!;
     const L = this.track.length;
-    const lim = this.track.samples[r.hint].hw - 1.4;
+    const line = ai.line;
+    const lineHere = line.offset[r.hint], lim = line.room[r.hint];
     const v = r.car.speed;
     // the deceleration to count on behind another car: well inside the one planned for a corner
     const decel = 0.7 * ai.plannedBraking(r.car);
     // better racecraft follows closer (in the slipstream) and sees a pass coming from further back
     const headway = 0.3 - 0.12 * r.craft;
     const sight = 28 + 17 * r.craft;
-    let hold: number | null = null;
-    /** lateral positions of the slower cars ahead */
-    const slower: number[] = [];
+    /** how far to the side of the line this car is */
+    const mine = r.lateral - lineHere;
+    /** the speed the lap would have here with nobody ahead */
+    const free = ai.plannedSpeed(r.car, r.hint);
+    // beside another car: the side of it we are on, and how near it we may come (offsets from the line)
+    let atLeast = -Infinity, atMost = Infinity;
+    /** the cars to get past: how far to the side of the line each is, and the line and the room of the road there */
+    const slower: { side: number; line: number; room: number }[] = [];
     ai.speedCap = Infinity;
+    // a bend in the next second and a half: the line crosses the road there, there is room for one
+    let bend = false;
+    for (let j = 0, reach = Math.round((v * 1.5 * line.k.length) / L); j <= reach && !bend; j += 2) bend = Math.abs(line.k[(r.hint + j) % line.k.length]) > ONE_AT_A_TIME;
     for (const o of this.racers) {
       if (o === r) continue;
       let ahead = o.s - r.s;
       if (ahead < -L / 2) ahead += L;
       if (ahead > L / 2) ahead -= L;
-      // alongside (or just past it: its nose is still there): hold our side, a car's width apart
-      if (ahead < CAR_LENGTH + 1.5 && ahead > -CAR_LENGTH - 3 && Math.abs(r.lateral - o.lateral) < ALONGSIDE) {
-        const side = r.lateral >= o.lateral ? 1 : -1;
-        hold = Math.max(-lim, Math.min(lim, o.lateral + side * ALONGSIDE));
-      }
-      if (ahead <= 0.5) continue;
       // its speed along the road (a car spun across the track is a standing obstacle)
       const vo = Math.max(0, o.car.vx);
+      const across = r.lateral - o.lateral;
+      // alongside, about to be (the faster of the two arrives in half a second), or just past it
+      // (its nose is still there): our side of it is ours, a car's width apart and no nearer.
+      // A limit, not a line to drive: looked at from ALONGSIDE_WATCH further away, so that two
+      // cars whose lines come together (one back to the racing line, one out to the kerb) stop in time
+      // (across the road the two are watched where they are and where they will be in SOON seconds)
+      const soon = across + SOON * (r.drift - o.drift);
+      if (ahead < CAR_LENGTH + 1.5 + SOON * Math.max(0, v - vo) && ahead > -CAR_LENGTH - 3 - SOON * Math.max(0, vo - v)
+        && (Math.abs(across) < ALONGSIDE + ALONGSIDE_WATCH || Math.abs(soon) < ALONGSIDE || soon * across < 0)) {
+        if (across >= 0) atLeast = Math.max(atLeast, Math.min(lim, o.lateral + ALONGSIDE) - lineHere);
+        else atMost = Math.min(atMost, Math.max(-lim, o.lateral - ALONGSIDE) - lineHere);
+        // into a bend the line crosses the road and there is room for one: the car that has not
+        // got its nose up to the other's doors by then lets it go (wheel to wheel, both keep their side)
+        if (ahead > OVERLAP && bend) ai.speedCap = Math.min(ai.speedCap, Math.max(3, vo - 1.5));
+      }
+      if (ahead <= 0.5) continue;
       const closing = Math.max(0, v - vo);
       if (ahead > sight + (closing * closing) / (2 * decel) + 2.5 * closing) continue;
-      // on our path right now: the speed from which we can still slow to its own within the gap
-      if (Math.abs(o.lateral - r.lateral) < CAR_CLEAR) {
+      const theirs = o.lateral - line.offset[o.hint];
+      // on our path right now (further away: where each is against the line, which is where both
+      // will be; close by: where they are on the road): the speed from which we can still slow to
+      // its own within the gap. With no gap left, less than its own: its corner is in front of ours
+      // (and a car that is making for the lane we are making for is on our path too, wherever a
+      // slide or a wide exit has put it for now)
+      const sameWay = o.ai !== null && Math.abs(o.ai.offset - ai.offset) < CAR_CLEAR && ahead < 3 * NEARBY;
+      if (Math.abs(theirs - mine) < CAR_CLEAR || sameWay || (ahead < NEARBY && Math.abs(across) < CAR_CLEAR)) {
         const gap = ahead - CAR_LENGTH - 1 - headway * v;
-        ai.speedCap = Math.min(ai.speedCap, Math.max(3, Math.sqrt(vo * vo + 2 * decel * Math.max(0, gap))));
+        ai.speedCap = Math.min(ai.speedCap, Math.max(3, gap > 0 ? Math.sqrt(vo * vo + 2 * decel * gap) : vo - 1.5));
       }
-      // a car to get past, unless it is pulling away anyway
-      if (ahead > 2 && ahead <= sight + 2.5 * closing && o.car.speed <= v + 1.5) slower.push(o.lateral);
+      // a car to get past: one we are catching, one right ahead that is slower than our lap here,
+      // or one we have already pulled out on and are not losing ground to (a pass begun is carried on:
+      // out of its slipstream the closing speed fades, and going back behind it would start it all again)
+      const near = ahead < 12 + 0.5 * v;
+      const heldUp = free > vo + HELD_UP && near;
+      const begun = near && Math.abs(theirs - mine) >= 0.6 * CAR_CLEAR && v > vo - 1;
+      // A pass is not begun with a bend coming (a car braking for it earlier than we do is not a
+      // slower car: pulling out there only spoils our own corner), unless the car ahead is hardly moving
+      const open = !bend || vo < 0.5 * v;
+      if (ahead > 2 && ahead <= sight + 2.5 * closing && (begun || (open && (closing > 0.5 || heldUp)))) slower.push({ side: theirs, line: line.offset[o.hint], room: line.room[o.hint] });
     }
-    // the line: our own if it is clear, else the clear one nearest to where we are (a pass
-    // once begun is carried on), else behind the cars ahead, where the gap rule above holds us
-    const clear = (x: number) => slower.every((lat) => Math.abs(lat - x) >= ALONGSIDE - 0.3);
-    let target = r.baseOffset;
-    if (!clear(target)) {
+    // the line: the racing line if it is clear, else the clear way past nearest to where we are
+    // (a pass once begun is carried on), else behind the cars ahead, where the gap rule above holds us
+    const clear = (x: number) => slower.every((o) => Math.abs(o.side - x) >= ALONGSIDE - 0.3);
+    let target = 0;
+    if (!clear(0)) {
       target = ai.offset;
       let best = Infinity;
-      for (const lat of slower) {
-        for (const x of [lat - ALONGSIDE, lat + ALONGSIDE]) {
-          const d = Math.abs(x - r.lateral);
-          if (Math.abs(x) <= lim && clear(x) && d < best) { best = d; target = x; }
+      for (const o of slower) {
+        for (const x of [o.side - ALONGSIDE, o.side + ALONGSIDE]) {
+          const d = Math.abs(x - mine);
+          if (Math.abs(o.line + x) <= o.room && clear(x) && d < best) { best = d; target = x; }
         }
       }
     }
-    const rate = (1.2 + 1.2 * r.craft) * dt; // m per tick: smooth lane change, quicker with racecraft
-    ai.offset += Math.max(-rate, Math.min(rate, (hold ?? target) - ai.offset));
+    // m per tick: smooth lane change, quicker with racecraft
+    const rate = (1.2 + 1.2 * r.craft) * dt;
+    let offset = ai.offset + Math.max(-rate, Math.min(rate, target - ai.offset));
+    // beside a car the room is kept whatever the line does (it crosses the road at every bend),
+    // as fast as a driver moves over: between two cars, the middle of what they leave
+    const give = GIVE_ROOM * dt;
+    if (atLeast > atMost) offset += Math.max(-give, Math.min(give, (atLeast + atMost) / 2 - ai.offset));
+    else if (offset < atLeast) offset = Math.min(atLeast, Math.max(offset, ai.offset + give));
+    else if (offset > atMost) offset = Math.max(atMost, Math.min(offset, ai.offset - give));
+    ai.offset = offset;
     r.ctl = this.started ? ai.drive(r.car, r.hint, dt) : IDLE;
   }
 
@@ -366,7 +431,10 @@ export class RaceField {
     for (const r of this.racers) if (r.ai) r.sim.step(dt, r.ctl);
     const cars = this.racers.map((r) => r.car);
     const me = this.player.car;
-    collideCars(cars, (a, b, dv) => { if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv); });
+    collideCars(cars, (a, b, dv) => {
+      this.hardestHit = Math.max(this.hardestHit, dv);
+      if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv);
+    });
     applySlipstream(cars);
     if (this.started) for (const r of this.racers) r.line.step(r.car.x, r.car.z, this.t);
   }

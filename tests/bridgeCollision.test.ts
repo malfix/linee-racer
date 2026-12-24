@@ -109,7 +109,7 @@ function suite(name: string, track: Track): void {
         }
         sim.step(DT, ctl);
         expect(sim.scraping).toBe(false);
-        if (Math.hypot(car.x - c.x, car.z - c.z) < 2) {
+        if (Math.hypot(car.x - c.x, car.z - c.z) < 5) { // on the racing line, not on the centre line
           under = true;
           // on its own road, a deck's thickness and more under the other
           expect(Math.abs(car.bodyY - S[c.lower].y)).toBeLessThan(0.5);
@@ -285,7 +285,7 @@ describe('AI laps of Suzuka with the bridge in the physics', () => {
     const laps = carData as unknown as Record<string, { laps: Record<string, { lap: number | null; clean: boolean; wallHits: number }> }>;
     for (const id of ['mini-cooper-s', 'ferrari-f40', CARS[CARS.length - 1].id]) {
       const car = carById(id);
-      const l = aiLap(car.params, suzuka, car.aiPace ?? 1);
+      const l = aiLap(car.params, suzuka);
       const ref = laps[id].laps.suzuka;
       expect(l.wallHits, id).toBe(0);
       expect(l.clean, id).toBe(ref.clean);

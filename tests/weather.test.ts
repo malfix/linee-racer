@@ -24,8 +24,8 @@ describe('rain', () => {
   it('the AI still laps clean in the rain, and slower', () => {
     const track = new Track(trackByKey('monza').data);
     const c = carById('porsche-911-gt3-rs');
-    const dry = aiLap(c.params, track, c.aiPace ?? 1);
-    const wet = aiLap(c.params, track, c.aiPace ?? 1, 900, true);
+    const dry = aiLap(c.params, track);
+    const wet = aiLap(c.params, track, 1, 900, true);
     console.log(`Monza GT3 RS: dry ${dry.lap.toFixed(2)} s, wet ${wet.lap.toFixed(2)} s`);
     expect(wet.clean).toBe(true);
     expect(wet.lap).toBeGreaterThan(dry.lap * 1.05);

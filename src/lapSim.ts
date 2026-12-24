@@ -1,7 +1,22 @@
 import { Car, type CarParams } from './physics/car';
 import { AI_TICK_STEPS, Autopilot } from './ai/autopilot';
+import { envelopeOf } from './ai/envelope';
+import { racingLine } from './ai/racingLine';
+import { profileLap, speedProfile } from './ai/speedProfile';
 import { Sim } from './sim';
 import type { Track } from './track/track';
+
+/**
+ * The limit of a car on a track (s): the lap of a point mass with the car's
+ * grip, brakes, power and drag on the racing line, using all of them all the
+ * time. No car with tyres, a gearbox and a driver does it: it is the mark the
+ * difficulty levels and the reference laps are measured against. Worked out in
+ * a few milliseconds, no simulation.
+ */
+export function limitLap(params: CarParams, track: Track): number {
+  const line = racingLine(track);
+  return profileLap(line, speedProfile(track, line, line.k, envelopeOf(params), 1, 1));
+}
 
 export interface AiLap {
   /** flying lap time (s), NaN if the car never completed it */
@@ -19,9 +34,9 @@ export interface AiLap {
 /**
  * Headless AI lap: starts just before the line, drives an out-lap and times
  * the next (flying) lap. Same physics, track surface, walls and AI driver as the race.
- * `tune` adjusts the driver after `aiPace` (e.g. an opponent of a difficulty level).
+ * `pace` scales the driver's reference pace; `tune` adjusts the driver after it (e.g. an opponent of a difficulty level).
  */
-export function aiLap(params: CarParams, track: Track, aiPace = 1, maxSimSeconds = 900, rain = false, tune?: (ai: Autopilot) => void): AiLap {
+export function aiLap(params: CarParams, track: Track, pace = 1, maxSimSeconds = 900, rain = false, tune?: (ai: Autopilot) => void): AiLap {
   const car = new Car(params);
   car.rain = rain;
   const sim = new Sim(car, track);
@@ -30,7 +45,7 @@ export function aiLap(params: CarParams, track: Track, aiPace = 1, maxSimSeconds
   const i0 = track.indexAtS(track.length - 40);
   car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
   const ai = new Autopilot(track);
-  ai.aggression *= aiPace;
+  ai.aggression *= pace;
   tune?.(ai);
   const dt = 1 / 1000;
   let hint = i0, ctl = ai.drive(car, hint, 0.016);

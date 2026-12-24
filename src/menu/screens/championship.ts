@@ -1,5 +1,6 @@
 import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, ROUND_POINTS } from '../../championship/series';
 import { loadChampionship, loadRecord } from '../../championship/save';
+import { DIFFICULTIES } from '../../difficulty';
 import { CAR_COST, GARAGE, garageProgress } from '../../garage';
 import { esc } from '../../util/html';
 import { bestLine, calendars, roundLine, trackName } from '../championshipView';
@@ -47,7 +48,7 @@ export function openChampionshipList(ctx: MenuContext, start?: number): void {
           <tr><td>SBLOCCATE</td><td>${s.mine.length} / ${s.cars.length}</td></tr>
           <tr><td>MIGLIOR PIAZZAMENTO</td><td>${bestLine(record, s.def.id)}</td></tr>
           <tr><td>PUNTI A GARA</td><td>${ROUND_POINTS.join(' · ')}</td></tr>
-          <tr><td>PREMIO AL CAMPIONE</td><td>+${CHAMPION_BONUS.facile} · +${CHAMPION_BONUS.medio} · +${CHAMPION_BONUS.difficile} PUNTI GARAGE</td></tr>
+          <tr><td>PREMIO AL CAMPIONE</td><td>${DIFFICULTIES.map((l) => `+${CHAMPION_BONUS[l]}`).join(' · ')} PUNTI GARAGE</td></tr>
         </table>`;
   };
   const el = screen(`

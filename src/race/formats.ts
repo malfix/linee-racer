@@ -6,10 +6,11 @@
 export const RACE_LAPS = [1, 3, 5] as const;
 
 /**
- * A race lap against the car's reference AI lap of the track: the start from
- * the back of the grid, traffic, and a driver who is not the autopilot.
+ * A race lap against the car's reference AI lap of the track, which is a lap
+ * near the limit of the car: the pace of a race on MEDIO (a fifth to a quarter
+ * off the limit), the start from the back of the grid, traffic.
  */
-const RACE_PACE = 1.12;
+const RACE_PACE = 1.34;
 
 /**
  * Minutes a race is expected to last, from the car's reference AI lap of the

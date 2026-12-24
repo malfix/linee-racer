@@ -3,7 +3,7 @@ import { Car, type CarInput } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { CARS } from '../src/cars';
-import { collideCars, COUNTDOWN, DIFFICULTY, RaceField, rivalPace, type Difficulty, type Racer } from '../src/opponents';
+import { collideCars, COUNTDOWN, DIFFICULTIES, DIFFICULTY, RaceField, rivalPace, type Difficulty, type Racer } from '../src/opponents';
 import { freshField } from '../src/race/fieldReset';
 import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { driverById } from '../src/drivers';
@@ -69,11 +69,11 @@ function newField(laps: number, level: Difficulty, ids = LINE_UP, entry = CARS[0
   return new RaceField(track, { car, sim: new Sim(car, track), entry }, 3, laps, ids.map(driverById), level);
 }
 
-/** a stand-in for the player: the autopilot at a grip share, blind to the other cars */
-function standIn(field: RaceField, grip: number, brakingG = 0.6): (dt: number) => CarInput {
+/** a stand-in for the player: the autopilot at a share of the limit, blind to the other cars */
+function standIn(field: RaceField, grip: number, braking = 0.6): (dt: number) => CarInput {
   const pilot = new Autopilot(field.track);
   pilot.aggression = grip;
-  pilot.straightBrakingG = brakingG;
+  pilot.braking = braking;
   return (dt) => pilot.drive(field.player.car, field.player.hint, dt);
 }
 
@@ -149,7 +149,7 @@ describe('opponents', () => {
 
   it('difficulty: the field laps faster from easy to medium to hard', () => {
     const laps: Record<string, number[]> = {};
-    for (const level of ['facile', 'medio', 'difficile'] as const) {
+    for (const level of DIFFICULTIES) {
       const field = newField(1, level, LINE_UP, F40);
       runRace(field, { until: (f) => rivals(f).every((r) => r.finished !== null) });
       for (const r of rivals(field)) expect(r.laps, `${level} ${r.name}`).toBe(1);
@@ -159,33 +159,37 @@ describe('opponents', () => {
       laps[level] = rivals(field).map((r) => r.best!);
     }
     const show = (l: number[]) => l.map((x) => x.toFixed(1)).join(' ');
-    console.log(`AI laps: easy ${show(laps.facile)} · medium ${show(laps.medio)} · hard ${show(laps.difficile)}`);
+    console.log(`AI laps: easy ${show(laps.facile)} · medium ${show(laps.medio)} · hard ${show(laps.difficile)} · expert ${show(laps.esperto)}`);
     // the car to beat and the back marker are both quicker at each level (the clean-air
     // bands against the reference lap are in tests/difficulty.test.ts)
     expect(Math.min(...laps.medio)).toBeLessThan(Math.min(...laps.facile) - 1);
     expect(Math.min(...laps.difficile)).toBeLessThan(Math.min(...laps.medio) - 1);
     expect(Math.max(...laps.medio)).toBeLessThan(Math.max(...laps.facile) - 1);
     expect(Math.max(...laps.difficile)).toBeLessThan(Math.max(...laps.medio) - 1);
+    expect(Math.min(...laps.esperto)).toBeLessThan(Math.min(...laps.difficile) - 1);
+    expect(Math.max(...laps.esperto)).toBeLessThan(Math.max(...laps.difficile) - 1);
   });
 
   it('what it takes to win: a tidy, unhurried driver wins on FACILE from the back of the grid, and not on MEDIO', () => {
-    // the stand-in: the autopilot at half the grip, braking early (a lap about 10% off the car's reference),
+    // the stand-in: the autopilot at 55% of the limit, braking early (a lap about a quarter off the limit),
     // entered as a driver of the field so that it sees the traffic like the others
     const race = (level: Difficulty) => {
       const field = newField(1, level, LINE_UP, F40);
       const me = field.player;
       me.ai = new Autopilot(field.track);
-      me.ai.aggression = 0.5;
-      me.ai.straightBrakingG = 0.6;
+      me.ai.aggression = 0.55;
+      me.ai.braking = 0.6;
       runRace(field, {});
       return { pos: field.standings().indexOf(me) + 1, t: me.finished!, field };
     };
-    const easy = race('facile'), medium = race('medio'), hard = race('difficile');
-    console.log(`stand-in at 0.50: easy P${easy.pos} (${easy.t.toFixed(1)} s) · medium P${medium.pos} · hard P${hard.pos}`);
+    const easy = race('facile'), medium = race('medio'), hard = race('difficile'), expert = race('esperto');
+    console.log(`stand-in at 0.55: easy P${easy.pos} (${easy.t.toFixed(1)} s) · medium P${medium.pos} · hard P${hard.pos}`);
     expect(easy.pos).toBe(1);
+    // on MEDIO that pace is the one of the slowest opponent: from the back of the grid it wins nothing
     expect(medium.pos).toBeGreaterThan(1);
-    expect(medium.pos).toBeLessThan(4); // in the race, not last
+    expect(medium.t - medium.field.standings()[0].finished!).toBeLessThan(12); // in the race, though: the leader in sight
     expect(hard.pos).toBe(4);
+    expect(expert.pos).toBe(4);
     // a first race is short: one lap of the ring, grid start included
     expect(easy.t).toBeLessThan(120);
   });
@@ -217,7 +221,7 @@ describe('opponents', () => {
     const car = new Car(F40.params);
     const field = new RaceField(track, { car, sim: new Sim(car, track), entry: F40 }, 3, 1, LINE_UP.map(driverById), 'difficile', 0.85);
     // the pace is eased, the skill shown in the results is the level's own
-    expect(rivals(field).map((r) => r.ai!.aggression)).toEqual(rivals(field).map((r) => r.skill! * 0.85 * (F40.aiPace ?? 1)));
+    expect(rivals(field).map((r) => r.ai!.aggression)).toEqual(rivals(field).map((r) => r.skill! * 0.85));
     expect(rivals(field).map((r) => r.skill)).toEqual(rivals(newField(1, 'difficile')).map((r) => r.skill));
     expect(freshField(field, { car, sim: field.player.sim }).pace).toBe(0.85);
   });

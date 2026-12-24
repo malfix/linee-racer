@@ -142,8 +142,6 @@ export interface RealCarSpec {
   openWheel?: boolean;
   /** built for racing (stiffer, more damped suspension) */
   race?: boolean;
-  /** share of the grip the AI driver dares to use (1 = standard): tricky cars get a careful driver */
-  aiPace?: number;
   notes?: string;
 }
 

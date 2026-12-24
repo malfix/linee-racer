@@ -538,7 +538,6 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 4, type: 'manuale', spread: 2.3, shiftTime: 0.35 },
     brakes: 'dischi60', aids: { abs: false, tc: false },
     real: { zeroTo100: 4.3, vmax: 265 },
-    aiPace: 0.92,
     notes: 'Potenza SAE lorda. Cd di una spider aperta: stima. Differenziale simulato aperto: l\'autobloccante del modello, con questa coppia, rendeva l\'auto instabile oltre i 200 km/h.',
   },
 
@@ -617,8 +616,8 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 6, type: 'manuale', topKmh: 215, spread: 4.2 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: 4.9, vmax: 210 },
-    ride: 1.5, aiPace: 0.8,
-    notes: 'Coppia, 0-100 e velocità massima: stima. Gomme tassellate su asfalto: il pilota IA la guida con margine.',
+    ride: 1.5,
+    notes: 'Coppia, 0-100 e velocità massima: stima. Gomme tassellate su asfalto.',
   },
 
   // ───────────────────────── 6. Storiche e fuori dagli schemi ─────────────────────────
@@ -665,7 +664,7 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 4, type: 'manuale', spread: 3.0, shiftTime: 0.35 },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: 9.0, vmax: 235 },
-    rearGrip: 1.0, maxSteer: 0.5, aiPace: 0.92,
+    rearGrip: 1.0, maxSteer: 0.5,
     notes: 'Potenza DIN (240 hp SAE lordi). Semiassi oscillanti: grip posteriore ridotto.',
   },
   {

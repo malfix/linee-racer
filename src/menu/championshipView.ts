@@ -1,6 +1,7 @@
 import { buildCalendars, CHAMPIONSHIPS, roundPoints, type Championship } from '../championship/series';
 import { tableOf, type ChampionshipRecord, type ChampionshipSave, type SavedChampionship } from '../championship/save';
 import { PLAYER } from '../championship/standings';
+import { DIFFICULTIES } from '../difficulty';
 import { driverById } from '../drivers';
 import { esc } from '../util/html';
 import type { MenuContext } from './context';
@@ -57,8 +58,8 @@ export function calendarHtml(ctx: MenuContext, save: ChampionshipSave): string {
   return `<table class="specs calendar">${rows}</table>`;
 }
 
-/** the best final place in a championship, difficulty by difficulty: "FACILE P1 · MEDIO — · DIFFICILE —" */
+/** the best final place in a championship, difficulty by difficulty: "FACILE P1 · MEDIO — · DIFFICILE — · ESPERTO —" */
 export function bestLine(record: ChampionshipRecord, id: string): string {
   const best = record.best[id] ?? {};
-  return (['facile', 'medio', 'difficile'] as const).map((l) => `${l.toUpperCase()} ${best[l] ? `P${best[l]}` : '—'}`).join(' · ');
+  return DIFFICULTIES.map((l) => `${l.toUpperCase()} ${best[l] ? `P${best[l]}` : '—'}`).join(' · ');
 }

@@ -137,8 +137,8 @@ describe('the series', () => {
   it('points 10 6 3 1 by place; the prize is modest and grows with the difficulty', () => {
     expect(ROUND_POINTS).toEqual([10, 6, 3, 1]);
     expect([1, 2, 3, 4, 5, 0, Number.NaN].map(roundPoints)).toEqual([10, 6, 3, 1, 0, 0, 0]);
-    expect(CHAMPION_BONUS).toEqual({ facile: 10, medio: 15, difficile: 20 });
-    expect(CHAMPION_BONUS.difficile).toBeLessThanOrEqual(CAR_COST * 1.5);
+    expect(CHAMPION_BONUS).toEqual({ facile: 10, medio: 15, difficile: 20, esperto: 25 });
+    expect(CHAMPION_BONUS.esperto).toBeLessThanOrEqual(CAR_COST * 1.7);
   });
 
   it('garage pacing: the rounds pay like any race, the five prizes on MEDIO are an eighth of the garage', () => {
@@ -442,7 +442,7 @@ describe('the record and the prize', () => {
   it('the prize is paid once per championship and difficulty; the best place is kept', () => {
     const { store, paid, award } = finished(1);
     settleChampionship(store, award);
-    const again = (place: number, level: 'facile' | 'medio' | 'difficile') => {
+    const again = (place: number, level: 'facile' | 'medio' | 'difficile' | 'esperto') => {
       const save = fresh({ level, seed: 7 });
       saveChampionship(save, store);
       for (let r = 0; r < ROUNDS.length; r++) recordRound(r, orderWith(save, place), store);
@@ -452,10 +452,11 @@ describe('the record and the prize', () => {
     expect(again(3, 'medio').prize).toBe(0);
     expect(again(1, 'difficile').prize).toBe(20);
     expect(again(2, 'facile').prize).toBe(0);
-    expect(paid).toEqual([15, 20]);
+    expect(again(1, 'esperto').prize).toBe(25);
+    expect(paid).toEqual([15, 20, 25]);
     const record = loadRecord(store);
-    expect(record.best['primi-passi']).toEqual({ medio: 1, difficile: 1, facile: 2 });
-    expect([record.completed, record.won]).toEqual([5, 3]);
+    expect(record.best['primi-passi']).toEqual({ medio: 1, difficile: 1, facile: 2, esperto: 1 });
+    expect([record.completed, record.won]).toEqual([6, 4]);
     expect(prizeOpen(record, 'primi-passi', 'medio')).toBe(false);
     expect(prizeOpen(record, 'primi-passi', 'facile')).toBe(true);
     expect(prizeOpen(record, 'sabato', 'medio')).toBe(true);

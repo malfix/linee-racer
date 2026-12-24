@@ -48,7 +48,7 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     set view(v: number[] | null) { state.debugView = v; },
     /**
      * The autopilot drives the player's car (a race to the flag in the browser tests): `true` at its
-     * reference pace, a number at that grip share (0.5 is a tidy, unhurried driver: see src/opponents.ts).
+     * reference pace, a number at that share of the car's limit (0.55 is a tidy, unhurried driver: see src/opponents.ts).
      */
     set autodrive(on: boolean | number) {
       state.testPilot = on === false ? null : new Autopilot(track);

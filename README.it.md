@@ -75,8 +75,14 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
   - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
-    medio / difficile: ritmo, quanto tardi frenano, come usano la scia),
-    **meteo** (asciutto o pioggia) e **ora** (giorno o notte). Ci sono anche i
+    medio / difficile / esperto: ritmo, quanto tardi frenano, come usano la
+    scia), **meteo** (asciutto o pioggia) e **ora** (giorno o notte). I livelli
+    sono misurati sul **limite** dell'auto su quella pista, il giro di un punto
+    materiale con il grip e la potenza dell'auto sulla traiettoria ideale: il
+    più veloce degli avversari gira il 40-50% più lento del limite a FACILE, il
+    20-25% a MEDIO, il 10% circa a DIFFICILE e il 2-3% a ESPERTO, dove è il
+    pilota dei tempi di riferimento (`tests/difficulty.test.ts` tiene ferme le
+    fasce). Ci sono anche i
     tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
 - **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle auto
@@ -105,12 +111,13 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     perdere solo quella gara. Dal menu lo riprendi o lo abbandoni (se ne corre
     uno alla volta).
   - Le gare pagano punti garage come ogni altra gara; vincere il campionato dà
-    in più **10 / 15 / 20 punti** (facile / medio / difficile), una volta per
+    in più **10 / 15 / 20 / 25 punti** (facile / medio / difficile / esperto), una volta per
     campionato e difficoltà. Vincendoli di fila a MEDIO il garage si riempie in
     circa due ore, una decina di minuti in meno che senza premi.
   - Il miglior piazzamento finale di ogni campionato, per difficoltà, resta
     nella lista; quanti ne hai conclusi e vinti è anche in I TUOI DATI.
-- **CLASSIFICHE**: tempi del pilota automatico di ogni auto su ciascuna delle 23 piste, per categoria.
+- **CLASSIFICHE**: tempi del pilota automatico di ogni auto su ciascuna delle 23 piste, per categoria: un giro
+  veloce e pulito sulla traiettoria ideale, a 1-4% dal limite dell'auto (il ritmo dell'avversario più veloce a ESPERTO).
 - **LE MIE PISTE**: **EDITOR PISTE** per disegnare una pista, e **PISTA DA
   FOTO** per fotografare una pista disegnata su un foglio, trascinare gli angoli
   del foglio e vedere il giro riconosciuto.
@@ -140,9 +147,9 @@ fallisce) lo dice, con un pulsante per tornare al menu, invece di una pagina ner
 Dieci piloti inventati (anagrammi scherzosi di campioni famosi). Ognuno ha due
 tratti di carattere (per ora descrittivi) e migliora UNA caratteristica dell'auto:
 grip, potenza, trazione, velocità di punta, grip in frenata, gomme, carico
-aerodinamico, fuoristrada, leggerezza, ripresa. I bonus valgono tutti circa lo 0,6%
-del tempo sul giro in media con l'auto di riferimento usata dal test, e ognuno
-rende di più su un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli avversari IA hanno un pilota.
+aerodinamico, fuoristrada, leggerezza, ripresa. Per un pilota al limite dell'auto
+di riferimento usata dal test un bonus vale in media dallo 0,1 all'1,5% del tempo
+sul giro, e ognuno rende di più su un tipo di pista diverso (`tests/drivers.test.ts` lo verifica). Anche gli avversari IA hanno un pilota.
 Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 
 ## Comandi
@@ -180,7 +187,7 @@ i pedali variano per marca. Niente force feedback nel browser.
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara.
   Senza `auto` l'auto è quella che prenderebbe una gara rapida (l'ultima usata, se aperta). Un'auto ancora bloccata
   si può guidare così, per provarla: non dà punti garage e non salva record né statistiche, e il gioco lo dice
-- `&difficolta=facile|medio|difficile` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
+- `&difficolta=facile|medio|difficile|esperto` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
   (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
 - `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri e difficoltà li dice il salvataggio (lo usa il menu)
 - `?lang=it|en` — la lingua
@@ -380,7 +387,7 @@ src/
   physics/            gomme (Pacejka) e auto (ruote, sospensioni, motore, cambio, aiuti)
   sim.ts              auto + pista: quota del suolo, erba, muri, ponti
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
-  ai/autopilot.ts     pilota automatico (demo, avversari, classifiche)
+  ai/                 pilota automatico (demo, avversari, classifiche): traiettoria, inviluppo di grip dell'auto, profilo di velocità del giro, guida
   realCars/           schede reali → parametri fisici, sagome laterali
   cars.ts garage.ts   catalogo auto, ordine del garage e sblocchi per pista
   drivers.ts          piloti: tratti e bonus sull'auto
@@ -388,7 +395,7 @@ src/
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
   data/               dati auto precalcolati, mappa del mondo per il mappamondo (compatta)
   render/             stile vettoriale, auto, pista, terreno, scenari, camera, notte e pioggia
-  opponents.ts slipstream.ts   il gruppo in gara: avversari IA, posizioni, scia
+  opponents.ts difficulty.ts slipstream.ts   il gruppo in gara: avversari IA e i loro livelli, posizioni, scia
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
   input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   motore, gomme e vento sintetizzati
