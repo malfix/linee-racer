@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
-import { FILL, LINE, segments } from './vector';
+import { FILL, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
@@ -262,7 +262,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
 /**
  * Opaque black asphalt: a filled strip under the whole carriageway (out to the
  * barriers on street circuits, past the kerbs on open tracks). It writes depth,
- * so nothing below or behind the road shows through; lines and skid marks are
+ * so nothing below or behind the road shows through; lines and tyre marks are
  * drawn on top of it (the fill is pushed back with polygon offset).
  */
 function buildRoadSurface(track: Track): THREE.Mesh[] {
@@ -414,49 +414,4 @@ function buildStartLine(track: Track): THREE.LineSegments {
     sf.push(cx - s0.tx * 1.5, y, cz - s0.tz * 1.5, cx + s0.tx * 1.5, y, cz + s0.tz * 1.5);
   }
   return segments(sf);
-}
-
-/** Skid marks: ring buffer of white line segments, written while tyres slide. */
-export class SkidMarks {
-  readonly object: THREE.LineSegments;
-  private pos: Float32Array;
-  private write = 0;
-  private filled = 0;
-  private last: ([number, number, number] | null)[] = [null, null, null, null];
-
-  constructor(private capacity = 6000) {
-    this.pos = new Float32Array(capacity * 6);
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    geom.setDrawRange(0, 0);
-    this.object = new THREE.LineSegments(geom, LINE);
-    this.object.frustumCulled = false;
-  }
-
-  /** wheel: 0..3, (x, y, z) contact point, sliding: whether to draw */
-  update(wheel: number, x: number, y: number, z: number, sliding: boolean): void {
-    const prev = this.last[wheel];
-    if (!sliding) { this.last[wheel] = null; return; }
-    if (!prev) { this.last[wheel] = [x, y, z]; return; }
-    if ((x - prev[0]) ** 2 + (z - prev[2]) ** 2 < 0.25) return;
-    const o = this.write * 6;
-    this.pos.set([prev[0], prev[1] + 0.03, prev[2], x, y + 0.03, z], o);
-    this.write = (this.write + 1) % this.capacity;
-    this.filled = Math.min(this.filled + 1, this.capacity);
-    this.last[wheel] = [x, y, z];
-    const geom = this.object.geometry;
-    // upload the one new segment, not the whole buffer (three clears the ranges
-    // after each upload; if nothing drew for a long while, fall back to all of it)
-    const attr = geom.attributes.position as THREE.BufferAttribute;
-    if (attr.updateRanges.length >= 32) attr.clearUpdateRanges();
-    else attr.addUpdateRange(o, 6);
-    attr.needsUpdate = true;
-    geom.setDrawRange(0, this.filled * 2);
-  }
-
-  clear(): void {
-    this.filled = 0; this.write = 0;
-    this.last = [null, null, null, null];
-    this.object.geometry.setDrawRange(0, 0);
-  }
 }

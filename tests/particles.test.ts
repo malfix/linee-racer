@@ -66,3 +66,66 @@ describe('particle buffer', () => {
     expect(attr.version).toBe(v1);
   });
 });
+
+describe('what the tyres throw up', () => {
+  /** colours of the drawn vertices, as r,g,b strings */
+  function colours(p: Particles): Set<string> {
+    const g = p.object.geometry, c = g.attributes.color.array as Float32Array;
+    const out = new Set<string>();
+    for (let k = 0; k < g.drawRange.count; k++) out.add([c[k * 3], c[k * 3 + 1], c[k * 3 + 2]].map((v) => v.toFixed(2)).join(','));
+    return out;
+  }
+
+  it('smoke comes at a rate with the amount, and none at all without sliding', () => {
+    const count = (amount: number): number => {
+      const p = new Particles();
+      for (let f = 0; f < 30; f++) p.smoke(0, 0, 0, 0, amount, 1 / 60);
+      p.update(1 / 60, camera);
+      return p.object.geometry.drawRange.count;
+    };
+    expect(count(0)).toBe(0);
+    expect(count(1)).toBeGreaterThan(count(0.3));
+    expect(count(0.3)).toBeGreaterThan(0);
+  });
+
+  it('grass and earth fly up from a wheel on the grass and fall back to the ground it stands on', () => {
+    const p = new Particles();
+    for (let f = 0; f < 30; f++) p.tufts(2, 5, 12, 5, 30, 0, 1, 1 / 60);
+    p.update(1 / 60, camera);
+    expect(p.object.geometry.drawRange.count).toBeGreaterThan(10);
+    // their own colours: not the white of a spark nor the grey of smoke
+    for (const c of colours(p)) expect(['0.20,0.55,0.24', '0.42,0.30,0.17']).toContain(c);
+    let min = Infinity;
+    for (let f = 0; f < 60 && p.object.geometry.drawRange.count > 0; f++) { min = Math.min(min, lowest(p)); p.update(1 / 60, camera); }
+    expect(min).toBeGreaterThan(12 - 0.2);
+    expect(p.object.geometry.drawRange.count).toBe(0); // and they are gone within a second
+  });
+
+  it('a kerb struck at speed flicks a few streaks, never more than a handful', () => {
+    const p = new Particles();
+    p.flick(0, 0, 0, 40, 0, 4);
+    p.update(1 / 120, camera);
+    expect(p.object.geometry.drawRange.count).toBe(8);
+    const q = new Particles();
+    q.flick(0, 0, 0, 40, 0, 500);
+    q.update(1 / 120, camera);
+    expect(q.object.geometry.drawRange.count).toBeLessThanOrEqual(12);
+  });
+
+  it('the pools are fixed: a field that smokes and ploughs the grass for minutes draws no more than they hold', () => {
+    const p = new Particles();
+    const g = p.object.geometry;
+    const position = g.attributes.position.array, color = g.attributes.color.array;
+    for (let f = 0; f < 60 * 120; f++) {
+      for (let k = 0; k < 32; k++) { p.smoke(k, k, 0, 0, 1, 1 / 60); p.tufts(k, k, 0, 5, 40, 0, 1, 1 / 60); }
+      if (f % 30 === 0) p.sparksAt(0, 1, 0, 1, 0, 20);
+      p.update(1 / 60, camera);
+      expect(g.drawRange.count * 3).toBeLessThanOrEqual(position.length);
+    }
+    expect(g.attributes.position.array).toBe(position);
+    expect(g.attributes.color.array).toBe(color);
+    p.clear();
+    p.update(1 / 60, camera);
+    expect(g.drawRange.count).toBe(0);
+  });
+});

@@ -12,6 +12,9 @@ import type { World } from './world';
 import type { CarInput } from '../physics/car';
 import { brakeLamp, brakePedal, packLamps } from '../render/lightRules';
 
+/** smoke and grass thrown up by an opponent further from the player than this are not drawn (m) */
+const AIRBORNE_RANGE = 350;
+
 /** what one driving frame shows: marks and smoke, the cars, the camera, the ghosts, the weather, the HUD */
 export function createView(deps: {
   world: World;
@@ -28,7 +31,7 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, skids, particles, carModel, looks } = deps.world;
+  const { track, car, sim, traces, particles, carModel, looks } = deps.world;
   /** the opponents' brake lights this frame (reused: no allocation while driving) */
   const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
@@ -59,17 +62,11 @@ export function createView(deps: {
     const trackHint = state.trackHint;
     const debugView = state.debugView;
 
-    // skid marks
-    {
-      const s = Math.sin(car.heading), c = Math.cos(car.heading);
-      car.wheels.forEach((w, i) => {
-        const wx = car.x + s * w.x + c * w.y;
-        const wz = car.z + c * w.x - s * w.y;
-        const spinning = Math.abs(w.omega * car.p.wheelRadius) > 3;
-        skids.update(i, wx, w.ground, wz, w.sliding && !onGrass && w.Fz > 0 && (car.speed > 3 || spinning));
-        // tyre smoke (dust on grass) from wheels sliding hard
-        if (w.Fz > 0 && w.slip > 1.3 && (car.speed > 3 || spinning)) particles.smoke(i, wx, w.ground, wz, Math.min(1, (w.slip - 1.3) * 1.5), dt);
-      });
+    // what the tyres leave on the track and in the air: the player's, and the opponents' (far away, only what stays)
+    traces.car(0, car, dt);
+    for (let k = 0; k < rivalCars.length; k++) {
+      const rc = rivalCars[k].r.car;
+      traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE);
     }
 
     carModel.update(car);

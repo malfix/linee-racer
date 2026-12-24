@@ -59,7 +59,7 @@ function control(opts: { state?: RaceState; gearbox?: 'manuale' | 'automatico' }
   };
   const params = new URLSearchParams('pista=monza&auto=mini-cooper-s');
   const world = {
-    track, trackKey: 'monza', trackEntry: { name: 'Monza' }, car, sim, skids: { clear: log('skids.clear') },
+    track, trackKey: 'monza', trackEntry: { name: 'Monza' }, car, sim, traces: { moved: log('traces.moved') },
     setup: { gearbox: opts.gearbox ?? 'automatico' },
   } as unknown as World;
   const ctl = createSessionControl({
@@ -87,7 +87,7 @@ describe('restart in practice', () => {
     c.flashQ.push('giro migliore 1:00.00');
     c.ctl.restart();
     expect(c.placed).toEqual([track.length - 40]);
-    expect(c.calls).toEqual(expect.arrayContaining(['skids.clear', 'laps.restart', 'clearCountdown']));
+    expect(c.calls).toEqual(expect.arrayContaining(['traces.moved', 'laps.restart', 'clearCountdown']));
     expect(c.audio.calls).toContain('silenceRivals');
     expect(c.flashQ.busy).toBe(false);
   });
@@ -194,7 +194,7 @@ describe('restart in the middle of a race', () => {
     expect(sim.trackIndex).toBe(fresh.player.hint); // the physics looks for the car from the grid again
     // the models draw the new field's cars, not the ones of the race that was left
     models.forEach((rc, k) => { expect(rc.r).toBe(fresh.racers[k + 1]); expect(rc.m.seen).toEqual([fresh.racers[k + 1].car]); });
-    expect(c.calls).toEqual(expect.arrayContaining(['skids.clear', 'laps.restart', 'clearCountdown', 'chase.snap']));
+    expect(c.calls).toEqual(expect.arrayContaining(['traces.moved', 'laps.restart', 'clearCountdown', 'chase.snap']));
     expect(c.placed).toEqual([]); // the grid places the car, not the practice start
 
     // the countdown runs and is announced again

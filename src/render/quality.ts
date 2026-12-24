@@ -6,8 +6,8 @@
  * (src/render/postfx.ts, src/race/stage.ts): on a slow GPU that, not the
  * game logic, is what a frame waits for. Each step keeps the vector look and
  * gives up what shows least first: the glow, then pixels and the reflections
- * on a wet road, then samples, the trackside detail, most of the spray and
- * the light on the asphalt. (The headlights lighting the lines at night and
+ * on a wet road and the oldest tyre marks, then samples, the trackside detail,
+ * most of the spray and the light on the asphalt. (The headlights lighting the lines at night and
  * the lamps of the cars stay at every step: they are what the night is read by.)
  *
  * IMPOSTAZIONI → GRAFICA → QUALITÀ: AUTOMATICA (the default) measures the
@@ -36,14 +36,16 @@ export interface QualityLevel {
   spray: number;
   /** the asphalt shows the pool of the headlights at night and the sky's sheen in the rain; without it, it is the plain black fill */
   roadGlow: boolean;
+  /** share of the tyre marks on the track that is drawn, the newest first (src/render/tyreMarks.ts) */
+  marks: number;
 }
 
 /** from the full picture down; AUTOMATICA walks this list one step at a time */
 export const QUALITY_LEVELS: readonly QualityLevel[] = [
-  { scale: 1, samples: 4, glow: true, detail: true, mirror: true, spray: 1, roadGlow: true },
-  { scale: 1, samples: 4, glow: false, detail: true, mirror: true, spray: 1, roadGlow: true },
-  { scale: 0.75, samples: 4, glow: false, detail: true, mirror: false, spray: 0.5, roadGlow: true },
-  { scale: 0.6, samples: 2, glow: false, detail: false, mirror: false, spray: 0.25, roadGlow: false },
+  { scale: 1, samples: 4, glow: true, detail: true, mirror: true, spray: 1, roadGlow: true, marks: 1 },
+  { scale: 1, samples: 4, glow: false, detail: true, mirror: true, spray: 1, roadGlow: true, marks: 1 },
+  { scale: 0.75, samples: 4, glow: false, detail: true, mirror: false, spray: 0.5, roadGlow: true, marks: 0.5 },
+  { scale: 0.6, samples: 2, glow: false, detail: false, mirror: false, spray: 0.25, roadGlow: false, marks: 0.25 },
 ];
 
 /** the step a manual choice stays on */

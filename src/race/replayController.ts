@@ -32,7 +32,7 @@ export function createReplay(deps: {
 }) {
   const { state, laps, overlay, audio, input, hud, chase, say, pause, showResults } = deps;
   const { camera } = deps.stage;
-  const { track, car, carModel } = deps.world;
+  const { track, car, carModel, particles } = deps.world;
   const { ghostView, rivalView } = deps.ghosts;
 
   const tvCams = tvCameras(track);
@@ -52,6 +52,7 @@ export function createReplay(deps: {
     document.body.classList.add('replay-mode');
     ghostView.model.root.visible = false;
     rivalView.model.root.visible = false;
+    particles.clear(); // smoke hanging where the cars were when the replay was asked for is not part of it
     audio.silenceRivals(); // a replay stores where the others were, not their engines
     audio.suspend(false);
     input.drain();
