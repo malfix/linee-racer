@@ -121,8 +121,9 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - **GRAFICA**: qualità, camera, stile del rilievo, cielo, colori. **QUALITÀ** è
     **AUTOMATICA** di serie: il gioco misura i fotogrammi mentre guidi e, quando il
     dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione
-    e riflessi sul bagnato, poi i dettagli a bordo pista, gran parte degli spruzzi e
-    la luce sull'asfalto, e li rimette quando torna margine; ALTA, MEDIA e BASSA restano fisse;
+    e riflessi sul bagnato, poi i dettagli a bordo pista, gran parte degli spruzzi, i segni
+    di gomma più vecchi e la luce sull'asfalto, e li rimette quando torna margine;
+    ALTA, MEDIA e BASSA restano fisse (BASSA disegna il quarto più recente dei segni di gomma);
   - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
     gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
     chiptune e big beat in gara (un brano per pista), più calma nei menu;
@@ -217,6 +218,20 @@ parte della vista a chi segue da vicino; le gocce si allungano con la tua
 velocità, e di notte si vedono solo nei fasci dei fari. L'aderenza è quella
 della fisica (tutta la strada è bagnata allo stesso modo: non c'è una
 traiettoria che si asciuga, quindi non è disegnata).
+
+**La pista ricorda la sessione.** Una gomma che nella fisica striscia (freni
+bloccati, pattinamento, una sbandata: scorrimento oltre il picco di aderenza,
+per il carico su quella ruota) lascia il suo segno su asfalto e cordoli, le tue
+come quelle degli avversari; sull'erba le ruote lasciano solchi e alzano erba e
+terra; una ruota che striscia forte fuma, meno sotto la pioggia. Dove le auto
+strisciano giro dopo giro i segni si sommano. Restano durante la pausa e dopo
+RICOMINCIA (che rimette a posto le auto, non la pista), e un replay mostra la
+pista com'è adesso; spariscono quando lasci la sessione. Si tengono gli ultimi
+16 000 tratti, i più vecchi sfumano. Un segno non è una riga nera, che
+sull'asfalto nero non si vedrebbe: di giorno sono le nervature grigie e tenui
+di un battistrada, di notte una striscia più scura nella chiazza dei fari,
+sotto la pioggia una striscia opaca nel riflesso. I segni sono solo disegno:
+l'aderenza è la stessa con o senza.
 
 ## Auto
 

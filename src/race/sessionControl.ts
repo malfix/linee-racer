@@ -28,11 +28,15 @@ export function createSessionControl(deps: {
   startS: number;
 }) {
   const { state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS } = deps;
-  const { track, trackKey, car, sim, skids, setup } = deps.world;
+  const { track, trackKey, car, sim, traces, setup } = deps.world;
 
-  /** the session from the start: in a race the whole field goes back to the grid */
+  /**
+   * The session from the start: in a race the whole field goes back to the grid.
+   * The track is the one that was driven on: the marks the tyres left stay
+   * (they go with the session, when the page is left).
+   */
   function restart(): void {
-    skids.clear();
+    traces.moved();
     laps.restart();
     flashQ.clear();
     hud.clearCountdown();
@@ -86,6 +90,7 @@ export function createSessionControl(deps: {
     if (state.field && !state.field.started) return; // on the grid there is nowhere to go back to
     // a recovery, not a pit stop: the tyres keep their temperatures
     const temps = car.wheels.map((w) => w.temp);
+    traces.moved();
     placeOnTrack(track.closest(car.x, car.z, state.trackHint).s);
     car.wheels.forEach((w, i) => { w.temp = temps[i]; });
     if (laps.timer.lapStart !== null && laps.timer.clean) say('giro non valido', 'void');

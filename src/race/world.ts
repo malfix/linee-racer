@@ -5,7 +5,9 @@ import { sessionCar } from '../menu/lastChoice';
 import { applyDriver, driverById } from '../drivers';
 import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
-import { buildTrackModel, SkidMarks } from '../render/trackModel';
+import { buildTrackModel } from '../render/trackModel';
+import { TyreMarks } from '../render/tyreMarks';
+import { TyreTraces } from '../render/tyreTraces';
 import { parseLook } from '../render/elevation';
 import { trackLabel } from '../analytics';
 import { CAR_COLORS } from '../realCars/colors';
@@ -41,10 +43,12 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
   const night = (params.get('ora') ?? setup.time) === 'notte';
   scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night }));
-  const skids = new SkidMarks();
+  // what the tyres leave: marks that stay on the track for the session, smoke and grass that pass
+  const marks = new TyreMarks({ night, wet: rain });
   const particles = new Particles();
+  const traces = new TyreTraces(marks, particles, rain);
   scene.add(particles.object);
-  scene.add(skids.object);
+  scene.add(marks.object);
 
   // a link without a car drives what a quick race would; a locked one is driven as a guest
   const { car: carEntry, guest: guestCar } = sessionCar(params.get('auto'));
@@ -80,7 +84,7 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
-  stage.watchQuality((q) => atmosphere.setQuality(q));
+  stage.watchQuality((q) => { atmosphere.setQuality(q); marks.setShare(q.marks); });
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: LoftCarModel[] = [carModel];
   const refreshModels = () => {
@@ -107,7 +111,7 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
     : null;
 
   return {
-    trackEntry, trackKey, statsTrack, track, setup, cfg, skids, particles,
+    trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
     colorOf, carModel, models, refreshModels, looks,
   };

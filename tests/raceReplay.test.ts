@@ -60,7 +60,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
   const laps = { lastLapClip: opts.lap ?? null, replayBuf: opts.recent ?? recording(0) };
   const replay = createReplay({
-    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel } as never, stage: { camera } as never, state,
+    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel, particles: { clear: () => { calls.push('particles.clear'); } } } as never, stage: { camera } as never, state,
     laps: laps as never, ghosts: { ghostView: ghost, rivalView: rival } as never,
     overlay: { closeMenu: () => { calls.push('closeMenu'); } } as never, audio: audio as never, input: input as never,
     hud: { setReplayInfo: (text: string | null) => { captions.push(text); } } as never,
@@ -97,7 +97,8 @@ describe('opening a replay', () => {
     r.replay.start('recent');
     expect(r.replay.active).toBe(true);
     expect(r.replay.playing).toBe(true);
-    expect(r.calls).toEqual(['closeMenu', 'input.drain']);
+    // (the smoke hanging where the cars were when it was asked for is not part of it)
+    expect(r.calls).toEqual(['closeMenu', 'particles.clear', 'input.drain']);
     expect(page.body.classList.contains('replay-mode')).toBe(true);
     expect(page.body.classList.contains('results-mode')).toBe(false);
     expect(r.ghost.model.root.visible).toBe(false);

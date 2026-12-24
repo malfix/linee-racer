@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Track } from '../src/track/track';
 import { TRACK_MONACO } from '../src/track/monaco';
 import { allTracks } from '../src/tracks';
-import { buildTrackModel, CoverProbe, HIDDEN_ROAD, SkidMarks } from '../src/render/trackModel';
+import { buildTrackModel, CoverProbe, HIDDEN_ROAD } from '../src/render/trackModel';
 import { buildTerrain } from '../src/render/terrain';
 
 function bounds(t: Track) {
@@ -96,27 +96,4 @@ describe('ground crosses', () => {
     }
     expect(buildTrackModel(track, 'verde').getObjectByName('ground-crosses')).toBeUndefined();
   }, 60_000);
-});
-
-describe('skid marks', () => {
-  it('upload only the new segment', () => {
-    const skids = new SkidMarks(100);
-    const attr = skids.object.geometry.attributes.position as THREE.BufferAttribute;
-    const v0 = attr.version;
-    skids.update(0, 0, 5, 0, true); // first point: nothing to draw yet
-    expect(attr.version).toBe(v0);
-    skids.update(0, 1, 5, 0, true);
-    expect(attr.version).toBe(v0 + 1);
-    expect(attr.updateRanges).toEqual([{ start: 0, count: 6 }]);
-    expect(skids.object.geometry.drawRange.count).toBe(2);
-    skids.update(0, 2, 5, 0, true);
-    expect(attr.updateRanges).toEqual([{ start: 0, count: 6 }, { start: 6, count: 6 }]);
-    // the renderer clears the ranges after each upload
-    attr.clearUpdateRanges();
-    skids.update(0, 3, 5, 0, true);
-    expect(attr.updateRanges).toEqual([{ start: 12, count: 6 }]);
-    // if nothing was drawn for a long while the list does not grow without end
-    for (let x = 4; x < 80; x++) skids.update(0, x, 5, 0, true);
-    expect(attr.updateRanges.length).toBeLessThanOrEqual(32);
-  });
 });

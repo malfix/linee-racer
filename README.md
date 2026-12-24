@@ -128,8 +128,9 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   - **GRAFICA** (graphics): quality, camera, terrain style, sky, colours. **QUALITÀ** is
     **AUTOMATICA** by default: the game measures the frame time while you drive and, when
     the device does not hold 60 frames a second, gives up the glow first, then resolution
-    and the reflections on a wet road, then the trackside detail, most of the spray and
-    the light on the asphalt, and puts them back when there is room again; ALTA, MEDIA and BASSA stay fixed;
+    and the reflections on a wet road, then the trackside detail, most of the spray, the
+    older tyre marks and the light on the asphalt, and puts them back when there is room again;
+    ALTA, MEDIA and BASSA stay fixed (BASSA draws the newest quarter of the tyre marks);
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
     disco, chiptune and big beat in a race (one piece per track), calmer in the menus;
@@ -222,6 +223,19 @@ car lifts a plume of spray that grows with its speed and hides part of the view
 of whoever follows closely; the drops streak with your own speed, and at night
 show only in the beams. The grip is the physics' (the whole road is equally
 wet: there is no drying line, so none is drawn).
+
+**The track remembers the session.** A tyre that slides in the physics (locked
+brakes, wheelspin, a slide: slip past the peak of the grip, times the load on
+that wheel) leaves its mark on the asphalt and on the kerbs, yours and the
+opponents' alike; on the grass the wheels leave ruts and throw up grass and
+earth; a wheel sliding hard smokes, less in the rain. Where the cars slide lap
+after lap the marks add up. They stay through a pause and through a restart
+(RICOMINCIA puts the cars back, not the track), and a replay shows the track as
+it is now; they go when you leave the session. The last 16 000 pieces are kept,
+the oldest fading out. A mark is not a black line, which would not show on
+black asphalt: by day it is the faint grey ribs of a tread, at night a darker
+streak in the pool of the headlights, in the rain a dull streak in the sheen.
+The marks are a picture only: the grip is the same with or without them.
 
 ## Cars
 

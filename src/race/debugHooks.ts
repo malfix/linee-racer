@@ -35,7 +35,7 @@ export function installPerfMeter(renderer: THREE.WebGLRenderer) {
 /** window.__lineeDebug: what the browser tests (tools/*.mjs) read and drive */
 export function installDebugHook(deps: { world: World; stage: Stage; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
   const { stage, state, input, timer, audio } = deps;
-  const { car, track, sim } = deps.world;
+  const { car, track, sim, marks } = deps.world;
   (window as unknown as Record<string, unknown>).__lineeDebug = {
     car, track, sim, input, timer,
     get field() { return state.field; },
@@ -54,6 +54,8 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
     set warp(n: number) { state.debugWarp = n; },
     get finish() { return state.finish; },
+    /** the tyre marks on the track (src/render/tyreMarks.ts): segments laid and kept, the bytes they hold; a test can lay its own */
+    marks,
     /** what the renderer holds on the GPU (leak checks): geometries, textures, shader programs */
     get gpu() { return { ...stage.renderer.info.memory, programs: stage.renderer.info.programs?.length ?? 0 }; },
     /** the quality step being drawn; setting one draws at it (the automatic choice may move it again) */
