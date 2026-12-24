@@ -16,6 +16,7 @@ import type { Sound } from './sound';
 import type { Stage } from './stage';
 import type { RaceState, Say } from './state';
 import type { World } from './world';
+import type { Steps } from '../util/steps';
 
 /** waiting for the start: handbrake (holding the brake at a standstill would engage reverse) */
 const ON_GRID: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
@@ -32,14 +33,14 @@ const READ_WAIT = 8;
 /** the cars still racing are given this long after the player's flag (s) */
 const FINISH_WINDOW = 60;
 
-/** the race against the AI (?gara=laps): the field and its cars, built once */
-export function buildField(deps: {
+/** the race against the AI (?gara=laps): the field and its cars, built once, a car at a time (src/util/steps.ts) */
+export function* buildFieldSteps(deps: {
   world: World;
   stage: Stage;
   state: RaceState;
   autopilot: Autopilot | null;
   chase: ChaseCamera;
-}): void {
+}): Steps<void> {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
   const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, colorOf, models, atmosphere } = deps.world;
@@ -59,21 +60,26 @@ export function buildField(deps: {
     ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, round?.drivers, cfg.difficulty, rivalsPace, round?.skills)
     : null;
   state.field = field;
-  state.rivalCars = field
-    ? field.racers.slice(1).map((r, k) => {
-        // same model as yours, each in its own colour (none close to yours)
-        const own = colorOf(carEntry.id);
-        const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
-        const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
-        r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
-        const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color, night });
-        scene.add(m.root);
-        models.push(m);
-        r.car.rain = rain;
-        atmosphere.addCar(m, r.car.p.b, r.car.p.trackWidth / 2);
-        return { r, m };
-      })
-    : [];
+  const rivalCars: RaceState['rivalCars'] = [];
+  if (field) {
+    const rivals = field.racers.slice(1);
+    for (let k = 0; k < rivals.length; k++) {
+      yield;
+      const r = rivals[k];
+      // same model as yours, each in its own colour (none close to yours)
+      const own = colorOf(carEntry.id);
+      const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
+      const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
+      r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
+      const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color, night });
+      scene.add(m.root);
+      models.push(m);
+      r.car.rain = rain;
+      atmosphere.addCar(m, r.car.p.b, r.car.p.trackWidth / 2);
+      rivalCars.push({ r, m });
+    }
+  }
+  state.rivalCars = rivalCars;
   if (field) {
     chase.snap(car);
     state.trackHint = field.player.hint;

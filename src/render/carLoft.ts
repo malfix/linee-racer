@@ -68,20 +68,34 @@ export class SilhouetteMesh {
     const faces = idx.length / 3;
     this.normals = new Float32Array(faces * 3);
     this.centers = new Float32Array(faces * 3);
-    const map = new Map<string, number[]>();
+    // merge by position: sections share vertices only by value. Each vertex is
+    // named once (the place it is at, to a tenth of a millimetre) and an edge
+    // is the pair of its ends' names: text is built per vertex, not six times per face
+    const places = new Map<string, number>();
+    const count = pos.length / 3;
+    const place = new Int32Array(count);
+    for (let v = 0; v < count; v++) {
+      const key = `${pos[v * 3].toFixed(4)},${pos[v * 3 + 1].toFixed(4)},${pos[v * 3 + 2].toFixed(4)}`;
+      let id = places.get(key);
+      if (id === undefined) { id = places.size; places.set(key, id); }
+      place[v] = id;
+    }
+    const map = new Map<number, number[]>();
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const ab = new THREE.Vector3(), ac = new THREE.Vector3(), n = new THREE.Vector3();
+    const ends = [0, 0, 0, 0];
     for (let f = 0; f < faces; f++) {
       const i0 = idx[f * 3], i1 = idx[f * 3 + 1], i2 = idx[f * 3 + 2];
       a.fromArray(pos, i0 * 3); b.fromArray(pos, i1 * 3); c.fromArray(pos, i2 * 3);
-      const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
+      n.copy(ab.subVectors(b, a)).cross(ac.subVectors(c, a));
       if (n.lengthSq() > 0) n.normalize();
       n.toArray(this.normals, f * 3);
       this.centers[f * 3] = (a.x + b.x + c.x) / 3; this.centers[f * 3 + 1] = (a.y + b.y + c.y) / 3; this.centers[f * 3 + 2] = (a.z + b.z + c.z) / 3;
-      for (const [p, q] of [[i0, i1], [i1, i2], [i2, i0]]) {
-        // merge by position: sections share vertices only by value
-        const kp = `${pos[p * 3].toFixed(4)},${pos[p * 3 + 1].toFixed(4)},${pos[p * 3 + 2].toFixed(4)}`;
-        const kq = `${pos[q * 3].toFixed(4)},${pos[q * 3 + 1].toFixed(4)},${pos[q * 3 + 2].toFixed(4)}`;
-        const key = kp < kq ? `${kp}|${kq}` : `${kq}|${kp}`;
+      ends[0] = i0; ends[1] = i1; ends[2] = i2; ends[3] = i0;
+      for (let k = 0; k < 3; k++) {
+        const p = ends[k], q = ends[k + 1];
+        const lo = Math.min(place[p], place[q]), hi = Math.max(place[p], place[q]);
+        const key = lo * count + hi;
         const e = map.get(key);
         if (e) e.push(f); else map.set(key, [p, q, f]);
       }

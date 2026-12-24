@@ -3,16 +3,18 @@ import type { Track } from '../track/track';
 import { FILL, segments, vectorSolid } from './vector';
 import { buildBankingGeometry } from '../track/banking';
 import type { HeightAt } from './terrain';
+import type { Steps } from '../util/steps';
 
 /**
  * Monza: a few references only — the old high-speed banking (from OSM),
  * grandstands on the main straight opposite the pits, and the park's trees.
+ * Built a piece at a time (src/util/steps.ts): the banking, then the trees a row at a time.
  */
-export function buildMonzaScenery(
+export function* buildMonzaScenerySteps(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
   ground?: HeightAt,
-): THREE.Group {
+): Steps<THREE.Group> {
   const g = new THREE.Group();
   const f = track.data.features ?? {};
   let seed = 11;
@@ -21,6 +23,7 @@ export function buildMonzaScenery(
   // ---- old banking: a sloped concrete wall rising outwards (black fill + lines) ----
   // trimmed where it merges with the main straight, on a bridge where the road passes under it
   const bank = buildBankingGeometry(track, f.banking ?? []);
+  yield;
   const bankLines: number[] = [];
   const bankFill: number[] = [];
   bank.quads.forEach(({ a0, b0, a1, b1 }, i) => {
@@ -54,6 +57,7 @@ export function buildMonzaScenery(
   const tris: number[] = [];
   const grid = 26;
   for (let x = b.minX - 250; x <= b.maxX + 250; x += grid) {
+    yield;
     for (let z = b.minZ - 250; z <= b.maxZ + 250; z += grid) {
       if (rnd() > 0.22) continue;
       const tx = x + (rnd() - 0.5) * grid, tz = z + (rnd() - 0.5) * grid;

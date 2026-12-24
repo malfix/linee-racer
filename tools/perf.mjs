@@ -8,6 +8,8 @@
 // What is measured, on the heaviest scenes, with the autopilot driving:
 //  - peak draw calls / triangles / line segments per frame (all render passes):
 //    deterministic, the real guard against scenery growing out of hand
+//    (the second or two of the entrance, when the camera comes down from above
+//    the whole circuit, are counted apart and shown for information)
 //  - CPU cost of the game logic (physics 1 kHz + AI + HUD) per second of
 //    driving, in ms: independent of the frame rate (CI renders in software,
 //    slowly, and runs more physics steps per frame). CI machines vary, so the
@@ -66,7 +68,7 @@ for (const s of SCENES) {
     calls: p.calls, triangles: p.triangles, lines: p.lines,
     logicMsPerSec: +((p.logicMs.reduce((a, b) => a + b, 0) / Math.max(1, p.dtMs.reduce((a, b) => a + b, 0))) * 1000).toFixed(1),
   };
-  info[s.key] = { renderMedianMs: +pct(p.renderMs, 0.5).toFixed(2), fps: +(1000 / Math.max(1, pct(p.dtMs, 0.5))).toFixed(0) };
+  info[s.key] = { renderMedianMs: +pct(p.renderMs, 0.5).toFixed(2), fps: +(1000 / Math.max(1, pct(p.dtMs, 0.5))).toFixed(0), entrance: p.entrance };
 }
 await browser.close();
 await server.close();
@@ -104,6 +106,7 @@ for (const [k, m] of Object.entries(measured)) {
   }
 }
 for (const [k, m] of Object.entries(info)) console.log(`${k.padEnd(10)} (info) render call ${m.renderMedianMs} ms median, ${m.fps} fps`);
+for (const [k, m] of Object.entries(info)) if (m.entrance?.calls) console.log(`${k.padEnd(10)} (info) entrance, the whole circuit from above: ${m.entrance.calls} calls, ${m.entrance.triangles} triangles, ${m.entrance.lines} lines at most`);
 const menuThree = [...pages.menu].filter((f) => f.startsWith('three-'));
 console.log(`menu page  (info) ${pages.menu.size} JS files${menuThree.length ? `, among them ${menuThree.join(', ')}: the title screen still downloads three.js` : ', three.js not among them'}`);
 if (errors.length) console.log(`page errors:\n${errors.join('\n')}`);

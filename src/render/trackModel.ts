@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { FILL, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
-import { buildTerrain } from './terrain';
+import { buildTerrainSteps } from './terrain';
+import { runNow, type Steps } from '../util/steps';
 import { buildBrakeBoards } from './brakeBoards';
 import { bridgeSpans, buildBridges, onBridge, overAir } from './bridge';
 import { TUNNEL_FLOOR, TUNNEL_WALL_GAP, type CorridorOptions } from './groundCut';
@@ -27,7 +28,7 @@ const TUNNEL_LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
 TUNNEL_LINE.userData.light = { emissive: true };
 /** barrier and post lines: grey, apart from the white road edges */
 const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
-import { buildMonzaScenery } from './monzaScenery';
+import { buildMonzaScenerySteps } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 import { buildTrackside } from './trackside';
 import { mirrored, REFLECTIONS } from './nightLight';
@@ -75,7 +76,22 @@ export class CoverProbe {
 
 /** Builds all static line geometry of a track (heights included). */
 export function buildTrackModel(track: Track, style: ElevationStyle | ElevationLook = 'nero', conditions: Conditions = {}): THREE.Group {
-  const g = new THREE.Group();
+  return runNow(buildTrackModelSteps(track, style, conditions));
+}
+
+/**
+ * buildTrackModel a piece at a time (src/util/steps.ts), into `g`: a group
+ * already in a scene shows each part as it is added. The parts it names, in
+ * the order they are built: "road" (lines, kerbs, asphalt, barriers, tunnels),
+ * the terrain ("landscape", "ground", "cut", then "terrain" when it is
+ * drawn), "scenery", "trackside" and "horizon".
+ */
+export function* buildTrackModelSteps(
+  track: Track,
+  style: ElevationStyle | ElevationLook = 'nero',
+  conditions: Conditions = {},
+  g: THREE.Group = new THREE.Group(),
+): Steps<THREE.Group> {
   const S = track.samples;
   const n = S.length;
   const lift = 0.02;
@@ -155,6 +171,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
 
   g.add(buildStartLine(track));
   g.add(buildBrakeBoards(track));
+  yield 'road';
 
   // bounds
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -170,7 +187,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const corridor: CorridorOptions = { open: (i) => overAir(spans, i, n), tunnel: (i) => floors[i] === 1 };
   if (track.data.scenery === 'monaco') {
     // ground: shoulders under the road, hills rising inland, sea level on the sea side
-    const terrain = buildTerrain(track, bounds, {
+    const terrain = yield* buildTerrainSteps(track, bounds, {
       isSea: (q) => isMonacoSea(track, q, 10),
       inlandRise: 0.2,
       inlandMax: 80,
@@ -179,19 +196,25 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       corridor,
     });
     g.add(terrain.group);
+    yield 'terrain';
     g.add(buildMonacoScenery(track, bounds));
+    yield 'scenery';
     g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
-    const terrain = buildTerrain(track, bounds, { contourStep: 5, style, corridor });
+    const terrain = yield* buildTerrainSteps(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
-    g.add(buildMonzaScenery(track, bounds, terrain.heightAt));
+    yield 'terrain';
+    g.add(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt));
+    yield 'scenery';
     g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
   } else {
-    const terrain = buildTerrain(track, bounds, { style, corridor });
+    const terrain = yield* buildTerrainSteps(track, bounds, { style, corridor });
     g.add(terrain.group);
+    yield 'terrain';
     if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
     if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt, conditions));
+    yield 'scenery';
     g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
     // on the ground (not at height zero, under it); a look that already draws a
@@ -216,6 +239,8 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       g.add(cl);
     }
   }
+
+  yield 'trackside';
 
   // mountain range on the horizon; on Monaco the sea side (south-east) stays flat
   const ridge: number[] = [];
@@ -255,6 +280,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     g.add(new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ color: brown, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
   }
   g.add(ridgeLines);
+  yield 'horizon';
 
   return g;
 }

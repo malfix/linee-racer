@@ -231,6 +231,35 @@
         body:not(.booted)::after { animation: none; opacity: 0.6; }
       }
 
+      /* ---- entrance of a race (src/race/entrance.ts): the outline of the circuit, a pen going round it
+         as the session is built, the circuit itself appearing under it; then it fades as the camera comes down ---- */
+      #entrance { position: fixed; inset: 0; z-index: 40; pointer-events: none; transition: opacity 0.5s ease-out; }
+      #entrance.done { opacity: 0; }
+      #entrance svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #entrance path { fill: none; stroke: #fff; stroke-linejoin: round; stroke-linecap: round; }
+      #entrance .lap { stroke-width: 1; opacity: 0.3; }
+      #entrance .pen {
+        stroke-width: 2.2; stroke-dasharray: 1; stroke-dashoffset: 1;
+        filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
+        transition: stroke-dashoffset 0.3s linear;
+      }
+      #entrance .caption {
+        position: absolute; left: 0; right: 0; bottom: max(20px, 7vh); text-align: center;
+        color: #fff; font: 12px ui-monospace, Menlo, monospace; letter-spacing: 0.24em; opacity: 0.75;
+        text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+      }
+      /* the instruments wait for the race */
+      body.entering :is(.hud, .gauge, #touch, #help, #flash, #telemetry) { visibility: hidden; }
+      @keyframes hud-in { from { opacity: 0; } }
+      body.race-mode:not(.entering) :is(.hud, .gauge) { animation: hud-in 0.6s ease-out; }
+      /* less motion asked of the system: the outline, whole and still, on black; then a fade to the grid */
+      #entrance.still { background: #000; }
+      #entrance.still .pen { display: none; }
+      #entrance.still .lap { opacity: 0.9; filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.6)); }
+      @media (prefers-reduced-motion: reduce) {
+        body.race-mode:not(.entering) :is(.hud, .gauge) { animation: none; }
+      }
+
       /* ---- start-up failure panel (src/boot.ts) ---- */
       #fatal {
         position: fixed; inset: 0; z-index: 100; background: #000; color: #fff;

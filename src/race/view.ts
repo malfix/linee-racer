@@ -93,6 +93,8 @@ export function createView(deps: {
       camera.lookAt(aerial.x, 0, aerial.z);
     } else {
       chase.update(car, dt);
+      // the entrance: the camera on its way down from above the circuit
+      if (state.intro && !state.intro(dt)) state.intro = null;
       if (debugView) {
         camera.position.set(debugView[0], debugView[1], debugView[2]);
         camera.lookAt(debugView[3], debugView[4], debugView[5]);

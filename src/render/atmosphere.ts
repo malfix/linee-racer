@@ -42,6 +42,25 @@ const JUMP = 140;
 const MIST_NIGHT = new THREE.Color(0.55, 0.56, 0.6);
 const MIST_DAY = new THREE.Color(0.74, 0.78, 0.82);
 
+/**
+ * At night every material in the scene answers the headlights (unless it
+ * shines by itself, or is the black fill). Safe to call again: a material is
+ * taken in once. The Atmosphere does it for what a session adds to the scene;
+ * the entrance of a race (src/race/entrance.ts) for a track still being built.
+ */
+export function dressForNight(scene: THREE.Object3D, each?: (o: THREE.Object3D) => void): void {
+  scene.traverse((o) => {
+    each?.(o);
+    if (!(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
+    const m = o.material as THREE.Material;
+    if (Array.isArray(m) || m === FILL || m.userData.nl || (m as { fog?: boolean }).fog === false) return;
+    const how = m.userData.light as { emissive?: boolean; floor?: number; gain?: number } | undefined;
+    if (how?.emissive) return;
+    if (m instanceof THREE.ShaderMaterial && !m.fragmentShader.includes('#include <fog_fragment>')) return;
+    lit(m, { night: true, floor: how?.floor, gain: how?.gain });
+  });
+}
+
 export class Atmosphere {
   readonly rain: Rain | null;
   private readonly spray: Spray | null;
@@ -111,16 +130,9 @@ export class Atmosphere {
    */
   adopt(): void {
     this.reflections.length = 0;
-    this.scene.traverse((o) => {
-      if (o.name === REFLECTIONS) this.reflections.push(o);
-      if (!this.night || !(o instanceof THREE.Mesh || o instanceof THREE.LineSegments)) return;
-      const m = o.material as THREE.Material;
-      if (Array.isArray(m) || m === FILL || m.userData.nl || (m as { fog?: boolean }).fog === false) return;
-      const how = m.userData.light as { emissive?: boolean; floor?: number; gain?: number } | undefined;
-      if (how?.emissive) return;
-      if (m instanceof THREE.ShaderMaterial && !m.fragmentShader.includes('#include <fog_fragment>')) return;
-      lit(m, { night: true, floor: how?.floor, gain: how?.gain });
-    });
+    const list = (o: THREE.Object3D): void => { if (o.name === REFLECTIONS) this.reflections.push(o); };
+    if (this.night) dressForNight(this.scene, list);
+    else this.scene.traverse(list);
   }
 
   /** shed what the quality step says (src/render/quality.ts) */

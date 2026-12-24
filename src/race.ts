@@ -11,7 +11,7 @@ import { Autopilot } from './ai/autopilot';
 import { TouchControls } from './touch';
 import { FlashQueue } from './race/flashQueue';
 import { createAids } from './race/aids';
-import { championshipRace } from './race/championship';
+import { championshipRace, type ChampionshipRace } from './race/championship';
 import { installAutoPause } from './race/autoPause';
 import { installDebugHook, installPerfMeter } from './race/debugHooks';
 import { createFrameLoop } from './race/frameLoop';
@@ -21,7 +21,10 @@ import { createLapSession } from './race/lapSession';
 import { createOverlay } from './race/overlay';
 import { createPauseMenu } from './race/pauseMenu';
 import { createPlacer } from './race/placement';
-import { buildField, createRaceFlow } from './race/raceFlow';
+import { dressForNight } from './render/atmosphere';
+import { createEntrance, type Entrance } from './race/entrance';
+import { DESCENT_FREE, DESCENT_RACE } from './race/entranceView';
+import { buildFieldSteps, createRaceFlow } from './race/raceFlow';
 import { createReplay } from './race/replayController';
 import { createResultsScreen } from './race/resultsScreen';
 import { createSessionControl } from './race/sessionControl';
@@ -29,23 +32,32 @@ import { createSound } from './race/sound';
 import { createStage } from './race/stage';
 import { newRaceState, type Say } from './race/state';
 import { createView } from './race/view';
-import { buildWorld } from './race/world';
+import { buildWorldSteps, openCourse, type Course } from './race/world';
+import { browserPause, runNow, runPaced, type Steps } from './util/steps';
 
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
  *   gara=laps — a race against the AI; campionato=N — it is round N of the championship in progress
- *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita — debug
+ *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita, subito — debug
  *
  * This is the composition root: it builds the parts of a session (src/race/)
  * in order, hands each the parts it needs, and starts the loop. What the parts
  * share and change is the RaceState (src/race/state.ts).
  *
- * A failure while the session is built (no WebGL, a damaged save, a bug) is
- * left to src/main.ts, which shows the start-up panel of src/boot.ts;
- * showFatal (src/race/fatal.ts) covers a failure once the race is running.
+ * The session is built a few milliseconds at a time (sessionSteps, run by
+ * src/util/steps.ts), so the page is never frozen: meanwhile the player
+ * watches the circuit being drawn (src/race/entrance.ts). Nothing moves until
+ * everything is built: the loop, the physics and the countdown start together,
+ * when the promise resolves. ?subito builds it in one go, without an entrance
+ * (to compare the two ways: the result is the same).
+ *
+ * A failure while the session is built (no WebGL, a damaged save, a bug)
+ * rejects the promise and is left to src/main.ts, which shows the start-up
+ * panel of src/boot.ts; showFatal (src/race/fatal.ts) covers a failure once
+ * the race is running.
  */
-export function startRace(params: URLSearchParams): void {
+export function startRace(params: URLSearchParams): Promise<void> {
   // a custom track that is no longer stored: say so, instead of starting on another circuit
   if (isMissingCustomTrack(params.get('pista'))) {
     // the start-up panel has a line of its own for this (src/boot.ts)
@@ -59,21 +71,86 @@ export function startRace(params: URLSearchParams): void {
   const championship = championshipRace(params);
   if (championship === 'gone') {
     location.replace(`${location.pathname}?schermata=campionato`);
-    return;
+    return Promise.resolve();
   }
 
+  const course = openCourse(params);
+  // in one go, as it was before the entrance: debug, and the views that have no use for it
+  if (params.has('subito') || params.has('mappa')) {
+    runNow(sessionSteps(params, championship, course, null))(false);
+    return Promise.resolve();
+  }
+
+  const entrance = createEntrance(course.track, course.trackEntry.name);
+  // the window was left while the session was being built: it starts paused, as it would have been
+  let away = false;
+  const left = (): void => { away = true; };
+  const back = (): void => { away = false; };
+  addEventListener('blur', left);
+  addEventListener('focus', back);
+  const watched = (): void => { removeEventListener('blur', left); removeEventListener('focus', back); };
+  return runPaced(sessionSteps(params, championship, course, entrance), {
+    budget: SLICE_MS,
+    now: () => performance.now(),
+    pause: browserPause(),
+    onStep: (part, work) => {
+      noteStep(part, work);
+      entrance.step(part);
+    },
+  }).then(async (begin) => {
+    await entrance.ready();
+    watched();
+    begin(away);
+  }, (err: unknown) => {
+    watched();
+    entrance.abandon();
+    throw err;
+  });
+}
+
+/**
+ * The build works this long (ms) before the browser gets its turn: well
+ * inside a frame, so the outline keeps moving, and on a device four times
+ * slower than the one it is tuned on a step that takes 10 ms here still
+ * ends within the 50 ms after which a task counts as long.
+ */
+const SLICE_MS = 8;
+
+/** the time each part of the build took, for the tools that measure the start of a race (performance.getEntriesByType('measure'), "build:<part>") */
+function noteStep(part: string, work: number): void {
+  try {
+    const end = performance.now();
+    performance.measure(`build:${part}`, { start: Math.max(0, end - work), end });
+  } catch { /* no User Timing: nothing to note */ }
+}
+
+/**
+ * Every part of a session, in the order they are built. It ends with what
+ * starts the session: the loop and, where there is an entrance, the camera
+ * coming down to the car (`paused`: begin in the pause menu).
+ */
+function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace | null, course: Course, entrance: Entrance | null): Steps<(paused: boolean) => void> {
   // ---------- three.js setup, world ----------
   const stage = createStage();
-  const world = buildWorld(params, stage);
+  // the keys are listened to from the start: a throttle held while the session is built is a throttle held on the grid
+  const input = new Input();
+  // graphics quality: the fixed step asked for, or the automatic choice starting from the full picture
+  // (from where it stood at the end of the last race: a slow device does not stutter at every start).
+  // Set before anything is drawn: the buffers are made once, at their size
+  const autoQuality = course.cfg.quality === 'auto' ? new AutoQuality(QUALITY_LEVELS.length, parseAutoQuality(loadItem(KEYS.autoQuality))) : null;
+  stage.setQuality(QUALITY_LEVELS[autoQuality ? autoQuality.level : FIXED_LEVEL[course.cfg.quality as Exclude<typeof course.cfg.quality, 'auto'>]]);
+  entrance?.attach(stage, course.night ? () => dressForNight(stage.scene) : undefined);
+  yield 'stage';
+  const world = yield* buildWorldSteps(params, stage, course);
   const { track, cfg } = world;
   const state = newRaceState();
   state.championship = championship;
 
   const chase = new ChaseCamera(stage.camera);
   chase.preset = cfg.camera;
-  const input = new Input();
   const touch = new TouchControls((code) => input.press(code));
   input.touch = touch.state;
+  yield;
   const sound = createSound({ world, state, touch });
   const { audio } = sound;
   const autopilot = params.has('demo') ? new Autopilot(track) : null;
@@ -83,7 +160,6 @@ export function startRace(params: URLSearchParams): void {
   // centre messages, one at a time (the HUD's single slot would overwrite them)
   const flashQ = new FlashQueue((text) => hud.flash(text));
   const say: Say = (text, tag) => flashQ.push(text, tag);
-  setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
 
   const aids = createAids({ world, say });
   if (params.has('tele')) hud.toggleTelemetry();
@@ -91,11 +167,15 @@ export function startRace(params: URLSearchParams): void {
   const placeOnTrack = createPlacer({ world, state, chase });
   const startS = cfg.startS ?? track.length - 40;
   placeOnTrack(startS);
+  yield 'sound';
 
   // ---------- lap timing, records, ghosts ----------
   const laps = createLapSession({ world, state, demo, params, say, audio });
+  yield;
   const ghosts = createGhostViews({ world, stage, state });
+  yield;
   const gauges = new Gauges(track, laps.sectors.bounds);
+  yield;
 
   // ---------- pause menu, replay, results (they open one another) ----------
   const overlay = createOverlay({ onAction: (kind) => audio.cue(kind) });
@@ -104,28 +184,32 @@ export function startRace(params: URLSearchParams): void {
   const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, startReplay });
   const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, startReplay });
   const replay = createReplay({ world, stage, state, laps, ghosts, overlay, audio, input, hud, chase, say, pause, showResults: results.show });
+  yield 'session';
 
   // ---------- race against the AI (?gara=laps) ----------
-  buildField({ world, stage, state, autopilot, chase });
+  yield* buildFieldSteps({ world, stage, state, autopilot, chase });
   sound.attachRivals();
   // the ghosts and the opponents were added after the world was built: at night they answer the headlights too
   world.atmosphere.adopt();
   const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say });
-
-  installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, replayPlaying: () => replay.playing, pause });
-
-  if (params.has('pausa')) pause(); // debug: open the pause menu at start
+  yield 'rivals';
 
   // ---------- loop ----------
-  // graphics quality: the fixed step asked for, or the automatic choice starting from the full picture
-  // (from where it stood at the end of the last race: a slow device does not stutter at every start)
-  const autoQuality = cfg.quality === 'auto' ? new AutoQuality(QUALITY_LEVELS.length, parseAutoQuality(loadItem(KEYS.autoQuality))) : null;
-  stage.setQuality(QUALITY_LEVELS[autoQuality ? autoQuality.level : FIXED_LEVEL[cfg.quality as Exclude<typeof cfg.quality, 'auto'>]]);
+  // the quality step again, now that everything it sheds is in the scene (the trackside detail)
+  stage.setQuality(stage.quality);
   const perf = installPerfMeter(stage.renderer);
   const hotkeys = createHotkeys({ world, stage, state, aids, control, sound, input, hud, chase, say, pause });
   const draw = createView({ world, stage, state, params, laps, ghosts, aids, audio, chase, hud, gauges });
   const tick = createFrameLoop({ world, stage, state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, autoQuality, hotkeys, pause, raceFrame, draw });
-  // debug hook for browser tests
-  installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
-  requestAnimationFrame(tick);
+
+  return function begin(paused: boolean): void {
+    installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, replayPlaying: () => replay.playing, pause });
+    setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
+    // the camera comes down from above the circuit while the countdown runs
+    state.intro = entrance?.open(state.field ? DESCENT_RACE : DESCENT_FREE) ?? null;
+    if (params.has('pausa') || (paused && !demo)) pause(); // (?pausa: debug, open the pause menu at start)
+    // debug hook for browser tests: there from the moment the session runs
+    installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
+    requestAnimationFrame(tick);
+  };
 }

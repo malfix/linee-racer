@@ -13,7 +13,7 @@ function rng(seed: number): () => number {
 }
 
 describe('flat sample grid (terrain build)', () => {
-  it('answers exactly like Track.closestFar and Track.forEachNear, on every track', () => {
+  it('answers exactly like the Map index of the track, on every track', () => {
     for (const e of allTracks()) {
       const track = new Track(e.data);
       const grid = new SampleGrid(track);
@@ -24,13 +24,13 @@ describe('flat sample grid (terrain build)', () => {
       for (let k = 0; k < 400; k++) {
         const x = minX + rnd() * (maxX - minX), z = minZ + rnd() * (maxZ - minZ);
         // a different radius hint on each side: the answer must not depend on it
-        const a = track.closestFar(x, z);
+        const a = track.closestFarMap(x, z);
         const b = grid.closest(x, z, 15 + rnd() * 300);
         expect(b, `${e.key}: nearest sample at ${x.toFixed(1)}, ${z.toFixed(1)}`).toEqual(a);
         expect(grid.lastDistance).toBe(track.lastFarDistance);
         if (k % 8 === 0) {
           const va: number[] = [], vb: number[] = [];
-          track.forEachNear(x, z, 120, (i) => va.push(i));
+          track.forEachNearMap(x, z, 120, (i) => va.push(i));
           grid.forEachNear(x, z, 120, (i) => vb.push(i));
           expect(vb, `${e.key}: neighbours, same samples in the same order`).toEqual(va);
         }
@@ -48,9 +48,9 @@ describe('flat sample grid (terrain build)', () => {
       return performance.now() - t0;
     };
     run((x, z) => grid.forEachNear(x, z, 120, sink)); // warm up both
-    run((x, z) => track.forEachNear(x, z, 120, sink));
+    run((x, z) => track.forEachNearMap(x, z, 120, sink));
     const fast = run((x, z) => grid.forEachNear(x, z, 120, sink));
-    const slow = run((x, z) => track.forEachNear(x, z, 120, sink));
+    const slow = run((x, z) => track.forEachNearMap(x, z, 120, sink));
     console.log(`forEachNear on 57600 points: Map ${slow.toFixed(0)} ms, flat grid ${fast.toFixed(0)} ms`);
     expect(fast).toBeLessThan(slow);
   });

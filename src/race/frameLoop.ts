@@ -37,7 +37,7 @@ export function createFrameLoop(deps: {
   flashQ: FlashQueue;
   /** drives the car in a demo */
   autopilot: Autopilot | null;
-  perf: { record: (tStart: number, tRender: number, dt: number) => void };
+  perf: { record: (tStart: number, tRender: number, dt: number, entering?: boolean) => void };
   /** the automatic graphics quality; null when the player fixed it */
   autoQuality: AutoQuality | null;
   hotkeys: () => void;
@@ -109,7 +109,11 @@ export function createFrameLoop(deps: {
     if (isPaused()) return;
 
     // graphics quality by the frame time really obtained (src/render/quality.ts)
-    const level = autoQuality?.frame(sinceMs);
+    // (not while the camera comes down from above the circuit: that picture is not the one of a frame of driving)
+    // the camera is coming down from above the circuit: frames that say nothing of what a lap costs
+    const entering = state.intro !== null;
+    if (entering) autoQuality?.settle();
+    const level = entering ? null : autoQuality?.frame(sinceMs);
     if (level !== null && level !== undefined && autoQuality) {
       stage.setQuality(QUALITY_LEVELS[level]);
       putItem(KEYS.autoQuality, JSON.stringify(autoQuality.state));
@@ -184,7 +188,7 @@ export function createFrameLoop(deps: {
     if (quiet) return;
     const tRender = performance.now();
     render(dt);
-    perf.record(tStart, tRender, dt);
+    perf.record(tStart, tRender, dt, entering);
   }
   /** the clock of an accelerated session (debug): it runs by itself, a tenth of a second a frame */
   let warped = 0;

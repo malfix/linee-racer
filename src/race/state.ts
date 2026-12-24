@@ -38,6 +38,11 @@ export interface RaceState {
   handbrakeMuted: boolean;
   /** what the player last drove with (keyboard, gamepad, touch) */
   lastSource: string;
+  /**
+   * The entrance of the race (src/race/entrance.ts): moves the camera from above the circuit to where the
+   * game put it, every frame until it answers false; null once the camera is down, and when there is no entrance
+   */
+  intro: ((dt: number) => boolean) | null;
   /** debug: a fixed camera set from the browser tests (window.__lineeDebug.view) */
   debugView: number[] | null;
   /** debug: frames of a tenth of a second simulated per drawn frame, 0 = the real clock (window.__lineeDebug.warp) */
@@ -72,6 +77,7 @@ export function newRaceState(): RaceState {
     ghostVisible: true,
     handbrakeMuted: false,
     lastSource: 'tastiera',
+    intro: null,
     debugView: null,
     debugWarp: 0,
     testPilot: null,

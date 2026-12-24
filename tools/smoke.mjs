@@ -91,7 +91,8 @@ await step('start race (Monaco)', async () => {
   await human();
   await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); // PROVA LIBERA
   await page.waitForSelector('canvas', { timeout: 15000 });
-  await page.waitForFunction(() => document.body.classList.contains('booted'), null, { timeout: 10000 });
+  // the session is built a piece at a time behind the entrance: its debug hook is there when it is ready
+  await page.waitForFunction(() => window.__lineeDebug && !document.body.classList.contains('entering'), null, { timeout: 20000 });
 });
 await step('drive: the car moves under throttle', async () => {
   await driveOff();

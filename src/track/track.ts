@@ -1,4 +1,5 @@
 import { type Bridge, buildBridges, CAR_HEIGHT, INTO_BANK } from './bridges';
+import { SampleGrid } from './sampleGrid';
 import { TerrainField } from './terrainField';
 
 /**
@@ -187,8 +188,24 @@ export class Track {
     return (this.buckets = m);
   }
 
+  private flat: SampleGrid | null = null;
+
+  /**
+   * The flat index of the samples (src/track/sampleGrid.ts): the same cells
+   * and answers as the Map above, much sooner. One per track: whoever sweeps
+   * an area (the landscape, the terrain mesh, the scenery) shares it.
+   */
+  get grid(): SampleGrid {
+    return (this.flat ??= new SampleGrid(this));
+  }
+
   /** call fn(sampleIndex) for samples in cells covering `radius` around (x, z) — no allocations */
   forEachNear(x: number, z: number, radius: number, fn: (i: number) => void): void {
+    this.grid.forEachNear(x, z, radius, fn);
+  }
+
+  /** forEachNear on the Map index: what the flat grid falls back to on a track too spread out for it */
+  forEachNearMap(x: number, z: number, radius: number, fn: (i: number) => void): void {
     const m = this.index();
     const C = Track.CELL;
     const r = Math.ceil(radius / C);
@@ -206,6 +223,14 @@ export class Track {
    * distance (e.g. the previous grid point's + grid step) → usually one pass.
    */
   closestFar(x: number, z: number, radiusHint = Track.CELL): TrackQuery {
+    const grid = this.grid;
+    const q = grid.closest(x, z, radiusHint);
+    this.lastFarDistance = grid.lastDistance;
+    return q;
+  }
+
+  /** closestFar on the Map index (see forEachNearMap); it leaves its distance in lastFarDistance too */
+  closestFarMap(x: number, z: number, radiusHint = Track.CELL): TrackQuery {
     let radius = Math.max(Track.CELL, radiusHint);
     let best = -1, bestD = Infinity;
     const visit = (i: number) => {
@@ -215,7 +240,7 @@ export class Track {
     };
     // cells cover at least `radius` around the point → done once best is within it
     for (;;) {
-      this.forEachNear(x, z, radius, visit);
+      this.forEachNearMap(x, z, radius, visit);
       if (best >= 0 && bestD <= radius * radius) break;
       if (radius > 20000) break;
       radius *= 2;
