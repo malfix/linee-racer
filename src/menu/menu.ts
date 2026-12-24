@@ -18,7 +18,7 @@ import { openTitle } from './screens/title';
 import { openTrackSelect } from './screens/trackSelect';
 
 /**
- * Menus: title → GARA RAPIDA (last choices → mode) · GIOCA (track → car → driver → mode + conditions → race)
+ * Menus: title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
  *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */

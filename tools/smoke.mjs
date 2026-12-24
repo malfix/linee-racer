@@ -131,6 +131,19 @@ await step('English: ?lang=en shows the title screen in English', async () => {
   await page.waitForFunction(() => document.body.innerText.includes('QUICK RACE'), null, { timeout: 5000 });
   if (await page.evaluate(() => document.documentElement.lang) !== 'en') throw new Error('the page does not declare English');
 });
+await step('GARA RAPIDA: one press from the title to the grid of a one-lap race', async () => {
+  await page.goto(`${base}?nopad`);
+  await page.waitForSelector('.main-menu .item.focus', { timeout: 10000 });
+  const line = await page.locator('.main-menu .item.focus').innerText();
+  if (!/GARA RAPIDA/.test(line) || !/1 GIRO/.test(line)) throw new Error(`the focused entry reads "${line.replace(/\s+/g, ' ')}"`);
+  await human();
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]);
+  await page.waitForFunction(() => window.__lineeDebug?.field, null, { timeout: 20000 });
+  const race = await page.evaluate(() => ({ laps: window.__lineeDebug.field.totalLaps, cars: window.__lineeDebug.field.racers.length, started: window.__lineeDebug.field.started }));
+  if (race.laps !== 1 || race.cars !== 4) throw new Error(`a quick race of ${race.laps} laps with ${race.cars} cars`);
+  if (await page.locator('#mode-help').count()) throw new Error('the mode screen opened instead of the race');
+  await page.goto('about:blank'); // the race is not left running under the steps that follow
+});
 await step('without WebGL: a readable panel and the way back to the menu', async () => {
   // its own page: the failure is logged to the console on purpose
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });

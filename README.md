@@ -52,8 +52,10 @@ everything passed.
 
 Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the title screen:
 
-- **GARA RAPIDA** (quick race): straight to the track with the last track, car
-  and driver, shown under the entry.
+- **GARA RAPIDA** (quick race): one press and you are on the grid of a one-lap
+  race against three opponents, with the last track, car and driver and at the
+  difficulty last chosen, all shown under the entry. Free practice and the
+  longer races are under GIOCA.
 - **GIOCA** (play): **track → car → driver → mode**.
   - **Track**: the 23 circuits in calendar order, plus your own. Each card shows
     the map, the elevation profile, length, climb, gradients, width, corners,

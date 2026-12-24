@@ -100,7 +100,7 @@ export const DRIVERS: DriverEntry[] = [
       { name: 'Aggressivo', desc: 'Sorpassi più efficaci e decisi' },
       { name: 'Implacabile', desc: 'Mantiene alte prestazioni anche sotto pressione' },
     ],
-    bonus: { label: 'VELOCITA DI PUNTA', amount: '−40% RESISTENZA', desc: 'Auto più filante: meno resistenza dell\u2019aria, accelera di più ad alta velocità. La velocità massima sale solo se il motore non è già al limitatore in ultima marcia.', bestOn: 'rettilinei lunghi', metric: 'topSpeed' },
+    bonus: { label: 'VELOCITÀ DI PUNTA', amount: '−40% RESISTENZA', desc: 'Auto più filante: meno resistenza dell\u2019aria, accelera di più ad alta velocità. La velocità massima sale solo se il motore non è già al limitatore in ultima marcia.', bestOn: 'rettilinei lunghi', metric: 'topSpeed' },
     car: (p) => ({ ...p, dragCoef: p.dragCoef * 0.6 }),
   },
   {

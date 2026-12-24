@@ -13,11 +13,15 @@ import { parseStatsKey } from '../src/garage';
 import { DEFAULT_SETUP } from '../src/setup';
 import { CAMERA_PRESETS } from '../src/render/chaseCamera';
 import { translateText } from '../src/i18n';
+import { sessionQuery } from '../src/menu/launch';
 
 /** the race, as source text: its composition root and every part of it under src/race/ */
 const raceSource = Object.values(
   import.meta.glob<string>(['../src/race.ts', '../src/race/*.ts'], { query: '?raw', import: 'default', eager: true }),
 ).join('\n');
+
+/** the menu screens, as source text */
+const screens = import.meta.glob<string>('../src/menu/screens/*.ts', { query: '?raw', import: 'default', eager: true });
 
 /** minimal localStorage for node */
 class MemStorage {
@@ -376,6 +380,27 @@ describe('controls table', () => {
     for (const it of ['CONTROLLO TRAZIONE ON/OFF', 'STERZO ASSISTITO ON/OFF', 'CAMBIA GOMME', 'CAMBIA DIFFERENZIALE', 'MODELLO AUTO', 'PISTA SUCCESSIVA']) {
       expect(translateText(it), it).not.toBe(it);
     }
+  });
+});
+
+describe('leaving the menu for the track', () => {
+  it('the address carries the session: track, car, driver, the laps of a race', () => {
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 0).toString()).toBe('pista=monza&auto=mini-cooper-s&pilota=nauda');
+    // GARA RAPIDA: a one-lap race, at once (difficulty, weather and time are the saved ones)
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 1).get('gara')).toBe('1');
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 5).get('gara')).toBe('5');
+    // a page opened without the gamepad keeps it off in the race
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 1, '?nopad').has('nopad')).toBe(true);
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 1, '?lang=en').has('nopad')).toBe(false);
+  });
+
+  it('GARA RAPIDA starts the race from the title, it does not open the mode screen', () => {
+    const title = screens['../src/menu/screens/title.ts'];
+    expect(title).toMatch(/el: quick, select: \(\) => startSession\(quickTrack, quickCar, quickDriver, QUICK_LAPS\)/);
+    expect(title).toMatch(/const QUICK_LAPS = 1;/);
+    expect(title).not.toContain('modeSelect');
+    // the mode screen is still where GIOCA leads: track → car → driver → mode
+    expect(screens['../src/menu/screens/driverSelect.ts']).toContain('modeSelect(');
   });
 });
 

@@ -24,7 +24,7 @@ export function showPhotoImport(root: HTMLElement, back: () => void): void {
           <input id="ph-file" type="file" accept="image/*" hidden />
         </label>
         <canvas id="ph-sheet" width="300" height="212"></canvas>
-        <label>SENSIBILITA INCHIOSTRO <input id="ph-sens" type="range" min="6" max="30" value="22" /></label>
+        <label>SENSIBILITÀ INCHIOSTRO <input id="ph-sens" type="range" min="6" max="30" value="22" /></label>
         <label>LUNGHEZZA GIRO (KM) <input id="ph-km" type="number" min="${KM_MIN}" max="${KM_MAX}" step="0.25" value="3" /></label>
         <label class="row-check"><input id="ph-rev" type="checkbox" /> SENSO ANTIORARIO</label>
         <label>NOME <input id="ph-name" maxlength="${NAME_MAX}" translate="no" /></label>

@@ -17,7 +17,7 @@ export const CONTROLS: ControlRow[] = [
   { label: 'GAS / FRENO', keys: '↑ ↓ · W S', pad: 'RT / LT' },
   { label: 'STERZO', keys: '← → · A D', pad: 'STICK SINISTRO' },
   { label: 'FRENO A MANO', keys: 'SPAZIO', pad: 'A' },
-  { label: 'MARCIA SU / GIU (MANUALE)', keys: 'E / Q', pad: 'RB / LB' },
+  { label: 'MARCIA SU / GIÙ (MANUALE)', keys: 'E / Q', pad: 'RB / LB' },
   { label: 'RETROMARCIA', keys: 'TIENI IL FRENO DA FERMO', pad: '', wide: true },
   { label: 'PAUSA', keys: 'ESC', pad: 'START' },
   { label: 'RIMETTI IN PISTA', keys: 'R', pad: 'BACK' },
