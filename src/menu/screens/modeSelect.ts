@@ -28,7 +28,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
   const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
     { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
-      help: 'Gli avversari in gara. Facile: ritmo tranquillo, frenano presto; per vincere basta un giro pulito, senza fretta. Medio: serve un buon giro; sorpassano prima e cambiano traiettoria più rapidi. Difficile: girano sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), frenano tardi, si attaccano in scia e attaccano da lontano.' },
+      help: 'Gli avversari in gara. Facile: ritmo tranquillo, frenano presto e restano in gruppo; per vincere basta un giro pulito, senza fretta. Medio: serve un buon giro; sorpassano prima e cambiano traiettoria più rapidi. Difficile: girano sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), frenano tardi, si attaccano in scia e attaccano da lontano.' },
     { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
       help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
     { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),

@@ -68,11 +68,24 @@ export interface Level {
  * Laps alone on the track at Zandvoort, Monaco, Monza and Albert Park, from
  * the Mini to the F2004, slower than the reference by:
  *
- *   facile      0.26-0.38   23-46% the slowest, 12-25% the fastest: a tidy,
+ *   facile      0.34-0.42   15-25% the slowest, 10-16% the fastest (to 31% and
+ *                           21% with a Formula 1 car at Zandvoort): a tidy,
  *                           unhurried lap wins; they brake early
- *   medio       0.42-0.58   10-21% the slowest, 3-6% the fastest: it takes a good lap
+ *   medio       0.48-0.58   7-11% the slowest, 3-5% the fastest (to 15% and
+ *                           7%): it takes a good lap
  *   difficile   0.60-0.70   2-5% the slowest; the fastest is 1% quicker than
  *                           the reference: it takes a lap at the reference
+ *
+ * Each level is a pack, not a procession: the slowest car laps within 8% of
+ * the fastest one, so in a short race the leader stays in sight. One lap with
+ * the F40 from the back of the grid, the player a driver of the field at a
+ * 0.50 share (a lap about 8% off the reference): the win by 3 s at Monaco, 7
+ * at Monza, 11 at Suzuka, the last car 9, 15 and 26 s behind; with the bands
+ * of before (facile 0.26-0.38, medio 0.42-0.58) by 13 s at Monaco, the last
+ * car 32 s behind. FACILE does not go faster than 0.42: from 0.44 that same
+ * driver is held behind the pack for the whole lap of Monaco and comes third.
+ * The pace of a rival is fixed for the race: nobody waits for the player or
+ * is pulled along behind them.
  *
  * The hard level stops at the reference's own pace and braking on purpose:
  * past it the autopilot crashes more than it gains (at 0.74 with later
@@ -82,8 +95,8 @@ export interface Level {
  * tests/difficulty.test.ts keeps these bands true.
  */
 export const DIFFICULTY: Record<Difficulty, Level> = {
-  facile: { min: 0.26, max: 0.38, craft: 0, straightBrakingG: 0.6 },
-  medio: { min: 0.42, max: 0.58, craft: 0.5, straightBrakingG: 0.8 },
+  facile: { min: 0.34, max: 0.42, craft: 0, straightBrakingG: 0.6 },
+  medio: { min: 0.48, max: 0.58, craft: 0.5, straightBrakingG: 0.8 },
   difficile: { min: 0.60, max: 0.70, craft: 1, straightBrakingG: 0.85 },
 };
 /** grip share of opponent `k` of `n` on the grid: the slowest starts in front, the fastest right ahead of the player */
