@@ -34,8 +34,11 @@ Tre controlli provano il gioco compilato in un browser vero. Vogliono una build
 (`npx vite build`) e Google Chrome, oppure un eseguibile Chrome/Chromium indicato
 in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
 
-- `npm run smoke`: menu → gara → guida → audio → pausa, il titolo in inglese e
-  il pannello mostrato senza WebGL. Le schermate vanno in `node_modules/.smoke`.
+- `npm run smoke`: menu → gara → guida → audio → pausa, il titolo in inglese,
+  GARA RAPIDA dal titolo alla griglia, il pannello mostrato senza WebGL e una
+  gara intera di 3 giri portata alla bandiera dal pilota automatico con
+  l'orologio accelerato (i risultati devono concordare con il piazzamento, i
+  punti e le statistiche salvate). Le schermate vanno in `node_modules/.smoke`.
 - `npm run perf`: il budget di prestazioni. Picchi di draw call, triangoli e
   linee per frame a Monaco, Monza e in gara a Spa, CPU della logica di gioco e
   JavaScript scaricato da ogni pagina, confrontati con `tools/perf-budget.json`
@@ -315,7 +318,7 @@ src/
   analytics.ts        conteggio delle visite (senza cookie)
   menu/ editor/ photo/  menu (un modulo per schermata in menu/screens/), editor piste, pista da foto
 public/               icone, manifest web, modello del service worker (sw.js), script del contatore
-tests/                realismo della fisica, auto, piste, piloti, dati del menu, build e service worker
+tests/                realismo della fisica, auto, piste, piloti, dati del menu, sessione di gara, build e service worker
 tools/                script OSM → pista, generatori dei dati auto, controlli nel browser, galleria 3D
 docs/                 auto (AUTO.md) e stili del rilievo (RILIEVO.md)
 vite.config.ts        build di produzione: politica della pagina, anteprima del link, service worker, licenze

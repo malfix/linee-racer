@@ -39,6 +39,10 @@ export interface RaceState {
   lastSource: string;
   /** debug: a fixed camera set from the browser tests (window.__lineeDebug.view) */
   debugView: number[] | null;
+  /** debug: frames of a tenth of a second simulated per drawn frame, 0 = the real clock (window.__lineeDebug.warp) */
+  debugWarp: number;
+  /** debug: drives the player's car in the browser tests, a race included (window.__lineeDebug.autodrive) */
+  testPilot: Autopilot | null;
   /** the race against the AI; null in practice and in a demo */
   field: RaceField | null;
   /** the opponents' cars and models, in grid order; empty without a race */
@@ -62,6 +66,8 @@ export function newRaceState(): RaceState {
     handbrakeMuted: false,
     lastSource: 'tastiera',
     debugView: null,
+    debugWarp: 0,
+    testPilot: null,
     field: null,
     rivalCars: [],
     lastCount: 99,

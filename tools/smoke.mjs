@@ -209,6 +209,60 @@ await step('WebGL context lost mid-race: paused until it is back, the error pane
   }
 });
 
+await step('a 3-lap race to the flag: the results agree with the place, the points and the statistics', async () => {
+  // its own browser profile: an empty garage, so what the race earns is all there is.
+  // The autopilot drives the player's car and the clock runs fast (debug hooks of src/race/debugHooks.ts):
+  // the race itself is the real one, opponents, laps, flag and results.
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await hermetic(ctx);
+  const p = await ctx.newPage();
+  watch(p, 'race: ');
+  const LAPS = 3;
+  try {
+    await p.goto(`${base}?nopad&pista=spielberg&auto=mini-cooper-s&pilota=nauda&gara=${LAPS}`);
+    await p.waitForFunction(() => window.__lineeDebug?.field, null, { timeout: 20000 });
+    await p.evaluate(() => { window.__lineeDebug.autodrive = true; window.__lineeDebug.warp = 25; });
+    // the results open by themselves a few seconds after the flag
+    await p.waitForFunction(() => document.body.classList.contains('results-mode') && document.querySelector('#pause table.results tr.me'), null, { timeout: 150000, polling: 250 });
+    const read = () => p.evaluate(() => ({
+      heading: document.querySelector('#pause .heading').firstChild.textContent.trim(),
+      rows: [...document.querySelectorAll('#pause table.results tr')].slice(1).map((tr) => ({ me: tr.classList.contains('me'), cells: [...tr.children].map((td) => td.textContent) })),
+      notes: [...document.querySelectorAll('#pause .note')].map((n) => n.textContent),
+      pos: window.__lineeDebug.finish.pos,
+      laps: window.__lineeDebug.field.player.laps,
+      garage: JSON.parse(localStorage.getItem('linee-racer:garage') ?? 'null'),
+      stats: JSON.parse(localStorage.getItem('linee-racer:stats:spielberg@mini-cooper-s#nauda') ?? 'null'),
+      km: window.__lineeDebug.track.length / 1000,
+    }));
+    const check = (r) => {
+      const total = r.rows.length;
+      if (total !== 4) throw new Error(`${total} rows in the classification, 4 cars raced`);
+      if (r.rows.map((row) => row.cells[0]).join() !== '1,2,3,4') throw new Error(`positions ${r.rows.map((row) => row.cells[0])}`);
+      const mine = r.rows.findIndex((row) => row.me) + 1;
+      const want = r.pos === 1 ? 'VITTORIA' : `ARRIVO · P${r.pos} / ${total}`;
+      if (mine !== r.pos || r.heading !== want) throw new Error(`the heading says "${r.heading}", the table P${mine}, the race settled P${r.pos}`);
+      if (r.laps !== LAPS) throw new Error(`${r.laps} laps counted at the flag of a ${LAPS}-lap race`);
+      if (!/^\d+:\d\d\.\d{3}$/.test(r.rows[0].cells[3])) throw new Error(`the winner's time reads "${r.rows[0].cells[3]}"`);
+      // saved once: one race, the place, and at least the kilometres of the valid laps as points
+      if (r.stats?.races !== 1 || r.stats.bestFinish !== r.pos || r.stats.wins !== (r.pos === 1 ? 1 : 0)) throw new Error(`statistics saved: ${JSON.stringify(r.stats)}`);
+      const points = r.garage?.punti ?? 0;
+      if (!(points > 0) || points > 4 * LAPS * r.km + 0.01) throw new Error(`${points} garage points after ${LAPS} laps of ${r.km.toFixed(2)} km`);
+      if (!r.notes.some((n) => /PROSSIMA AUTO/.test(n))) throw new Error(`no garage progress in the results: ${r.notes.join(' | ')}`);
+    };
+    const first = await read();
+    check(first);
+    console.log(`     ${first.heading} · ${first.rows.map((row) => `${row.cells[0]} ${row.cells[1].split(' · ')[0]} ${row.cells[3]}`).join(' · ')} · ${first.garage.punti} points`);
+    await p.screenshot({ path: `${out}/smoke_results.png` });
+    // everybody in (or the window closed): the world stops, and the final picture tells the same race
+    await p.waitForFunction(() => window.__lineeDebug.paused, null, { timeout: 60000, polling: 250 });
+    const last = await read();
+    check(last);
+    if (last.pos !== first.pos || last.garage.punti !== first.garage.punti) throw new Error(`the result moved after it was settled: P${first.pos} → P${last.pos}, ${first.garage.punti} → ${last.garage.punti} points`);
+  } finally {
+    await ctx.close();
+  }
+});
+
 await browser.close();
 await server.close();
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');

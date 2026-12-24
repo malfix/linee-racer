@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import { Autopilot } from '../ai/autopilot';
 import type { CarAudio } from '../audio';
 import type { Input } from '../input';
 import type { LapTimer } from './lapTimer';
@@ -42,6 +43,11 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     get audio() { return audio.debug(); },
     /** look at the scene from a fixed point: [eye x, y, z, target x, y, z], or null for the game camera */
     set view(v: number[] | null) { state.debugView = v; },
+    /** the autopilot drives the player's car (a race to the flag in the browser tests) */
+    set autodrive(on: boolean) { state.testPilot = on ? new Autopilot(track) : null; },
+    /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
+    set warp(n: number) { state.debugWarp = n; },
+    get finish() { return state.finish; },
     /** what the renderer holds on the GPU (leak checks): geometries, textures, shader programs */
     get gpu() { return { ...stage.renderer.info.memory, programs: stage.renderer.info.programs?.length ?? 0 }; },
     /** the quality step being drawn; setting one draws at it (the automatic choice may move it again) */
