@@ -3,14 +3,13 @@ import { garageProgress, raceMultiplier } from '../../garage';
 import { DRIVERS, type DriverEntry } from '../../drivers';
 import { carRecord } from '../../carData';
 import { loadStats, withOlderDriving } from '../../stats';
-import { KEYS } from '../../storage/keys';
-import { putItem, sessionStore } from '../../storage/store';
 import { loadGhost } from '../../ghost';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../../ghostFile';
 import { loadSetup, saveSetup } from '../../setup';
 import { bestLapOf } from '../../race/records';
 import { RACE_LAPS, raceMinutes } from '../../race/formats';
 import { esc } from '../../util/html';
+import { startSession } from '../launch';
 import type { NavItem } from '../nav';
 import { oldSessionRecordKey, sessionRecordKey } from '../sessionKey';
 import { sanitizeSetup, sanitizeStats } from '../safe';
@@ -22,20 +21,13 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const { screen, items, setNav, toast } = ctx;
   const { driverSelect } = ctx.go;
   const t = ctx.tracks[ti].entry;
-  const go = (laps: number) => {
-    const q = new URLSearchParams({ pista: t.key, auto: car.id, pilota: driver.id });
-    if (laps > 0) q.set('gara', String(laps));
-    if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
-    // the loading mark of the race names the track (src/main.ts)
-    putItem(KEYS.loading, JSON.stringify({ key: t.key, name: t.name }), sessionStore()); // no storage: no name
-    location.search = q.toString();
-  };
+  const go = (laps: number) => startSession(t, car, driver, laps);
   const walls = ctx.tracks[ti].geo.walls;
   // race conditions: chosen here, for this race (saved for the next one)
   const cs = sanitizeSetup(loadSetup());
   const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
   const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
-    { label: 'DIFFICOLTA', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
+    { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
       help: 'Gli avversari in gara. Facile: ritmo tranquillo, frenano presto; per vincere basta un giro pulito, senza fretta. Medio: serve un buon giro; sorpassano prima e cambiano traiettoria più rapidi. Difficile: girano sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), frenano tardi, si attaccano in scia e attaccano da lontano.' },
     { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
       help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
@@ -70,7 +62,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
           <tr><td>GIRI</td><td>${st.laps}</td></tr>
           <tr><td>KM PERCORSI</td><td>${st.distanceKm.toFixed(1)}</td></tr>
           <tr><td>TEMPO IN PISTA</td><td>${Math.round(st.minutes)} MIN</td></tr>
-          <tr><td>VELOCITA MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
+          <tr><td>VELOCITÀ MAX</td><td>${st.topSpeed.toFixed(0)} KM/H</td></tr>
           <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
           <tr><td>GARE · VITTORIE</td><td>${st.races} · ${st.wins}</td></tr>
           <tr><td>MIGLIOR ARRIVO</td><td>${st.bestFinish ? `P${st.bestFinish}` : '—'}</td></tr>
@@ -88,7 +80,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   };
   const raceLabel = (n: number) => (n === 1 ? `GARA · ${n} GIRO · 3 AVVERSARI` : `GARA · ${n} GIRI · 3 AVVERSARI`);
   const el = screen(`
-      <div class="heading">MODALITA <span class="count">${esc(t.name.toUpperCase())} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
+      <div class="heading">MODALITÀ <span class="count">${esc(t.name.toUpperCase())} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
       <div class="mode-cols"><div class="mode-left">
       <div class="list">
         <div class="item" data-item>PROVA LIBERA</div>

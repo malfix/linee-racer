@@ -53,8 +53,10 @@ passato.
 
 Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titolo:
 
-- **GARA RAPIDA**: subito in pista con l'ultima pista, auto e pilota, scritti
-  sotto la voce.
+- **GARA RAPIDA**: una pressione e sei in griglia per una gara di un giro
+  contro tre avversari, con l'ultima pista, auto e pilota e alla difficoltà
+  scelta l'ultima volta, tutto scritto sotto la voce. Prova libera e gare più
+  lunghe sono sotto GIOCA.
 - **GIOCA**: **pista → auto → pilota → modalità**.
   - **Pista**: i 23 circuiti in ordine di calendario, più quelli tuoi. Ogni scheda
     mostra mappa, profilo altimetrico, lunghezza, dislivello, pendenze, larghezza,

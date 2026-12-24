@@ -13,7 +13,7 @@ import type { MenuContext } from '../context';
 const METRICS: Partial<Record<keyof CarPerformance, { label: string; fmt: (v: number) => string }>> = {
   lateralG: { label: 'TENUTA LATERALE', fmt: (v) => `${v.toFixed(2)} G` },
   zeroTo100: { label: '0-100 KM/H', fmt: (v) => `${v.toFixed(2)} S` },
-  topSpeed: { label: 'VELOCITA MAX', fmt: (v) => `${v.toFixed(0)} KM/H` },
+  topSpeed: { label: 'VELOCITÀ MAX', fmt: (v) => `${v.toFixed(0)} KM/H` },
   brake100: { label: 'FRENATA 100-0', fmt: (v) => `${v.toFixed(1)} M` },
   massKg: { label: 'PESO', fmt: (v) => `${v.toFixed(0)} KG` },
 };
@@ -35,7 +35,7 @@ export function openDriverSelect(ctx: MenuContext, ti: number, car: CarEntry, st
             <div class="bonus-head"><span>${d.bonus.label}</span><span class="big">${d.bonus.amount}</span></div>
             <div class="desc">${d.bonus.desc}</div>
             <table class="specs">
-              <tr><td>RENDE DI PIU</td><td>${d.bonus.bestOn}</td></tr>
+              <tr><td>RENDE DI PIÙ</td><td>${d.bonus.bestOn}</td></tr>
               <tr class="effect-row"><td>${d.bonus.metric ? `${METRICS[d.bonus.metric]!.label} · ${car.name}` : ''}</td><td data-effect></td></tr>
             </table>
           </div>

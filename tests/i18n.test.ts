@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { enNumber, pickLang, translateText } from '../src/i18n';
+import { carTagline, enNumber, pickLang, translateText } from '../src/i18n';
 import { UI_EN } from '../src/i18n/uiEn';
 import { CARS_EN } from '../src/i18n/carsEn';
 import { CARS } from '../src/cars';
@@ -176,6 +176,61 @@ describe('English interface', () => {
     }
     expect(seen).toBeGreaterThan(150);
     expect(bad).toEqual([]);
+  });
+
+  it('the line under a car\'s name says nothing twice, in either language', () => {
+    for (const l of ['it', 'en'] as const) {
+      for (const c of CARS) {
+        const line = carTagline(c, l);
+        const parts = line.toLowerCase().split(' · ');
+        // year first, the car's own trait last, whole
+        expect(parts[0], c.id).toMatch(/^\d{4}$/);
+        expect(line.endsWith(l === 'en' ? CARS_EN[c.id].trait : c.real!.trait.toLowerCase()), `${c.id}: ${line}`).toBe(true);
+        // no part is said again by another one
+        parts.forEach((p, i) => parts.forEach((q, k) => {
+          if (i !== k) expect(q.includes(p), `${c.id} (${l}): "${p}" twice in "${line}"`).toBe(false);
+        }));
+        // nor is any pair of words in a row (motore centrale … motore centrale)
+        const words = line.toLowerCase().match(/[a-zàèéìòù0-9/-]+/g) ?? [];
+        const pairs = words.slice(1).map((w, i) => `${words[i]} ${w}`);
+        expect(new Set(pairs).size, `${c.id} (${l}): ${line}`).toBe(pairs.length);
+        // English is English all the way
+        if (l === 'en') expect(leftovers(line), `${c.id}: ${line}`).toEqual([]);
+      }
+    }
+    const r5 = CARS.find((c) => c.id === 'renault-5-turbo-2')!;
+    expect(carTagline(r5, 'it')).toBe('1983 · motore centrale e trazione posteriore');
+    expect(carTagline(r5, 'en')).toBe('1983 · Mid engine and rear-wheel drive');
+    const nsx = CARS.find((c) => c.id === 'honda-nsx')!;
+    expect(carTagline(nsx, 'it')).toBe('1990 · trazione posteriore · equilibrio e motore centrale');
+    // nothing to drop: the layout is kept whole
+    const f40 = CARS.find((c) => c.id === 'ferrari-f40')!;
+    expect(carTagline(f40, 'it')).toBe('1987 · motore centrale · trazione posteriore · leggerezza e turbo');
+    expect(carTagline(f40, 'en')).toBe('1987 · mid engine · rear-wheel drive · Lightness and turbo');
+  });
+
+  it('Italian words keep their accent, in capitals too', () => {
+    const sources = import.meta.glob<string>(
+      ['../index.html', '../src/*.ts', '../src/menu/**/*.ts', '../src/race/*.ts', '../src/editor/*.ts', '../src/photo/*.ts', '../src/i18n/uiEn.ts', '../src/realCars/data.ts'],
+      { query: '?raw', import: 'default', eager: true },
+    );
+    // words that end in an accented vowel, written without it or with an apostrophe in its place
+    const bare = /(?<![A-Za-zÀ-ù=?&'])(MODALITA|DIFFICOLTA|VELOCITA|QUALITA|PENALITA|SENSIBILITA|STABILITA|CAPACITA|CITTA|PIU|GIU|PERCHE|COSI)(?![A-Za-zÀ-ù])/;
+    // the same in lower case (difficolta and qualita are also the names of URL parameters: only the capitals are checked)
+    const lower = /(?<![A-Za-zÀ-ù=?&])(piu|giu|puo|cosi|perche|citta|modalita|velocita|penalita|sensibilita)'?(?![A-Za-zÀ-ù])/;
+    const bad: string[] = [];
+    for (const [f, src] of Object.entries(sources)) {
+      src.split('\n').forEach((line, n) => {
+        const text = line.replace(/\/\/.*$/, '').replace(/^\s*\*.*$/, ''); // comments are English
+        const hit = bare.exec(text) ?? lower.exec(text);
+        if (hit) bad.push(`${f}:${n + 1}: ${hit[0]}`);
+      });
+    }
+    expect(bad).toEqual([]);
+    expect(translateText('MODALITÀ')).toBe('MODE');
+    expect(translateText('DIFFICOLTÀ')).toBe('DIFFICULTY');
+    expect(translateText('VELOCITÀ MAX')).toBe('TOP SPEED');
+    expect(translateText('MARCIA SU / GIÙ (MANUALE)')).toBe('GEAR UP / DOWN (MANUAL)');
   });
 
   it('every car, track and driver has its English text', () => {

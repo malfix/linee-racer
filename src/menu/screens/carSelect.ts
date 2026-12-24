@@ -2,7 +2,7 @@ import { CARS, type CarEntry } from '../../cars';
 import { CAR_COST, completedCars, GARAGE, GARAGE_SEEN, garageProgress } from '../../garage';
 import { carRecord, lapRanking } from '../../carData';
 import { SCORE_NAMES, type CarScores } from '../../carScores';
-import { carDescription, carTrait, lang } from '../../i18n';
+import { carDescription, carTagline } from '../../i18n';
 import { GARAGE_TRACKS } from '../../tracks';
 import { saveLastCarId } from '../../setup';
 import { engineLabel } from '../../engineSound';
@@ -33,7 +33,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
       <div class="card car-card${locked ? ' locked' : ''}" data-item>
         <div class="card-title">${badge ? `<span class="pos">${badge}</span>` : ''}${c.name}</div>
         ${lock}
-        <div class="sub">${c.layout}${r ? ` · ${lang === 'en' ? carTrait(c) : carTrait(c).toLowerCase()}` : ''}</div>
+        <div class="sub">${carTagline(c)}</div>
         <div class="car-draw">${carSideSvg(c.params, c.shape, drawSpan)}</div>
         <div class="desc">${carDescription(c)}</div>
         <div class="car-cols">
@@ -46,7 +46,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
             ${r ? `<tr><td>GOMME</td><td>${r.tyres.front === r.tyres.rear ? r.tyres.front : `${r.tyres.front} · ${r.tyres.rear}`}</td></tr>` : ''}
             <tr><td>AIUTI DI SERIE</td><td>${[c.aids.abs ? 'ABS' : '', c.aids.tc ? 'TC' : ''].filter(Boolean).join(' + ') || 'NESSUNO'}</td></tr>
             <tr><td>0-100 KM/H</td><td>${real(`${p.zeroTo100.toFixed(1)} S`, r ? `${r.real.zeroTo100} S` : undefined)}</td></tr>
-            <tr><td>VELOCITA MAX</td><td>${real(`${p.topSpeed.toFixed(0)} KM/H`, r ? `${r.real.vmax}` : undefined)}</td></tr>
+            <tr><td>VELOCITÀ MAX</td><td>${real(`${p.topSpeed.toFixed(0)} KM/H`, r ? `${r.real.vmax}` : undefined)}</td></tr>
             <tr><td>FRENATA 100-0</td><td>${p.brake100.toFixed(1)} M</td></tr>
             <tr><td>TENUTA</td><td>${p.lateralG.toFixed(2)} G · ${p.lateralFastG.toFixed(2)} G A ${p.fastSpeed.toFixed(0)}</td></tr>
           </table>

@@ -5,16 +5,25 @@ import { esc } from '../../util/html';
 import { carSideSvg } from '../draw';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
 import { drawSpan, garageNews } from './shared';
+import { loadSetup } from '../../setup';
+import { startSession } from '../launch';
+import { sanitizeSetup } from '../safe';
 import type { MenuContext } from '../context';
 
+/** laps of a quick race: the shortest one */
+const QUICK_LAPS = 1;
+
 // ---------------- title ----------------
-// GARA RAPIDA (last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
+// GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
 export function openTitle(ctx: MenuContext, start = 0): void {
   const { screen, items, setNav } = ctx;
-  const { title, modeSelect, trackSelect, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
+  const { title, trackSelect, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
   const ti = lastTrackIndex(ctx);
   const quickCar = GARAGE[carStart()];
   const quickDriver = DRIVERS[lastDriver()];
+  const quickTrack = ctx.tracks[ti].entry;
+  // the opponents of a quick race are the ones last chosen (GIOCA → mode → CONDIZIONI)
+  const quickLevel = sanitizeSetup(loadSetup()).difficulty;
   // cars unlocked and not seen in the garage yet, or else how far the next one is
   const prog = garageProgress();
   const news = garageNews(prog);
@@ -25,7 +34,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
       <div class="list main-menu">
-        <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(ctx.tracks[ti].entry.name)} · ${quickCar.name} · ${quickDriver.short}</span></div>
+        <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
@@ -38,8 +47,8 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   const [quick, play, ranking, mine, settings] = items(el);
   setNav(
     [
-      // a quick race: the race is the focused line, practice one step above
-      { el: quick, select: () => modeSelect(ti, quickCar, quickDriver, 1) },
+      // what the name says: one press and the race loads (practice and the longer races are under GIOCA)
+      { el: quick, select: () => startSession(quickTrack, quickCar, quickDriver, QUICK_LAPS) },
       { el: play, select: () => trackSelect(ti) },
       { el: ranking, select: () => rankingScreen() },
       { el: mine, select: () => myTracksScreen() },

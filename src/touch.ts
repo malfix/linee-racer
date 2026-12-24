@@ -78,7 +78,7 @@ export class TouchControls {
       <div class="t-pedal t-gas" data-pedal="throttle"><i>▲</i></div>
       <div class="t-pedal t-hand" data-pedal="handbrake"><i>HB</i></div>
       <button class="t-btn t-shift t-up" data-key="KeyE" aria-label="marcia su">+</button>
-      <button class="t-btn t-shift t-down" data-key="KeyQ" aria-label="marcia giu">−</button>
+      <button class="t-btn t-shift t-down" data-key="KeyQ" aria-label="marcia giù">−</button>
       <button class="t-btn t-pause" data-key="Escape" aria-label="pausa"><span class="t-live">II</span><span class="t-rp">✕</span></button>
       <button class="t-btn t-rp t-rp-cam" data-key="KeyC" aria-label="camera">CAM</button>
       <button class="t-btn t-rp t-rp-play" data-key="Space" aria-label="pausa">▶ ❚❚</button>

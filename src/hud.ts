@@ -59,7 +59,7 @@ const CARD_ROWS: [string, string, string][] = [
   ['CAMERA', 'C', 'Y'],
   ['PAUSA', 'ESC', 'START'],
 ];
-const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIU (MANUALE)', 'E / Q', 'RB / LB'];
+const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIÙ (MANUALE)', 'E / Q', 'RB / LB'];
 /** sessions that showed the card, as older versions counted them (3 = a player who knows the keys) */
 const CARD_KEY = KEYS.controlsSeen;
 /** set at the player's first completed lap: the card and the touch hints stop coming up by themselves */

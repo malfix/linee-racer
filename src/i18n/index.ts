@@ -7,7 +7,7 @@ import { loadItem, putItem } from '../storage/store';
  * Interface language: Italian (the source texts) or English.
  *
  * The game is written in Italian; English is applied on top:
- *  - car texts by car id (carTrait / carDescription)
+ *  - car texts by car id (carTagline / carDescription)
  *  - everything else by the Italian text itself (UI_EN): `t()` in code, and
  *    `watchTranslate()` on the DOM, which translates the text nodes of the
  *    menus, pause screen and messages as they are rendered. Values that
@@ -143,11 +143,25 @@ export function t(it: string): string {
 }
 
 // ---------- car texts ----------
-export function carTrait(c: { id: string; real?: { trait: string } }): string {
-  return (lang === 'en' && CARS_EN[c.id]?.trait) || c.real?.trait || '';
-}
 export function carDescription(c: { id: string; description: string }): string {
   return (lang === 'en' && CARS_EN[c.id]?.description) || c.description;
+}
+
+/**
+ * The line under a car's name: year, where the engine is, which wheels drive,
+ * then the car's trait. What the trait already says is not said twice: a
+ * layout part found in it is left to it ("1983 · motore centrale · trazione
+ * posteriore · motore centrale e trazione posteriore" is "1983 · motore
+ * centrale e trazione posteriore"). In the language asked for, ready to show.
+ */
+export function carTagline(c: { id: string; layout: string; real?: { trait: string } }, l: Lang = lang): string {
+  const raw = (l === 'en' && CARS_EN[c.id]?.trait) || c.real?.trait || '';
+  const trait = l === 'en' ? raw : raw.toLowerCase();
+  const said = trait.toLowerCase();
+  const parts = c.layout.split(' · ')
+    .map((p) => (l === 'en' ? translateText(p) : p))
+    .filter((p) => !said.includes(p.toLowerCase()));
+  return [...parts, ...(trait ? [trait] : [])].join(' · ');
 }
 
 // ---------- DOM ----------
