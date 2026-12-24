@@ -24,17 +24,24 @@ describe('Suzuka bridge', () => {
     });
     const pos = (mesh as unknown as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
     const H = track.terrain.heights();
-    expect(pos.count).toBe(H.length);
-    let worst = 0;
-    for (let k = 0; k < pos.count; k++) worst = Math.max(worst, Math.abs(pos.getY(k) - H[k]));
-    expect(worst).toBe(0);
+    // the grid points come first (after them, the vertices on the edge of the asphalt: the mesh is cut along it).
+    // They are the field, but on the shoulder of the road, where the mesh comes up to the asphalt
+    expect(pos.count).toBeGreaterThan(H.length);
+    let worst = 0, same = 0;
+    for (let k = 0; k < H.length; k++) {
+      const d = Math.abs(pos.getY(k) - H[k]);
+      if (d === 0) same++;
+      worst = Math.max(worst, d);
+    }
+    expect(worst).toBeLessThan(0.5);
+    expect(same / H.length).toBeGreaterThan(0.95);
     // the old mesh rose to the upper deck over the road below
     const lo = S[track.crossings[0].lower];
     let above = -Infinity;
     for (let k = 0; k < pos.count; k++) {
       if (Math.hypot(pos.getX(k) - lo.x, pos.getZ(k) - lo.z) < 12) above = Math.max(above, pos.getY(k) - lo.y);
     }
-    expect(above).toBeLessThan(0);
+    expect(above).toBeLessThan(0.5);
     // and the bridge is part of the model
     expect(model.getObjectByName('bridges')).toBeDefined();
   }, 30_000);

@@ -4,6 +4,7 @@ import { FILL, segments } from './vector';
 import { groundMaterial, isPlainBlack, lookOf, SEA, type ElevationLook, type ElevationStyle } from './elevation';
 import { SampleGrid } from '../track/sampleGrid';
 import { TerrainField } from '../track/terrainField';
+import { cutGround, roadOutlines, type CorridorOptions } from './groundCut';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -16,11 +17,17 @@ export interface TerrainOptions {
   contourStep?: number;
   /** how the ground shows its height (default: black, invisible) */
   style?: ElevationStyle | ElevationLook;
+  /** where the road is not what covers the ground: under a bridge, in a tunnel */
+  corridor?: CorridorOptions;
 }
 
 // the grid of the track's own landscape, so the mesh can be made of it
 const CELL = TerrainField.CELL;
 const MARGIN = TerrainField.MARGIN;
+const SHOULDER = TerrainField.SHOULDER;
+const DROP = TerrainField.DROP;
+/** name of the ground meshes in the terrain group */
+export const GROUND = 'ground';
 /** height of the far ground plane that reaches the horizon (m) */
 const FAR_Y = -0.6;
 
@@ -40,7 +47,9 @@ function smoothstep(e0: number, e1: number, x: number): number {
 
 /**
  * Solid black ground that meets the road harmoniously:
- * - next to the carriageway it sits just below the asphalt (a shoulder),
+ * - it starts at the edge of the asphalt, at its height: the mesh is cut along
+ *   the road (see groundCut), so there is no ground over or under the asphalt,
+ * - over the shoulder it sinks just below the level of the road,
  * - then eases (smoothstep over ~40 m) into the landscape height:
  *   a smooth average of the nearby road heights, plus inland hills,
  *   or sea level where the sea is.
@@ -105,8 +114,20 @@ export function buildTerrain(
           target = wsum > 1e-6 ? hsum / wsum : roadY;
           if (opt.inlandRise) target += Math.min(opt.inlandMax ?? 100, Math.max(0, d - 60) * opt.inlandRise);
         }
-        const t = smoothstep(band + 4, band + 44, d);
-        h = (roadY - 0.25) * (1 - t) + target * t;
+        const t = smoothstep(band + SHOULDER, band + TerrainField.BLEND, d);
+        h = (roadY - DROP) * (1 - t) + target * t;
+      }
+      // On the shoulder of this stretch of road (and not under a bridge, where
+      // the ground is the one of the road below) the drawn ground comes up to
+      // the edge of the asphalt, where the mesh is cut along it: like the
+      // ground the cars drive on (Track.heightAt), and without a step there.
+      const smp = S[q.index];
+      if (d < band + SHOULDER && Math.abs(h - (smp.y - DROP)) < 1e-3) {
+        const along = (x - smp.x) * smp.tx + (z - smp.z) * smp.tz;
+        const next = S[(q.index + (along < 0 ? S.length - 1 : 1)) % S.length];
+        const step = Math.hypot(next.x - smp.x, next.z - smp.z);
+        const roadHere = smp.y + (next.y - smp.y) * (step > 1e-6 ? Math.min(1, Math.abs(along) / step) : 0);
+        h += (roadHere - smp.y + DROP) * (1 - smoothstep(band, band + SHOULDER, d));
       }
       H[j * nx + i] = h;
       land[j * nx + i] = !sea && d > band + 12 ? 1 : 0;
@@ -114,8 +135,18 @@ export function buildTerrain(
     }
   }
 
-  // ---- mesh ----
-  const pos = new Float32Array(nx * nz * 3);
+  // ---- mesh: the grid, with the road cut out of it (see groundCut) ----
+  const cut = cutGround(x0, z0, nx, nz, CELL, H, roadOutlines(track, opt.corridor));
+  const added = cut.extra.length / 3;
+  const pos = new Float32Array((nx * nz + added) * 3);
+  pos.set(cut.extra, nx * nz * 3);
+  const sea = new Float32Array(nx * nz + added);
+  sea.set(seaV);
+  for (let k = 0; k < added; k++) {
+    let v = 0;
+    for (let m = 0; m < 3; m++) v += seaV[cut.corners[k * 3 + m]] * cut.weights[k * 3 + m];
+    sea[nx * nz + k] = v;
+  }
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const k = j * nx + i;
@@ -124,21 +155,18 @@ export function buildTerrain(
       pos[k * 3 + 2] = z0 + j * CELL;
     }
   }
-  const idx: number[] = [];
-  for (let j = 0; j < nz - 1; j++) {
-    for (let i = 0; i < nx - 1; i++) {
-      const a = j * nx + i, b2 = a + 1, c = a + nx, d = c + 1;
-      idx.push(a, c, b2, b2, c, d);
-    }
-  }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geom.setAttribute('sea', new THREE.BufferAttribute(seaV, 1));
-  geom.setIndex(idx);
+  geom.setAttribute('sea', new THREE.BufferAttribute(sea, 1));
+  geom.setIndex(cut.index);
   const style = opt.style ?? 'nero';
   let minH = Infinity, maxH0 = -Infinity;
   for (const h of H) { minH = Math.min(minH, h); maxH0 = Math.max(maxH0, h); }
-  g.add(new THREE.Mesh(geom, isPlainBlack(lookOf(style)) ? FILL : groundMaterial(style, minH, maxH0)));
+  const ground = new THREE.Mesh(geom, isPlainBlack(lookOf(style)) ? FILL : groundMaterial(style, minH, maxH0));
+  ground.name = GROUND;
+  // (for the tests: grid triangles that could not be cut along the road and were left out)
+  ground.userData.uncut = cut.failed;
+  g.add(ground);
 
   // ---- contour lines (marching squares) on land only ----
   const step = opt.contourStep ?? 0;
@@ -178,14 +206,24 @@ export function buildTerrain(
   }
 
   // ---- far ground to the horizon (below the detailed terrain) ----
-  const far = new THREE.CircleGeometry(3600, 48);
+  // with a hole where the detailed terrain is (one square in from its border):
+  // under a road near height zero it would be one more surface right below the asphalt
+  const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
+  const disc = new THREE.Shape().absarc(0, 0, 3600, 0, Math.PI * 2);
+  const hx = (nx - 3) * CELL / 2, hz = (nz - 3) * CELL / 2;
+  const mx = x0 + (nx - 1) * CELL / 2 - cx, mz = z0 + (nz - 1) * CELL / 2 - cz;
+  // (the shape is drawn on x, -z: rotated flat it faces up)
+  disc.holes.push(new THREE.Path().moveTo(mx - hx, -mz - hz).lineTo(mx - hx, -mz + hz).lineTo(mx + hx, -mz + hz).lineTo(mx + hx, -mz - hz).closePath());
+  const far = new THREE.ShapeGeometry(disc, 48);
   far.rotateX(-Math.PI / 2);
-  far.translate((b.minX + b.maxX) / 2, FAR_Y, (b.minZ + b.maxZ) / 2);
+  far.translate(cx, FAR_Y, cz);
   // the far ground has the colour the near ground fades to (black on the
   // black looks; seen against a light sky it must not be a black band)
   const lk = lookOf(opt.style ?? 'nero');
   const farColor = lk.base === 'sagoma' ? new THREE.Color(opt.isSea ? SEA : lk.fill).multiplyScalar(0.75) : null;
-  g.add(new THREE.Mesh(far, farColor ? new THREE.MeshBasicMaterial({ color: farColor, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }) : FILL));
+  const farMesh = new THREE.Mesh(far, farColor ? new THREE.MeshBasicMaterial({ color: farColor, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }) : FILL);
+  farMesh.name = GROUND;
+  g.add(farMesh);
 
   // the height of the mesh as drawn: each cell is two triangles split along
   // the diagonal (i+1, j) - (i, j+1)
@@ -195,6 +233,21 @@ export function buildTerrain(
     const i = Math.min(Math.floor(fx), nx - 2), j = Math.min(Math.floor(fz), nz - 2);
     const u = fx - i, v = fz - j;
     const k = j * nx + i;
+    const square = j * (nx - 1) + i;
+    if (cut.touched[square]) {
+      // a square the road passes over: the triangles it was cut into
+      const index = cut.index;
+      for (let t = cut.cells[square]; t < cut.cells[square + 1]; t += 3) {
+        const p = index[t] * 3, q = index[t + 1] * 3, r = index[t + 2] * 3;
+        const det = (pos[q + 2] - pos[r + 2]) * (pos[p] - pos[r]) + (pos[r] - pos[q]) * (pos[p + 2] - pos[r + 2]);
+        if (Math.abs(det) < 1e-12) continue;
+        const wp = ((pos[q + 2] - pos[r + 2]) * (x - pos[r]) + (pos[r] - pos[q]) * (z - pos[r + 2])) / det;
+        const wq = ((pos[r + 2] - pos[p + 2]) * (x - pos[r]) + (pos[p] - pos[r]) * (z - pos[r + 2])) / det;
+        if (wp < -1e-6 || wq < -1e-6 || wp + wq > 1 + 1e-6) continue;
+        return pos[p + 1] * wp + pos[q + 1] * wq + pos[r + 1] * (1 - wp - wq);
+      }
+      // on the asphalt there is no ground: the height the grid has there
+    }
     const b2 = H[k + 1], c = H[k + nx];
     if (u + v <= 1) { const a = H[k]; return a + (b2 - a) * u + (c - a) * v; }
     const d = H[k + nx + 1];

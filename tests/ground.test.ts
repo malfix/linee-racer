@@ -144,7 +144,7 @@ describe('a car far from the track', () => {
 });
 
 describe('the landscape the car drives on is the one drawn', () => {
-  it('the terrain mesh and the field have the same height at every grid point', () => {
+  it('the terrain mesh has the height of the ground the cars drive on at every grid point', () => {
     // Spielberg: hilly, with parts of the lap close to each other
     const track = new Track(dataOf('spielberg'));
     const model = buildTrackModel(track);
@@ -155,13 +155,27 @@ describe('the landscape the car drives on is the one drawn', () => {
     expect(mesh).not.toBeNull();
     const pos = (mesh as unknown as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
     const field = track.terrain;
-    expect(pos.count).toBe(field.nx * field.nz);
+    // the grid points come first (after them, the vertices on the edge of the asphalt: the mesh is cut along it)
+    const grid = field.nx * field.nz;
+    expect(pos.count).toBeGreaterThan(grid);
     expect(pos.getX(0)).toBeCloseTo(field.x0, 3);
     expect(pos.getZ(0)).toBeCloseTo(field.z0, 3);
     const H = field.heights();
-    let worst = 0;
-    for (let k = 0; k < pos.count; k++) worst = Math.max(worst, Math.abs(pos.getY(k) - H[k]));
-    expect(worst).toBeLessThan(0.01);
+    // the field everywhere, but on the shoulder: there the road blends into it
+    // over 4 m (Track.heightAt), and the mesh comes up to the asphalt in the same way
+    let worst = 0, shoulder = 0;
+    for (let k = 0; k < grid; k++) {
+      if (Math.abs(pos.getY(k) - H[k]) < 1e-6) continue;
+      const x = pos.getX(k), z = pos.getZ(k);
+      const q = track.closestFar(x, z);
+      const beyond = Math.abs(q.lateral) - track.pavedOffset(q.index);
+      expect(beyond).toBeLessThan(TerrainField.SHOULDER);
+      if (beyond <= 0) continue; // under the asphalt: no triangle uses it
+      shoulder++;
+      worst = Math.max(worst, Math.abs(pos.getY(k) - track.heightAt(x, z, [-1])));
+    }
+    expect(shoulder).toBeGreaterThan(100);
+    expect(worst).toBeLessThan(0.03);
     // and between grid points: the field follows the mesh triangles (diagonal from (i+1, j) to (i, j+1))
     const i = 60, j = 60, nx = field.nx;
     const x = field.x0 + (i + 0.5) * TerrainField.CELL, z = field.z0 + (j + 0.5) * TerrainField.CELL;

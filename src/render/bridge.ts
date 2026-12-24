@@ -63,6 +63,19 @@ export function onBridge(spans: BridgeSpan[], i: number, n: number): boolean {
 }
 
 /**
+ * True when the road from sample i to i + 1 has air under it: on a span, clear
+ * of the stretches at its ends that go into the bank. There the ground is the
+ * one of the cutting below, and the road is not cut out of it (see groundCut).
+ */
+export function overAir(spans: BridgeSpan[], i: number, n: number): boolean {
+  for (const sp of spans) {
+    const k = (((i - sp.first) % n) + n) % n;
+    if (k >= INTO_BANK && k + 1 <= sp.count - 1 - INTO_BANK) return true;
+  }
+  return false;
+}
+
+/**
  * Where the piers of a span stand: the offset along the span (in samples) of
  * each pair of columns. None where a column would stand on the road below or
  * where the deck is too close to the ground to need one.
