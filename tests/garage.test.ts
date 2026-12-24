@@ -5,7 +5,7 @@ import {
   awardPoints, CAR_COST, completedCars, FREE_CARS, GARAGE, GARAGE_SEEN, GARAGE_SEEN_KEY, garageProgress, isUnlocked, lapPoints, markCompleted,
   migrateSave, nextCarLine, pointsGained, parseStatsKey, raceBonusPoints, raceMultiplier, SAVE_VERSION, trackTotals, unlockedCount, unlockedIds,
 } from '../src/garage';
-import { carStart } from '../src/menu/lastChoice';
+import { carStart, sessionCar } from '../src/menu/lastChoice';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { TRACK_GEO } from '../src/track/geo';
@@ -278,6 +278,22 @@ describe('garage', () => {
     localStorage.setItem('linee-racer:auto', GARAGE[40].id);
     expect(carStart()).toBe(FREE_CARS - 1);
     expect(isUnlocked(GARAGE[carStart()].id)).toBe(true);
+  });
+
+  it('a link to the track: without a car it is the quick race\'s; a locked car is driven as a guest', () => {
+    // no car asked for, or one that does not exist: never the first of the list of all cars
+    expect(sessionCar(null)).toEqual({ car: GARAGE[FREE_CARS - 1], guest: false });
+    expect(sessionCar('non-esiste')).toEqual({ car: GARAGE[FREE_CARS - 1], guest: false });
+    localStorage.setItem('linee-racer:auto', GARAGE[3].id);
+    expect(sessionCar(null).car).toBe(GARAGE[3]);
+    // an open car asked for by name
+    expect(sessionCar(GARAGE[0].id)).toEqual({ car: GARAGE[0], guest: false });
+    // a locked one is still the car of the link (README, demos, tests), but as a guest
+    const fastest = GARAGE[GARAGE.length - 1];
+    expect(sessionCar(fastest.id)).toEqual({ car: fastest, guest: true });
+    // once the points have opened it, it is the player's
+    awardPoints(CAR_COST * GARAGE.length);
+    expect(sessionCar(fastest.id)).toEqual({ car: fastest, guest: false });
   });
 
   it('the points a session shows are the ones the bar moved by', () => {

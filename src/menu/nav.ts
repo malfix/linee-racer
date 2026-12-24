@@ -75,6 +75,14 @@ export class Nav {
   /** ignore input until this time: the button that opened a menu must not also press its first item */
   private armedAt = 0;
 
+  /**
+   * The menu is the first thing on a page that has just loaded: no button
+   * opened it, so its first press is not held back.
+   */
+  ready(): void {
+    this.armedAt = 0;
+  }
+
   set(items: NavItem[], opts: NavOptions = {}): void {
     this.items = items;
     this.opts = opts;
@@ -142,6 +150,8 @@ export class Nav {
 export class NavInput {
   private held = new Map<string, number>();
   private padPrev: Record<string, boolean> = {};
+  /** the pad has been read once: what was held then (the A that left the race for this page) is not a press */
+  private padSeen = false;
   private raf = 0;
   private slow = 0;
 
@@ -165,7 +175,7 @@ export class NavInput {
   private watch = (): void => {
     if (this.raf || !activePad()) return;
     const loop = (t: number) => {
-      if (!activePad()) { this.raf = 0; this.held.clear(); this.padPrev = {}; return; }
+      if (!activePad()) { this.raf = 0; this.held.clear(); this.padPrev = {}; this.padSeen = false; return; }
       this.pollPad(t / 1000);
       this.raf = requestAnimationFrame(loop);
     };
@@ -191,10 +201,14 @@ export class NavInput {
       left: b(14) || ax < -0.5,
       right: b(15) || ax > 0.5,
     };
+    const fresh = !this.padSeen;
+    this.padSeen = true;
     for (const [d, on] of Object.entries(dirs)) {
       if (!on) { this.held.delete(d); continue; }
       const next = this.held.get(d);
-      if (next === undefined) {
+      if (fresh) {
+        this.held.set(d, now + 0.38); // held since before the first reading: it repeats, it is not a press
+      } else if (next === undefined) {
         this.nav.handle(d as Action);
         this.held.set(d, now + 0.38); // first repeat after a pause
       } else if (now >= next) {
@@ -204,7 +218,7 @@ export class NavInput {
     }
     const edges: [string, boolean, Action][] = [['a', b(0), 'select'], ['start', b(9), 'select'], ['b', b(1), 'back']];
     for (const [k, on, a] of edges) {
-      if (on && !this.padPrev[k]) this.nav.handle(a);
+      if (on && !this.padPrev[k] && !fresh) this.nav.handle(a);
       this.padPrev[k] = on;
     }
   }

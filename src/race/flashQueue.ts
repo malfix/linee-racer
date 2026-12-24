@@ -8,7 +8,9 @@
  * - messages with the same tag replace each other at once (toggling the
  *   camera or TC repeatedly must not queue up);
  * - at most MAX_WAITING wait: older ones are dropped;
- * - `now()` skips the queue (the countdown).
+ * - `now()` skips the queue and empties it (the countdown);
+ * - `first()` skips the queue and keeps it (the result at the flag: the best
+ *   lap and the car unlocked on the same line are still to be read).
  */
 const MIN_MS = 1200;
 const PER_CHAR_MS = 40;
@@ -52,6 +54,24 @@ export class FlashQueue {
   now(text: string): void {
     this.waiting = [];
     this.display({ text });
+  }
+
+  /**
+   * Show a message at once and keep the others: the one it interrupts, if it
+   * had not had its time yet, is shown again after it, then those waiting.
+   */
+  first(text: string): void {
+    this.tick();
+    const cut = this.current;
+    if (cut && this.clock() - cut.since < MIN_MS) this.waiting.unshift({ text: cut.text, tag: cut.tag });
+    if (this.waiting.length > MAX_WAITING) this.waiting.length = MAX_WAITING;
+    this.display({ text });
+  }
+
+  /** a message is on screen for its time, or others wait for theirs */
+  get busy(): boolean {
+    this.tick();
+    return this.current !== null || this.waiting.length > 0;
   }
 
   /** forget everything (the message on screen fades by itself) */

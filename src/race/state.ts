@@ -1,13 +1,18 @@
 import type { Autopilot } from '../ai/autopilot';
 import type { RaceField, Racer } from '../opponents';
 import type { LoftCarModel } from '../render/carLoft';
+import type { Called } from './results';
 
 /**
  * After the player's flag the race runs on: the car is driven round at an
  * easy pace while the others come in, then the results open and fill in.
  * `settled`: the place is final (at once, unless a time penalty lets the cars behind still pass)
  */
-export interface Finish { t: number; pos: number; shown: boolean; refreshAt: number; settled: boolean }
+export interface Finish {
+  t: number; pos: number; shown: boolean; refreshAt: number; settled: boolean;
+  /** the race as it was called when the place was settled (src/race/results.ts): the results never contradict it */
+  called: Called<Racer> | null;
+}
 
 /** an opponent and the model that draws it */
 export interface RivalCar { r: Racer; m: LoftCarModel }

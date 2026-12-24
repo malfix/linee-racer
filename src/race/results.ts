@@ -61,22 +61,70 @@ export function placeSettled<R extends Runner>(racers: R[], me: R, t: number): b
   return t >= me.finished || racers.every((r) => r.finished !== null);
 }
 
-export function classify<R extends Runner>(racers: R[], race: { totalLaps: number; length: number; t: number }): ResultRow<R>[] {
+/**
+ * A race called while cars are still racing inside the player's time penalty:
+ * `me` has taken the flag, and each car still on its way is given, once and
+ * for all, the time it was heading for (`at`).
+ */
+export interface Called<R extends Runner> { me: R; at: Map<R, number> }
+
+/**
+ * Call the race for `me`, which has taken the flag with a penalty that lies
+ * beyond the clock: the player's penalised time is measured, and every car
+ * still racing is classified against it on the time it is heading for at its
+ * average pace. The call is final: `classify` given it never moves `me`,
+ * whatever those cars then do, so the place, the points and the statistics
+ * settled on it agree with every later picture of the results.
+ * Nothing is called (an empty `at`) when the clock has passed the player's time.
+ */
+export function callRace<R extends Runner>(racers: R[], me: R, race: { totalLaps: number; length: number; t: number }): Called<R> {
+  const at = new Map<R, number>();
+  if (me.finished !== null && me.finished > race.t) {
+    for (const r of racers) if (r.finished === null) at.set(r, expected(r, race));
+  }
+  return { me, at };
+}
+
+export function classify<R extends Runner>(
+  racers: R[], race: { totalLaps: number; length: number; t: number },
+  /** the race as it was called for the player (callRace): their place is the one settled then */
+  called?: Called<R> | null,
+): ResultRow<R>[] {
   const L = race.length;
+  /**
+   * The time a car is classified on: the one measured at the flag. A car the
+   * race was called on keeps the time it was heading for, unless the measured
+   * one leaves it on the same side of the player.
+   */
+  const timeOf = (r: R): number | null => {
+    const c = called?.at.get(r);
+    const mine = called?.me.finished;
+    if (c === undefined || mine == null) return r.finished;
+    return r.finished !== null && (r.finished < mine) === (c < mine) ? r.finished : c;
+  };
   const order = [...racers].sort((a, b) => {
-    if (a.finished !== null && b.finished !== null) return a.finished - b.finished;
+    const ta = timeOf(a), tb = timeOf(b);
+    if (ta !== null && tb !== null) return ta === tb ? 0 : ta - tb;
     // a time with a penalty can lie in the future: a car still racing that is
     // on its way to the line before then is ahead
-    if (a.finished !== null) return a.finished > race.t && expected(b, race) < a.finished ? 1 : -1;
-    if (b.finished !== null) return b.finished > race.t && expected(a, race) < b.finished ? -1 : 1;
+    if (ta !== null) return ta > race.t && expected(b, race) < ta ? 1 : -1;
+    if (tb !== null) return tb > race.t && expected(a, race) < tb ? -1 : 1;
     return covered(b, L) - covered(a, L);
   });
-  const winner = order[0]?.finished ?? null;
+  const first = order[0] ? timeOf(order[0]) : null;
+  const winner = first !== null && Number.isFinite(first) ? first : null;
   let fastest: number | null = null;
   for (const r of order) if (r.best !== null && (fastest === null || r.best < fastest)) fastest = r.best;
 
   return order.map((r, i) => {
     const base = { pos: i + 1, racer: r, best: r.best === null ? '—' : formatLap(r.best), fastest: fastest !== null && r.best === fastest };
+    const t = timeOf(r);
+    if (t !== null && t !== r.finished) {
+      // classified on the time it was heading for when the race was called: an estimate, and said so
+      const running = r.finished === null;
+      if (!Number.isFinite(t) || winner === null) return { ...base, time: 'IN GARA', running };
+      return { ...base, time: i === 0 ? `~${formatLap(t)}` : `~+${(t - winner).toFixed(1)}`, running };
+    }
     if (r.finished !== null) {
       const time = i === 0 || winner === null ? formatLap(r.finished) : `+${(r.finished - winner).toFixed(3)}`;
       return { ...base, time, running: false };

@@ -77,7 +77,6 @@ describe('English interface', () => {
       ['GOMME DI SERIE', 'TYRES STOCK'],
       ['audio muto', 'audio muted'],
       ['NUOVA AUTO SBLOCCATA: TOYOTA SUPRA RZ, HONDA NSX', 'NEW CAR UNLOCKED: TOYOTA SUPRA RZ, HONDA NSX'],
-      ['bloccata: mancano 21 punti', 'locked: 21 points to go'],
       // the garage: the way to the next car, on the title, the car and mode screens, the pause and the results
       ['PROSSIMA AUTO: BMW M3 E30 · 9 / 15 PUNTI', 'NEXT CAR: BMW M3 E30 · 9 / 15 POINTS'],
       ['+46 PUNTI · KM DI GARA ×3 · PROSSIMA AUTO: LANCIA STRATOS HF · 1 / 15 PUNTI', '+46 POINTS · RACE KM ×3 · NEXT CAR: LANCIA STRATOS HF · 1 / 15 POINTS'],

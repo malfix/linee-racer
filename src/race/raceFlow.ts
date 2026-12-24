@@ -9,7 +9,7 @@ import type { ChaseCamera } from '../render/chaseCamera';
 import { recordRace } from '../stats';
 import type { FlashQueue } from './flashQueue';
 import type { LapSession } from './lapSession';
-import { classify, placeSettled } from './results';
+import { callRace, classify, placeSettled } from './results';
 import type { ResultsScreen } from './resultsScreen';
 import type { Sound } from './sound';
 import type { Stage } from './stage';
@@ -20,8 +20,14 @@ import type { World } from './world';
 const ON_GRID: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 /** seconds the race runs on after the player's flag before the results open */
 const RUN_OUT = 3;
-/** with a time penalty the place is known when the rivals within it are in: waited for this long at most (s) */
-const SETTLE_WAIT = 30;
+/**
+ * With a time penalty the place is known when the rivals within it are in: they are waited
+ * for this long at most (s). A longer penalty is not sat through: the race is called on
+ * where the cars still racing are heading (callRace), and that call is final.
+ */
+export const SETTLE_WAIT = 30;
+/** the results wait for the messages of the flag to be read, this long at most after RUN_OUT (s) */
+const READ_WAIT = 8;
 /** the cars still racing are given this long after the player's flag (s) */
 const FINISH_WINDOW = 60;
 
@@ -113,7 +119,7 @@ export function createRaceFlow(deps: {
           if (!state.finish && field.racers.filter((r) => r.finished !== null).length === 1) say(`${ev.slice(7)} ha vinto`);
         }
         if (ev === 'player-finish') {
-          state.finish = { t: 0, pos: 0, shown: false, refreshAt: 0, settled: false };
+          state.finish = { t: 0, pos: 0, shown: false, refreshAt: 0, settled: false, called: null };
           // the car is driven round at an easy pace while the others come in
           state.coolPilot = new Autopilot(track);
           state.coolPilot.aggression = 0.4;
@@ -122,7 +128,7 @@ export function createRaceFlow(deps: {
           trackEvent(`gara-finita-${statsTrack}`, 'Gara finita');
           // with a penalty the place is not known yet: the cars within it are waited for
           if (!placeSettled(field.racers, field.player, field.t)) {
-            flashQ.now(`bandiera · penalità +${field.player.penalty} s`);
+            flashQ.first(`bandiera · penalità +${field.player.penalty} s`);
             audio.cue('flag');
           }
         }
@@ -130,21 +136,28 @@ export function createRaceFlow(deps: {
       const finish = state.finish;
       if (finish && !finish.settled && (placeSettled(field.racers, field.player, field.t) || finish.t >= SETTLE_WAIT)) {
         const me = field.player;
-        const pos = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }).findIndex((row) => row.racer === me) + 1;
+        const race = { totalLaps: field.totalLaps, length: track.length, t: field.t };
+        // the player's time is measured, penalty included; the cars still racing inside it are
+        // classified on where they are heading, once: the results screen reads the same call
+        finish.called = callRace(field.racers, me, race);
+        const pos = classify(field.racers, race, finish.called).findIndex((row) => row.racer === me) + 1;
         finish.pos = pos;
         finish.settled = true;
+        // the result first, and nothing waiting is dropped for it: the best lap and the car
+        // opened on the line, then the car the result itself opens, each have their turn
+        flashQ.first(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
+        audio.cue(pos === 1 ? 'win' : 'flag');
         recordRace(laps.stats, pos);
         // garage: the race's kilometres count again for each step of the result (place and difficulty)
         laps.session.multiplier = raceMultiplier(pos, field.difficulty);
         laps.earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
         laps.persistStats();
-        flashQ.now(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
-        audio.cue(pos === 1 ? 'win' : 'flag');
       }
       if (finish && over) {
         finish.t += dt;
         if (!finish.shown) {
-          if (finish.t >= RUN_OUT && finish.settled) results.show();
+          // the results cover the messages: they open once those of the flag have been read
+          if (finish.settled && finish.t >= RUN_OUT && (!flashQ.busy || finish.t >= RUN_OUT + READ_WAIT)) results.show();
         } else if (arrivals || finish.t >= finish.refreshAt) {
           finish.refreshAt = finish.t + 1; // the estimates of the cars still racing move
           results.fill();

@@ -70,4 +70,6 @@ export function showMenu(root: HTMLElement): void {
     else title();
   };
   guard(open)!();
+  // the page has just loaded: a key pressed as the title appears is not lost
+  ctx.nav.ready();
 }

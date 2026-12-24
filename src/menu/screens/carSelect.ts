@@ -64,7 +64,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
 const GARAGE_RULE = `1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 4 volte, secondo arrivo e difficoltà. Ogni ${CAR_COST} punti si apre un'auto.`;
 
 export function openCarSelect(ctx: MenuContext, ti: number, start?: number): void {
-  const { screen, items, setNav, toast, bindCarousel } = ctx;
+  const { screen, items, setNav, bindCarousel } = ctx;
   const { driverSelect, trackSelect } = ctx.go;
   // the garage, slowest to fastest, one for every track; locked cars are shown, not selectable
   const t = ctx.tracks[ti].entry;
@@ -102,7 +102,13 @@ export function openCarSelect(ctx: MenuContext, ti: number, start?: number): voi
       el: card,
       select: () => {
         const c = GARAGE[i];
-        if (!open.has(c.id)) { toast(`bloccata: mancano ${missing.get(c.id)} punti`); return; }
+        if (!open.has(c.id)) {
+          // the card already says how many points are missing: its own line answers, and nothing
+          // is laid over the way to the next car at the foot of the screen
+          const lock = card.querySelector<HTMLElement>('.lock');
+          if (lock) { lock.classList.remove('nudge'); void lock.offsetWidth; lock.classList.add('nudge'); }
+          return;
+        }
         saveLastCarId(c.id);
         driverSelect(ti, c);
       },

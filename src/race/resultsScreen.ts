@@ -32,7 +32,7 @@ export function createResultsScreen(deps: {
     const me = field.player;
     const head = el('tr');
     for (const text of ['POS', 'PILOTA', 'AUTO', 'TEMPO', 'GIRO MIGLIORE']) head.append(el('th', '', text));
-    const rows = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }).map((row) => {
+    const rows = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }, state.finish?.called).map((row) => {
       const r = row.racer;
       const line = el('tr', r === me ? 'me' : '');
       const who = r === me ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round(((r.skill ?? 0) * 100) / SKILL_MAX)}%`;

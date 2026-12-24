@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { esc } from '../src/util/html';
-import { keyAction, Nav, swipeAction, type NavItem } from '../src/menu/nav';
+import { keyAction, Nav, NavInput, swipeAction, type NavItem } from '../src/menu/nav';
 import { sessionRecordKey } from '../src/menu/sessionKey';
 import { TrackCache, trackCacheKey } from '../src/menu/trackCache';
 import { initGarageSeen, markGarageSeen, newCarIndex } from '../src/menu/garageNews';
@@ -117,6 +117,66 @@ describe('menu navigation', () => {
     expect(nav.index).toBe(1);
     nav.handle('down'); // wraps
     expect(nav.index).toBe(0);
+  });
+
+  it('the first screen of a page that has just loaded takes a key at once; the screens it opens still wait', () => {
+    const nav = new Nav();
+    const select = vi.fn();
+    nav.set([fake({ select })]);
+    nav.ready(); // src/menu/menu.ts, once the first screen is up
+    nav.handle('select');
+    expect(select).toHaveBeenCalledTimes(1);
+    // the screen that press opened: the same press must not choose its first entry too
+    const next = vi.fn();
+    nav.set([fake({ select: next })]);
+    nav.handle('select');
+    expect(next).not.toHaveBeenCalled();
+    now += 250;
+    nav.handle('select');
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('a pad button held since before the page loaded is not a press; the next one is', () => {
+    const frames: ((t: number) => void)[] = [];
+    const pad = { connected: true, index: 0, mapping: 'standard', timestamp: 1, axes: [0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
+    vi.stubGlobal('addEventListener', () => {});
+    vi.stubGlobal('removeEventListener', () => {});
+    vi.stubGlobal('window', { setInterval: () => 0 });
+    vi.stubGlobal('clearInterval', () => {});
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    vi.stubGlobal('requestAnimationFrame', (fn: (t: number) => void) => { frames.push(fn); return frames.length; });
+    vi.stubGlobal('navigator', { getGamepads: () => [pad] });
+    try {
+      const nav = new Nav();
+      const select = vi.fn();
+      const down = fake();
+      nav.set([fake({ select }), down]);
+      nav.ready();
+      // A (the button that left the race for this page) and the d-pad are still down at the first reading
+      pad.buttons[0].pressed = true;
+      pad.buttons[13].pressed = true;
+      const input = new NavInput(nav);
+      const poll = (t: number) => frames.shift()!(t);
+      poll(1000);
+      poll(1016);
+      expect(select).not.toHaveBeenCalled();
+      expect(nav.index).toBe(0);
+      pad.buttons[0].pressed = false;
+      pad.buttons[13].pressed = false;
+      poll(1032);
+      pad.buttons[13].pressed = true;
+      poll(1048);
+      expect(nav.index).toBe(1);
+      pad.buttons[13].pressed = false;
+      poll(1064);
+      nav.focus(0);
+      pad.buttons[0].pressed = true;
+      poll(1080);
+      expect(select).toHaveBeenCalledTimes(1);
+      input.stop();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('carousels and one-item screens keep the focus on up/down', () => {

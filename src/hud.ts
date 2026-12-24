@@ -150,10 +150,11 @@ export class Hud {
   private gearRow = this.speedEl ? new Row(this.speedEl, 'h-gear', false, 'span') : null;
   private plateauCache = new WeakMap<object, number>();
 
-  constructor() {
+  /** `demo`: the autopilot drives, nobody is there to try the controls: the card is not put up to teach them */
+  constructor(demo = false) {
     // storage disabled: a player to teach
     const known = loadItem(FIRST_LAP_KEY) !== null || Number(loadItem(CARD_KEY)) >= 3;
-    this.card = new ControlsCard(!known);
+    this.card = new ControlsCard(!known && !demo);
     // H: the controls again, at any time
     addEventListener('keydown', (e) => {
       if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) this.showControls();

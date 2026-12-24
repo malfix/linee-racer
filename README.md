@@ -144,7 +144,9 @@ vary by brand. No force feedback in the browser.
 
 ### URL parameters
 
-- `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race
+- `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race.
+  Without `auto` the car is the one a quick race would take (the last one used, if open). A car still locked can be
+  driven this way, to try it: it earns no garage points and saves no records or statistics, and the game says so
 - `&difficolta=facile|medio|difficile` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
   (they override the choices saved in the menu); `&touch` forces the on-screen controls
 - `?lang=it|en` — the language

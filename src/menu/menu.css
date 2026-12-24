@@ -215,6 +215,10 @@ table.scores td:first-child { font-size: 11px; }
 /* garage: position in pace order, locked cars */
 .car-card .pos { opacity: 0.55; margin-right: 12px; font-size: 0.8em; }
 .car-card .lock { font-size: 12px; letter-spacing: 0.12em; border: 1px solid rgba(255, 255, 255, 0.6); padding: 4px 8px; align-self: flex-start; }
+/* a locked car was chosen: its line answers (no message over the progress at the foot of the screen) */
+.car-card .lock.nudge { animation: lock-nudge 0.9s; }
+@keyframes lock-nudge { 0%, 40%, 80% { background: #fff; color: #000; text-shadow: none; } 20%, 60%, 100% { background: transparent; color: #fff; } }
+@media (prefers-reduced-motion: reduce) { .car-card .lock.nudge { animation: none; background: #fff; color: #000; text-shadow: none; } }
 .car-card .lock.done { opacity: 0.6; border-color: rgba(255, 255, 255, 0.3); }
 .car-card .lock.new { background: #fff; color: #000; text-shadow: none; border-color: #fff; }
 .car-card.locked .car-draw, .car-card.locked .car-cols, .car-card.locked .desc, .car-card.locked .sub, .car-card.locked .note { opacity: 0.3; }

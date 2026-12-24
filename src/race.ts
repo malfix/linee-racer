@@ -65,16 +65,16 @@ export function startRace(params: URLSearchParams): void {
   input.touch = touch.state;
   const sound = createSound({ world, state, touch });
   const { audio } = sound;
-  const hud = new Hud();
+  const autopilot = params.has('demo') ? new Autopilot(track) : null;
+  /** a demo is a showcase: what the autopilot drives is never saved as the player's */
+  const demo = autopilot !== null;
+  const hud = new Hud(demo);
   // centre messages, one at a time (the HUD's single slot would overwrite them)
   const flashQ = new FlashQueue((text) => hud.flash(text));
   const say: Say = (text, tag) => flashQ.push(text, tag);
   setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
 
   const aids = createAids({ world, say });
-  const autopilot = params.has('demo') ? new Autopilot(track) : null;
-  /** a demo is a showcase: what the autopilot drives is never saved as the player's */
-  const demo = autopilot !== null;
   if (params.has('tele')) hud.toggleTelemetry();
 
   const placeOnTrack = createPlacer({ world, state, chase });
