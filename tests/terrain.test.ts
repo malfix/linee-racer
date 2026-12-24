@@ -4,7 +4,7 @@ import { TRACK_MONACO } from '../src/track/monaco';
 import { buildTrackModel } from '../src/render/trackModel';
 import * as THREE from 'three';
 import { allTracks } from '../src/tracks';
-import { buildTerrain } from '../src/render/terrain';
+import { buildTerrain, GROUND } from '../src/render/terrain';
 
 function bounds(t: Track) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -16,33 +16,15 @@ function bounds(t: Track) {
 }
 
 describe('terrain', () => {
-  it('Monaco scene builds fast and the ground never covers the road', () => {
+  it('Monaco scene builds fast', () => {
+    // (that the ground never covers the road, here and on every other track: groundOverRoad.test.ts)
     const track = new Track(TRACK_MONACO);
     const t0 = performance.now();
     const model = buildTrackModel(track);
     const ms = performance.now() - t0;
     console.log(`Monaco scene build: ${ms.toFixed(0)} ms`);
     expect(ms).toBeLessThan(3000);
-
-    // find the terrain mesh (indexed geometry) and check heights at road samples
-    let terrain: THREE.Mesh | null = null;
-    model.traverse((o) => {
-      if (o instanceof THREE.Mesh && o.geometry.index && o.geometry.index.count > 100000) terrain = o;
-    });
-    expect(terrain).not.toBeNull();
-    const pos = (terrain as unknown as THREE.Mesh).geometry.attributes.position as THREE.BufferAttribute;
-    // grid vertices lying on the road must be below the asphalt
-    let checked = 0, above = 0;
-    for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k), z = pos.getZ(k), y = pos.getY(k);
-      const q = track.closestFar(x, z);
-      if (Math.abs(q.lateral) > track.wallOffset(q.index)) continue;
-      checked++;
-      if (y > track.samples[q.index].y - 0.1) above++;
-    }
-    console.log(`road vertices checked: ${checked}, above asphalt: ${above}`);
-    expect(checked).toBeGreaterThan(100);
-    expect(above).toBe(0);
+    expect(model.getObjectByName(GROUND)).toBeDefined();
   });
 
   it('every track builds its scene quickly (the start of a race waits for it)', () => {
@@ -72,12 +54,15 @@ describe('terrain', () => {
     group.traverse((o) => { if (o instanceof THREE.Mesh && o.geometry.attributes.sea) mesh = o; });
     const m = mesh as unknown as THREE.Mesh;
     const pos = m.geometry.attributes.position as THREE.BufferAttribute;
-    // at the vertices: exactly the mesh
+    // at the grid points: exactly the mesh (the vertices after them are the ones
+    // added where the mesh is cut along the road, on the edge of the asphalt)
     // (not the outermost ones: stored as 32-bit floats they can round to just outside the area)
+    const grid = track.terrain.nx * track.terrain.nz;
+    expect(pos.count).toBeGreaterThan(grid);
     m.geometry.computeBoundingBox();
     const bb = m.geometry.boundingBox!;
     let inner = 0;
-    for (let k = 0; k < pos.count; k += 97) {
+    for (let k = 0; k < grid; k += 97) {
       const x = pos.getX(k), z = pos.getZ(k);
       if (x <= bb.min.x || x >= bb.max.x || z <= bb.min.z || z >= bb.max.z) continue;
       inner++;

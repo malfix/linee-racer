@@ -4,7 +4,8 @@ import { FILL, LINE, segments } from './vector';
 import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrain } from './terrain';
 import { buildBrakeBoards } from './brakeBoards';
-import { bridgeSpans, buildBridges, onBridge } from './bridge';
+import { bridgeSpans, buildBridges, onBridge, overAir } from './bridge';
+import { TUNNEL_FLOOR, TUNNEL_WALL_GAP, type CorridorOptions } from './groundCut';
 import { hiddenRoad, lookOf, MOUNTAIN_BROWN, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 
 /** kerb blocks: red, white, green (linear RGB for vertex colours) */
@@ -19,6 +20,8 @@ import { buildCircuitScenery } from './circuitScenery';
 
 type V3 = [number, number, number];
 
+/** name of the asphalt mesh in the track model */
+export const ROAD_SURFACE = 'road';
 /** name of the x-ray road object in the track model (scene.getObjectByName) */
 export const HIDDEN_ROAD = 'hidden-road';
 /** inside height of a tunnel above the road (m): the top of its cross-section */
@@ -140,6 +143,9 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
 
   const bounds = { minX, maxX, minZ, maxZ };
+  // the ground is cut along the road; not under a bridge, and in a tunnel along its floor
+  const floors = tunnelFloors(track);
+  const corridor: CorridorOptions = { open: (i) => overAir(spans, i, n), tunnel: (i) => floors[i] === 1 };
   if (track.data.scenery === 'monaco') {
     // ground: shoulders under the road, hills rising inland, sea level on the sea side
     g.add(buildTerrain(track, bounds, {
@@ -148,15 +154,16 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
       inlandMax: 80,
       contourStep: 20,
       style,
+      corridor,
     }).group);
     g.add(buildMonacoScenery(track, bounds));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
-    const terrain = buildTerrain(track, bounds, { contourStep: 5, style });
+    const terrain = buildTerrain(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     g.add(buildMonzaScenery(track, bounds, terrain.heightAt));
   } else {
-    const terrain = buildTerrain(track, bounds, { style });
+    const terrain = buildTerrain(track, bounds, { style, corridor });
     g.add(terrain.group);
     if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
     if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt));
@@ -247,7 +254,9 @@ function buildRoadSurface(track: Track): THREE.Mesh {
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.Mesh(geom, FILL);
+  const mesh = new THREE.Mesh(geom, FILL);
+  mesh.name = ROAD_SURFACE;
+  return mesh;
 }
 
 /** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
@@ -288,12 +297,12 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   const g = new THREE.Group();
   // cross-section (lateral, height), left → right, sized to the local road width
   const profAt = (i: number): [number, number][] => {
-    const wo = track.wallOffset(i) + 0.5;
-    return [[wo, -0.05], [wo, 4.5], [wo - 1.8, TUNNEL_HEIGHT], [-wo + 1.8, TUNNEL_HEIGHT], [-wo, 4.5], [-wo, -0.05]];
+    const wo = track.wallOffset(i) + TUNNEL_WALL_GAP;
+    // (`at` lifts everything by 2 cm)
+    const floor = TUNNEL_FLOOR - 0.02;
+    return [[wo, floor], [wo, 4.5], [wo - 1.8, TUNNEL_HEIGHT], [-wo + 1.8, TUNNEL_HEIGHT], [-wo, 4.5], [-wo, floor]];
   };
-  const i0 = track.indexAtS(s0), i1 = track.indexAtS(s1);
-  const n = track.samples.length;
-  const count = ((i1 - i0 + n) % n) + 1;
+  const [i0, count] = tunnelSamples(track, s0, s1);
   const tris: number[] = [];
   const lines: number[] = [];
   for (let k = 0; k < count; k++) {
@@ -324,6 +333,24 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   g.add(new THREE.Mesh(geom, FILL), segments(lines));
   g.name = 'tunnel';
   return g;
+}
+
+/** a tunnel from s0 to s1 (m along the lap): its first sample and how many it covers */
+function tunnelSamples(track: Track, s0: number, s1: number): [number, number] {
+  const i0 = track.indexAtS(s0), i1 = track.indexAtS(s1);
+  const n = track.samples.length;
+  return [i0, ((i1 - i0 + n) % n) + 1];
+}
+
+/** per sample i: 1 when the road from i to i + 1 lies on the floor of a tunnel */
+function tunnelFloors(track: Track): Uint8Array {
+  const n = track.samples.length;
+  const floors = new Uint8Array(n);
+  for (const [a, b] of track.data.tunnels ?? []) {
+    const [i0, count] = tunnelSamples(track, a, b);
+    for (let k = 0; k < count - 1; k++) floors[(i0 + k) % n] = 1;
+  }
+  return floors;
 }
 
 function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.LineSegments {
