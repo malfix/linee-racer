@@ -12,22 +12,25 @@ import type { World } from './world';
  * Per-frame cost, read by the performance budget check (tools/perf.mjs) as
  * window.__lineePerf: draw counts of all render passes (bloom included) and
  * CPU time of the game logic and of the render call, last 600 driving frames.
+ * The frames of the entrance, with the camera coming down from above the
+ * whole circuit, are counted apart (`entrance`): they are not what a lap costs.
  */
 export function installPerfMeter(renderer: THREE.WebGLRenderer) {
   renderer.info.autoReset = false;
-  const perf = { logicMs: [] as number[], renderMs: [] as number[], dtMs: [] as number[], calls: 0, triangles: 0, lines: 0 };
+  const perf = { logicMs: [] as number[], renderMs: [] as number[], dtMs: [] as number[], calls: 0, triangles: 0, lines: 0, entrance: { calls: 0, triangles: 0, lines: 0 } };
   (window as unknown as { __lineePerf?: typeof perf }).__lineePerf = perf;
   const keep = (a: number[], v: number) => { a.push(v); if (a.length > 600) a.shift(); };
   return {
-    /** a driving frame was drawn: `tStart` and `tRender` are when its logic and its render call began */
-    record(tStart: number, tRender: number, dt: number): void {
+    /** a driving frame was drawn: `tStart` and `tRender` are when its logic and its render call began; `entering`: with the camera still on its way down */
+    record(tStart: number, tRender: number, dt: number, entering = false): void {
+      const peaks = entering ? perf.entrance : perf;
       keep(perf.logicMs, tRender - tStart);
       keep(perf.renderMs, performance.now() - tRender);
       keep(perf.dtMs, dt * 1000);
       // peaks over the run: steadier than one frame (what is in view changes)
-      perf.calls = Math.max(perf.calls, renderer.info.render.calls);
-      perf.triangles = Math.max(perf.triangles, renderer.info.render.triangles);
-      perf.lines = Math.max(perf.lines, renderer.info.render.lines);
+      peaks.calls = Math.max(peaks.calls, renderer.info.render.calls);
+      peaks.triangles = Math.max(peaks.triangles, renderer.info.render.triangles);
+      peaks.lines = Math.max(peaks.lines, renderer.info.render.lines);
     },
   };
 }

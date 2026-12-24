@@ -199,7 +199,7 @@ For debugging and screenshots:
 - `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
 - `?cam=1` camera preset · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
-  `?mappa` top view · `?pausa` · `?ghostprova`
+  `?mappa` top view · `?pausa` · `?ghostprova` · `?subito` builds the session in one go, without the entrance
 - `?nopad` ignores gamepads (the browser checks use it) · `?vetrina` the car-shape showroom
 
 ## Graphics

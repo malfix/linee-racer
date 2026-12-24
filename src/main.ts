@@ -11,8 +11,10 @@ import { languageReady, watchTranslate } from './i18n';
  *
  * The menu, the race and the showroom are separate chunks loaded on demand,
  * so a page downloads only what it shows. Until the chosen one is up the
- * page shows the loading mark of index.html; if it can not start, the player
- * gets a readable panel with a way out (src/boot.ts) instead of a black page.
+ * page shows the loading mark of index.html (a race takes over from it as
+ * soon as its chunk runs, and shows the circuit while it builds it); if it can
+ * not start, the player gets a readable panel with a way out (src/boot.ts)
+ * instead of a black page.
  */
 // English on top of the Italian texts, when chosen
 // (IMPOSTAZIONI → LINGUA, the IT · EN switch on the title screen, ?lang=en):
@@ -61,7 +63,8 @@ async function start(): Promise<void> {
     (await withTexts(import('./vetrina'))).startShowroom(params);
   } else if (params.has('pista')) {
     document.body.classList.add('race-mode');
-    (await withTexts(import('./race'))).startRace(params);
+    // resolves when the session is built and running: until then the entrance of the race is on screen (src/race/entrance.ts)
+    await (await withTexts(import('./race'))).startRace(params);
   } else {
     document.body.classList.add('menu-mode');
     trackPage('/', 'Menu');

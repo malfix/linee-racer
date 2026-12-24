@@ -1,5 +1,10 @@
 import type { Track } from './track';
-import { SampleGrid } from './sampleGrid';
+import { nearReach, type SampleGrid } from './sampleGrid';
+import { runNow, type Steps } from '../util/steps';
+
+/** the road heights are averaged over the samples in the cells this far around a point (m) */
+const AVERAGE = 120;
+const AVERAGE_REACH = nearReach(AVERAGE);
 
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -44,6 +49,8 @@ export class TerrainField {
   private readonly H: Float32Array;
   /** distance from each grid point to the nearest centreline sample (m), filled with H */
   private readonly D: Float32Array;
+  /** the centreline sample nearest to each grid point, filled with H */
+  private readonly N: Int32Array;
   private pending: number;
 
   constructor(readonly track: Track) {
@@ -59,6 +66,7 @@ export class TerrainField {
     this.nz = Math.ceil((maxZ - minZ + 2 * M) / C) + 1;
     this.H = new Float32Array(this.nx * this.nz).fill(NaN);
     this.D = new Float32Array(this.nx * this.nz);
+    this.N = new Int32Array(this.nx * this.nz);
     this.pending = this.H.length;
   }
 
@@ -97,11 +105,16 @@ export class TerrainField {
 
   /** all grid heights, row by row (index j * nx + i): what the terrain mesh is made of */
   heights(): Float32Array {
+    return runNow(this.heightsSteps());
+  }
+
+  /** heights(), a row of the grid at a time (src/util/steps.ts) */
+  *heightsSteps(): Steps<Float32Array> {
     if (this.pending > 0) {
       // the whole grid at once (a race starting waits for this): a flat index
       // of the samples gives the same answers as the track's own, much sooner,
       // and the distance found at the point before tells where to look
-      const near = new SampleGrid(this.track);
+      const near = this.track.grid;
       const nx = this.nx, C = TerrainField.CELL;
       for (let j = 0; j < this.nz; j++) {
         for (let i = 0; i < nx; i++) {
@@ -111,9 +124,20 @@ export class TerrainField {
           const around = i > 0 ? this.D[k - 1] + 1.5 * C : j > 0 ? this.D[k - nx] + 1.5 * C : undefined;
           this.H[k] = this.compute(this.x0 + i * C, this.z0 + j * C, k, near, around);
         }
+        yield;
       }
     }
     return this.H;
+  }
+
+  /**
+   * The centreline sample nearest to each grid point (index j * nx + i), once
+   * heights() has filled the grid: the terrain mesh asks for the same sample
+   * at the same points, and does not look for it again.
+   */
+  nearest(): Int32Array {
+    this.heights();
+    return this.N;
   }
 
   /**
@@ -141,11 +165,13 @@ export class TerrainField {
     if (near) {
       q = near.closest(x, z, around);
       this.D[slot] = near.lastDistance;
+      this.N[slot] = q.index;
     } else {
       // closestFar keeps its last distance as a hint for callers that sweep an area: leave it as it was
       const keep = track.lastFarDistance;
       q = track.closestFar(x, z);
       this.D[slot] = track.lastFarDistance;
+      this.N[slot] = q.index;
       track.lastFarDistance = keep;
     }
 
@@ -174,7 +200,8 @@ export class TerrainField {
     const band = track.pavedOffset(ref);
     // smooth average of the road heights around (gaussian, 60 m)
     let wsum = 0, hsum = 0;
-    (near ?? track).forEachNear(x, z, 120, (k) => {
+    // (most of the landscape is further from every road than the average reaches: nothing to go through there)
+    if (this.D[slot] <= AVERAGE_REACH) (near ?? track).forEachNear(x, z, AVERAGE, (k) => {
       if (k % 4) return; // every 8 m is plenty
       if (skipFrom >= 0) {
         // in the cutting under a bridge the deck above is not part of the landscape

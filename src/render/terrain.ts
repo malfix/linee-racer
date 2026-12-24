@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { Track, TrackQuery } from '../track/track';
 import { FILL, segments } from './vector';
 import { groundMaterial, isPlainBlack, lookOf, SEA, type ElevationLook, type ElevationStyle } from './elevation';
-import { SampleGrid } from '../track/sampleGrid';
 import { TerrainField } from '../track/terrainField';
-import { cutGround, roadOutlines, type CorridorOptions } from './groundCut';
+import { cutGroundSteps, roadOutlines, type CorridorOptions } from './groundCut';
+import { runNow, type Steps } from '../util/steps';
 
 export interface TerrainOptions {
   /** true where the ground is sea (height 0) */
@@ -65,6 +65,19 @@ export function buildTerrain(
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
   opt: TerrainOptions = {},
 ): Terrain {
+  return runNow(buildTerrainSteps(track, b, opt));
+}
+
+/**
+ * buildTerrain a piece at a time (src/util/steps.ts): it names "landscape"
+ * once the heights of the land are known, "ground" once the grid is shaped
+ * and "cut" once the road is cut out of it.
+ */
+export function* buildTerrainSteps(
+  track: Track,
+  b: { minX: number; maxX: number; minZ: number; maxZ: number },
+  opt: TerrainOptions = {},
+): Steps<Terrain> {
   const g = new THREE.Group();
   const x0 = b.minX - MARGIN, z0 = b.minZ - MARGIN;
   const nx = Math.ceil((b.maxX - b.minX + 2 * MARGIN) / CELL) + 1;
@@ -74,7 +87,7 @@ export function buildTerrain(
   const land = new Uint8Array(nx * nz); // 1 = land away from the road (for contours)
   const seaV = new Float32Array(nx * nz); // 1 = sea (coloured apart from the land)
   const S = track.samples;
-  const near = new SampleGrid(track);
+  const near = track.grid;
   // one closure for the whole build (not one per grid point)
   let px = 0, pz = 0, wsum = 0, hsum = 0;
   const weigh = (k: number) => {
@@ -90,20 +103,32 @@ export function buildTerrain(
   // on Monaco, where walls keep the cars on the road: those are shaped here.
   const tf = track.terrain;
   const field = !opt.isSea && !opt.inlandRise && tf.nx === nx && tf.nz === nz && tf.x0 === x0 && tf.z0 === z0
-    ? tf.heights() : null;
+    ? yield* tf.heightsSteps() : null;
+  yield 'landscape';
+  // ... which found the road sample nearest to every grid point on its way
+  const nearest = field ? tf.nearest() : null;
 
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
       const x = x0 + i * CELL, z = z0 + j * CELL;
-      const q = near.closest(x, z, near.lastDistance + 15);
-      const d = Math.abs(q.lateral);
-      const band = track.pavedOffset(q.index); // local paved half-width
-      const sea = opt.isSea?.(q) ?? false;
+      let qi: number, d: number;
+      let sea = false;
+      if (nearest) {
+        qi = nearest[j * nx + i];
+        const smp = S[qi];
+        d = Math.abs((x - smp.x) * smp.nx + (z - smp.z) * smp.nz);
+      } else {
+        const q = near.closest(x, z, near.lastDistance + 15);
+        qi = q.index;
+        d = Math.abs(q.lateral);
+        sea = opt.isSea?.(q) ?? false;
+      }
+      const band = track.pavedOffset(qi); // local paved half-width
       let h: number;
       if (field) {
         h = field[j * nx + i];
       } else {
-        const roadY = S[q.index].y;
+        const roadY = S[qi].y;
         let target: number;
         if (sea) {
           target = 0;
@@ -121,10 +146,10 @@ export function buildTerrain(
       // the ground is the one of the road below) the drawn ground comes up to
       // the edge of the asphalt, where the mesh is cut along it: like the
       // ground the cars drive on (Track.heightAt), and without a step there.
-      const smp = S[q.index];
+      const smp = S[qi];
       if (d < band + SHOULDER && Math.abs(h - (smp.y - DROP)) < 1e-3) {
         const along = (x - smp.x) * smp.tx + (z - smp.z) * smp.tz;
-        const next = S[(q.index + (along < 0 ? S.length - 1 : 1)) % S.length];
+        const next = S[(qi + (along < 0 ? S.length - 1 : 1)) % S.length];
         const step = Math.hypot(next.x - smp.x, next.z - smp.z);
         const roadHere = smp.y + (next.y - smp.y) * (step > 1e-6 ? Math.min(1, Math.abs(along) / step) : 0);
         h += (roadHere - smp.y + DROP) * (1 - smoothstep(band, band + SHOULDER, d));
@@ -133,10 +158,13 @@ export function buildTerrain(
       land[j * nx + i] = !sea && d > band + 12 ? 1 : 0;
       seaV[j * nx + i] = sea ? 1 : 0;
     }
+    yield;
   }
+  yield 'ground';
 
   // ---- mesh: the grid, with the road cut out of it (see groundCut) ----
-  const cut = cutGround(x0, z0, nx, nz, CELL, H, roadOutlines(track, opt.corridor));
+  const cut = yield* cutGroundSteps(x0, z0, nx, nz, CELL, H, roadOutlines(track, opt.corridor));
+  yield 'cut';
   const added = cut.extra.length / 3;
   const pos = new Float32Array((nx * nz + added) * 3);
   pos.set(cut.extra, nx * nz * 3);
@@ -201,6 +229,7 @@ export function buildTerrain(
           }
         }
       }
+      yield;
     }
     if (lines.length) g.add(segments(lines));
   }

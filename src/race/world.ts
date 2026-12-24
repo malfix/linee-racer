@@ -5,7 +5,9 @@ import { sessionCar } from '../menu/lastChoice';
 import { applyDriver, driverById } from '../drivers';
 import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
-import { buildTrackModel } from '../render/trackModel';
+import * as THREE from 'three';
+import { buildTrackModelSteps } from '../render/trackModel';
+import type { StepsResult } from '../util/steps';
 import { TyreMarks } from '../render/tyreMarks';
 import { TyreTraces } from '../render/tyreTraces';
 import { parseLook } from '../render/elevation';
@@ -23,13 +25,11 @@ import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
 
 /**
- * What a session is made of, built once from the URL and the saved setup:
- * the track and its model, the player's car with setup and driver applied,
- * the weather, the physics, the car's model.
+ * Where a session takes place and in which conditions, read from the URL and
+ * the saved setup: the track (sampled, nothing drawn yet), the checked
+ * parameters, the weather. Known at once, before anything is built.
  */
-export function buildWorld(params: URLSearchParams, stage: Stage) {
-  const { renderer, scene, camera, bloomPass } = stage;
-
+export function openCourse(params: URLSearchParams) {
   const trackEntry = trackByKey(params.get('pista'));
   const trackKey = trackEntry.key;
   const statsTrack = trackLabel(trackEntry);
@@ -38,11 +38,45 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   const setup = sanitizeSetup(loadSetup());
   // the URL parameters as checked values (a link can carry anything)
   const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
-  // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
   // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
   const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
   const night = (params.get('ora') ?? setup.time) === 'notte';
-  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night }));
+  /** daytime sky (ASSETTO → CIELO); at night the sky stays black */
+  const skyOn = !night && (params.get('cielo') ?? setup.sky) === 'azzurro';
+  return { trackEntry, trackKey, statsTrack, track, setup, cfg, rain, night, skyOn };
+}
+
+export type Course = ReturnType<typeof openCourse>;
+
+/**
+ * What a session is made of, built once on its course: the model of the
+ * track, the player's car with setup and driver applied, the weather, the
+ * physics, the car's model.
+ *
+ * A piece at a time (src/util/steps.ts): the model of the track is in the
+ * scene from the start and fills up as it is built (its parts are named in
+ * src/render/trackModel.ts); "car" is the last part, with the car on it and
+ * the weather over it.
+ */
+export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: Course) {
+  const { renderer, scene, camera, bloomPass } = stage;
+  const { trackEntry, trackKey, statsTrack, track, setup, cfg, rain, night, skyOn } = course;
+
+  // what the picture needs before anything is drawn (the track shows up while it is built)
+  // the instruments are dimmed at night, like a dashboard's (index.html)
+  if (night) document.body.classList.add('night');
+  if (skyOn) {
+    // only the brightest (white) lines glow: a low threshold would light up the whole sky
+    bloomPass.threshold = 0.7;
+    document.body.classList.add('sky-day');
+  }
+  // the reflections on a wet road are cut out with the stencil
+  if (rain) stage.useStencil();
+
+  // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
+  const model = new THREE.Group();
+  scene.add(model);
+  yield* buildTrackModelSteps(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night }, model);
   // what the tyres leave: marks that stay on the track for the session, smoke and grass that pass
   const marks = new TyreMarks({ night, wet: rain });
   const particles = new Particles();
@@ -62,18 +96,8 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   const driver = driverById(params.get('pilota'));
   applyDriver(car, driver);
   car.rain = rain;
-  // the instruments are dimmed at night, like a dashboard's (index.html)
-  if (night) document.body.classList.add('night');
-  // daytime sky (ASSETTO → CIELO); at night the sky stays black
-  const sky = !night && (params.get('cielo') ?? setup.sky) === 'azzurro' ? buildSky(rain) : null;
-  if (sky) {
-    scene.add(sky);
-    // only the brightest (white) lines glow: a low threshold would light up the whole sky
-    bloomPass.threshold = 0.7;
-    document.body.classList.add('sky-day');
-  }
-  // the reflections on a wet road are cut out with the stencil
-  if (rain) stage.useStencil();
+  const sky = skyOn ? buildSky(rain) : null;
+  if (sky) scene.add(sky);
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
   const recKey = sessionRecordKey(trackKey, carEntry.id, driver.id, rain);
   const sim = new Sim(car, track);
@@ -110,6 +134,8 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
       })()
     : null;
 
+  yield 'car';
+
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
@@ -117,4 +143,4 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   };
 }
 
-export type World = ReturnType<typeof buildWorld>;
+export type World = StepsResult<ReturnType<typeof buildWorldSteps>>;

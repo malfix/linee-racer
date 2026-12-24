@@ -65,6 +65,8 @@ export function createStage() {
     },
     /** call `f` with every quality step drawn from now on, and with the current one at once */
     watchQuality(f: (q: QualityLevel) => void): void { onQuality = f; f(level); },
+    /** the shaders of what is in the scene now, compiled off the frame: resolves when it can be drawn without a stall */
+    warm(): Promise<unknown> { return scenePass.warm(renderer); },
     /** the scene needs a stencil buffer (a wet road: src/render/nightLight.ts) */
     useStencil(): void { scenePass.useStencil(); },
     /** the glow as the player wants it (B); a quality step without glow keeps it off */

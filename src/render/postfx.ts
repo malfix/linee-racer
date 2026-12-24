@@ -83,6 +83,24 @@ export class MsaaRenderPass extends Pass {
     this.target.dispose();
   }
 
+  /**
+   * Get the shaders of everything in the scene ready without drawing it:
+   * resolves when a frame can be drawn without waiting for a compilation.
+   * three compiles in the background where the browser can
+   * (KHR_parallel_shader_compile). The programs depend on the target they
+   * draw into (its colour space), so they are prepared for this one: prepared
+   * for the canvas they would be compiled a second time at the first frame.
+   */
+  warm(renderer: THREE.WebGLRenderer): Promise<unknown> {
+    const before = renderer.getRenderTarget();
+    renderer.setRenderTarget(this.target);
+    try {
+      return renderer.compileAsync(this.scene, this.camera);
+    } finally {
+      renderer.setRenderTarget(before);
+    }
+  }
+
   /** size in device pixels (the composer calls it) */
   override setSize(width: number, height: number): void {
     this.target.setSize(Math.max(1, width), Math.max(1, height));

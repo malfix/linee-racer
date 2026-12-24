@@ -1,4 +1,5 @@
 import type { Track } from '../track/track';
+import { runNow, type Steps } from '../util/steps';
 
 /**
  * The ground has a hole where the road is.
@@ -127,6 +128,11 @@ const SIDE = 1e-5;
  * from (i + 1, j) to (i, j + 1)).
  */
 export function cutGround(x0: number, z0: number, nx: number, nz: number, cell: number, H: ArrayLike<number>, shapes: Outlines): GroundCut {
+  return runNow(cutGroundSteps(x0, z0, nx, nz, cell, H, shapes));
+}
+
+/** cutGround, a row of squares at a time (src/util/steps.ts) */
+export function* cutGroundSteps(x0: number, z0: number, nx: number, nz: number, cell: number, H: ArrayLike<number>, shapes: Outlines): Steps<GroundCut> {
   const cols = nx - 1, rows = nz - 1;
   const cut: GroundCut = { index: [], extra: [], corners: [], weights: [], cells: new Int32Array(cols * rows + 1), touched: new Uint8Array(cols * rows), failed: 0 };
 
@@ -164,6 +170,7 @@ export function cutGround(x0: number, z0: number, nx: number, nz: number, cell: 
       clipper.cut(items, start[c], start[c + 1], a, b, cc, xa, za, xb, za, xa, zb, H, base);
       clipper.cut(items, start[c], start[c + 1], b, d, cc, xb, za, xb, zb, xa, zb, H, base);
     }
+    yield;
   }
   cut.cells[cols * rows] = cut.index.length;
   return cut;
