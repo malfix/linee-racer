@@ -39,7 +39,7 @@ function loop(over: Partial<RaceState> = {}) {
   const steps: CarInput[] = [];
   const car = { x: 0, z: 0, manual: false, gear: 1, assists: { tc: true, abs: true }, p: { diff: 'aperto' }, assistSteer: (s: number) => s, shiftUp: () => true, shiftDown: () => true };
   const sim = { trackIndex: 7, onGrass: false, updateSurface() {}, step: (_dt: number, ctl: CarInput) => { steps.push(ctl); } };
-  const world = { track: { closest: () => ({ s: 12 }) }, car, sim, refreshModels() {}, driver: {}, looks: null };
+  const world = { track: { closest: () => ({ s: 12 }) }, car, sim, refreshModels() {}, atmosphere: { frame() {} }, driver: {}, looks: null };
   const laps = {
     startLine: { step() {} }, sectorLines: [], replayBuf: { due: () => false, push() {} },
     checkRecovery() {}, countDriving: () => { log.push('countDriving'); }, frame: () => { log.push('laps.frame'); },
@@ -48,7 +48,7 @@ function loop(over: Partial<RaceState> = {}) {
   const aids = { steerAssist: false, pedals: null, pedalsInUse() {}, aidAuto: { tc: true, abs: true }, tyreIndex: -1, tyreAt: () => ({ name: 'di serie' }) };
   const sound = { audio, rumble, music: null, frame: () => ({ hitNow: false, worstSlip: 0 }) };
   const overlay = { closeMenu: () => { log.push('closeMenu'); }, showMenu() {} };
-  const replay = { active: false, playing: false, frame: () => { log.push('replay.frame'); } };
+  const replay = { active: false, playing: false, rate: 1, frame: () => { log.push('replay.frame'); } };
   const control = {
     resetToTrack: () => { log.push('resetToTrack'); }, nextTrack: () => { log.push('nextTrack'); },
     resume: () => { state.paused = false; input.read(0); input.drain(); state.handbrakeMuted = true; },

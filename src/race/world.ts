@@ -5,7 +5,7 @@ import { sessionCar } from '../menu/lastChoice';
 import { applyDriver, driverById } from '../drivers';
 import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
-import { buildTrackModel, CoverProbe, SkidMarks } from '../render/trackModel';
+import { buildTrackModel, SkidMarks } from '../render/trackModel';
 import { parseLook } from '../render/elevation';
 import { trackLabel } from '../analytics';
 import { CAR_COLORS } from '../realCars/colors';
@@ -13,7 +13,8 @@ import { Particles } from '../render/particles';
 import { CAMERA_PRESETS } from '../render/chaseCamera';
 import { sessionRecordKey } from '../menu/sessionKey';
 import { sanitizeSetup } from '../menu/safe';
-import { applyNight, buildSky, headlights, Rain } from '../render/weather';
+import { buildSky } from '../render/weather';
+import { Atmosphere } from '../render/atmosphere';
 import { LoftCarModel } from '../render/carLoft';
 import { CarSprite } from '../render/carSprite';
 import { parseRaceConfig } from './config';
@@ -36,7 +37,10 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   // the URL parameters as checked values (a link can carry anything)
   const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
-  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? setup.elevation));
+  // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
+  const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
+  const night = (params.get('ora') ?? setup.time) === 'notte';
+  scene.add(buildTrackModel(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night }));
   const skids = new SkidMarks();
   const particles = new Particles();
   scene.add(particles.object);
@@ -53,11 +57,9 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   // the driver's bonus goes on top of the setup (tyres included)
   const driver = driverById(params.get('pilota'));
   applyDriver(car, driver);
-  // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
-  const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
-  const night = (params.get('ora') ?? setup.time) === 'notte';
   car.rain = rain;
-  if (night) applyNight(scene);
+  // the instruments are dimmed at night, like a dashboard's (index.html)
+  if (night) document.body.classList.add('night');
   // daytime sky (ASSETTO → CIELO); at night the sky stays black
   const sky = !night && (params.get('cielo') ?? setup.sky) === 'azzurro' ? buildSky(rain) : null;
   if (sky) {
@@ -66,25 +68,25 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
     bloomPass.threshold = 0.7;
     document.body.classList.add('sky-day');
   }
-  const rainFx = rain ? new Rain() : null;
-  if (rainFx) scene.add(rainFx.object);
-  /** is the camera under a tunnel roof: no rain falls there */
-  const cover = new CoverProbe(track);
+  // the reflections on a wet road are cut out with the stencil
+  if (rain) stage.useStencil();
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart
   const recKey = sessionRecordKey(trackKey, carEntry.id, driver.id, rain);
   const sim = new Sim(car, track);
   // line colour of a car: its own paint, or white (ASSETTO → COLORE AUTO)
   const colorOf = (id: string) => (setup.carColor === 'bianco' ? undefined : CAR_COLORS[id]);
-  const carModel = new LoftCarModel(car, carEntry.shape, { color: colorOf(carEntry.id) });
+  const carModel = new LoftCarModel(car, carEntry.shape, { color: colorOf(carEntry.id), night });
   scene.add(carModel.root);
+  // headlights, rain, wet road, spray: after the track and the car are in the scene
+  const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
+  atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
+  stage.watchQuality((q) => atmosphere.setQuality(q));
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: LoftCarModel[] = [carModel];
   const refreshModels = () => {
     for (const m of models) if (m.root.visible) m.refresh(camera.position);
     sky?.position.copy(camera.position);
   };
-  const beams = (c: Car) => headlights(c.p.a + 0.9, c.p.trackWidth / 2 + 0.15, 0.65);
-  if (night) carModel.attach(beams(car));
 
   // the car as a 2D sprite (prototype, ?modello=sprite): V switches 3D / sprite
   const looks = params.has('modello')
@@ -106,8 +108,8 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, skids, particles,
-    carEntry, guestCar, car, driver, rain, night, rainFx, cover, recKey, sim,
-    colorOf, carModel, models, refreshModels, beams, looks,
+    carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
+    colorOf, carModel, models, refreshModels, looks,
   };
 }
 

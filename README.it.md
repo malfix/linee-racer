@@ -120,8 +120,9 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     e vibrazione del joypad;
   - **GRAFICA**: qualità, camera, stile del rilievo, cielo, colori. **QUALITÀ** è
     **AUTOMATICA** di serie: il gioco misura i fotogrammi mentre guidi e, quando il
-    dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione,
-    e li rimette quando torna margine; ALTA, MEDIA e BASSA restano fisse;
+    dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione
+    e riflessi sul bagnato, poi i dettagli a bordo pista, gran parte degli spruzzi e
+    la luce sull'asfalto, e li rimette quando torna margine; ALTA, MEDIA e BASSA restano fisse;
   - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
     gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
     chiptune e big beat in gara (un brano per pista), più calma nei menu;
@@ -201,6 +202,21 @@ per questo il suolo è verde scuro con una griglia tenue ogni 20 m, e i tratti d
 pista dietro una collina sono tratteggiati («raggi X»). Gli altri stili sono in
 IMPOSTAZIONI → GRAFICA → RILIEVO, con la galleria in [docs/RILIEVO.md](docs/RILIEVO.md).
 Prima delle curve importanti (almeno 60°) ci sono i cartelli a 200 e 100 m.
+
+La **notte** è disegnata da ciò che la illumina: ogni linea e l'asfalto sono
+chiari quanto i fari che li raggiungono (i tuoi e quelli degli avversari: un
+cono che si spegne a circa 160 m, una chiazza di luce sulla strada), sopra un
+debole chiarore del cielo; la segnaletica orizzontale, i cartelli di frenata e
+le frecce sono rifrangenti e rispondono da più lontano. Le luci di posizione
+sono accese e gli stop si accendono col pedale, per tutte le auto (anche di
+giorno, e nei replay). I circuiti delle gare in notturna sono illuminati dai
+riflettori dove ci sono i loro pali. La **pioggia** bagna la strada: specchia
+il cielo quando la guardi di striscio, le auto, i loro fari, i guardrail e i
+semafori; ogni auto alza una nuvola d'acqua che cresce con la velocità e copre
+parte della vista a chi segue da vicino; le gocce si allungano con la tua
+velocità, e di notte si vedono solo nei fasci dei fari. L'aderenza è quella
+della fisica (tutta la strada è bagnata allo stesso modo: non c'è una
+traiettoria che si asciuga, quindi non è disegnata).
 
 ## Auto
 
@@ -356,7 +372,7 @@ src/
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
   data/               dati auto precalcolati, mappa del mondo per il mappamondo (compatta)
-  render/             stile vettoriale, auto, pista, terreno, scenari, camera
+  render/             stile vettoriale, auto, pista, terreno, scenari, camera, notte e pioggia
   opponents.ts slipstream.ts   il gruppo in gara: avversari IA, posizioni, scia
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
   input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione

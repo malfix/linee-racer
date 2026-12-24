@@ -9,6 +9,8 @@ import type { GhostTiming, LapSession } from './lapSession';
 import type { Stage } from './stage';
 import type { RaceState } from './state';
 import type { World } from './world';
+import type { CarInput } from '../physics/car';
+import { brakeLamp, brakePedal, packLamps } from '../render/lightRules';
 
 /** what one driving frame shows: marks and smoke, the cars, the camera, the ghosts, the weather, the HUD */
 export function createView(deps: {
@@ -26,7 +28,9 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, skids, particles, carModel, rainFx, cover, looks } = deps.world;
+  const { track, car, sim, skids, particles, carModel, looks } = deps.world;
+  /** the opponents' brake lights this frame (reused: no allocation while driving) */
+  const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
   const { timer, sectors, wrongWay, rival } = laps;
 
@@ -39,6 +43,8 @@ export function createView(deps: {
 
   return function draw(dt: number, now: {
     drv: DriverInput;
+    /** what drives the car this frame, after the autopilot and the grid */
+    ctl: CarInput;
     /** the car is driven by an autopilot (demo, or after the flag) */
     piloted: boolean;
     over: boolean;
@@ -68,6 +74,20 @@ export function createView(deps: {
 
     carModel.update(car);
     for (const { r, m } of rivalCars) m.update(r.car);
+    // brake and reverse lamps, from the pedals (the replay records them)
+    {
+      const held = state.brakeHeld;
+      held[0] = brakeLamp(held[0], brakePedal(now.ctl, car.gear, car.manual), dt);
+      carModel.lamps.set(held[0] > 0, car.gear < 0);
+      rivalBrakes.length = rivalCars.length;
+      for (let k = 0; k < rivalCars.length; k++) {
+        const { r, m } = rivalCars[k];
+        held[k + 1] = brakeLamp(held[k + 1] ?? 0, brakePedal(r.ctl, r.car.gear, r.car.manual), dt);
+        rivalBrakes[k] = held[k + 1] > 0;
+        m.lamps.set(rivalBrakes[k], r.car.gear < 0);
+      }
+      state.lampBits = packLamps(held[0] > 0, car.gear < 0, rivalBrakes);
+    }
     const sNow = track.samples[trackHint].s;
     chase.ceiling = track.inTunnel(sNow) || track.inTunnel(sNow - 10) ? 3.6 : Infinity;
     if (aerial) {
@@ -84,11 +104,6 @@ export function createView(deps: {
     // ghosts: faded where they would cover the car or cross the screen
     showGhost(ghostView, pose);
     showGhost(rivalView, rivalPose);
-    if (rainFx) {
-      const [vx, vz] = car.velocityWorld();
-      rainFx.update(dt, camera.position, vx, vz);
-      rainFx.object.visible = !cover.at(camera.position.x, camera.position.y, camera.position.z);
-    }
     // bonnet view: the camera sits inside the body, which would black out the road
     carModel.setShellVisible(!chase.inside || !!aerial);
     looks?.frame();

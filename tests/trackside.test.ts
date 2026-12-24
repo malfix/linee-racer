@@ -279,7 +279,8 @@ describe('trackside: the drawing', () => {
         if (o instanceof THREE.LineSegments) lines += p.count / 2;
         else tris += p.count / 3;
       });
-      expect(calls, `${key}: draw calls`).toBeLessThanOrEqual(5);
+      // fill and lines of each group, the beacons, the reflective signs and the start lamps
+      expect(calls, `${key}: draw calls`).toBeLessThanOrEqual(7);
       expect(lines, `${key}: lines`).toBeLessThan(14_000);
       expect(tris, `${key}: triangles`).toBeLessThan(6_000);
       expect(ms, `${key}: slow to build`).toBeLessThan(400);

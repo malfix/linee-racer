@@ -17,6 +17,8 @@ export interface ReplayFrame {
   slip: number;
   /** the other cars of a race, six numbers each: x, y, z, heading, pitch, roll */
   others?: number[];
+  /** brake and reverse lamps of every car (src/render/lightRules.ts packLamps); absent in old clips */
+  lamps?: number;
 }
 
 const HZ = 30;
@@ -106,6 +108,7 @@ export class ReplayBuffer {
       t, x: L(a.x, b.x), y: L(a.y, b.y), z: L(a.z, b.z), h: turn(a.h, b.h, u), p: L(a.p, b.p), r: L(a.r, b.r),
       steer: L(a.steer, b.steer), wheel: L(a.wheel, b.wheel), rpm: L(a.rpm, b.rpm), throttle: L(a.throttle, b.throttle),
       gear: u < 0.5 ? a.gear : b.gear, shifting: u < 0.5 ? a.shifting : b.shifting, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip), others,
+      lamps: u < 0.5 ? a.lamps : b.lamps,
     };
   }
 }

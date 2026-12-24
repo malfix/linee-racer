@@ -108,6 +108,8 @@ export function startRace(params: URLSearchParams): void {
   // ---------- race against the AI (?gara=laps) ----------
   buildField({ world, stage, state, autopilot, chase });
   sound.attachRivals();
+  // the ghosts and the opponents were added after the world was built: at night they answer the headlights too
+  world.atmosphere.adopt();
   const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say });
 
   installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, replayPlaying: () => replay.playing, pause });

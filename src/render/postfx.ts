@@ -69,6 +69,13 @@ export class MsaaRenderPass extends Pass {
     return { width: this.target.width, height: this.target.height };
   }
 
+  /** give the scene target a stencil buffer (the reflections on a wet road are cut out with it); it is built again when next drawn into */
+  useStencil(): void {
+    if (this.target.stencilBuffer) return;
+    this.target.stencilBuffer = true;
+    this.target.dispose();
+  }
+
   /** change the samples of the scene target (0 = none); it is built again when next drawn into */
   setSamples(samples: number): void {
     if (samples === this.target.samples) return;

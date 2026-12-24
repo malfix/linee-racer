@@ -16,7 +16,7 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
   const g = Math.pow(look.grey, 2.2); // sRGB → linear
   const lineColor = look.blue ? new THREE.Vector3(g * 0.75, g * 0.95, g * 1.25) : new THREE.Vector3(g, g, g);
   return new THREE.ShaderMaterial({
-    fog: true, // night (render/weather.ts): the ground fades into the dark too
+    fog: true, // night: where three's fog would go, the ground answers the headlights (render/nightLight.ts)
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
       uBase: { value: BASE_MODE[look.base] },

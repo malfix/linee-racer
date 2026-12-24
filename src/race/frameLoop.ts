@@ -43,12 +43,12 @@ export function createFrameLoop(deps: {
   hotkeys: () => void;
   pause: () => void;
   raceFrame: (dt: number, driven: CarInput, over: boolean) => { ctl: CarInput; launchCtl: CarInput | null };
-  draw: (dt: number, now: { drv: DriverInput; piloted: boolean; over: boolean; onGrass: boolean; hitNow: boolean; timing: GhostTiming }) => void;
+  draw: (dt: number, now: { drv: DriverInput; ctl: CarInput; piloted: boolean; over: boolean; onGrass: boolean; hitNow: boolean; timing: GhostTiming }) => void;
 }): (now: number) => void {
   const { state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, autoQuality, hotkeys, pause, raceFrame, draw } = deps;
   const { stage } = deps;
   const { renderer, composer } = stage;
-  const { track, car, sim, refreshModels } = deps.world;
+  const { track, car, sim, refreshModels, atmosphere } = deps.world;
   const { audio, rumble } = sound;
   const { startLine, sectorLines, replayBuf } = laps;
 
@@ -56,9 +56,11 @@ export function createFrameLoop(deps: {
   let lastT: number | null = null;
   /** seconds of frames spent without a WebGL context */
   let lostFor = 0;
-  const render = () => {
+  /** `dt` = the time that passed in the scene (0 = it stands still), `forward` = it runs forwards */
+  const render = (dt: number, forward = true) => {
     stage.sync();
     refreshModels();
+    atmosphere.frame(dt, forward);
     composer.render();
   };
   /** read again after the hot keys: Escape may have paused the session in this very frame */
@@ -90,13 +92,13 @@ export function createFrameLoop(deps: {
     if (replay.active) {
       input.read(0); // poll the gamepad (Start → Escape)
       replay.frame(dt);
-      if (!quiet) render();
+      if (!quiet) render(dt * Math.abs(replay.rate), replay.rate > 0);
       return;
     }
 
     if (state.paused) {
       autoQuality?.settle(); // a menu on a still picture says nothing about a frame of driving
-      if (!quiet) render();
+      if (!quiet) render(0);
       return;
     }
 
@@ -168,6 +170,7 @@ export function createFrameLoop(deps: {
         gear: car.gear, shifting: car.shifting, speed: car.speed, slip: worstSlip,
         // in a race the others are recorded too, or the replay shows a lone car among parked ones
         others: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.x, r.car.bodyY, r.car.z, r.car.heading, r.car.pitch, r.car.roll]) : undefined,
+        lamps: state.lampBits,
       });
     }
 
@@ -177,10 +180,10 @@ export function createFrameLoop(deps: {
     // live delta to the ghosts (they are drawn below, once the camera is placed)
     const timing = laps.ghostTiming(over, sLap);
 
-    draw(dt, { drv, piloted: pilot !== null, over, onGrass, hitNow, timing });
+    draw(dt, { drv, ctl, piloted: pilot !== null, over, onGrass, hitNow, timing });
     if (quiet) return;
     const tRender = performance.now();
-    render();
+    render(dt);
     perf.record(tStart, tRender, dt);
   }
   /** the clock of an accelerated session (debug): it runs by itself, a tenth of a second a frame */

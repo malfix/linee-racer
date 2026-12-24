@@ -19,7 +19,7 @@ function drive(q: AutoQuality, seconds: number, frameMs: number | ((level: numbe
 
 describe('graphics quality steps (IMPOSTAZIONI → GRAFICA → QUALITÀ)', () => {
   it('each step costs less than the one before, and the first is the full picture', () => {
-    expect(QUALITY_LEVELS[0]).toEqual({ scale: 1, samples: 4, glow: true, detail: true });
+    expect(QUALITY_LEVELS[0]).toEqual({ scale: 1, samples: 4, glow: true, detail: true, mirror: true, spray: 1, roadGlow: true });
     const cost = (l: (typeof QUALITY_LEVELS)[number]) => l.scale * l.scale * (1 + l.samples / 4) + (l.glow ? 1 : 0);
     for (let i = 1; i < QUALITY_LEVELS.length; i++) expect(cost(QUALITY_LEVELS[i])).toBeLessThan(cost(QUALITY_LEVELS[i - 1]));
     // the lines stay antialiased at every step: it is the look of the game

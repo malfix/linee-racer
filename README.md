@@ -127,8 +127,9 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     **DI SERIE** keeps every car as it left the factory, whatever you drive with;
   - **GRAFICA** (graphics): quality, camera, terrain style, sky, colours. **QUALITÀ** is
     **AUTOMATICA** by default: the game measures the frame time while you drive and, when
-    the device does not hold 60 frames a second, gives up the glow first, then resolution,
-    and puts them back when there is room again; ALTA, MEDIA and BASSA stay fixed;
+    the device does not hold 60 frames a second, gives up the glow first, then resolution
+    and the reflections on a wet road, then the trackside detail, most of the spray and
+    the light on the asphalt, and puts them back when there is room again; ALTA, MEDIA and BASSA stay fixed;
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
     disco, chiptune and big beat in a race (one piece per track), calmer in the menus;
@@ -208,6 +209,19 @@ ground is drawn dark green with a faint 20 m grid, and the stretches of track
 hidden behind a hill are drawn dashed ("x-ray"). Other terrain styles are in
 IMPOSTAZIONI → GRAFICA → RILIEVO; the gallery is in [docs/RILIEVO.md](docs/RILIEVO.md).
 Before the big corners (60° or more) brake boards stand at 200 and 100 m.
+
+**Night** is drawn from what lights it: every line and the asphalt are as bright
+as the headlights that reach them (yours and the opponents': a cone that fades
+out at about 160 m, a pool on the road), over a faint light from the sky; road
+paint, brake boards and chevrons are reflective and answer from further away.
+Tail lights are on, and the brake lights come on with the pedal for every car
+(by day too, and in the replays). The circuits of the night races are floodlit
+where their poles stand. **Rain** wets the road: it mirrors the sky at a
+grazing angle, the cars, their lamps, the barriers and the start lights; each
+car lifts a plume of spray that grows with its speed and hides part of the view
+of whoever follows closely; the drops streak with your own speed, and at night
+show only in the beams. The grip is the physics' (the whole road is equally
+wet: there is no drying line, so none is drawn).
 
 ## Cars
 
@@ -356,7 +370,7 @@ src/
   championship/       championships: classes, calendars, points, table, the rivals' form, the save
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
   data/               precomputed car data, world map for the globe (packed)
-  render/             vector style, cars, track, terrain, scenery, camera
+  render/             vector style, cars, track, terrain, scenery, camera, night and rain
   opponents.ts slipstream.ts   the race field: AI opponents, positions, slipstream
   hud.ts gauges.ts    race HUD, rev counter and minimap
   input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration

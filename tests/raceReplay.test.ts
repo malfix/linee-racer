@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/i18n';
+import { packLamps } from '../src/render/lightRules';
 import { ReplayBuffer, type ReplayFrame } from '../src/replay';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { createReplay } from '../src/race/replayController';
@@ -27,6 +28,8 @@ function recording(seconds: number, from = 0, rivals = 0): ReplayBuffer {
     const f: ReplayFrame = {
       t, x: smp.x, y: 0.3, z: smp.z, h: 0.5, p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000 + t, throttle: 0.5, gear: 3, shifting: false, speed: 40, slip: 0,
       others: rivals ? Array.from({ length: rivals }, (_, k) => [smp.x + 5 * (k + 1), 0.3, smp.z, 0.1 * (k + 1), 0, 0]).flat() : undefined,
+      // the player brakes in the first second, the second rival from then on
+      lamps: rivals ? packLamps(t - from < 1, false, [false, t - from >= 1]) : undefined,
     };
     buf.push(f);
   }
@@ -47,9 +50,11 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   const said = sayLog();
   const captions: (string | null)[] = [];
   const poses: { x: number }[] = [];
-  const carModel = { updatePose: (f: { x: number }) => { poses.push(f); }, update: () => { calls.push('carModel.live'); } };
+  const carModel = { lamps: { set: (on: boolean) => { brakeLit[0].push(on); } }, updatePose: (f: { x: number }) => { poses.push(f); }, update: () => { calls.push('carModel.live'); } };
   const rivalPoses: { x: number; h: number }[][] = Array.from({ length: opts.rivals ?? 0 }, () => []);
-  state.rivalCars = rivalPoses.map((seen, k) => ({ r: { car: { id: k } }, m: { updatePose: (f: { x: number; h: number }) => { seen.push(f); }, update: () => { calls.push(`rival${k}.live`); } } })) as never;
+  /** the brake lights each model was told to show, frame by frame: the player's, then the rivals' */
+  const brakeLit: boolean[][] = [[], ...rivalPoses.map(() => [])];
+  state.rivalCars = rivalPoses.map((seen, k) => ({ r: { car: { id: k } }, m: { lamps: { set: (on: boolean) => { brakeLit[k + 1].push(on); } }, updatePose: (f: { x: number; h: number }) => { seen.push(f); }, update: () => { calls.push(`rival${k}.live`); } } })) as never;
   const ghost = { model: { root: { visible: true } } };
   const rival = { model: { root: { visible: true } } };
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
@@ -64,7 +69,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
     showResults: () => { calls.push('showResults'); },
   });
   return {
-    replay, state, calls, keys, audio, said, captions, poses, rivalPoses, ghost, rival, camera,
+    replay, state, calls, keys, audio, said, captions, poses, rivalPoses, brakeLit, ghost, rival, camera,
     press(code: string) { keys.pressed.add(code); },
     /** seconds of replay frames at 60 Hz */
     run(seconds: number) { for (let k = 0; k < Math.round(seconds * 60); k++) replay.frame(1 / 60); },
@@ -135,6 +140,22 @@ describe('a replay playing', () => {
     expect(r.rivalPoses[0][0].x).toBeCloseTo(r.poses[0].x + 5, 6);
     expect(r.rivalPoses[1][0].x).toBeCloseTo(r.poses[0].x + 10, 6);
     expect(r.rivalPoses[1][0].h).toBeCloseTo(0.2, 6);
+  });
+
+  it('the brake lights are the ones recorded, for every car; a clip without them shows them off', () => {
+    const r = replayOf({ recent: recording(20, 0, 2), rivals: 2 });
+    r.replay.start('recent');
+    r.run(2);
+    const [player, first, second] = r.brakeLit;
+    expect(player[10]).toBe(true);
+    expect(player[player.length - 1]).toBe(false);
+    expect(first.every((on) => !on)).toBe(true);
+    expect(second[10]).toBe(false);
+    expect(second[second.length - 1]).toBe(true);
+    const old = replayOf({ recent: recording(20) });
+    old.replay.start('recent');
+    old.run(0.5);
+    expect(old.brakeLit[0].every((on) => !on)).toBe(true);
   });
 
   it('C switches between the TV cameras and the chase view', () => {

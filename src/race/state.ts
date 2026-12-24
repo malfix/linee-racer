@@ -50,6 +50,10 @@ export interface RaceState {
   championship: ChampionshipRace | null;
   /** the opponents' cars and models, in grid order; empty without a race */
   rivalCars: RivalCar[];
+  /** time (s) each car's brake lights still stay lit, 0 = off: the player's, then the opponents' (src/render/lightRules.ts brakeLamp) */
+  brakeHeld: number[];
+  /** the lamps as the replay records them (lightRules.packLamps) */
+  lampBits: number;
   /** the countdown number last announced */
   lastCount: number;
   finish: Finish | null;
@@ -74,6 +78,8 @@ export function newRaceState(): RaceState {
     field: null,
     championship: null,
     rivalCars: [],
+    brakeHeld: [0, 0, 0, 0],
+    lampBits: 0,
     lastCount: 99,
     finish: null,
     coolPilot: null,

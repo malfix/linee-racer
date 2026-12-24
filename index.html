@@ -103,6 +103,9 @@
         text-shadow: 0 0 3px #000, 0 0 2px #000, 0 0 6px rgba(0,0,0,0.6);
       }
 
+      /* night: the instruments are dimmed like a dashboard's, so the lit road is the brightest thing in view */
+      body.night .hud, body.night .gauge { filter: brightness(0.78); }
+
       /* pause and results: centred when they fit, scrollable from the top when they do not
          (a centred flex column cuts its top off on a short phone) */
       #pause { justify-content: flex-start; }

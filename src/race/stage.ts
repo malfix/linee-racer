@@ -30,6 +30,8 @@ export function createStage() {
   let glow = true;
   /** the window changed size since the last frame */
   let resized = false;
+  /** told of every quality step: the weather sheds its own effects (src/render/atmosphere.ts) */
+  let onQuality: ((q: QualityLevel) => void) | null = null;
   addEventListener('resize', () => { resized = true; });
 
   /** size of the canvas and of every buffer, for the window, the screen and the quality step as they are now */
@@ -58,8 +60,13 @@ export function createStage() {
       // fewer things beside the road on the lowest step
       const detail = scene.getObjectByName(TRACKSIDE_DETAIL);
       if (detail) detail.visible = next.detail;
+      onQuality?.(next);
       if (sized) fit();
     },
+    /** call `f` with every quality step drawn from now on, and with the current one at once */
+    watchQuality(f: (q: QualityLevel) => void): void { onQuality = f; f(level); },
+    /** the scene needs a stencil buffer (a wet road: src/render/nightLight.ts) */
+    useStencil(): void { scenePass.useStencil(); },
     /** the glow as the player wants it (B); a quality step without glow keeps it off */
     setGlow(on: boolean): void {
       glow = on;

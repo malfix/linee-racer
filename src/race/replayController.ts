@@ -11,6 +11,7 @@ import type { Overlay } from './overlay';
 import type { Stage } from './stage';
 import type { RaceState, Say } from './state';
 import type { World } from './world';
+import { lampsPlayerBrake, lampsReverse, lampsRivalBrake } from '../render/lightRules';
 
 /** the replay of the last lap or of the last minute: TV cameras, pause, fast forward and rewind */
 export function createReplay(deps: {
@@ -37,6 +38,8 @@ export function createReplay(deps: {
   const tvCams = tvCameras(track);
   let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
   const replayCamPos = new THREE.Vector3();
+  /** how fast the replay ran in its last frame: 1, ±4 when wound, 0 frozen */
+  let rate = 0;
   /** the last valid lap (kept whole), or the last minute of driving */
   function start(what: 'lap' | 'recent'): void {
     const src = what === 'lap' ? laps.lastLapClip : laps.replayBuf;
@@ -80,16 +83,21 @@ export function createReplay(deps: {
       audio.suspend(!r.playing); // a frozen picture has no engine note
     }
     const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
+    rate = ff;
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
     if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
     const f = r.src.at(r.t)!;
     carModel.updatePose(f, car.p.wheelRadius);
+    // the lamps as they were (a clip recorded before they were kept shows them off)
+    const lamps = f.lamps ?? 0;
+    carModel.lamps.set(lampsPlayerBrake(lamps), lampsReverse(lamps));
     // the other cars of the race, where they were at that moment
     const o = f.others;
     if (o) {
       state.rivalCars.forEach(({ m }, k) => {
         const i = 6 * k;
         if (o.length >= i + 6) m.updatePose({ x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5] });
+        m.lamps.set(lampsRivalBrake(lamps, k));
       });
     }
     if (r.tv) {
@@ -125,6 +133,8 @@ export function createReplay(deps: {
     get active() { return replay !== null; },
     /** a replay is on screen and running (not frozen with Space) */
     get playing() { return replay !== null && replay.playing; },
+    /** how fast the replay on screen runs: 1 playing, ±4 wound forwards or back, 0 frozen */
+    get rate() { return replay ? rate : 0; },
     start, stop, frame,
   };
 }
