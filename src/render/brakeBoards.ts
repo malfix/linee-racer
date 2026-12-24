@@ -2,6 +2,11 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { brakeBoards } from '../track/corners';
 import { FILL, segments } from './vector';
+import { SIGN_GAIN } from './lightRules';
+
+/** the strokes of a board: reflective, they answer the headlights from further away than paint (src/render/nightLight.ts) */
+const SIGN_LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
+SIGN_LINE.userData.light = { gain: SIGN_GAIN };
 
 /**
  * Seven-segment strokes, in a cell 1 wide and 2 tall (origin bottom-left):
@@ -75,7 +80,9 @@ export function buildBrakeBoards(track: Track): THREE.Group {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(fill, 3));
     g.add(new THREE.Mesh(geom, FILL));
-    g.add(segments(lines));
+    const strokes = segments(lines);
+    strokes.material = SIGN_LINE;
+    g.add(strokes);
   }
   return g;
 }

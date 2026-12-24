@@ -6,6 +6,9 @@ import {
   type Landmark, type Run, type Site, type TracksidePlan,
 } from '../track/trackside';
 import { FILL } from './vector';
+import { SIGN_GAIN } from './lightRules';
+import { mirrored, REFLECTIONS } from './nightLight';
+import type { Conditions } from './weather';
 import type { HeightAt } from './terrain';
 
 /**
@@ -43,8 +46,18 @@ const PALE = rgb(0xc4c4c4);
 const SAND = rgb(0xcfa468);
 
 const COLOURED = new THREE.LineBasicMaterial({ vertexColors: true });
-/** obstruction lights: seen through the night's fog */
-const BEACON = new THREE.LineBasicMaterial({ color: 0xff3b30, fog: false });
+/** the arrows of the chevron boards: reflective, they answer the headlights from further away than paint */
+const SIGN = new THREE.LineBasicMaterial({ vertexColors: true });
+SIGN.userData.light = { gain: SIGN_GAIN };
+/** lamps that are lit: the start lights. They shine by themselves, whatever lights the rest */
+const LAMP = new THREE.LineBasicMaterial({ vertexColors: true });
+LAMP.userData.light = { emissive: true };
+/** brightness of the reflection of the start gantry, and of its lights, on a wet road */
+const GANTRY_MIRROR = 0.3;
+const LAMP_MIRROR = 0.75;
+/** obstruction lights: they shine by themselves, so they show through the night */
+const BEACON = new THREE.LineBasicMaterial({ color: 0xff3b30 });
+BEACON.userData.light = { emissive: true };
 
 /** lines with a colour each, and the black triangles that hide what is behind them */
 class Batch {
@@ -83,6 +96,14 @@ class Batch {
     this.quad(top[0], top[1], top[2], top[3]);
   }
 
+  /** the lines alone, in a material of their own */
+  strokes(material: THREE.Material): THREE.LineSegments {
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(this.lines, 3));
+    lg.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3));
+    return new THREE.LineSegments(lg, material);
+  }
+
   group(name: string): THREE.Group {
     const g = new THREE.Group();
     g.name = name;
@@ -111,11 +132,14 @@ const BEAM = 6.3;
 /** inside height of the barriers (src/render/trackModel.ts) */
 const WALL = 1.0;
 
-export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksidePlan = tracksidePlan(track)): THREE.Group {
+export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksidePlan = tracksidePlan(track), conditions: Conditions = {}): THREE.Group {
   const S = track.samples;
   const n = S.length;
   const main = new Batch();
   const detail = new Batch();
+  /** the strokes of the reflective signs, and the lamps that are lit */
+  const signs = new Batch();
+  const lamps = new Batch();
   const beacons: number[] = [];
   /** the ground at (x, z), never above `y` (things stand on the ground, and reach down to it on a slope) */
   const foot = (x: number, z: number, y: number): number => (ground ? Math.min(y, ground(x, z)) : y);
@@ -170,10 +194,13 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
       main.path(pod.map((p): V3 => [p[0] - s.tx * 0.04, p[1], p[2] - s.tz * 0.04]), WHITE, true);
       for (const v of [BEAM - 1.12, BEAM - 0.5]) {
         const lamp = [P(u, v - 0.2, w - 0.05), P(u + 0.2, v, w - 0.05), P(u, v + 0.2, w - 0.05), P(u - 0.2, v, w - 0.05)];
-        main.path(lamp, RED, true);
+        lamps.path(lamp, RED, true);
       }
     }
   }
+
+  /** the gantry is all there is in the main batch so far: on a wet road it is mirrored */
+  const gantryLines = main.lines.length;
 
   // ---- chevron boards: three arrows the way the road goes ----
   for (const site of plan.chevrons) {
@@ -183,7 +210,7 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     main.quad(P(-CHEVRON_HALF, bottom), P(CHEVRON_HALF, bottom), P(CHEVRON_HALF, bottom + h), P(-CHEVRON_HALF, bottom + h));
     main.path([P(-CHEVRON_HALF, bottom, face), P(CHEVRON_HALF, bottom, face), P(CHEVRON_HALF, bottom + h, face), P(-CHEVRON_HALF, bottom + h, face)], WHITE, true);
     for (const uc of [-0.9, 0, 0.9]) {
-      main.path([P(uc - 0.3, bottom + h - 0.16, face), P(uc + 0.3, bottom + h / 2, face), P(uc - 0.3, bottom + 0.16, face)], RED);
+      signs.path([P(uc - 0.3, bottom + h - 0.16, face), P(uc + 0.3, bottom + h / 2, face), P(uc - 0.3, bottom + 0.16, face)], RED);
     }
     if (!walled) {
       for (const u of [-1.1, 1.1]) {
@@ -296,6 +323,24 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     const bg = new THREE.BufferGeometry();
     bg.setAttribute('position', new THREE.Float32BufferAttribute(beacons, 3));
     mg.add(new THREE.LineSegments(bg, BEACON));
+  }
+  if (signs.lines.length) mg.add(signs.strokes(SIGN));
+  mg.add(lamps.strokes(LAMP));
+  if (conditions.wet) {
+    // the gantry stands over the road: its truss and its lights show in the water under it
+    const roadY = S[0].y;
+    const mirror = (b: Batch, count: number, src: THREE.LineBasicMaterial, level: number, night: boolean): void => {
+      const lg = new THREE.BufferGeometry();
+      lg.setAttribute('position', new THREE.Float32BufferAttribute(b.lines.slice(0, count), 3));
+      lg.setAttribute('color', new THREE.Float32BufferAttribute(b.colors.slice(0, count), 3));
+      lg.setAttribute('mirrorY', new THREE.Float32BufferAttribute(new Array<number>(count / 3).fill(roadY), 1));
+      const o = new THREE.LineSegments(lg, mirrored(src, { night, mirror: 'attribute', mirrorLevel: level, mirrorFade: 9 }));
+      o.name = REFLECTIONS;
+      o.renderOrder = 20;
+      mg.add(o);
+    };
+    mirror(main, gantryLines, COLOURED, GANTRY_MIRROR, !!conditions.night);
+    mirror(lamps, lamps.lines.length, LAMP, LAMP_MIRROR, false);
   }
   g.add(mg, detail.group(TRACKSIDE_DETAIL));
   return g;

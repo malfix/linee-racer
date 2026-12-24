@@ -13,16 +13,35 @@ const KERB_COLORS: [number, number, number][] = [0xff3b30, 0xffffff, 0x2fd35a].m
   const c = new THREE.Color(h);
   return [c.r, c.g, c.b];
 });
+/**
+ * The paint on the road (edges, centre line, kerbs): white like every line by
+ * day; at night it answers the headlights better than bare things do and is
+ * never quite lost in the dark, as road paint is made to (src/render/nightLight.ts).
+ */
+const ROAD_PAINT = new THREE.LineBasicMaterial({ color: 0xffffff });
+ROAD_PAINT.userData.light = { gain: PAINT_GAIN, floor: PAINT_FLOOR };
+const KERB_PAINT = new THREE.LineBasicMaterial({ vertexColors: true });
+KERB_PAINT.userData.light = { gain: PAINT_GAIN, floor: PAINT_FLOOR };
+/** a tunnel has its own lamps: at night its lines are as bright as by day (src/render/nightLight.ts) */
+const TUNNEL_LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
+TUNNEL_LINE.userData.light = { emissive: true };
 /** barrier and post lines: grey, apart from the white road edges */
 const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
 import { buildMonzaScenery } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 import { buildTrackside } from './trackside';
+import { mirrored, REFLECTIONS } from './nightLight';
+import type { Conditions } from './weather';
+import { PAINT_FLOOR, PAINT_GAIN } from './lightRules';
 
 type V3 = [number, number, number];
 
-/** name of the asphalt mesh in the track model */
+/** name of the asphalt mesh in the track model (the road under the open sky) */
 export const ROAD_SURFACE = 'road';
+/** name of the asphalt mesh of the stretches under a tunnel roof: they stay dry */
+export const ROAD_COVERED = 'road-covered';
+/** brightness of the reflection of the barriers on a wet road */
+const BARRIER_MIRROR = 0.3;
 /** name of the x-ray road object in the track model (scene.getObjectByName) */
 export const HIDDEN_ROAD = 'hidden-road';
 /** inside height of a tunnel above the road (m): the top of its cross-section */
@@ -55,7 +74,7 @@ export class CoverProbe {
 }
 
 /** Builds all static line geometry of a track (heights included). */
-export function buildTrackModel(track: Track, style: ElevationStyle | ElevationLook = 'nero'): THREE.Group {
+export function buildTrackModel(track: Track, style: ElevationStyle | ElevationLook = 'nero', conditions: Conditions = {}): THREE.Group {
   const g = new THREE.Group();
   const S = track.samples;
   const n = S.length;
@@ -105,7 +124,9 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const kerbGeom = new THREE.BufferGeometry();
   kerbGeom.setAttribute('position', new THREE.Float32BufferAttribute(kerbs, 3));
   kerbGeom.setAttribute('color', new THREE.Float32BufferAttribute(kerbColors, 3));
-  g.add(segments(edges), segments(dashes), new THREE.LineSegments(kerbGeom, new THREE.LineBasicMaterial({ vertexColors: true })));
+  const edgeLines = segments(edges), dashLines = segments(dashes);
+  edgeLines.material = dashLines.material = ROAD_PAINT;
+  g.add(edgeLines, dashLines, new THREE.LineSegments(kerbGeom, KERB_PAINT));
   if (kerbFill.length) {
     const kf = new THREE.BufferGeometry();
     kf.setAttribute('position', new THREE.Float32BufferAttribute(kerbFill, 3));
@@ -127,9 +148,9 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     g.add(hidden);
   }
   if (posts.length) { const pl = segments(posts); pl.material = BARRIER_LINE; g.add(pl); }
-  g.add(buildRoadSurface(track));
+  g.add(...buildRoadSurface(track));
 
-  if (track.hasWalls) g.add(buildBarriers(track, at));
+  if (track.hasWalls) g.add(buildBarriers(track, at, conditions));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
 
   g.add(buildStartLine(track));
@@ -159,19 +180,19 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
     });
     g.add(terrain.group);
     g.add(buildMonacoScenery(track, bounds));
-    g.add(buildTrackside(track, terrain.heightAt));
+    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
     const terrain = buildTerrain(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     g.add(buildMonzaScenery(track, bounds, terrain.heightAt));
-    g.add(buildTrackside(track, terrain.heightAt));
+    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
   } else {
     const terrain = buildTerrain(track, bounds, { style, corridor });
     g.add(terrain.group);
     if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
-    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt));
-    g.add(buildTrackside(track, terrain.heightAt));
+    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt, conditions));
+    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
     // on the ground (not at height zero, under it); a look that already draws a
     // grid on the ground does not need them
@@ -244,10 +265,11 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
  * so nothing below or behind the road shows through; lines and skid marks are
  * drawn on top of it (the fill is pushed back with polygon offset).
  */
-function buildRoadSurface(track: Track): THREE.Mesh {
+function buildRoadSurface(track: Track): THREE.Mesh[] {
   const S = track.samples;
   const n = S.length;
-  const pos: number[] = [];
+  const open: number[] = [];
+  const covered: number[] = [];
   const edge = (i: number, side: number): V3 => {
     const s = S[i % n];
     const lat = side * track.pavedOffset(i);
@@ -255,22 +277,28 @@ function buildRoadSurface(track: Track): THREE.Mesh {
   };
   for (let i = 0; i < n; i++) {
     const aL = edge(i, 1), aR = edge(i, -1), bL = edge(i + 1, 1), bR = edge(i + 1, -1);
-    pos.push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
+    (track.inTunnel(S[i].s) ? covered : open).push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
   }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const mesh = new THREE.Mesh(geom, FILL);
-  mesh.name = ROAD_SURFACE;
-  return mesh;
+  const mesh = (pos: number[], name: string): THREE.Mesh => {
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const m = new THREE.Mesh(geom, FILL);
+    m.name = name;
+    return m;
+  };
+  return covered.length ? [mesh(open, ROAD_SURFACE), mesh(covered, ROAD_COVERED)] : [mesh(open, ROAD_SURFACE)];
 }
 
 /** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
-function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.Group {
+function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3, conditions: Conditions = {}): THREE.Group {
   const g = new THREE.Group();
   const n = track.samples.length;
   const H = 1.0;
   const rails: number[] = [];
   const fill: number[] = [];
+  /** the top rail again, with the height of the road under each end: its reflection on a wet road */
+  const wetRails: number[] = [];
+  const wetRoadY: number[] = [];
   for (let i = 0; i < n; i++) {
     if (track.inTunnel(track.samples[i].s)) continue;
     const wa = track.wallOffset(i), wb = track.wallOffset(i + 1);
@@ -279,6 +307,7 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
       const b0 = at(i + 1, wb * side, -0.02), b1 = at(i + 1, wb * side, H);
       rails.push(...a1, ...b1, ...at(i, wa * side, H * 0.5), ...at(i + 1, wb * side, H * 0.5));
       if (i % 4 === 0) rails.push(...a0, ...a1);
+      if (conditions.wet) { wetRails.push(...a1, ...b1); wetRoadY.push(a0[1], b0[1]); }
       fill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
     }
   }
@@ -288,6 +317,15 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
   const railLines = segments(rails);
   railLines.material = BARRIER_LINE;
   g.add(new THREE.Mesh(geom, FILL), railLines);
+  if (wetRails.length) {
+    const wg = new THREE.BufferGeometry();
+    wg.setAttribute('position', new THREE.Float32BufferAttribute(wetRails, 3));
+    wg.setAttribute('mirrorY', new THREE.Float32BufferAttribute(wetRoadY, 1));
+    const wet = new THREE.LineSegments(wg, mirrored(BARRIER_LINE, { night: conditions.night, mirror: 'attribute', mirrorLevel: BARRIER_MIRROR, mirrorFade: 1.4 }));
+    wet.name = REFLECTIONS;
+    wet.renderOrder = 20;
+    g.add(wet);
+  }
   return g;
 }
 
@@ -335,7 +373,9 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
-  g.add(new THREE.Mesh(geom, FILL), segments(lines));
+  const tube = segments(lines);
+  tube.material = TUNNEL_LINE;
+  g.add(new THREE.Mesh(geom, FILL), tube);
   g.name = 'tunnel';
   return g;
 }

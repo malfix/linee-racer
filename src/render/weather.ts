@@ -1,54 +1,29 @@
 import * as THREE from 'three';
+import { lit } from './nightLight';
 
 /**
- * Night and rain, in the same white-lines-on-black look.
- *
- * Night: black fog. Every line fades out with distance, so the world shows
- * only as far as the headlights reach; the beams themselves are drawn as two
- * faint cones of lines ahead of the car.
+ * Rain and sky, in the same white-lines-on-black look. (Night is light and
+ * its absence: src/render/nightLight.ts; the wet road and the spray are in
+ * nightLight.ts and spray.ts.)
  *
  * Rain: short white streaks falling in a box that follows the camera, slanted
- * by the wind of the car's own speed (the faster you go, the more they streak
- * towards you). Grip is handled by the physics (Car.rain, wetFactor).
+ * by the wind of the viewer's own speed (the faster you go, the more they
+ * streak towards you; from a camera standing by the road they fall straight).
+ * At night a drop shows only where headlights catch it. Grip is handled by
+ * the physics (Car.rain, wetFactor).
  */
 
 export type TimeOfDay = 'giorno' | 'notte';
 export type Weather = 'asciutto' | 'pioggia';
-
-/** fog distances at night (m): fully visible within NEAR, gone at FAR */
-const NIGHT_NEAR = 20;
-const NIGHT_FAR = 150;
-
-export function applyNight(scene: THREE.Scene): void {
-  scene.fog = new THREE.Fog(0x000000, NIGHT_NEAR, NIGHT_FAR);
-}
-
-/** headlight beams: two cones of lines from the front of the car, in car space (+z forward) */
-export function headlights(front: number, halfWidth: number, height: number): THREE.LineSegments {
-  const pts: number[] = [];
-  const reach = 50, spread = 0.36, rays = 4;
-  for (const side of [-1, 1]) {
-    const ox = side * (halfWidth - 0.25);
-    for (let i = 0; i < rays; i++) {
-      const a = (i / (rays - 1) - 0.5) * spread + side * 0.04;
-      // rays dip to meet the road at the end of the beam
-      pts.push(ox, height, front, ox + Math.sin(a) * reach, 0.05, front + Math.cos(a) * reach);
-    }
-  }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  // fade along each ray: bright at the lamp, dark at the far end
-  const col: number[] = [];
-  for (let i = 0; i < pts.length / 6; i++) col.push(0.55, 0.55, 0.55, 0, 0, 0);
-  geom.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.3, fog: false });
-  return new THREE.LineSegments(geom, mat);
-}
+/** what the scenery is built for: a wet road mirrors it, at night it answers the headlights */
+export interface Conditions { wet?: boolean; night?: boolean }
 
 const DROPS = 1400;
 /** half-size of the box of rain around the camera (m) */
 const BOX = { x: 28, y: 14, z: 28 };
 const FALL = 9; // m/s
+/** how much more than a painted line a raindrop sends back of the headlights */
+const RAIN_GAIN = 1.5;
 
 export class Rain {
   readonly object: THREE.LineSegments;
@@ -56,7 +31,7 @@ export class Rain {
   private drops: Float32Array; // x, y, z of each drop, relative to the box centre
   private rnd = mulberry(7);
 
-  constructor() {
+  constructor(night = false) {
     this.drops = new Float32Array(DROPS * 3);
     for (let i = 0; i < DROPS; i++) {
       this.drops[i * 3] = (this.rnd() * 2 - 1) * BOX.x;
@@ -66,14 +41,17 @@ export class Rain {
     this.pos = new Float32Array(DROPS * 6);
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
-    const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, fog: false, depthWrite: false });
-    this.object = new THREE.LineSegments(geom, mat);
+    const mat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false });
+    // at night the drops are seen in the beams, where they shine more than paint does
+    mat.userData.light = { gain: RAIN_GAIN };
+    this.object = new THREE.LineSegments(geom, lit(mat, { night, gain: RAIN_GAIN }));
+    this.object.renderOrder = 25; // over the reflections on the road
     this.object.frustumCulled = false;
   }
 
   /**
-   * Move the drops. `cam` = camera position; (vx, vz) = car velocity in the
-   * world (m/s): the drops stream past at the opposite speed.
+   * Move the drops. `cam` = camera position; (vx, vz) = the viewer's velocity
+   * in the world (m/s): the drops stream past at the opposite speed.
    */
   update(dt: number, cam: THREE.Vector3, vx: number, vz: number): void {
     const d = this.drops, p = this.pos;
@@ -118,8 +96,11 @@ export type Sky = 'azzurro' | 'nero';
  * fill, so buildings, trees and stands stand out against it as silhouettes.
  * Follow the camera with sky.position.copy(camera.position).
  */
+/** the sky at the horizon: what a wet road mirrors */
+export const skyHorizon = (rain: boolean): THREE.Color => new THREE.Color(rain ? 0x8a98a4 : 0x9fd0ee);
+
 export function buildSky(rain: boolean): THREE.Mesh {
-  const horizon = new THREE.Color(rain ? 0x8a98a4 : 0x9fd0ee);
+  const horizon = skyHorizon(rain);
   const zenith = new THREE.Color(rain ? 0x52606d : 0x3f8fd6);
   const mat = new THREE.ShaderMaterial({
     uniforms: { uHorizon: { value: horizon }, uZenith: { value: zenith } },

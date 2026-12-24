@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { Car } from '../physics/car';
 import { FILL, LINE, vectorSolid } from './vector';
 import { allWings, bodyOffset, type CarShape } from './carShape';
+import { CarLamps, type LampQuads } from './carLights';
+import { mirrored, REFLECTIONS } from './nightLight';
 
 /**
  * Lofted car (prototype, ?modello): the body is built from cross-sections
@@ -24,6 +26,10 @@ import { allWings, bodyOffset, type CarShape } from './carShape';
  */
 
 const STATIONS = 64;
+/** least brightness of a car's lines at night, whatever lights them */
+const CAR_NIGHT_FLOOR = 0.42;
+/** how much the headlights point down (tangent of the angle) */
+const BEAM_DIP = 0.012;
 
 type P2 = [number, number];
 
@@ -140,7 +146,7 @@ export class SilhouetteMesh {
 }
 
 /** the lofted body: fill mesh + silhouette + feature lines, in body coordinates */
-function buildBody(shape: CarShape, wheels: { u: number; r: number }[], lineMat: THREE.Material): { sil: SilhouetteMesh; features: THREE.LineSegments } {
+function buildBody(shape: CarShape, wheels: { u: number; r: number }[], lineMat: THREE.Material): { sil: SilhouetteMesh; features: THREE.LineSegments; lamps: LampQuads } {
   const prof = shape.profile as P2[];
   const cab = shape.cabin?.profile as P2[] | undefined;
   const W = shape.width / 2;
@@ -255,15 +261,13 @@ function buildBody(shape: CarShape, wheels: { u: number; r: number }[], lineMat:
   // nose and tail outlines
   for (const s of [0, STATIONS - 1]) for (let j = 0; j < RING; j++) seg(ringPt(s, j), ringPt(s, (j + 1) % RING));
   // headlights on the front corners, tail lights on the rear corners
-  const lamp = (s0: number, s1: number, j0: number, j1: number) => {
-    for (const side of [0, 1]) {
+  // (the lenses are drawn by CarLamps, in their own colours: here only where they are)
+  const lamp = (s0: number, s1: number, j0: number, j1: number): [number, number, number][][] =>
+    [0, 1].map((side) => {
       const J = (j: number) => (side === 0 ? j : 2 * K - 2 - j);
-      const a = ringPt(s0, J(j0)), b = ringPt(s0, J(j1)), c = ringPt(s1, J(j1)), d = ringPt(s1, J(j0));
-      seg(a, b); seg(b, c); seg(c, d); seg(d, a);
-    }
-  };
-  lamp(STATIONS - 4, STATIONS - 2, 4, 5);
-  lamp(1, 2, 3, 4);
+      return [ringPt(s0, J(j0)), ringPt(s0, J(j1)), ringPt(s1, J(j1)), ringPt(s1, J(j0))];
+    });
+  const lamps: LampQuads = { head: lamp(STATIONS - 4, STATIONS - 2, 4, 5), tail: lamp(1, 2, 3, 4) };
   // grille: a slot low on the nose
   const nose = rings[STATIONS - 1], zN = us[STATIONS - 1] + 0.005;
   const gy0 = nose[1][1] + 0.12 * (nose[5][1] - nose[1][1]), gy1 = nose[1][1] + 0.4 * (nose[5][1] - nose[1][1]), gx0 = nose[3][0] * 0.55;
@@ -271,11 +275,11 @@ function buildBody(shape: CarShape, wheels: { u: number; r: number }[], lineMat:
 
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', new THREE.Float32BufferAttribute(L, 3));
-  return { sil: new SilhouetteMesh(geom, lineMat), features: new THREE.LineSegments(fg, lineMat) };
+  return { sil: new SilhouetteMesh(geom, lineMat), features: new THREE.LineSegments(fg, lineMat), lamps };
 }
 
 /** a round wheel: tyre (silhouette) + both sidewall circles, rim and spokes */
-function buildWheel(r: number, width: number, tyreMat: THREE.Material, rimMat: THREE.Material): { group: THREE.Group; sil: SilhouetteMesh } {
+function buildWheel(r: number, width: number, tyreMat: THREE.Material, rimMat: THREE.Material): { group: THREE.Group; sil: SilhouetteMesh; walls: THREE.LineSegments } {
   const g = new THREE.CylinderGeometry(r, r, width, 24, 1, false);
   g.rotateZ(Math.PI / 2);
   const sil = new SilhouetteMesh(g, tyreMat);
@@ -302,8 +306,9 @@ function buildWheel(r: number, width: number, tyreMat: THREE.Material, rimMat: T
   const tg = new THREE.BufferGeometry();
   tg.setAttribute('position', new THREE.Float32BufferAttribute(T, 3));
   const group = new THREE.Group();
-  group.add(sil.mesh, sil.lines, new THREE.LineSegments(tg, tyreMat), new THREE.LineSegments(lg, rimMat));
-  return { group, sil };
+  const walls = new THREE.LineSegments(tg, tyreMat);
+  group.add(sil.mesh, sil.lines, walls, new THREE.LineSegments(lg, rimMat));
+  return { group, sil, walls };
 }
 
 export class LoftCarModel {
@@ -313,6 +318,8 @@ export class LoftCarModel {
   private spinners: THREE.Object3D[] = [];
   private radii: number[] = [];
   private sils: SilhouetteMesh[] = [];
+  /** the side walls of the four tyres (what of a wheel shows in its reflection) */
+  private tyreWalls: THREE.LineSegments[] = [];
   private extra: { pivot: THREE.Object3D; r: number }[] = [];
   /** the body itself (not what is attached to it, like the headlight beams) */
   private shell!: THREE.Group;
@@ -320,22 +327,29 @@ export class LoftCarModel {
   private bodyMat: THREE.LineBasicMaterial;
   private tyreMat: THREE.LineBasicMaterial;
   private rimMat: THREE.LineBasicMaterial;
+  /** the lenses: tail, brake, reverse and head lamps (src/render/carLights.ts) */
+  readonly lamps: CarLamps;
+  /** the plane of the road under the car, for its reflection: xyz = normal, w = −normal·point */
+  private mirrorPlane: { value: THREE.Vector4 } | null = null;
 
-  constructor(car: Car, shape: CarShape, opts: { color?: number } = {}) {
+  constructor(car: Car, shape: CarShape, opts: { color?: number; night?: boolean } = {}) {
     const p = car.p;
     const color = opts.color ?? 0xffffff;
     this.bodyMat = new THREE.LineBasicMaterial({ color });
     this.tyreMat = new THREE.LineBasicMaterial({ color: opts.color === undefined ? 0xffffff : 0x6a6a6a });
     this.rimMat = new THREE.LineBasicMaterial({ color: opts.color === undefined ? 0xffffff : 0x9a9a9a });
+    // at night a car is never darker than this, whatever lights it: it must stay readable (src/render/nightLight.ts)
+    for (const m of [this.bodyMat, this.tyreMat, this.rimMat]) m.userData.light = { floor: CAR_NIGHT_FLOOR };
     const dz = bodyOffset(p.a, p.b);
     const ws = shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
     // wheel centres in body coordinates (for the arches)
     const axles = car.wheels.filter((w, i) => i % 2 === 0 && (w.front || !shape.hideRearAxle)).map((w) => ({ u: w.x - dz, r: w.front ? ws.rF : ws.rR }));
     for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
-    const { sil, features } = buildBody(shape, axles, this.bodyMat);
+    const { sil, features, lamps } = buildBody(shape, axles, this.bodyMat);
+    this.lamps = new CarLamps(lamps, !!opts.night);
     const bodyGroup = (this.shell = new THREE.Group());
     bodyGroup.position.z = dz;
-    bodyGroup.add(sil.mesh, sil.lines, features);
+    bodyGroup.add(sil.mesh, sil.lines, features, this.lamps.object);
     this.sils.push(sil);
     // parts that are not the greenhouse (sidepods, scoops, roll hoops) and wings stay extruded
     for (const part of shape.parts ?? []) {
@@ -370,6 +384,7 @@ export class LoftCarModel {
       const wh = buildWheel(r, w.front ? ws.wF : ws.wR, this.tyreMat, this.rimMat);
       spin.add(wh.group);
       this.sils.push(wh.sil);
+      this.tyreWalls.push(wh.walls);
       pivot.add(spin);
       pivot.visible = w.front || !shape.hideRearAxle;
       this.root.add(pivot);
@@ -395,6 +410,43 @@ export class LoftCarModel {
     this.body.add(o);
   }
 
+  /** height of the road under the car, as it is drawn */
+  get groundY(): number {
+    return this.body.position.y;
+  }
+
+  /**
+   * The car's reflection on a wet road: its lines again (body, lamps, tyre
+   * walls), drawn mirrored under the road plane by their material. Returns
+   * the objects, all named REFLECTIONS.
+   */
+  addReflection(night: boolean): THREE.Object3D[] {
+    const plane = (this.mirrorPlane = { value: new THREE.Vector4(0, 1, 0, 0) });
+    const twins = new Map<THREE.Material, THREE.Material>();
+    const twin = (src: THREE.Material): THREE.Material => {
+      let m = twins.get(src);
+      if (!m) {
+        const lamp = src === this.lamps.object.material;
+        m = mirrored(src as THREE.LineBasicMaterial, lamp
+          ? { mirror: plane, mirrorLevel: 0.7, mirrorFade: 2.2 }
+          : { night, floor: CAR_NIGHT_FLOOR, mirror: plane, mirrorLevel: 0.18 });
+        twins.set(src, m);
+      }
+      return m;
+    };
+    const sources: THREE.LineSegments[] = [];
+    this.shell.traverse((o) => { if (o instanceof THREE.LineSegments) sources.push(o); });
+    for (const tyre of this.tyreWalls) sources.push(tyre);
+    return sources.map((src) => {
+      const o = new THREE.LineSegments(src.geometry, twin(src.material as THREE.Material));
+      o.name = REFLECTIONS;
+      o.frustumCulled = false;
+      o.renderOrder = 20; // after the road, which marks where it shows
+      src.parent!.add(o);
+      return o;
+    });
+  }
+
   /**
    * Show or hide the car itself, keeping what is attached to it (headlight
    * beams): from a camera inside the car the body would black out the road.
@@ -411,6 +463,7 @@ export class LoftCarModel {
    */
   makeGhost(dashSize = 0.18, gapSize = 0.14): this {
     const dashed = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize, gapSize });
+    dashed.userData.light = { floor: CAR_NIGHT_FLOOR };
     const toRemove: THREE.Object3D[] = [];
     this.root.traverse((o) => {
       if (o instanceof THREE.Mesh) toRemove.push(o);
@@ -458,9 +511,29 @@ export class LoftCarModel {
     for (const e of this.extra) e.pivot.position.y = RL.ground + e.r;
   }
 
+  /** where the headlights are and the way they point, in the world (after refresh): `out` = x, y, z, dx, dy, dz */
+  beam(out: Float32Array | number[]): void {
+    const e = this.body.matrixWorld.elements;
+    const z = this.lamps.frontZ + this.shell.position.z, y = this.lamps.headY;
+    out[0] = e[4] * y + e[8] * z + e[12];
+    out[1] = e[5] * y + e[9] * z + e[13];
+    out[2] = e[6] * y + e[10] * z + e[14];
+    // dipped: the beams point a little down from the car's own axis
+    const dx = e[8] - e[4] * BEAM_DIP, dy = e[9] - e[5] * BEAM_DIP, dz = e[10] - e[6] * BEAM_DIP;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    out[3] = dx / len; out[4] = dy / len; out[5] = dz / len;
+  }
+
   /** redraw the silhouettes for this camera (call after update, before rendering) */
   refresh(eye: THREE.Vector3): void {
     this.root.updateMatrixWorld(true);
     for (const s of this.sils) s.refresh(eye);
+    if (this.mirrorPlane) {
+      // the road under the car: through the body's origin (on the ground), square to its up axis
+      const e = this.body.matrixWorld.elements;
+      const len = Math.hypot(e[4], e[5], e[6]) || 1;
+      const nx = e[4] / len, ny = e[5] / len, nz = e[6] / len;
+      this.mirrorPlane.value.set(nx, ny, nz, -(nx * e[12] + ny * e[13] + nz * e[14]));
+    }
   }
 }

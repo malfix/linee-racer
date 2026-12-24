@@ -42,7 +42,7 @@ export function buildField(deps: {
 }): void {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
-  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, colorOf, models, beams } = deps.world;
+  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, colorOf, models, atmosphere } = deps.world;
 
   const raceLaps = cfg.raceLaps;
   {
@@ -66,11 +66,11 @@ export function buildField(deps: {
         const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
         const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
         r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
-        const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color });
+        const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color, night });
         scene.add(m.root);
         models.push(m);
         r.car.rain = rain;
-        if (night) m.attach(beams(r.car));
+        atmosphere.addCar(m, r.car.p.b, r.car.p.trackWidth / 2);
         return { r, m };
       })
     : [];

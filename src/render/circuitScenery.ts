@@ -4,6 +4,7 @@ import { findCorners } from '../track/corners';
 import { FILL, segments } from './vector';
 import { buildStand, standSkirt } from './monzaScenery';
 import type { HeightAt } from './terrain';
+import type { Conditions } from './weather';
 
 /**
  * Scenery for the circuits built from OpenStreetMap (all but Monaco and
@@ -24,6 +25,12 @@ import type { HeightAt } from './terrain';
  * not at the road's height). Without it everything sits at road height.
  */
 
+/** the lamps of the floodlights when they are on: they shine by themselves, brighter than white (src/render/nightLight.ts) */
+const FLOOD_LAMP = new THREE.LineBasicMaterial({ color: new THREE.Color(2.4, 2.3, 2.0) });
+FLOOD_LAMP.userData.light = { emissive: true };
+/** name of the scenery group; its userData.floodlights lists where each floodlight pole is aimed (x, z pairs) */
+export const CIRCUIT_SCENERY = 'circuit-scenery';
+
 /** races held at night under floodlights */
 const NIGHT_RACES = new Set(['Sakhir', 'Jeddah', 'Singapore', 'Las Vegas', 'Lusail', 'Yas Marina']);
 /** no trees in the desert */
@@ -35,8 +42,10 @@ export function buildCircuitScenery(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
   ground?: HeightAt,
+  conditions: Conditions = {},
 ): THREE.Group {
   const g = new THREE.Group();
+  g.name = CIRCUIT_SCENERY;
   const S = track.samples;
   const name = track.data.name;
   /** ground height at (x, z); `roadY` when the terrain is not known */
@@ -47,6 +56,9 @@ export function buildCircuitScenery(
 
   const lines: number[] = [];
   const tris: number[] = [];
+  /** the lamps of the floodlights (lit at night) and where each pole is aimed: x, z */
+  const lamps: number[] = [];
+  const floodlights: number[] = [];
   let hint = 40;
   /** distance from (x, z) to the edge of the nearest road (m), negative = on it */
   const clearance = (x: number, z: number): number => {
@@ -126,8 +138,10 @@ export function buildCircuitScenery(
       lines.push(x, top, z, x + ox, top, z + oz, ax, top, az, bx, top, bz);
       for (const t of [0, 0.5, 1]) {
         const lx = ax + (bx - ax) * t, lz = az + (bz - az) * t;
-        lines.push(lx, top, lz, lx, top - 0.6, lz);
+        (conditions.night ? lamps : lines).push(lx, top, lz, lx, top - 0.6, lz);
       }
+      // it lights the road beside it, a little towards its own side
+      floodlights.push(S[i].x + S[i].nx * side * S[i].hw * 0.5, S[i].z + S[i].nz * side * S[i].hw * 0.5);
     }
   }
 
@@ -155,6 +169,12 @@ export function buildCircuitScenery(
   const fg = new THREE.BufferGeometry();
   fg.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
   g.add(new THREE.Mesh(fg, FILL), segments(lines));
+  if (lamps.length) {
+    const lit = segments(lamps);
+    lit.material = FLOOD_LAMP;
+    g.add(lit);
+  }
+  g.userData.floodlights = floodlights;
   return g;
 }
 
