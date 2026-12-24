@@ -5,7 +5,7 @@ import { legacyRecordKey, oldRecordKey, recordKey } from '../src/cars';
 import { oldSessionRecordKey, sessionRecordKey } from '../src/menu/sessionKey';
 import { DRIVERS } from '../src/drivers';
 import { parseStatsKey } from '../src/garage';
-import { parseStats, withOlderDriving } from '../src/stats';
+import { parseStats, withOlderDriving, withOtherTab } from '../src/stats';
 
 const rec = new GhostRecorder();
 for (let t = 0; t <= 60; t += 0.01) rec.record(t, t * 30, { x: t, y: 0, z: t * 30, h: 0, p: 0, r: 0 });
@@ -112,5 +112,22 @@ describe('record keys', () => {
     const now = { laps: 2, distanceKm: 11.6, minutes: 4, topSpeed: 305, bestLap: 99.9, wallHits: 0, races: 1, wins: 0, bestFinish: 3 };
     expect(withOlderDriving(now, old)).toEqual({ laps: 14, distanceKm: 81.6, minutes: 34, topSpeed: 310, bestLap: 99.9, wallHits: 3, races: 3, wins: 1, bestFinish: 1 });
     expect(withOlderDriving(now, fresh).bestFinish).toBe(3);
+  });
+
+  it('two tabs on the same track, car and driver: neither erases what the other drove', () => {
+    const start = { laps: 10, distanceKm: 50, minutes: 20, topSpeed: 300, bestLap: 95, wallHits: 2, races: 1, wins: 0, bestFinish: 2 };
+    // this tab drove 2 laps; meanwhile the other one drove 3, won a race and set a faster lap
+    const mine = { ...start, laps: 12, distanceKm: 61.6, minutes: 24, wallHits: 3, topSpeed: 305 };
+    const stored = { ...start, laps: 13, distanceKm: 67.4, minutes: 26, races: 2, wins: 1, bestFinish: 1, bestLap: 93.1 };
+    const merged = withOtherTab(mine, start, stored);
+    expect(merged.laps).toBe(15);
+    expect(merged.distanceKm).toBeCloseTo(79, 6);
+    expect(merged.minutes).toBe(30);
+    expect(merged).toMatchObject({ wallHits: 3, races: 2, wins: 1, bestFinish: 1, bestLap: 93.1, topSpeed: 305 });
+    // alone (the storage holds what this session last wrote) nothing is added
+    expect(withOtherTab(mine, start, start)).toEqual(mine);
+    // the statistics deleted or damaged meanwhile: this session's own total stands
+    expect(withOtherTab(mine, start, parseStats('{{'))).toEqual(mine);
+    expect(withOtherTab(mine, start, parseStats(null))).toEqual(mine);
   });
 });

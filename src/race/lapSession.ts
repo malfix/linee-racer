@@ -1,6 +1,6 @@
 import type { CarAudio } from '../audio';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from '../ghost';
-import { loadStats, saveStats } from '../stats';
+import { loadStats, saveStats, withOtherTab } from '../stats';
 import { loadRival } from '../ghostFile';
 import { trackEvent } from '../analytics';
 import { awardPoints, garageProgress, markCompleted, lapPoints, migrateSave, nextCarLine, pointsGained } from '../garage';
@@ -107,13 +107,17 @@ export function createLapSession(deps: {
   const rival = loadRival(recKey);
 
   let statsSavedAt = 0;
+  /** the statistics as the storage held them when this session last read or wrote them */
+  let statsSeen = { ...stats };
   let hitsCounted = 0;
   const persistStats = () => {
     if (demo) return;
     stats.wallHits += sim.hits - hitsCounted;
     hitsCounted = sim.hits;
     if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
-    saveStats(recKey, stats);
+    // the same track, car and driver open in another tab: its driving is added, not written over
+    Object.assign(stats, withOtherTab(stats, statsSeen, loadStats(recKey)));
+    if (saveStats(recKey, stats)) statsSeen = { ...stats };
   };
   addEventListener('pagehide', persistStats);
 
@@ -154,6 +158,11 @@ export function createLapSession(deps: {
       lapCounted = true;
       trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
       markCompleted(trackEntry.key, carEntry.id);
+    }
+    // a faster lap saved meanwhile by another tab is the record to beat: its ghost is not written over
+    if (!demo && isNewBest(lap.time, bestLap)) {
+      const theirs = loadGhost(recKey);
+      if (theirs && (bestLap === null || theirs.lapTime < bestLap)) { ghost = theirs; bestLap = theirs.lapTime; }
     }
     const isBest = isNewBest(lap.time, bestLap);
     const ev = sectors.finishLap(lap.time, isBest);
