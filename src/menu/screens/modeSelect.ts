@@ -1,4 +1,5 @@
 import { legacyRecordKey, type CarEntry } from '../../cars';
+import { DIFFICULTIES } from '../../difficulty';
 import { garageProgress, raceMultiplier } from '../../garage';
 import { DRIVERS, type DriverEntry } from '../../drivers';
 import { carRecord } from '../../carData';
@@ -28,8 +29,8 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const cs = sanitizeSetup(loadSetup());
   const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
   const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
-    { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(['facile', 'medio', 'difficile'] as const, cs.difficulty, d)),
-      help: 'Gli avversari in gara. Facile: ritmo tranquillo, frenano presto e restano in gruppo; per vincere basta un giro pulito, senza fretta. Medio: serve un buon giro; sorpassano prima e cambiano traiettoria più rapidi. Difficile: girano sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), frenano tardi, si attaccano in scia e attaccano da lontano.' },
+    { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(DIFFICULTIES, cs.difficulty, d)),
+      help: 'Gli avversari in gara, misurati sul limite dell\'auto su quella pista (il giro più veloce che la fisica concede). Facile: il più veloce gira il 40-50% più lento del limite, frenano presto e restano in gruppo; per vincere basta un giro pulito, senza fretta. Medio: il 20-25% più lento del limite; serve un buon giro. Difficile: il 10% circa, frenano tardi e si attaccano in scia; serve un giro veloce e senza errori. Esperto: al limite; il più veloce gira sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), a un 2-3% dal giro perfetto.' },
     { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
       help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
     { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),

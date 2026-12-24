@@ -99,19 +99,21 @@ describe('garage', () => {
     });
 
     it('racing counts more than a lap alone, the more the harder the opponents', () => {
-      const mult = (d: 'facile' | 'medio' | 'difficile') => [1, 2, 3, 4].map((p) => raceMultiplier(p, d));
+      const mult = (d: 'facile' | 'medio' | 'difficile' | 'esperto') => [1, 2, 3, 4].map((p) => raceMultiplier(p, d));
       expect(mult('facile')).toEqual([2, 1, 1, 1]);
       expect(mult('medio')).toEqual([3, 2, 1, 1]);
       expect(mult('difficile')).toEqual([4, 3, 2, 1]);
+      expect(mult('esperto')).toEqual([5, 4, 3, 2]);
       // a win always beats the same kilometres driven alone, and a harder win beats an easier one
       expect(raceMultiplier(1, 'facile')).toBeGreaterThan(1);
       expect(raceMultiplier(1, 'medio')).toBeGreaterThan(raceMultiplier(1, 'facile'));
       expect(raceMultiplier(1, 'difficile')).toBeGreaterThan(raceMultiplier(1, 'medio'));
+      expect(raceMultiplier(1, 'esperto')).toBeGreaterThan(raceMultiplier(1, 'difficile'));
       // junk from a link or a save pays like the easiest level, never more
       expect(raceMultiplier(1, 'x' as 'facile')).toBe(2);
       expect(raceMultiplier(0, 'facile')).toBe(2);
       // whole garage by winning: 3-lap races on the average circuit
-      const perRace = (d: 'facile' | 'medio' | 'difficile') => 3 * avgKm + raceBonusPoints(1, d, 3, avgKm * 1000);
+      const perRace = (d: 'facile' | 'medio' | 'difficile' | 'esperto') => 3 * avgKm + raceBonusPoints(1, d, 3, avgKm * 1000);
       expect(Math.ceil(600 / perRace('facile'))).toBe(20);
       expect(Math.ceil(600 / perRace('medio'))).toBe(13);
       expect(Math.ceil(600 / perRace('difficile'))).toBe(10);

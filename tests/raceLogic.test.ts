@@ -22,6 +22,8 @@ describe('URL parameters of a session', () => {
   it('valid values pass', () => {
     expect(cfg('gara=3&s=300&cam=2&difficolta=difficile')).toEqual({ raceLaps: 3, startS: 300, camera: 2, difficulty: 'difficile', quality: 'auto' });
     expect(cfg('')).toEqual({ raceLaps: 0, startS: null, camera: 1, difficulty: 'medio', quality: 'auto' });
+    expect(cfg('difficolta=esperto').difficulty).toBe('esperto');
+    expect(cfg('difficolta=impossibile').difficulty).toBe('medio');
   });
 
   it.each([

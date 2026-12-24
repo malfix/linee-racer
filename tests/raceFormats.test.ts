@@ -14,9 +14,10 @@ describe('race formats', () => {
   });
 
   it('how long a race lasts, from the reference lap', () => {
-    expect(raceMinutes(1, 160)).toBe(3);
-    expect(raceMinutes(3, 160)).toBe(9);
-    expect(raceMinutes(5, 100)).toBe(9);
+    // (the reference lap is a lap near the limit: a race lap is taken as a third slower)
+    expect(raceMinutes(1, 134)).toBe(3);
+    expect(raceMinutes(3, 134)).toBe(9);
+    expect(raceMinutes(5, 84)).toBe(9);
     expect(raceMinutes(1, 20)).toBe(1);
     // no reference lap (custom track, lap not completed): no estimate
     for (const none of [null, undefined, NaN, 0, -5]) expect(raceMinutes(1, none)).toBeNull();

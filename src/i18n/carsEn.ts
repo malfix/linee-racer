@@ -186,7 +186,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'porsche-959-dakar': {
     trait: 'Technology and all-wheel drive',
     description: 'Won the Paris-Dakar 1986: the 959 twin-turbo detuned for desert fuel, all-wheel drive with variable split, raised suspension and knobbly tyres.',
-    notes: 'Torque, 0-100 and top speed: estimated. Knobbly tyres on tarmac: the AI driver drives it with a margin.',
+    notes: 'Torque, 0-100 and top speed: estimated. Knobbly tyres on tarmac.',
   },
   'jaguar-e-type': {
     trait: 'Elegance and speed',

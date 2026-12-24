@@ -26,7 +26,7 @@ export const FREE_CARS = 10;
 export const CAR_COST = 15;
 
 /** how far each difficulty reaches down the order of arrival: one more place pays at each level */
-const LEVEL: Record<Difficulty, number> = { facile: 1, medio: 2, difficile: 3 };
+const LEVEL: Record<Difficulty, number> = { facile: 1, medio: 2, difficile: 3, esperto: 4 };
 
 /** points of a valid lap: its length in km */
 export function lapPoints(lengthM: number): number {
@@ -35,7 +35,7 @@ export function lapPoints(lengthM: number): number {
 
 /**
  * What a kilometre of a finished race is worth, against 1 for a lap alone:
- * facile 2 for the win; medio 3, 2; difficile 4, 3, 2; 1 for the other places.
+ * facile 2 for the win; medio 3, 2; difficile 4, 3, 2; esperto 5, 4, 3, 2; 1 for the other places.
  */
 export function raceMultiplier(position: number, difficulty: Difficulty): number {
   const level = LEVEL[difficulty] ?? LEVEL.facile;

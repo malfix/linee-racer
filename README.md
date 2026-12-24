@@ -71,7 +71,8 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     the others open one at a time, slowest first, **every 15 points**. A point
     is a km of valid lap, on any track with any open car. In a race taken to the
     flag the km count again for the result: ×2 for a win on FACILE; ×3 and ×2
-    for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE.
+    for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE;
+    ×5, ×4, ×3 and ×2 for the four places on ESPERTO.
     The whole garage is 600 points: about 116 clean laps alone, or 13 three-lap
     wins on MEDIO. The title, the car and mode screens, the pause and the
     results show the next car and how far it is; locked cars are shown, with
@@ -79,8 +80,13 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
   - **Mode**: free practice, or a 1-, 3- or 5-lap race against 3 AI opponents. The
     conditions of the race are chosen here: **difficulty** of the opponents
-    (facile / medio / difficile: pace, how late they brake, how they use the
-    slipstream), **weather** (dry or rain) and **time** (day or night). This
+    (facile / medio / difficile / esperto: pace, how late they brake, how they
+    use the slipstream), **weather** (dry or rain) and **time** (day or night).
+    The levels are measured against the **limit** of the car on that track, the
+    lap of a point mass with the car's grip and power on the racing line: the
+    fastest opponent laps 40-50% slower than it on FACILE, 20-25% on MEDIO,
+    about 10% on DIFFICILE and 2-3% on ESPERTO, where it is the driver of the
+    reference laps (`tests/difficulty.test.ts` keeps the bands). This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
 - **CAMPIONATO** (championship): five series of races with a points table,
@@ -109,12 +115,13 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     loses that race only. From the menu you resume it or abandon it (one runs
     at a time).
   - Rounds pay garage points like any other race; winning the championship adds
-    **10 / 15 / 20 points** (facile / medio / difficile), once per championship
+    **10 / 15 / 20 / 25 points** (facile / medio / difficile / esperto), once per championship
     and difficulty. Won in a row on MEDIO they fill the garage in about two
     hours, some ten minutes less than without the prizes.
   - The best final place in each championship, by difficulty, stays on the
     list; how many you finished and won is in I TUOI DATI too.
-- **CLASSIFICHE** (rankings): autopilot lap times of every car on each of the 23 tracks, by category.
+- **CLASSIFICHE** (rankings): autopilot lap times of every car on each of the 23 tracks, by category: a fast,
+  clean lap on the racing line, 1 to 4% off the limit of the car (the pace of the fastest opponent on ESPERTO).
 - **LE MIE PISTE** (my tracks): **EDITOR PISTE** to draw your own track, and
   **PISTA DA FOTO** to photograph a track drawn on paper, drag the sheet's
   corners and see the loop detected live.
@@ -147,8 +154,8 @@ says so, with a button back to the menu, instead of a black page.
 Ten invented drivers (playful anagrams of famous champions). Each has two
 character traits (descriptive for now) and improves ONE car characteristic: grip,
 power, traction, top speed, braking grip, tyres, downforce, off-road, lightness,
-pick-up. The bonuses are balanced to the same value, about 0.6% of the lap time
-on average with the reference car the test uses, and each is worth more on a
+pick-up. For a driver at the limit of the reference car the test uses a bonus
+is worth 0.1 to 1.5% of the lap time on average, and each is worth more on a
 different kind of track (`tests/drivers.test.ts` checks it). The AI opponents have drivers too. Records,
 ghosts and rivals are saved per track, car **and** driver.
 
@@ -187,7 +194,7 @@ vary by brand. No force feedback in the browser.
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race.
   Without `auto` the car is the one a quick race would take (the last one used, if open). A car still locked can be
   driven this way, to try it: it earns no garage points and saves no records or statistics, and the game says so
-- `&difficolta=facile|medio|difficile` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
+- `&difficolta=facile|medio|difficile|esperto` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
   (they override the choices saved in the menu); `&touch` forces the on-screen controls
 - `&campionato=2` — the race is round two of the championship in progress: car, driver, laps and difficulty come from the save (the menu uses it)
 - `?lang=it|en` — the language
@@ -377,7 +384,7 @@ src/
   physics/            tyres (Pacejka) and car (wheels, suspension, engine, gearbox, aids)
   sim.ts              car + track: ground height, grass, walls, bridges
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
-  ai/autopilot.ts     autopilot (demo, opponents, rankings)
+  ai/                 autopilot (demo, opponents, rankings): racing line, grip envelope of a car, speed profile of a lap, driver
   realCars/           real spec sheets → physics parameters, side silhouettes
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
   drivers.ts          drivers: traits and car bonus
@@ -385,7 +392,7 @@ src/
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
   data/               precomputed car data, world map for the globe (packed)
   render/             vector style, cars, track, terrain, scenery, camera, night and rain
-  opponents.ts slipstream.ts   the race field: AI opponents, positions, slipstream
+  opponents.ts difficulty.ts slipstream.ts   the race field: AI opponents and their levels, positions, slipstream
   hud.ts gauges.ts    race HUD, rev counter and minimap
   input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   synthesised engine, tyres, wind

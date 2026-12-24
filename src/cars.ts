@@ -19,8 +19,6 @@ export interface CarEntry {
   real?: RealCarSpec;
   /** factory driver aids: what "di serie" means in the setup */
   aids: { abs: boolean; tc: boolean };
-  /** AI driver: share of its usual grip budget (careful on tricky cars) */
-  aiPace?: number;
 }
 
 const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AWD: 'trazione integrale' } as const;
@@ -62,7 +60,6 @@ function realEntry(s: RealCarSpec): CarEntry {
     category: s.category,
     real: s,
     aids: s.aids,
-    aiPace: s.aiPace,
   };
 }
 

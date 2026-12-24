@@ -176,7 +176,7 @@ describe('legendary cars', () => {
       const stored = carRecord(c).perf;
       expect(p.zeroTo100, `${id}: run npm run cars:data`).toBeCloseTo(stored.zeroTo100, 2);
       expect(p.topSpeed, `${id}: run npm run cars:data`).toBeCloseTo(stored.topSpeed, 0);
-      expect(aiLap(c.params, track, c.aiPace ?? 1).lap, `${id}: run npm run cars:data`).toBeCloseTo(carRecord(c).laps.anello.lap!, 1);
+      expect(aiLap(c.params, track).lap, `${id}: run npm run cars:data`).toBeCloseTo(carRecord(c).laps.anello.lap!, 1);
     }
   });
 });

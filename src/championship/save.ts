@@ -1,7 +1,7 @@
 import { CARS } from '../cars';
 import { DRIVERS } from '../drivers';
 import { awardPoints } from '../garage';
-import type { Difficulty } from '../opponents';
+import { DIFFICULTIES, type Difficulty } from '../difficulty';
 import { KEYS } from '../storage/keys';
 import { browserStore, loadJson, removeItem, saveItem, type Store } from '../storage/store';
 import { TRACKS } from '../tracks';
@@ -61,8 +61,7 @@ const KNOWN: Known = {
   drivers: new Set(DRIVERS.map((d) => d.id)),
 };
 
-const LEVELS: readonly Difficulty[] = ['facile', 'medio', 'difficile'];
-const isLevel = (v: unknown): v is Difficulty => LEVELS.includes(v as Difficulty);
+const isLevel = (v: unknown): v is Difficulty => DIFFICULTIES.includes(v as Difficulty);
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const wholeIn = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
 /** rounds a saved calendar may hold */
@@ -200,7 +199,7 @@ export function parseRecord(raw: unknown): ChampionshipRecord {
     for (const [id, levels] of Object.entries(raw.migliori)) {
       if (!isObject(levels)) continue;
       const row: Partial<Record<Difficulty, number>> = {};
-      for (const level of LEVELS) if (wholeIn(levels[level], 1, 99)) row[level] = levels[level];
+      for (const level of DIFFICULTIES) if (wholeIn(levels[level], 1, 99)) row[level] = levels[level];
       if (Object.keys(row).length) out.best[id] = row;
     }
   }

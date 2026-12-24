@@ -135,7 +135,7 @@ export function roundPoints(position: number): number {
 
 /**
  * Garage points for winning a championship, once per championship and
- * difficulty: at most a car and a third (a car is 15 points). All five won
+ * difficulty: at most a car and two thirds (a car is 15 points). All five won
  * once on MEDIO are 75 points of the garage's 600.
  */
-export const CHAMPION_BONUS: Readonly<Record<Difficulty, number>> = { facile: 10, medio: 15, difficile: 20 };
+export const CHAMPION_BONUS: Readonly<Record<Difficulty, number>> = { facile: 10, medio: 15, difficile: 20, esperto: 25 };
