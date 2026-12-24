@@ -53,6 +53,7 @@ describe('one way to the browser storage', () => {
       lastDriver: 'linee-racer:pilota',
       lastTrack: 'linee-racer:ultima-pista',
       language: 'linee-racer:lingua',
+      autoQuality: 'linee-racer:qualita-auto',
       touchTilt: 'linee-racer-tilt',
       touchPedals: 'linee-racer-pedali',
       customTracks: 'linee-racer:tracks',

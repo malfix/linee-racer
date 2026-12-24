@@ -27,10 +27,12 @@ const write = process.argv.includes('--write');
 const server = await gameServer(args[0]);
 const base = server.url;
 const BUDGET = new URL('./perf-budget.json', import.meta.url);
+// qualita=alta: the full picture, always. The automatic choice would give up the glow and
+// its passes on a machine that renders slowly (CI does, in software), and the counts with it
 const SCENES = [
-  { key: 'monaco', url: 'pista=monaco&auto=ferrari-f40&pilota=nauda&demo' },
-  { key: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo' },
-  { key: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3' },
+  { key: 'monaco', url: 'pista=monaco&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
+  { key: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
+  { key: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3&qualita=alta' },
 ];
 
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0; };

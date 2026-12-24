@@ -2,6 +2,7 @@ import { DIFFS, TYRES } from '../physics/car';
 import { AID_MODES, DEFAULT_SETUP, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/cameraPresets';
 import { isElevationStyle } from '../render/elevationStyles';
+import { QUALITY_CHOICES } from '../render/quality';
 import type { DrivingStats } from '../stats';
 
 /**
@@ -41,6 +42,7 @@ export function sanitizeSetup(raw: Partial<Record<keyof Setup, unknown>> | null 
     sky: oneOf(['azzurro', 'nero'] as const, s.sky, d.sky),
     music: int(s.music, 0, 10, d.music),
     difficulty: oneOf(['facile', 'medio', 'difficile'] as const, s.difficulty, d.difficulty),
+    quality: oneOf(QUALITY_CHOICES, s.quality, d.quality),
   };
 }
 

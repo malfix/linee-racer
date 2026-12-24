@@ -11,8 +11,13 @@ import type { Sound } from './sound';
 import type { Stage } from './stage';
 import type { RaceState } from './state';
 import type { World } from './world';
+import { QUALITY_LEVELS, type AutoQuality } from '../render/quality';
+import { KEYS } from '../storage/keys';
+import { putItem } from '../storage/store';
 
 const PHYSICS_DT = 1 / 1000;
+/** seconds on screen without a WebGL context before the session stops waiting for the browser to give it back */
+const CONTEXT_WAIT = 5;
 
 /**
  * The loop of a session: each animation frame is a replay frame, a paused
@@ -33,19 +38,26 @@ export function createFrameLoop(deps: {
   /** drives the car in a demo */
   autopilot: Autopilot | null;
   perf: { record: (tStart: number, tRender: number, dt: number) => void };
+  /** the automatic graphics quality; null when the player fixed it */
+  autoQuality: AutoQuality | null;
   hotkeys: () => void;
+  pause: () => void;
   raceFrame: (dt: number, driven: CarInput, over: boolean) => { ctl: CarInput; launchCtl: CarInput | null };
   draw: (dt: number, now: { drv: DriverInput; piloted: boolean; over: boolean; onGrass: boolean; hitNow: boolean; timing: GhostTiming }) => void;
 }): (now: number) => void {
-  const { state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, hotkeys, raceFrame, draw } = deps;
-  const { renderer, composer } = deps.stage;
+  const { state, laps, aids, sound, overlay, replay, input, flashQ, autopilot, perf, autoQuality, hotkeys, pause, raceFrame, draw } = deps;
+  const { stage } = deps;
+  const { renderer, composer } = stage;
   const { track, car, sim, refreshModels } = deps.world;
   const { audio, rumble } = sound;
   const { startLine, sectorLines, replayBuf } = laps;
 
   let acc = 0;
   let lastT: number | null = null;
+  /** seconds of frames spent without a WebGL context */
+  let lostFor = 0;
   const render = () => {
+    stage.sync();
     refreshModels();
     composer.render();
   };
@@ -53,8 +65,23 @@ export function createFrameLoop(deps: {
   const isPaused = () => state.paused;
 
   function frame(now: number): void {
-    const dt = lastT === null ? 0 : Math.max(0, Math.min((now - lastT) / 1000, 0.1));
+    /** time since the previous frame as the display delivered it (ms), before the clamp */
+    const sinceMs = lastT === null ? 0 : now - lastT;
+    const dt = Math.max(0, Math.min(sinceMs / 1000, 0.1));
     lastT = now;
+    // The browser took the WebGL context away (the GPU process restarted, the device ran
+    // out of graphics memory, too many tabs drawing): nothing can be drawn until it gives
+    // it back, and three then builds everything again. Until then the session waits,
+    // paused where it can be: a resume does not let the race run on unseen. A context
+    // that does not come back ends in the error panel, with its way out.
+    if (renderer.getContext().isContextLost()) {
+      lostFor += dt;
+      if (lostFor > CONTEXT_WAIT) throw new Error('WebGL: contesto grafico perso e non ripristinato dal browser');
+      autoQuality?.settle();
+      if (!replay.active) pause();
+      return;
+    }
+    lostFor = 0;
     const tStart = performance.now();
     renderer.info.reset();
     flashQ.tick();
@@ -67,6 +94,7 @@ export function createFrameLoop(deps: {
     }
 
     if (state.paused) {
+      autoQuality?.settle(); // a menu on a still picture says nothing about a frame of driving
       render();
       return;
     }
@@ -76,6 +104,13 @@ export function createFrameLoop(deps: {
     if (over) input.drain(); // no hot keys after the flag
     hotkeys();
     if (isPaused()) return;
+
+    // graphics quality by the frame time really obtained (src/render/quality.ts)
+    const level = autoQuality?.frame(sinceMs);
+    if (level !== null && level !== undefined && autoQuality) {
+      stage.setQuality(QUALITY_LEVELS[level]);
+      putItem(KEYS.autoQuality, JSON.stringify(autoQuality.state));
+    }
 
     const drv = input.read(dt);
     state.lastSource = drv.source;

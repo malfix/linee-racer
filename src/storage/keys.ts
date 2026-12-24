@@ -21,6 +21,8 @@ export const KEYS = {
   lastTrack: 'linee-racer:ultima-pista',
   /** 'it' | 'en' */
   language: 'linee-racer:lingua',
+  /** { level, retry }: where the automatic graphics quality stood at the end of the last race (src/render/quality.ts) */
+  autoQuality: 'linee-racer:qualita-auto',
   /** '1' | '0': steering by tilting the phone (older name, without the colon) */
   touchTilt: 'linee-racer-tilt',
   /** 'destra' | 'sinistra': side of the on-screen pedals (older name, without the colon) */

@@ -26,7 +26,7 @@ export function createHotkeys(deps: {
 }): () => void {
   const { state, aids, control, input, hud, chase, say, pause } = deps;
   const { audio, music } = deps.sound;
-  const { bloomPass } = deps.stage;
+  const { stage } = deps;
   const { car, driver, looks } = deps.world;
   const { aidAuto, tyreAt } = aids;
 
@@ -40,7 +40,7 @@ export function createHotkeys(deps: {
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
-    if (input.consume('KeyB')) { bloomOn = !bloomOn; bloomPass.enabled = bloomOn; say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
+    if (input.consume('KeyB')) { bloomOn = !bloomOn; stage.setGlow(bloomOn); say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
     if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }
     if (input.consume('KeyE') && car.manual && !car.shiftUp()) say('marcia massima', 'key');

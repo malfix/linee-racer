@@ -80,7 +80,10 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - **ASSETTO AUTO**: gomme, freni, sospensioni, differenziale;
   - **GUIDA E AIUTI**: cambio, controllo trazione, ABS, sterzo assistito, curva
     e vibrazione del joypad;
-  - **GRAFICA**: camera, stile del rilievo, cielo, colori;
+  - **GRAFICA**: qualità, camera, stile del rilievo, cielo, colori. **QUALITÀ** è
+    **AUTOMATICA** di serie: il gioco misura i fotogrammi mentre guidi e, quando il
+    dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione,
+    e li rimette quando torna margine; ALTA, MEDIA e BASSA restano fisse;
   - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
     gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
     chiptune e big beat in gara (un brano per pista), più calma nei menu;
@@ -145,7 +148,7 @@ Per il debug e le schermate:
 
 - `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — apri direttamente
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
-- `?cam=1` preset camera · `?cielo=…` cielo · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
+- `?cam=1` preset camera · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
 - `?nopad` ignora i joypad (lo usano i controlli nel browser) · `?vetrina` la vetrina delle forme delle auto
 
