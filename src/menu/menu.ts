@@ -1,3 +1,4 @@
+import { settleChampionship } from '../championship/save';
 import { GARAGE, GARAGE_SEEN, unlockedCount } from '../garage';
 import { DRIVERS } from '../drivers';
 import type { SetupGroup } from '../setup';
@@ -6,6 +7,9 @@ import { createMenuContext } from './context';
 import { lastTrackIndex } from './lastChoice';
 import { startMenuMusic } from './menuAudio';
 import { openCarSelect } from './screens/carSelect';
+import { openChampionship, openChampionshipList } from './screens/championship';
+import { openChampionshipDetail } from './screens/championshipDetail';
+import { openChampionshipFinal } from './screens/championshipFinal';
 import { openControls } from './screens/controls';
 import { openDriverSelect } from './screens/driverSelect';
 import { openErrorScreen } from './screens/error';
@@ -19,6 +23,7 @@ import { openTrackSelect } from './screens/trackSelect';
 
 /**
  * Menus: title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
+ *   · CAMPIONATO (list → entry or the one in progress → its rounds → podium)
  *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
@@ -29,6 +34,9 @@ export function showMenu(root: HTMLElement): void {
   // because an older save brought over on this read can leave news of its own
   const openAtStart = unlockedCount();
   initGarageSeen([GARAGE_SEEN], () => openAtStart);
+  // a championship driven to its last round is entered in the record (and its prize paid) wherever the
+  // player comes back from; after the count above, so a car the prize opens is announced as new
+  try { settleChampionship(); } catch (e) { console.error(e); }
 
   // one module per screen (src/menu/screens/); they open each other through the context
   ctx.go = {
@@ -40,6 +48,10 @@ export function showMenu(root: HTMLElement): void {
     driverSelect: (ti, car, start) => openDriverSelect(ctx, ti, car, start),
     trackSelect: (start) => openTrackSelect(ctx, start),
     modeSelect: (ti, car, driver, start) => openModeSelect(ctx, ti, car, driver, start),
+    championship: () => openChampionship(ctx),
+    championshipList: (start) => openChampionshipList(ctx, start),
+    championshipDetail: (index, start) => openChampionshipDetail(ctx, index, start),
+    championshipFinal: () => openChampionshipFinal(ctx),
     setupScreen: (group, start) => openSetup(ctx, group, start),
     controlsScreen: () => openControls(ctx),
     editorScreen: () => openEditor(ctx),
@@ -47,9 +59,10 @@ export function showMenu(root: HTMLElement): void {
     errorScreen: () => openErrorScreen(ctx),
   };
   const { guard } = ctx;
-  const { title, settingsMenu, carSelect, rankingScreen, driverSelect, trackSelect, modeSelect, setupScreen, controlsScreen, editorScreen, photoScreen } = ctx.go;
+  const { title, settingsMenu, carSelect, rankingScreen, driverSelect, trackSelect, modeSelect, setupScreen, controlsScreen, editorScreen, photoScreen, championship, championshipDetail } = ctx.go;
 
-  // ?schermata=auto|piloti|piste|assetto|classifiche|comandi opens a screen directly (debug/screenshots)
+  // ?schermata=auto|piloti|piste|assetto|classifiche|comandi|campionato opens a screen directly (debug/screenshots;
+  // the race comes back to the championship this way); campionato&i=N opens championship N
   const direct = new URLSearchParams(location.search).get('schermata');
   // a link can carry anything: an entry that is not a whole number is the first, a section that does not exist the car's
   const askedIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
@@ -64,6 +77,7 @@ export function showMenu(root: HTMLElement): void {
     else if (direct === 'impostazioni') settingsMenu();
     else if (direct === 'modo') modeSelect(lastTrackIndex(ctx), GARAGE[0], DRIVERS[0]);
     else if (direct === 'classifiche') rankingScreen(directIdx);
+    else if (direct === 'campionato') { if (new URLSearchParams(location.search).has('i')) championshipDetail(directIdx); else championship(); }
     else if (direct === 'comandi') controlsScreen();
     else if (direct === 'editor') editorScreen();
     else if (direct === 'foto') photoScreen();

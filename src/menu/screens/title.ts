@@ -1,7 +1,9 @@
+import { loadChampionship, loadRecord } from '../../championship/save';
 import { GARAGE, garageProgress, nextCarLine } from '../../garage';
 import { DRIVERS } from '../../drivers';
 import { lang, setLang } from '../../i18n';
 import { esc } from '../../util/html';
+import { titleLine } from '../championshipView';
 import { carSideSvg } from '../draw';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
 import { drawSpan, garageNews } from './shared';
@@ -14,10 +16,10 @@ import type { MenuContext } from '../context';
 const QUICK_LAPS = 1;
 
 // ---------------- title ----------------
-// GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
+// GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CAMPIONATO · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
 export function openTitle(ctx: MenuContext, start = 0): void {
   const { screen, items, setNav } = ctx;
-  const { title, trackSelect, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
+  const { title, trackSelect, championship, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
   const ti = lastTrackIndex(ctx);
   const quickCar = GARAGE[carStart()];
   const quickDriver = DRIVERS[lastDriver()];
@@ -30,12 +32,15 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   const newest = GARAGE[news.open[news.open.length - 1]];
   const garageLine = news.fresh.size > 1 ? `${news.fresh.size} NUOVE AUTO · FINO A ${newest.name}`
     : news.fresh.size === 1 ? `NUOVA AUTO: ${newest.name}` : nextCarLine(prog);
+  // the championship in progress or just finished, or what there is to win
+  const series = titleLine(loadChampionship(), loadRecord());
   const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
+        <div class="item" data-item>CAMPIONATO<span class="sub-line${series.news ? ' news' : ''}">${esc(series.text)}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
@@ -44,12 +49,13 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
   el.querySelectorAll<HTMLElement>('[data-lang]').forEach((x) =>
     x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
-  const [quick, play, ranking, mine, settings] = items(el);
+  const [quick, play, champ, ranking, mine, settings] = items(el);
   setNav(
     [
       // what the name says: one press and the race loads (practice and the longer races are under GIOCA)
       { el: quick, select: () => startSession(quickTrack, quickCar, quickDriver, QUICK_LAPS) },
       { el: play, select: () => trackSelect(ti) },
+      { el: champ, select: () => championship() },
       { el: ranking, select: () => rankingScreen() },
       { el: mine, select: () => myTracksScreen() },
       { el: settings, select: () => settingsMenu() },

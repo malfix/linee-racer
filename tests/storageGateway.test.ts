@@ -63,6 +63,8 @@ describe('one way to the browser storage', () => {
       garage: 'linee-racer:garage',
       garageSeen: 'linee-racer:garage-visto',
       saveVersion: 'linee-racer:versione',
+      championship: 'linee-racer:campionato',
+      championshipRecord: 'linee-racer:campionati',
       ghostIndex: 'linee-racer:ghost-index',
       controlsSeen: 'linee-racer:comandi-visti',
       firstLap: 'linee-racer:primo-giro',

@@ -38,7 +38,9 @@ in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
   GARA RAPIDA dal titolo alla griglia, il pannello mostrato senza WebGL e una
   gara intera di 3 giri portata alla bandiera dal pilota automatico con
   l'orologio accelerato (i risultati devono concordare con il piazzamento, i
-  punti e le statistiche salvate). Le schermate vanno in `node_modules/.smoke`.
+  punti e le statistiche salvate), poi un campionato intero dal menu al podio:
+  quattro gare, la classifica dopo ognuna, la ripresa dal menu a metà e il
+  titolo registrato una volta sola. Le schermate vanno in `node_modules/.smoke`.
 - `npm run perf`: il budget di prestazioni. Picchi di draw call, triangoli e
   linee per frame a Monaco, Monza e in gara a Spa, CPU della logica di gioco e
   JavaScript scaricato da ogni pagina, confrontati con `tools/perf-budget.json`
@@ -77,6 +79,37 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     **meteo** (asciutto o pioggia) e **ora** (giorno o notte). Ci sono anche i
     tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
+- **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle auto
+  più lente sulle piste più semplici alle più veloci sulle più difficili:
+  **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
+  **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
+  - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
+    del garage a decine (le 10 auto libere, poi 10 alla volta); i **calendari**
+    sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
+    larghezza, muri, giri che il pilota automatico non tiene puliti) e
+    distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
+    finisce sulla sua gara più dura e l'ultima a Monaco.
+  - Per iscriverti a un campionato ti serve **un'auto aperta della sua
+    classe**, nient'altro: è il garage a dare il ritmo (15, 165, 315 e 465
+    punti per la prima auto delle classi dalla seconda alla quinta).
+  - Le gare sono **monomarca**: i tre avversari guidano la tua stessa auto, e
+    sono gli stessi tre piloti per tutta la serie. Ognuno ha la sua forza e la
+    sua forma del giorno, tirata a sorte dal seme del campionato: non guarda la
+    classifica e non aspetta nessuno, e resta sempre dentro il ritmo della
+    difficoltà scelta.
+  - Ogni gara dura tra 4 e 8 minuti (i giri dipendono da auto e pista). **Punti
+    10 · 6 · 3 · 1**; a pari punti contano le vittorie, poi l'ultima gara.
+  - Auto, pilota e difficoltà restano quelli scelti all'inizio. Una gara si può
+    ricominciare fino alla bandiera: il risultato al traguardo è definitivo.
+  - Il campionato si salva dopo ogni gara: chiudere la pagina a metà gara fa
+    perdere solo quella gara. Dal menu lo riprendi o lo abbandoni (se ne corre
+    uno alla volta).
+  - Le gare pagano punti garage come ogni altra gara; vincere il campionato dà
+    in più **10 / 15 / 20 punti** (facile / medio / difficile), una volta per
+    campionato e difficoltà. Vincendoli di fila a MEDIO il garage si riempie in
+    circa due ore, una decina di minuti in meno che senza premi.
+  - Il miglior piazzamento finale di ogni campionato, per difficoltà, resta
+    nella lista; quanti ne hai conclusi e vinti è anche in I TUOI DATI.
 - **CLASSIFICHE**: tempi del pilota automatico di ogni auto su ciascuna delle 23 piste, per categoria.
 - **LE MIE PISTE**: **EDITOR PISTE** per disegnare una pista, e **PISTA DA
   FOTO** per fotografare una pista disegnata su un foglio, trascinare gli angoli
@@ -147,13 +180,14 @@ i pedali variano per marca. Niente force feedback nel browser.
   si può guidare così, per provarla: non dà punti garage e non salva record né statistiche, e il gioco lo dice
 - `&difficolta=facile|medio|difficile` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
   (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
+- `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri e difficoltà li dice il salvataggio (lo usa il menu)
 - `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — stile del rilievo (vedi [docs/RILIEVO.md](docs/RILIEVO.md))
 
 Per il debug e le schermate:
 
-- `?schermata=piste|auto|piloti|modo|classifiche|impostazioni|assetto|comandi|editor|foto` — apri direttamente
+- `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
 - `?cam=1` preset camera · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
@@ -309,6 +343,7 @@ src/
   realCars/           schede reali → parametri fisici, sagome laterali
   cars.ts garage.ts   catalogo auto, ordine del garage e sblocchi per pista
   drivers.ts          piloti: tratti e bonus sull'auto
+  championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
   data/               dati auto precalcolati, mappa del mondo per il mappamondo (compatta)
   render/             stile vettoriale, auto, pista, terreno, scenari, camera
@@ -363,7 +398,8 @@ service worker.
 7. ✅ Scelta del pilota (bonus bilanciati sull'auto)
 8. ✅ Import pista da foto del foglio
 9. ✅ Garage con sblocchi per pista, mappamondo
-10. Tratti di carattere dei piloti in gara, mappatura volante
+10. ✅ Campionati a punti
+11. Tratti di carattere dei piloti in gara, mappatura volante
 
 ## Privacy
 

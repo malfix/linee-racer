@@ -7,6 +7,7 @@ import type { CarInput } from '../physics/car';
 import { LoftCarModel } from '../render/carLoft';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { recordRace } from '../stats';
+import { arrivalOrder } from './championship';
 import type { FlashQueue } from './flashQueue';
 import type { LapSession } from './lapSession';
 import { callRace, classify, placeSettled } from './results';
@@ -52,7 +53,11 @@ export function buildField(deps: {
   }
   // the opponents ease off where the autopilot's own reference lap with this car here was not clean
   const rivalsPace = rivalPace(trackEntry.custom ? undefined : carRecord(carEntry).laps[trackEntry.key]);
-  const field = raceLaps > 0 && !autopilot ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, undefined, cfg.difficulty, rivalsPace) : null;
+  // a championship round brings its own rivals, each at the pace of its form of the day
+  const round = state.championship;
+  const field = raceLaps > 0 && !autopilot
+    ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, round?.drivers, cfg.difficulty, rivalsPace, round?.skills)
+    : null;
   state.field = field;
   state.rivalCars = field
     ? field.racers.slice(1).map((r, k) => {
@@ -134,6 +139,16 @@ export function createRaceFlow(deps: {
         }
       }
       const finish = state.finish;
+      /**
+       * A championship round: the order of arrival is entered as soon as the player's place is final
+       * (closing the page after the flag does not lose the round), and again as the cars behind come in.
+       */
+      const enterRound = (): void => {
+        const round = state.championship;
+        if (!round || !finish?.settled) return;
+        const order = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }, finish.called).map((row) => row.racer);
+        round.record(arrivalOrder(order, field.player));
+      };
       if (finish && !finish.settled && (placeSettled(field.racers, field.player, field.t) || finish.t >= SETTLE_WAIT)) {
         const me = field.player;
         const race = { totalLaps: field.totalLaps, length: track.length, t: field.t };
@@ -152,6 +167,7 @@ export function createRaceFlow(deps: {
         laps.session.multiplier = raceMultiplier(pos, field.difficulty);
         laps.earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
         laps.persistStats();
+        enterRound();
       }
       if (finish && over) {
         finish.t += dt;
@@ -160,10 +176,12 @@ export function createRaceFlow(deps: {
           if (finish.settled && finish.t >= RUN_OUT && (!flashQ.busy || finish.t >= RUN_OUT + READ_WAIT)) results.show();
         } else if (arrivals || finish.t >= finish.refreshAt) {
           finish.refreshAt = finish.t + 1; // the estimates of the cars still racing move
+          enterRound();
           results.fill();
         }
         if (finish.shown && (field.racers.every((r) => r.finished !== null) || finish.t >= FINISH_WINDOW)) {
           // everybody is classified: the world can stop
+          enterRound();
           results.fill();
           state.paused = true;
           audio.suspend(true);

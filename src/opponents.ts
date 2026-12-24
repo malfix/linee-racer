@@ -152,6 +152,11 @@ export class RaceField {
      * the autopilot is known to struggle with this car on this track (see `rivalPace`).
      */
     readonly pace = 1,
+    /**
+     * The grip share of each opponent, in grid order: a championship round gives its rivals the
+     * pace of their form of the day (inside the level's band). Default: spread over the band (rivalSkill).
+     */
+    skills?: readonly number[],
   ) {
     const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null, baseOffset: number): Racer => ({
@@ -176,7 +181,7 @@ export class RaceField {
       const sim = new Sim(car, track);
       sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
       const ai = new Autopilot(track);
-      const skill = rivalSkill(level, k, opponents);
+      const skill = skills?.[k] ?? rivalSkill(level, k, opponents);
       tuneRival(ai, level, skill, (entry.aiPace ?? 1) * pace);
       const r = mk(driver.short, entry, driver, car, sim, ai, ((k % 3) - 1) * 1.2);
       r.skill = skill;

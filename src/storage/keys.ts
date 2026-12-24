@@ -46,6 +46,12 @@ export const KEYS = {
   /** version of the saved data (absent = 0, before unlocks were saved; 1 = a garage per track) */
   saveVersion: 'linee-racer:versione',
 
+  // ---------- championships ----------
+  /** the championship in progress: series, difficulty, car, driver, rivals, calendar, results so far (src/championship/save.ts) */
+  championship: 'linee-racer:campionato',
+  /** { migliori, premi, conclusi, vinti }: the best final place per championship and difficulty, the prizes paid, the counts */
+  championshipRecord: 'linee-racer:campionati',
+
   // ---------- race ----------
   /** when each ghost was last written (key → ms), to evict the oldest first */
   ghostIndex: 'linee-racer:ghost-index',

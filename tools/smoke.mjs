@@ -263,6 +263,99 @@ await step('a 3-lap race to the flag: the results agree with the place, the poin
   }
 });
 
+await step('a championship from the menu to the podium: four rounds, the table after each, resumed from the menu, the title recorded once', async () => {
+  // its own profile again. The Trofeo Primi Passi with the Mini is the shortest series (five laps in four rounds);
+  // every round is the real race, driven by the autopilot with the clock running fast.
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await hermetic(ctx);
+  const p = await ctx.newPage();
+  watch(p, 'championship: ');
+  /** walk the keyboard to the menu entry with a text, and confirm it */
+  const pick = async (scope, text) => {
+    const item = p.locator(`${scope} .item`, { hasText: text }).first();
+    await item.waitFor({ timeout: 20000 });
+    await p.waitForTimeout(350);
+    for (let i = 0; i < 12 && !(await item.evaluate((e) => e.classList.contains('focus'))); i++) await p.keyboard.press('ArrowDown');
+    await p.keyboard.press('Enter');
+  };
+  const saved = () => p.evaluate(() => ({
+    save: JSON.parse(localStorage.getItem('linee-racer:campionato') ?? 'null'),
+    record: JSON.parse(localStorage.getItem('linee-racer:campionati') ?? 'null'),
+    points: JSON.parse(localStorage.getItem('linee-racer:garage') ?? 'null')?.punti ?? 0,
+  }));
+  try {
+    await p.goto(`${base}?nopad`);
+    await p.waitForSelector('.logo', { timeout: 10000 });
+    await pick('#menu', 'CAMPIONATO');
+    await pick('#menu', 'TROFEO PRIMI PASSI');
+    // the entry screen: one step right of the fastest open car of the class is the slowest, the Mini
+    await p.waitForSelector('#champ-plan table');
+    await p.waitForTimeout(350);
+    await p.keyboard.press('ArrowDown');
+    await p.waitForTimeout(350);
+    await p.keyboard.press('ArrowRight');
+    await p.waitForTimeout(350);
+    const car = await p.locator('#menu .setup-row .v').first().textContent();
+    if (car !== 'MINI COOPER S') throw new Error(`the car chosen reads "${car}"`);
+    await Promise.all([p.waitForNavigation(), pick('#menu', 'INIZIA IL CAMPIONATO')]);
+    const ROUNDS = 4;
+    let total = 0;
+    for (let round = 1; round <= ROUNDS; round++) {
+      await p.waitForFunction(() => window.__lineeDebug?.field, null, { timeout: 30000 });
+      const grid = await p.evaluate(() => ({ car: window.__lineeDebug.field.player.entry.id, n: window.__lineeDebug.field.racers.length, level: window.__lineeDebug.field.difficulty }));
+      if (grid.car !== 'mini-cooper-s' || grid.n !== 4) throw new Error(`round ${round}: ${JSON.stringify(grid)}`);
+      if (round === 3) {
+        // the page closed mid-race: only this race is lost, and the menu takes the championship up where it was
+        await p.goto(`${base}?nopad`);
+        await p.waitForSelector('.logo', { timeout: 10000 });
+        const line = await p.locator('#menu .item', { hasText: 'CAMPIONATO' }).first().textContent();
+        if (!line.includes('GARA 3 / 4')) throw new Error(`the title says "${line}" with two rounds driven`);
+        await pick('#menu', 'CAMPIONATO');
+        await p.waitForSelector('table.standings');
+        await Promise.all([p.waitForNavigation(), pick('#menu', 'GARA 3 / 4')]);
+        await p.waitForFunction(() => window.__lineeDebug?.field, null, { timeout: 30000 });
+      }
+      await p.evaluate(() => { window.__lineeDebug.autodrive = true; window.__lineeDebug.warp = 25; });
+      await p.waitForFunction(() => document.body.classList.contains('results-mode') && document.querySelector('#pause table.standings tr.me'), null, { timeout: 150000, polling: 250 });
+      const r = await p.evaluate(() => ({
+        pos: window.__lineeDebug.finish.pos,
+        notes: [...document.querySelectorAll('#pause .note')].map((n) => n.textContent),
+        table: [...document.querySelectorAll('#pause table.standings tr')].slice(1).map((tr) => ({ me: tr.classList.contains('me'), cells: [...tr.children].map((td) => td.textContent) })),
+        entries: [...document.querySelectorAll('#pause .item')].map((e) => e.textContent),
+      }));
+      const got = [10, 6, 3, 1][r.pos - 1];
+      total += got;
+      if (!r.notes.some((n) => n.startsWith(`GARA ${round} / ${ROUNDS}: +${got} PUNTI CAMPIONATO`))) throw new Error(`round ${round}, P${r.pos}: ${r.notes.join(' | ')}`);
+      const mine = r.table.find((row) => row.me);
+      if (r.table.length !== 4 || !mine || !mine.cells[2].startsWith(`${total} (+${got})`)) throw new Error(`round ${round}: the table reads ${JSON.stringify(r.table)}, the player has ${total} points`);
+      if (r.entries.some((e) => e.includes('RIGIOCA'))) throw new Error(`a round offers RIGIOCA: ${r.entries.join(' | ')}`);
+      const s = await saved();
+      if (s.save?.risultati?.length !== round) throw new Error(`after round ${round} the save holds ${s.save?.risultati?.length} results`);
+      console.log(`     round ${round}: P${r.pos}, ${total} points, table ${r.table.map((row) => row.cells[2].split(' ')[0]).join(' ')}`);
+      if (round === 1) await p.screenshot({ path: `${out}/smoke_championship_round.png` });
+      await Promise.all([p.waitForNavigation(), pick('#pause', round < ROUNDS ? 'PROSSIMA GARA' : 'CLASSIFICA FINALE')]);
+    }
+    await p.waitForSelector('.podium', { timeout: 20000 });
+    await p.screenshot({ path: `${out}/smoke_championship_final.png` });
+    const end = await saved();
+    const place = await p.evaluate(() => [...document.querySelectorAll('#menu table.standings tr')].findIndex((tr) => tr.classList.contains('me')));
+    const champion = place === 1;
+    if (end.record?.conclusi !== 1 || end.record.vinti !== (champion ? 1 : 0) || end.record.migliori?.['primi-passi']?.facile !== place) throw new Error(`record: ${JSON.stringify(end.record)}, final place ${place}`);
+    if (end.save?.saldato !== true || end.save.premio !== (champion ? 10 : 0)) throw new Error(`save: ${JSON.stringify(end.save)}`);
+    // the menu opened again settles nothing twice
+    await p.reload();
+    await p.waitForSelector('.podium', { timeout: 20000 });
+    const again = await saved();
+    if (again.points !== end.points || again.record.conclusi !== 1) throw new Error(`settled twice: ${end.points} → ${again.points} points, ${JSON.stringify(again.record)}`);
+    await pick('#menu', 'CONTINUA');
+    await p.waitForSelector('#champ-info table');
+    if ((await saved()).save !== null) throw new Error('the finished championship is still saved after CONTINUA');
+    console.log(`     final place P${place}, prize ${end.save.premio}, ${end.points.toFixed(1)} garage points`);
+  } finally {
+    await ctx.close();
+  }
+});
+
 await browser.close();
 await server.close();
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');

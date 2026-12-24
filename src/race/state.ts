@@ -1,6 +1,7 @@
 import type { Autopilot } from '../ai/autopilot';
 import type { RaceField, Racer } from '../opponents';
 import type { LoftCarModel } from '../render/carLoft';
+import type { ChampionshipRace } from './championship';
 import type { Called } from './results';
 
 /**
@@ -45,6 +46,8 @@ export interface RaceState {
   testPilot: Autopilot | null;
   /** the race against the AI; null in practice and in a demo */
   field: RaceField | null;
+  /** the championship round this race is (?campionato=N); null in any other session */
+  championship: ChampionshipRace | null;
   /** the opponents' cars and models, in grid order; empty without a race */
   rivalCars: RivalCar[];
   /** the countdown number last announced */
@@ -69,6 +72,7 @@ export function newRaceState(): RaceState {
     debugWarp: 0,
     testPilot: null,
     field: null,
+    championship: null,
     rivalCars: [],
     lastCount: 99,
     finish: null,

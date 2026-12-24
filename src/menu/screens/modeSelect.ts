@@ -3,6 +3,7 @@ import { garageProgress, raceMultiplier } from '../../garage';
 import { DRIVERS, type DriverEntry } from '../../drivers';
 import { carRecord } from '../../carData';
 import { loadStats, withOlderDriving } from '../../stats';
+import { loadRecord } from '../../championship/save';
 import { loadGhost } from '../../ghost';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../../ghostFile';
 import { loadSetup, saveSetup } from '../../setup';
@@ -41,6 +42,8 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
     const places = [1, 2, 3, 4].map((p) => raceMultiplier(p, cs.difficulty)).filter((m) => m > 1).map((m, i) => `P${i + 1} ×${m}`);
     return `<div class="note">1 PUNTO PER KM DI GIRO VALIDO</div><div class="note">IN GARA A ${cs.difficulty.toUpperCase()}: ${places.join(' · ')} · ALTRI ×1</div>`;
   };
+  // the championships are the player's, whatever the track, car and driver of this panel
+  const series = loadRecord();
   const dataHtml = (): string => {
     const rk = recKey();
     const own = sanitizeStats(loadStats(rk));
@@ -66,6 +69,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
           <tr><td>CONTATTI MURO</td><td>${walls ? st.wallHits : '—'}</td></tr>
           <tr><td>GARE · VITTORIE</td><td>${st.races} · ${st.wins}</td></tr>
           <tr><td>MIGLIOR ARRIVO</td><td>${st.bestFinish ? `P${st.bestFinish}` : '—'}</td></tr>
+          <tr><td>CAMPIONATI · VINTI</td><td>${series.completed} · ${series.won}</td></tr>
           <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
           ${oldBest !== null ? `<tr class="legacy"><td>CON IL VECCHIO BONUS</td><td>${fmtLap3(oldBest)}</td></tr>` : ''}
           ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}

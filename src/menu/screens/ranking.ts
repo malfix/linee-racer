@@ -41,10 +41,10 @@ export function openRanking(ctx: MenuContext, trackIdx = 0, catIdx = 0, start = 
   const its = items(el);
   setNav(
     its.map((row, i): NavItem => {
-      if (i === its.length - 1) return { el: row, select: () => title(2) };
+      if (i === its.length - 1) return { el: row, select: () => title(3) };
       if (i === 1) return { el: row, left: () => cat(-1), right: () => cat(1) };
       return { el: row, left: () => track(-1), right: () => track(1) };
     }),
-    { back: () => title(2), start },
+    { back: () => title(3), start },
   );
 }
