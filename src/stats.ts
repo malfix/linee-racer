@@ -63,6 +63,28 @@ export function withOlderDriving(now: DrivingStats, old: DrivingStats): DrivingS
   };
 }
 
+/**
+ * What another tab drove meanwhile, added to this session's own.
+ *
+ * A session reads its statistics once and writes them whole every few
+ * seconds: with the same track, car and driver open in two tabs the last
+ * writer would erase the other's laps and kilometres. `mine` is this
+ * session's running total, `seen` what the storage held when this session
+ * last read or wrote it, `stored` what it holds now: whatever `stored` has
+ * on top of `seen` was driven elsewhere.
+ */
+export function withOtherTab(mine: DrivingStats, seen: DrivingStats, stored: DrivingStats): DrivingStats {
+  const more = (k: 'laps' | 'distanceKm' | 'minutes' | 'wallHits' | 'races' | 'wins') => mine[k] + Math.max(0, stored[k] - seen[k]);
+  const least = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : Math.min(a, b));
+  return {
+    laps: more('laps'), distanceKm: more('distanceKm'), minutes: more('minutes'),
+    topSpeed: Math.max(mine.topSpeed, stored.topSpeed),
+    bestLap: least(mine.bestLap, stored.bestLap),
+    wallHits: more('wallHits'), races: more('races'), wins: more('wins'),
+    bestFinish: least(mine.bestFinish, stored.bestFinish),
+  };
+}
+
 export function loadStats(track: string): DrivingStats {
   return parseStats(loadItem(key(track)));
 }
