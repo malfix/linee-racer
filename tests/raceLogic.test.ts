@@ -214,6 +214,36 @@ describe('centre messages', () => {
     expect(texts()).toEqual(['S2  30.00', '3']);
   });
 
+  it('the result at the flag goes first and drops nothing: what it cuts short and what waits are shown after it', () => {
+    const { q, run, texts } = setupQueue();
+    q.push('giro migliore 1:23.456');
+    run(100);
+    q.push('nuova auto sbloccata su tutte le piste: BMW M3 E30');
+    run(100);
+    q.first('vittoria!');
+    expect(texts().slice(-1)).toEqual(['vittoria!']);
+    expect(q.busy).toBe(true);
+    run(12000);
+    expect(texts()).toEqual(['giro migliore 1:23.456', 'vittoria!', 'giro migliore 1:23.456', 'nuova auto sbloccata su tutte le piste: BMW M3 E30']);
+    expect(q.busy).toBe(false);
+    // `now`, the countdown's, would have dropped them
+    q.push('giro migliore 1:23.456');
+    q.push('nuova auto sbloccata su tutte le piste: BMW M3 E30');
+    q.now('3');
+    run(12000);
+    expect(texts().slice(-2)).toEqual(['giro migliore 1:23.456', '3']);
+  });
+
+  it('a message that has had its time is not shown again after the one that cut it short', () => {
+    const { q, run, texts } = setupQueue();
+    q.push('nuova auto sbloccata su tutte le piste: BMW M3 E30');
+    run(1300); // read: longer than the shortest time a message stays
+    q.first('vittoria!');
+    run(6000);
+    expect(texts()).toEqual(['nuova auto sbloccata su tutte le piste: BMW M3 E30', 'vittoria!']);
+    expect(q.busy).toBe(false);
+  });
+
   it('the new messages have their English', () => {
     expect(translateText('GIRO MIGLIORE 1:23.456')).toBe('BEST LAP 1:23.456');
     expect(translateText('GIRO MIGLIORE 0:04.567')).toBe('BEST LAP 0:04.567');

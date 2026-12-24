@@ -15,6 +15,9 @@ import { el } from './dom';
 import type { RaceState, Say } from './state';
 import type { World } from './world';
 
+/** a locked car reached by a direct link: said once in the HUD, and in the pause and results screens */
+const GUEST_NOTE = 'auto bloccata: niente punti né record';
+
 /** the live gap to the ghosts at one instant of a lap */
 export interface GhostTiming {
   lapT: number | null;
@@ -39,7 +42,11 @@ export function createLapSession(deps: {
   audio: CarAudio;
 }) {
   const { state, demo, params, say, audio } = deps;
-  const { track, trackEntry, trackKey, statsTrack, carEntry, car, driver, rain, recKey, sim } = deps.world;
+  const { track, trackEntry, trackKey, statsTrack, carEntry, guestCar, car, driver, rain, recKey, sim } = deps.world;
+  /** a locked car driven by a direct link earns and saves nothing either: no points, no records, no statistics */
+  const guest = guestCar && !demo;
+  /** nothing of this session is the player's to keep */
+  const unsaved = demo || guest;
 
   let lapCounted = false; // the first valid lap is counted once per session
 
@@ -64,8 +71,8 @@ export function createLapSession(deps: {
   let session = { record: null as number | null, unlocked: [] as string[], points: 0, multiplier: 1 };
   /** garage points earned by driving: saved at once, and any car they open is announced */
   const earn = (points: number): void => {
-    const opened = demo ? null : awardPoints(points);
-    if (!opened) return; // a demo, or the storage refused: nothing is promised
+    const opened = unsaved ? null : awardPoints(points);
+    if (!opened) return; // a demo, a locked car, or the storage refused: nothing is promised
     session.points += points;
     for (const c of opened) {
       session.unlocked.push(c.name);
@@ -76,6 +83,7 @@ export function createLapSession(deps: {
   /** what the session earned and how far the next car is, for the pause and results screens */
   const progressNotes = (): HTMLElement[] => {
     if (demo) return [];
+    if (guest) return [el('div', 'note', GUEST_NOTE.toUpperCase())];
     const notes: HTMLElement[] = [];
     if (session.unlocked.length) notes.push(el('div', 'note news', `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ').toUpperCase()}`));
     const progress = garageProgress();
@@ -86,6 +94,9 @@ export function createLapSession(deps: {
     notes.push(el('div', 'note', gained + nextCarLine(progress)));
     return notes;
   };
+
+  // said once, as the session starts: the car can be tried, the garage is not moved by it
+  if (guest) say(GUEST_NOTE);
 
   // a browser that starts on a link, without the menu: the save is brought to this version before
   // anything is driven, or what this session writes would be read back as an older save's kilometres
@@ -111,7 +122,7 @@ export function createLapSession(deps: {
   let statsSeen = { ...stats };
   let hitsCounted = 0;
   const persistStats = () => {
-    if (demo) return;
+    if (unsaved) return;
     stats.wallHits += sim.hits - hitsCounted;
     hitsCounted = sim.hits;
     if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
@@ -135,7 +146,7 @@ export function createLapSession(deps: {
   }
 
   // ---------- sectors ----------
-  const sectors = new SectorTimer(track.length, recKey, 3, !demo);
+  const sectors = new SectorTimer(track.length, recKey, 3, !unsaved);
   const sectorLines = sectors.bounds.map((b) => new TimingLine(track, b));
   state.resetLines = () => { startLine.reset(); for (const l of sectorLines) l.reset(); cuts.reset(); cutFrom = null; };
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
@@ -154,13 +165,13 @@ export function createLapSession(deps: {
     lastLap = lap.time;
     lastLapClip = replayBuf.slice(lap.t0, lap.t1) ?? lastLapClip;
     stats.laps++;
-    if (!lapCounted && !demo) {
+    if (!lapCounted && !unsaved) {
       lapCounted = true;
       trackEvent(`giro-${statsTrack}`, 'Primo giro valido');
       markCompleted(trackEntry.key, carEntry.id);
     }
     // a faster lap saved meanwhile by another tab is the record to beat: its ghost is not written over
-    if (!demo && isNewBest(lap.time, bestLap)) {
+    if (!unsaved && isNewBest(lap.time, bestLap)) {
       const theirs = loadGhost(recKey);
       if (theirs && (bestLap === null || theirs.lapTime < bestLap)) { ghost = theirs; bestLap = theirs.lapTime; }
     }
@@ -174,7 +185,7 @@ export function createLapSession(deps: {
       // the ghost is replaced only by a faster lap, recorded whole
       if (!recorder.truncated && recorder.frames.length >= 2) {
         ghost = new Ghost(recorder.frames, lap.time);
-        if (!demo && !saveGhost(recKey, ghost)) say('memoria piena: ghost non salvato');
+        if (!unsaved && !saveGhost(recKey, ghost)) say('memoria piena: ghost non salvato');
       }
     } else if (ev) {
       showSplit(ev);
@@ -184,13 +195,19 @@ export function createLapSession(deps: {
     persistStats();
   }
 
+  /**
+   * Off the track: in practice the lap is void. In a race it still counts as a lap of the
+   * race (a shortcut is paid in time), and only stops counting for the record and the points.
+   */
+  const voidText = () => (state.field ? 'fuori pista: il giro vale per la gara, non per record e punti' : 'giro annullato: fuori pista');
+
   function updateLap(s: number): void {
     const simTime = state.simTime;
     const ev = timer.update(s, simTime, exact(startLine));
     if (ev?.kind === 'jump') {
       // progress jumped: the car cut across to another part of the lap
       sectors.invalidate();
-      say('giro annullato: fuori pista', 'void');
+      say(voidText(), 'void');
       audio.cue('void');
     } else if (ev?.kind === 'line') {
       if (ev.lap) completeLap(ev.lap);
@@ -258,7 +275,7 @@ export function createLapSession(deps: {
     if (offTrack.on && timer.lapStart !== null && timer.clean) {
       timer.voidLap();
       sectors.invalidate();
-      say('giro annullato: fuori pista', 'void');
+      say(voidText(), 'void');
       audio.cue('void');
     }
     if (wrongWay.update(dt, againstTrack(car.heading, track.headingAt(trackHint), car.vx))) say('contromano', 'way');

@@ -137,7 +137,9 @@ i pedali variano per marca. Niente force feedback nel browser.
 
 ### Parametri URL
 
-- `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara
+- `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara.
+  Senza `auto` l'auto è quella che prenderebbe una gara rapida (l'ultima usata, se aperta). Un'auto ancora bloccata
+  si può guidare così, per provarla: non dà punti garage e non salva record né statistiche, e il gioco lo dice
 - `&difficolta=facile|medio|difficile` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
   (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
 - `?lang=it|en` — la lingua

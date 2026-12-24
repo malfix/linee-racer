@@ -1,7 +1,7 @@
 import { Car } from '../physics/car';
 import { Track } from '../track/track';
 import { trackByKey } from '../tracks';
-import { carById } from '../cars';
+import { sessionCar } from '../menu/lastChoice';
 import { applyDriver, driverById } from '../drivers';
 import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
@@ -42,7 +42,8 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
   scene.add(particles.object);
   scene.add(skids.object);
 
-  const carEntry = carById(params.get('auto'));
+  // a link without a car drives what a quick race would; a locked one is driven as a guest
+  const { car: carEntry, guest: guestCar } = sessionCar(params.get('auto'));
   /** records (ghost, sectors, stats) are per track and per car */
   const car = new Car(carEntry.params);
   // the aids start as for a keyboard; a demo is the real car (the autopilot has a foot)
@@ -105,7 +106,7 @@ export function buildWorld(params: URLSearchParams, stage: Stage) {
 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, skids, particles,
-    carEntry, car, driver, rain, night, rainFx, cover, recKey, sim,
+    carEntry, guestCar, car, driver, rain, night, rainFx, cover, recKey, sim,
     colorOf, carModel, models, refreshModels, beams, looks,
   };
 }
