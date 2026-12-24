@@ -43,8 +43,14 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     get audio() { return audio.debug(); },
     /** look at the scene from a fixed point: [eye x, y, z, target x, y, z], or null for the game camera */
     set view(v: number[] | null) { state.debugView = v; },
-    /** the autopilot drives the player's car (a race to the flag in the browser tests) */
-    set autodrive(on: boolean) { state.testPilot = on ? new Autopilot(track) : null; },
+    /**
+     * The autopilot drives the player's car (a race to the flag in the browser tests): `true` at its
+     * reference pace, a number at that grip share (0.5 is a tidy, unhurried driver: see src/opponents.ts).
+     */
+    set autodrive(on: boolean | number) {
+      state.testPilot = on === false ? null : new Autopilot(track);
+      if (state.testPilot && typeof on === 'number') state.testPilot.aggression = on;
+    },
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
     set warp(n: number) { state.debugWarp = n; },
     get finish() { return state.finish; },

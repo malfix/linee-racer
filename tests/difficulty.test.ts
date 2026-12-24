@@ -43,18 +43,27 @@ describe('difficulty levels', () => {
       expect(l.clean, `${name} ${skill}: off the road or into a wall`).toBe(true);
       return l.lap / ref;
     };
+    const easySlowest = lap('facile', DIFFICULTY.facile.min);
     const easy = lap('facile', DIFFICULTY.facile.max);
+    const mediumSlowest = lap('medio', DIFFICULTY.medio.min);
     const medium = lap('medio', DIFFICULTY.medio.max);
     const hardSlowest = lap('difficile', DIFFICULTY.difficile.min);
     const hard = lap('difficile', DIFFICULTY.difficile.max);
     const pct = (x: number) => `${x >= 1 ? '+' : ''}${((x - 1) * 100).toFixed(1)}%`;
-    console.log(`${trackKey} ${carId} (reference ${ref.toFixed(1)} s): to beat on easy ${pct(easy)} · medium ${pct(medium)} · hard ${pct(hardSlowest)} to ${pct(hard)}`);
-    // FACILE: a tidy, unhurried lap wins (the fastest opponent is 10 to 25% off the reference)
+    console.log(`${trackKey} ${carId} (reference ${ref.toFixed(1)} s): easy ${pct(easySlowest)} to ${pct(easy)} · medium ${pct(mediumSlowest)} to ${pct(medium)} · hard ${pct(hardSlowest)} to ${pct(hard)}`);
+    // FACILE: a tidy, unhurried lap wins (the fastest opponent is 10 to 18% off the reference)...
     expect(easy).toBeGreaterThan(1.10);
-    expect(easy).toBeLessThan(1.25);
-    // MEDIO: it takes a good lap (2 to 8% off the reference)
+    expect(easy).toBeLessThan(1.18);
+    // ...and it is a race, not a procession: the slowest opponent laps within 8% of the fastest
+    expect(easySlowest).toBeGreaterThan(easy);
+    expect(easySlowest).toBeLessThan(1.27);
+    expect(easySlowest / easy).toBeLessThan(1.08);
+    // MEDIO: it takes a good lap (2 to 8% off the reference), and the field stays within 7% of the fastest
     expect(medium).toBeGreaterThan(1.02);
     expect(medium).toBeLessThan(1.08);
+    expect(mediumSlowest).toBeGreaterThan(medium);
+    expect(mediumSlowest).toBeLessThan(easy);
+    expect(mediumSlowest / medium).toBeLessThan(1.07);
     // DIFFICILE: a lap at the reference (within 2%), and the whole field within 5% of it
     expect(hard).toBeGreaterThan(0.98);
     expect(hard).toBeLessThan(1.02);
