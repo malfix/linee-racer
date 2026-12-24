@@ -267,7 +267,10 @@ the list in `tools/circuits.json`:
 4. race direction from one-way tags and the known direction of turn 1; start at the
    OSM start node, else in the middle of the pit straight;
 5. resample every 8 m, smooth, add elevation (Copernicus GLO-90 via Open-Meteo) and
-   write `src/track/circuits/<key>.ts`.
+   write `src/track/circuits/<key>.ts`. The points are stored packed (whole
+   centimetres, second differences: `src/track/packedPoints.ts`), a fifth of the
+   download of the same numbers written out; `tests/trackData.test.ts` holds each
+   circuit's fingerprint, so a change of storage cannot move a point.
 
 Run `python3 tools/build_circuit.py <key> <cache-dir>` (or `all`), then
 `npx vitest run tests/circuits.test.ts`: it checks length, corners and climb, and
@@ -305,7 +308,7 @@ src/
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
   drivers.ts          drivers: traits and car bonus
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
-  data/               precomputed car data, world map for the globe
+  data/               precomputed car data, world map for the globe (packed)
   render/             vector style, cars, track, terrain, scenery, camera
   opponents.ts slipstream.ts   the race field: AI opponents, positions, slipstream
   hud.ts gauges.ts    race HUD, rev counter and minimap
@@ -316,7 +319,7 @@ src/
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
   setup.ts            saved settings and car setup
   storage/            the one way to the browser storage, and every name saved data lives under
-  i18n/               English on top of the Italian texts
+  i18n/               English on top of the Italian texts (a chunk downloaded only when the game is in English)
   analytics.ts        visit counting (no cookies)
   menu/ editor/ photo/  menus (one module per screen in menu/screens/), track editor, track from photo
 public/               icons, web manifest, service worker template (sw.js), counter script
@@ -331,8 +334,8 @@ vite.config.ts        production build: page policy, link preview, service worke
 `npx vite build` writes `dist/`. On top of Vite's bundle, `vite.config.ts` and
 `tools/siteBuild.ts`:
 
-- split the game in chunks loaded on demand (menu, race, three.js on its own, so
-  it is downloaded again only when it is upgraded);
+- split the game in chunks loaded on demand (menu, race, the English texts,
+  three.js on its own, so it is downloaded again only when it is upgraded);
 - write the **service worker** from `public/sw.js` with the list of the files of
   that build and a cache name derived from their content: one visit stores the
   whole game for offline play, and each deploy replaces the previous cache;

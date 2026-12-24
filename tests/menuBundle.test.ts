@@ -45,7 +45,33 @@ function chainsTo(entry: string, pkg: string): string[] {
   return found;
 }
 
+/** every module `entry` reaches through static imports */
+function reached(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const walk = (file: string): void => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    for (const spec of staticImports(file)) {
+      const next = resolveModule(file, spec);
+      if (next) walk(next);
+    }
+  };
+  walk(entry);
+  return seen;
+}
+
 describe('what the title screen downloads', () => {
+  it('the English texts are downloaded on demand: no page reaches them through a static import', () => {
+    for (const entry of ['src/main.ts', 'src/menu/menu.ts', 'src/race.ts']) {
+      const all = reached(entry);
+      expect(all.has('src/i18n/index.ts'), entry).toBe(true);
+      for (const texts of ['src/i18n/english.ts', 'src/i18n/uiEn.ts', 'src/i18n/carsEn.ts']) expect(all.has(texts), `${entry} -> ${texts}`).toBe(false);
+    }
+    // and the one way to them is the lazy import of the chunk
+    expect(sources['../src/i18n/index.ts']).toContain("import('./english')");
+  });
+
+
   it('the menu reaches three.js through no import chain', () => {
     expect(chainsTo('src/menu/menu.ts', 'three')).toEqual([]);
   });

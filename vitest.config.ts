@@ -9,6 +9,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
+    // the English texts, which the game loads on demand: there before any test asks for a translation
+    setupFiles: ['tests/helpers/english.ts'],
     exclude: [...configDefaults.exclude, '.claude/**', 'dist/**'],
     // simulation tests are CPU-heavy: the default 5 s fails them on a busy machine
     testTimeout: 30_000,

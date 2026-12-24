@@ -43,7 +43,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       <div class="lang-switch"><span data-lang="it" class="${lang === 'it' ? 'on' : ''}">IT</span> · <span data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</span></div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
   el.querySelectorAll<HTMLElement>('[data-lang]').forEach((x) =>
-    x.addEventListener('click', () => { setLang(x.dataset.lang as 'it' | 'en'); title(start); }));
+    x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
   const [quick, play, ranking, mine, settings] = items(el);
   setNav(
     [

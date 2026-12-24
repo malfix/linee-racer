@@ -22,7 +22,7 @@ export function openSettingsMenu(ctx: MenuContext, start = 0): void {
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
   const list = items(el);
-  const switchLang = () => { setLang(lang === 'en' ? 'it' : 'en'); settingsMenu(SECTIONS.length); };
+  const switchLang = () => { void setLang(lang === 'en' ? 'it' : 'en').then(() => settingsMenu(SECTIONS.length)); };
   setNav([
     ...SECTIONS.map((x, i) => ({ el: list[i], select: () => (x.key === 'comandi' ? controlsScreen() : setupScreen(x.key as SetupGroup)) })),
     { el: list[SECTIONS.length], select: switchLang, left: switchLang, right: switchLang },
