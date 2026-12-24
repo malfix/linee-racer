@@ -17,6 +17,7 @@ const KERB_COLORS: [number, number, number][] = [0xff3b30, 0xffffff, 0x2fd35a].m
 const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
 import { buildMonzaScenery } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
+import { buildTrackside } from './trackside';
 
 type V3 = [number, number, number];
 
@@ -131,7 +132,7 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   if (track.hasWalls) g.add(buildBarriers(track, at));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
 
-  g.add(buildStartLine(track, at));
+  g.add(buildStartLine(track));
   g.add(buildBrakeBoards(track));
 
   // bounds
@@ -148,25 +149,29 @@ export function buildTrackModel(track: Track, style: ElevationStyle | ElevationL
   const corridor: CorridorOptions = { open: (i) => overAir(spans, i, n), tunnel: (i) => floors[i] === 1 };
   if (track.data.scenery === 'monaco') {
     // ground: shoulders under the road, hills rising inland, sea level on the sea side
-    g.add(buildTerrain(track, bounds, {
+    const terrain = buildTerrain(track, bounds, {
       isSea: (q) => isMonacoSea(track, q, 10),
       inlandRise: 0.2,
       inlandMax: 80,
       contourStep: 20,
       style,
       corridor,
-    }).group);
+    });
+    g.add(terrain.group);
     g.add(buildMonacoScenery(track, bounds));
+    g.add(buildTrackside(track, terrain.heightAt));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
     const terrain = buildTerrain(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     g.add(buildMonzaScenery(track, bounds, terrain.heightAt));
+    g.add(buildTrackside(track, terrain.heightAt));
   } else {
     const terrain = buildTerrain(track, bounds, { style, corridor });
     g.add(terrain.group);
     if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
     if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt));
+    g.add(buildTrackside(track, terrain.heightAt));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
     // on the ground (not at height zero, under it); a look that already draws a
     // grid on the ground does not need them
@@ -353,7 +358,8 @@ function tunnelFloors(track: Track): Uint8Array {
   return floors;
 }
 
-function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) => V3): THREE.LineSegments {
+/** the line across the road and the chequered band; the gantry over it is in ./trackside */
+function buildStartLine(track: Track): THREE.LineSegments {
   const S = track.samples;
   const s0 = S[0];
   const hw = s0.hw;
@@ -367,13 +373,6 @@ function buildStartLine(track: Track, at: (i: number, lat: number, up?: number) 
     const cx = s0.x + s0.nx * k, cz = s0.z + s0.nz * k;
     sf.push(cx - s0.tx * 1.5, y, cz - s0.tz * 1.5, cx + s0.tx * 1.5, y, cz + s0.tz * 1.5);
   }
-  // gantry over the line
-  const off = (track.hasWalls ? track.wallOffset(0) : hw) + 1;
-  const gl = at(0, off), gr = at(0, -off);
-  sf.push(...gl, gl[0], gl[1] + 6, gl[2]);
-  sf.push(...gr, gr[0], gr[1] + 6, gr[2]);
-  sf.push(gl[0], gl[1] + 6, gl[2], gr[0], gr[1] + 6, gr[2]);
-  sf.push(gl[0], gl[1] + 5, gl[2], gr[0], gr[1] + 5, gr[2]);
   return segments(sf);
 }
 
