@@ -188,6 +188,8 @@ export class RaceField {
       const i = this.track.indexAtS(this.track.length - 12 - 8 * k);
       const smp = this.track.samples[i];
       const lat = (k % 2 === 0 ? 1 : -1) * smp.hw * 0.45;
+      // the car stands on this part of the lap (where the lap passes over itself, the nearest one is a guess)
+      r.sim.seedGround(i);
       r.car.reset(smp.x + smp.nx * lat, smp.z + smp.nz * lat, this.track.headingAt(i));
       r.hint = i;
       r.lastS = smp.s;
@@ -352,6 +354,9 @@ export class RaceField {
   }
 }
 
+/** cars further apart than this in height are on two levels of a crossing (m): a deck is 0.9 m thick over a car's height */
+const LEVEL_APART = 2;
+
 /**
  * Car-to-car contacts: each car is two circles (front/rear). Overlaps are
  * pushed apart and the normal velocities exchanged with low restitution
@@ -364,6 +369,8 @@ export function collideCars(cars: Car[], onHit?: (a: Car, b: Car, dv: number) =>
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j];
       if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 36) continue;
+      // one on a bridge, the other on the road under it
+      if (Math.abs(a.bodyY - b.bodyY) > LEVEL_APART) continue;
       for (const oa of [OFF, -OFF]) {
         for (const ob of [OFF, -OFF]) {
           const ax = a.x + Math.sin(a.heading) * oa, az = a.z + Math.cos(a.heading) * oa;

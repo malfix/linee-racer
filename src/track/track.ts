@@ -1,3 +1,4 @@
+import { type Bridge, buildBridges, CAR_HEIGHT, INTO_BANK } from './bridges';
 import { TerrainField } from './terrainField';
 
 /**
@@ -415,11 +416,11 @@ export class Track {
    * - asphalt: mu 1
    * - kerb (corners, from the road edge outwards): ribs 2.5 cm every 1.2 m, mu 0.9
    * - grass (open tracks, off the road): mu 0.6, extra rolling resistance
-   * Street circuits: asphalt up to the barriers.
+   * Street circuits: asphalt up to the barriers. A bridge: asphalt up to the parapets.
    * The surface is the one of the part of the lap the point is on (see heightAt).
    */
-  terrainAt(x: number, z: number, hint: number[]): Terrain {
-    const y = this.heightAt(x, z, hint);
+  terrainAt(x: number, z: number, hint: number[], level = NaN): Terrain {
+    const y = this.heightAt(x, z, hint, level);
     // heightAt left the projection of this point behind
     const a = this.samples[this.pA], b = this.samples[this.pB];
     const lat = Math.abs(this.pLat);
@@ -430,7 +431,7 @@ export class Track {
       const edge = Math.min(1, (lat - hw) / 0.15); // 15 cm ramp up from the asphalt
       return { y: y + edge * (0.01 + 0.025 * rib), mu: 0.9, roll: 0.01, kerb: 1 };
     }
-    if (!this.hasWalls && lat > hw + 0.5) return { y, mu: 0.6, roll: 0.06, kerb: 0 };
+    if (!this.hasWalls && lat > hw + 0.5 && !(lat <= this.bandHere() && this.deckHere() >= 1)) return { y, mu: 0.6, roll: 0.06, kerb: 0 };
     return { y, mu: 1, roll: 0, kerb: 0 };
   }
 
@@ -491,8 +492,13 @@ export class Track {
    * follows the part of the lap the point is on. On the paved band that is
    * the part it was on (so a road passing under another one keeps its own
    * level); off it, the nearest one.
+   * `level`: the height the thing asking is at (a car: the ground under it a
+   * moment ago), when it knows. A bridge then has two sides: well under the
+   * asphalt of a deck the ground is the one below it (the cutting and its
+   * road), wherever the hint was. Beside a deck there is no shoulder in any
+   * case: the ground there is the landscape, as drawn.
    */
-  heightAt(x: number, z: number, hint: number[]): number {
+  heightAt(x: number, z: number, hint: number[], level = NaN): number {
     if (this.hasWalls) {
       const w = this.nearest(x, z, hint[0], 4);
       this.project(x, z, w);
@@ -513,6 +519,7 @@ export class Track {
       }
       i = this.nearestFar(x, z, i < 0 ? Track.CELL : Math.sqrt(this.localD2));
     }
+    if (level === level) i = this.belowDeck(x, z, i, level);
     this.project(x, z, i);
     let lat = Math.abs(this.pLat);
     let band = this.bandHere();
@@ -561,7 +568,10 @@ export class Track {
     // case done a little before `reach`, where the search above starts
     const end = Math.max(band + 0.5, Math.min(band + TerrainField.SHOULDER, reach - 0.25));
     const t = Math.min(1, (lat - band) / (end - band));
-    const w = t * t * (3 - 2 * t);
+    let w = t * t * (3 - 2 * t);
+    // beside a deck there is air, not a shoulder
+    const air = this.deckHere();
+    if (air > 0) w += (1 - w) * air;
     const y = road + (this.terrain.heightAt(x, z) - road) * w;
     return climb > 0 ? y + (deck - y) * climb : y;
   }
@@ -577,6 +587,65 @@ export class Track {
     const side = this.pLat >= 0 ? 1 : -1;
     const a = this.clearance(this.pA, side), b = this.clearance(this.pB, side);
     return Math.min(this.bandHere() + TerrainField.BLEND, a + (b - a) * this.pU - 0.25);
+  }
+
+  /**
+   * Per sample, for the tracks that have bridges (null otherwise): how much
+   * of a deck the road is there (1 where it has air under it, easing to 0 over
+   * the few metres where its ends go into the bank), and which bridge (-1: none).
+   */
+  private decks: { air: Float32Array; of: Int16Array } | null | undefined;
+
+  private deckMap(): { air: Float32Array; of: Int16Array } | null {
+    if (this.decks !== undefined) return this.decks;
+    const n = this.samples.length;
+    if (!this.bridges.length) return (this.decks = null);
+    const air = new Float32Array(n), of = new Int16Array(n).fill(-1);
+    const EASE = 3;
+    this.bridges.forEach((b, which) => {
+      const first = INTO_BANK, last = b.span.count - 1 - INTO_BANK;
+      for (let k = first - EASE; k <= last + EASE; k++) {
+        const i = (((b.span.first + k) % n) + n) % n;
+        const out = k < first ? first - k : k > last ? k - last : 0;
+        air[i] = Math.max(air[i], 1 - out / EASE);
+        if (out === 0) of[i] = which;
+      }
+    });
+    return (this.decks = { air, of });
+  }
+
+  /** true when the road at sample i is the deck of a bridge: paved from parapet to parapet, air beside it */
+  isDeck(i: number): boolean {
+    const d = this.deckMap();
+    return d !== null && d.of[i] >= 0;
+  }
+
+  /** how much of a deck the road is at the last projected point (0..1) */
+  private deckHere(): number {
+    const d = this.deckMap();
+    if (!d) return 0;
+    return d.air[this.pA] + (d.air[this.pB] - d.air[this.pA]) * this.pU;
+  }
+
+  /**
+   * The part of the lap a point at height `level` is on, when the one found
+   * (sample i) is a deck and the point is well under it: the road that deck
+   * passes over.
+   */
+  private belowDeck(x: number, z: number, i: number, level: number): number {
+    const d = this.deckMap();
+    if (!d || d.of[i] < 0) return i;
+    const S = this.samples, n = S.length;
+    // under a deck a car is at least the deck and its own height below the asphalt; on it, at the asphalt
+    if (level > S[i].y - CAR_HEIGHT) return i;
+    const lower = this.bridges[d.of[i]].span.over.lower;
+    let best = i, bestD = Infinity;
+    for (let k = lower - 60; k <= lower + 60; k++) {
+      const j = ((k % n) + n) % n;
+      const dd = (S[j].x - x) ** 2 + (S[j].z - z) ** 2;
+      if (dd < bestD) { bestD = dd; best = j; }
+    }
+    return best;
   }
 
   private cross: TrackCrossing[] | null = null;
@@ -607,6 +676,17 @@ export class Track {
       out.push({ x: a.x, z: a.z, lower: low ? i : best, upper: low ? best : i });
     }
     return (this.cross = out);
+  }
+
+  private spans: Bridge[] | null = null;
+
+  /**
+   * The bridges: the crossings where the upper road has air under it, with
+   * their parapets and piers (see bridges.ts). None on a street circuit: its
+   * barriers already line both roads.
+   */
+  get bridges(): Bridge[] {
+    return (this.spans ??= this.hasWalls ? [] : buildBridges(this));
   }
 }
 
