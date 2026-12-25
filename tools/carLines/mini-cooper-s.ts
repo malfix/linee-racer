@@ -27,7 +27,7 @@ export const MINI: Recipe = {
     // the roof, a panel of its own colour above the gutter
     { kind: 'outline', view: 'top', of: /^Roof$/, rank: 1, tone: 'second', tol: 0.004 },
     // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', through: [[1.37, 0.3], [1.014, 0.556], [0.72, 0.3], [0.62, 0.27], [0, 0.275], [-0.68, 0.29], [-1.014, 0.556], [-1.31, 0.3]], rank: 1 },
+    { kind: 'trace', view: 'side', through: [[1.37, 0.3], [1.014, 0.556], [0.72, 0.3], [0.62, 0.27], [0, 0.275], [-0.68, 0.29], [-1.014, 0.556], [-1.31, 0.3]], rank: 1, rim: true },
     // the two welded seams that make it a Mini: down each pillar and outwards to the wheel
     { kind: 'trace', view: 'side', through: [[0.364, 1.202], [0.528, 0.948], [0.618, 0.818], [0.838, 0.504]], rank: 1 },
     { kind: 'trace', view: 'side', through: [[-0.912, 1.208], [-1.072, 0.908], [-1.142, 0.788], [-1.272, 0.598], [-1.352, 0.358]], rank: 1 },
@@ -41,7 +41,6 @@ export const MINI: Recipe = {
     { kind: 'trace', view: 'side', through: [[0.62, 0.8], [0.628, 0.54], [0.622, 0.34], [0.585, 0.285], [-0.25, 0.285], [-0.29, 0.37], [-0.295, 0.72], [-0.272, 0.85], [-0.27, 1.16]], rank: 2 },
     { kind: 'trace', view: 'top', through: [[0, 0.838], [0.416, 0.778], [0.452, 0.8], [0.432, 0.964], [0.372, 1.404]], rank: 2 },
     { kind: 'trace', view: 'front', through: [[0.364, 0.748], [0.354, 0.6]], rank: 2 },
-    { kind: 'laid', view: 'top', through: [[0, 0.84], [0, 1.1], [0, 1.3], [0, 1.4]], rank: 3 },
     { kind: 'trace', view: 'rear', through: [[0, 0.834], [0.386, 0.808], [0.446, 0.758], [0.466, 0.498], [0.426, 0.408], [0.35, 0.384], [0, 0.384]], rank: 2 },
     { kind: 'trace', view: 'rear', through: [[0, 0.602], [0.286, 0.598], [0.3, 0.468], [0, 0.468]], rank: 2, smooth: 6 },
     // small things

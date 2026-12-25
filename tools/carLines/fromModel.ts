@@ -37,8 +37,8 @@ interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
 export type LineRule = LineLook & (
   /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
-  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease */
-  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view) */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean }
   /** straight from point to point, laid on the surface of the view (or of the given parts) */
   | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean }
 );
@@ -143,6 +143,21 @@ function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[]
   return decimate(polish(m, 14), triangles);
 }
 
+/**
+ * The edge of the wheel wells as the line of the arches says, not as few
+ * triangles leave it: every corner of the surface near that line is moved on
+ * to it, so that the roof of a well has no steps to show as stray outlines.
+ */
+function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[]): void {
+  hull.v.forEach((p) => {
+    const w = wheels.find((x) => Math.abs(p[2] - x.z) < x.r * 1.5);
+    if (!w || p[0] < w.inner - 0.03 || p[1] < w.r * 0.9) return;
+    let best = 0.045, to: V3 | null = null;
+    for (const q of line) { const d = Math.hypot(q[1] - p[1], q[2] - p[2]); if (d < best) { best = d; to = q; } }
+    if (to) { p[1] = to[1]; p[2] = to[2]; }
+  });
+}
+
 /** the drawing of a car: `soup` in the car's frame, without what the recipe discards */
 export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inner: number }[], log: (s: string) => void = () => {}): CarDrawing {
   const loose = r.shells.map((x) => x.of);
@@ -153,6 +168,15 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
 
   const hull = bodySurface(s, wheels, r.fill ?? 0.02, r.bodyTriangles);
   log(`body: ${hull.t.length} triangles a side`);
+  /** the pixels a line runs through */
+  const traced = (rule: Extract<LineRule, { kind: 'trace' }>): [number, number][] => {
+    const v = s.views[rule.view], e = s.edges[rule.view];
+    const pins = rule.through.map(([h, u]) => snap(e, v.w, v.height, v.px(h, u), (rule.snap ?? 0.02) / RES));
+    if (rule.loop) pins.push(pins[0]);
+    const path: [number, number][] = [];
+    for (let i = 1; i < pins.length; i++) path.push(...follow(e, v.w, v.height, pins[i - 1], pins[i]).slice(i > 1 ? 1 : 0));
+    return smoothPath(path, rule.smooth ?? 20, rule.loop);
+  };
   const areaOf = (t: Mesh['t'][number]): Tone => {
     const c = [0, 1, 2].map((k) => t.reduce((n, i) => n + hull.v[i][k], 0) / 3);
     for (const a of r.areas ?? []) {
@@ -162,6 +186,8 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     }
     return 'body';
   };
+  const rim = r.lines.find((l) => l.kind === 'trace' && l.rim);
+  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)));
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {
@@ -217,14 +243,17 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
       if (!parts.length) throw new Error(`${r.id}: nothing to outline for ${rule.of.source}`);
       parts.forEach((p) => add(p));
     } else {
-      const v = s.views[rule.view], e = s.edges[rule.view];
-      const px = rule.through.map(([h, u]) => v.px(h, u));
+      const v = s.views[rule.view];
       if (rule.kind === 'trace') {
-        const pins = px.map((p) => snap(e, v.w, v.height, p, (rule.snap ?? 0.02) / RES));
-        if (rule.loop) pins.push(pins[0]);
-        const path: [number, number][] = [];
-        for (let i = 1; i < pins.length; i++) path.push(...follow(e, v.w, v.height, pins[i - 1], pins[i]).slice(i > 1 ? 1 : 0));
-        const on = smoothPath(path, rule.smooth ?? 20, rule.loop).map((p) => lift(v, s.smooth[rule.view], p));
+        const on = traced(rule).map((p) => {
+          const q = lift(v, s.smooth[rule.view], p);
+          if (!rule.rim) return q;
+          // the edge of a hole: as far out as the panel just beside it, away from the axle
+          const w = wheels.reduce((a, b) => (Math.abs(b.z - q[2]) < Math.abs(a.z - q[2]) ? b : a));
+          const dz = q[2] - w.z, dy = Math.max(0.05, q[1] - w.r), l = Math.hypot(dz, dy);
+          const near = [0.008, 0.014, 0.02].map((k) => lift(v, s.smooth[rule.view], v.px(q[2] + (dz / l) * k, q[1] + (dy / l) * k))[0]);
+          return [Math.max(q[0], ...near), q[1], q[2]] as V3;
+        });
         const soft = smoothPath(on, 4, rule.loop);
         for (const h of leftHalf(soft)) add(simplify(h, tol));
       } else {
