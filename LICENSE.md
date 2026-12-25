@@ -30,6 +30,15 @@ licensed under CC BY 4.0: https://open-meteo.com/en/license
 the track menu (`src/data/world.json`) are simplified from Natural Earth 1:110m
 data, which is in the public domain: https://www.naturalearthdata.com
 
+**Car drawing: "Mini Cooper S" by kowalski_30.** The line model of the Mini
+Cooper S (`src/data/carLines/mini-cooper-s.json`) is derived from the 3D model
+"Mini Cooper S" (https://sketchfab.com/3d-models/mini-cooper-s-f4eaecb588254bfabf295fedfdf01775)
+by kowalski_30 (https://sketchfab.com/kowalski_30), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels and textures left out, reduced to a low-poly surface and a few lines,
+and scaled to the published size of the car (tools/carLines). The author does
+not endorse this game. The other line models are drawn for this game.
+
 ## Third-party software
 
 **three.js.** The published game bundles three.js (https://threejs.org),

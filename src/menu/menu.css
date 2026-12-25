@@ -193,6 +193,11 @@ svg.elev polyline, svg.elev line { vector-effect: non-scaling-stroke; stroke-wid
 .elev-wrap svg { grid-row: 1 / 3; grid-column: 2; }
 .elev-wrap span:last-child { grid-row: 2; align-self: end; }
 
+.car-draw svg.car-lines, .car-hero svg.car-lines { stroke-width: 0.0125; stroke-linecap: round; }
+.credits { display: flex; flex-direction: column; gap: 12px; width: min(640px, 90vw); text-align: left; font-size: 13px; letter-spacing: 0.12em; }
+.credits .desc { opacity: 0.8; letter-spacing: 0.04em; }
+.credits a, .credits a:visited { color: inherit; text-underline-offset: 3px; }
+
 .car-hero { position: relative; width: min(520px, 80vw); }
 .car-hero svg.draw { stroke-width: 0.018; }
 .car-draw { width: 100%; }

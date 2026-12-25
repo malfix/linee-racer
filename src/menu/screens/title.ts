@@ -4,7 +4,7 @@ import { DRIVERS } from '../../drivers';
 import { lang, setLang } from '../../i18n';
 import { esc } from '../../util/html';
 import { titleLine } from '../championshipView';
-import { carSideSvg } from '../draw';
+import { carDrawing } from '../carDrawing';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
 import { drawSpan, garageNews } from './shared';
 import { loadSetup } from '../../setup';
@@ -36,7 +36,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   const series = titleLine(loadChampionship(), loadRecord());
   const el = screen(`
       <div class="logo">LINEE RACER</div>
-      <div class="car-hero">${carSideSvg(quickCar.params, quickCar.shape, drawSpan)}<div class="speedlines"></div></div>
+      <div class="car-hero">${carDrawing(quickCar, drawSpan)}<div class="speedlines"></div></div>
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>

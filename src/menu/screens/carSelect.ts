@@ -7,7 +7,8 @@ import { GARAGE_TRACKS } from '../../tracks';
 import { saveLastCarId } from '../../setup';
 import { engineLabel } from '../../engineSound';
 import { esc } from '../../util/html';
-import { carSideSvg } from '../draw';
+import { carDrawing } from '../carDrawing';
+import { MODEL_CREDITS } from './credits';
 import { markGarageSeen } from '../garageNews';
 import { carStart } from '../lastChoice';
 import { bar, drawSpan, fmtLap, garageNews, progressHtml } from './shared';
@@ -17,6 +18,7 @@ import type { MenuContext } from '../context';
 function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
   const rec = carRecord(c);
   const p = rec.perf;
+  const credit = MODEL_CREDITS.find((m) => m.car === c.id);
   const r = c.real;
   const cv = p.powerKw * 1.36;
   const ranks = GARAGE_TRACKS.map((t) => {
@@ -34,7 +36,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
         <div class="card-title">${badge ? `<span class="pos">${badge}</span>` : ''}${c.name}</div>
         ${lock}
         <div class="sub">${carTagline(c)}</div>
-        <div class="car-draw">${carSideSvg(c.params, c.shape, drawSpan)}</div>
+        <div class="car-draw">${carDrawing(c, drawSpan)}</div>
         <div class="desc">${carDescription(c)}</div>
         <div class="car-cols">
           <table class="specs">
@@ -56,7 +58,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
             <table class="specs">${ranks}</table>
           </div>
         </div>
-        <div class="note">simulati · <span class="decl">(dichiarati)</span> · punteggi misurati dalla fisica</div>
+        <div class="note">simulati · <span class="decl">(dichiarati)</span> · punteggi misurati dalla fisica</div>${credit ? `<div class="note"><span>disegno dal modello 3D di</span> <span translate="no">${esc(credit.author)} · ${credit.licence}</span> · <span>modificato</span></div>` : ''}
       </div>`;
 }
 
