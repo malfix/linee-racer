@@ -84,9 +84,10 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     use the slipstream), **weather** (dry or rain) and **time** (day or night).
     The levels are measured against the **limit** of the car on that track, the
     lap of a point mass with the car's grip and power on the racing line: the
-    fastest opponent laps 40-50% slower than it on FACILE, 20-25% on MEDIO,
-    about 10% on DIFFICILE and 2-3% on ESPERTO, where it is the driver of the
-    reference laps (`tests/difficulty.test.ts` keeps the bands). This
+    fastest opponent laps 35-47% slower than it on FACILE, 11-15% on MEDIO,
+    3-5% on DIFFICILE and 2-3% on ESPERTO, where it is the driver of the
+    reference laps (`tests/difficulty.test.ts` keeps the bands). The opponents
+    line up from the fastest to the slowest, with you behind them. This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
 - **CAMPIONATO** (championship): five series of races with a points table,

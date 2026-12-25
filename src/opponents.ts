@@ -66,41 +66,48 @@ export interface Level {
  * Difficulty: what it takes to win, measured against the LIMIT of the car on
  * that track: the lap of a point mass with the car's grip and power on the
  * racing line (limitLap in lapSim.ts). The autopilot at the whole of the limit
- * laps 1 to 3% off it, a little more between the walls of Monaco; nobody,
- * human or not, has been seen under it by more than 1%. A level is the band
- * of the limit its rivals plan with, the slowest on pole and the fastest right
- * ahead of the player. Laps alone on the track, from the Mini to the F2004 at
- * Monza, Monaco, Spa, Suzuka, Albert Park, Jeddah and Zandvoort, slower than
- * the limit by:
+ * laps 1 to 3% off it, a little more between the walls of Monaco. It is a mark,
+ * not a wall: worked out another way (the car measured on a skid pad, the line
+ * searched for the shortest time) the limit comes out within about 1% of this one for most cars,
+ * and somebody using the kerbs has another 1% to find.
+ * A level is the band of the limit its rivals plan with, the fastest on pole and
+ * the slowest right ahead of the player. Laps alone on the track, seven cars from
+ * the Mini to the F2004 at Monza, Monaco, Spa, Suzuka, Albert Park, Jeddah and
+ * Zandvoort, slower than the limit by:
  *
- *   facile      the fastest 28 to 64% (most pairs 40 to 55%), the slowest 38 to 79%
- *   medio       the fastest 12 to 30% (most pairs 19 to 27%), the slowest 17 to 40%
- *   difficile   the fastest  6 to 13% (most pairs  8 to 12%), the slowest  8 to 19%
- *   esperto     the fastest  1 to  5% (most pairs  2 to  3%), the slowest  2 to  7%
+ *   facile      the fastest 23 to 55% (most pairs 35 to 47%), the slowest 33 to 73%
+ *   medio       the fastest  7 to 17% (most pairs 11 to 15%), the slowest 11 to 26%
+ *   difficile   the fastest  2 to  6% (most pairs  3 to  5%), the slowest  3 to  9%
+ *   esperto     the fastest  1 to  5% (most pairs  2 to  3%), the slowest  1 to  6%
  *
  * (the widest gaps are the cars with wings, whose grip grows with the speed
  * they are not using, and Monaco, where the walls take a margin from everybody.)
- * FACILE is where it was before the limit was measured; MEDIO is a little
- * quicker than the old DIFFICILE, whose fastest car lapped 17 to 42% off the
- * limit; DIFFICILE and ESPERTO are new ground. ESPERTO's fastest driver is the
- * one of the reference laps (CLASSIFICHE), as fast as the autopilot laps clean
- * with every car on every track.
+ * In player terms: FACILE is won from the back by a tidy lap in no hurry, 20 to
+ * 30% off the limit; MEDIO is a race for a player who laps 5 to 9% off it and has
+ * to get past them; DIFFICILE for one within 2 to 4%, whose three laps on a clear
+ * road take what the winner's take, give or take 4 seconds: the traffic on the way
+ * from the back of the grid decides. ESPERTO's fastest driver is the one of the
+ * reference laps (CLASSIFICHE), as fast as the autopilot laps clean with every
+ * car on every track.
  *
- * Each level is a pack, not a procession: the slowest car laps within a few
- * percent of the fastest one, so in a short race the leader stays in sight.
  * The pace of a rival is fixed for the race: nobody waits for the player or is
  * pulled along behind them.
  * tests/difficulty.test.ts keeps these bands true.
  */
 export const DIFFICULTY: Record<Difficulty, Level> = {
-  facile: { min: 0.36, max: 0.42, craft: 0, braking: 0.5 },
-  medio: { min: 0.54, max: 0.62, craft: 0.4, braking: 0.65 },
-  difficile: { min: 0.72, max: 0.80, craft: 0.75, braking: 0.8 },
-  esperto: { min: 0.90, max: REFERENCE_SHARE, craft: 1, braking: REFERENCE_BRAKING },
+  facile: { min: 0.38, max: 0.46, craft: 0, braking: 0.55 },
+  medio: { min: 0.64, max: 0.74, craft: 0.4, braking: 0.82 },
+  difficile: { min: 0.86, max: 0.92, craft: 0.75, braking: 0.93 },
+  esperto: { min: 0.94, max: REFERENCE_SHARE, craft: 1, braking: REFERENCE_BRAKING },
 };
-/** pace of opponent `k` of `n` on the grid: the slowest starts in front, the fastest right ahead of the player */
+/**
+ * Pace of opponent `k` of `n` on the grid: as after a qualifying, the fastest on pole and the slowest
+ * right ahead of the player. The cars are identical, so a faster driver behind a slower one stays there:
+ * the other way round the whole field laps at the pace of its slowest, and the level is a softer one
+ * than its laps say.
+ */
 export function rivalSkill(level: Level, k: number, n: number): number {
-  return level.min + (level.max - level.min) * (n > 1 ? k / (n - 1) : 0.5);
+  return level.max - (level.max - level.min) * (n > 1 ? k / (n - 1) : 0.5);
 }
 /** the driver of an opponent: the autopilot at that pace (`pace`: see rivalPace) */
 export function tuneRival(ai: Autopilot, level: Level, skill: number, pace = 1): void {
@@ -123,8 +130,16 @@ const CAR_LENGTH = 4.4;
 const CAR_CLEAR = 2.3;
 /** the room kept between two cars side by side, centre to centre (m) */
 const ALONGSIDE = 3.2;
+/** slower than this nobody waits for anybody: two cars leaning on each other would stop there (m/s) */
+const CRAWL = 10;
+/** two cars side by side at the edge of the road can do with this much less than that (m) */
+const SQUEEZE = 0.6;
 /** from how much further to the side than that a car beside us is watched (m) */
 const ALONGSIDE_WATCH = 1.5;
+/** how much quicker a car changes line where there is no bend about */
+const ON_STRAIGHT = 1.8;
+/** and how much slower while it brakes: a car moved across with the weight on its nose loses the rear */
+const ON_THE_BRAKES = 0.3;
 /** how fast a car moves over to keep that room (m/s) */
 const GIVE_ROOM = 6;
 /** nearer than this a car ahead is in the way where it is on the road, whatever line it is on (m) */
@@ -133,8 +148,10 @@ const NEARBY = 12;
 const SOON = 0.5;
 /** a car this far ahead of us or more is ahead, not alongside (m, centre to centre) */
 const OVERLAP = 2.2;
-/** a bend tighter than this is taken one car at a time (curvature of the racing line, 1/m: a radius of 90 m) */
-const ONE_AT_A_TIME = 1 / 90;
+/** a bend that takes more than this share of the car's grip at the speed of the lap is taken one car at a time */
+const ONE_AT_A_TIME = 0.5;
+/** a car that takes a bend this much slower than we would is passed there too, not only where the road is straight */
+const MUCH_SLOWER = 1.06;
 /** a car right ahead holds us up when our own lap would be this much faster there (m/s) */
 const HELD_UP = 1.5;
 /** the fastest pace of any level (100% in the results) */
@@ -181,7 +198,7 @@ export class RaceField {
     });
     // AI cars: all the player's own model, so the race is about the drivers:
     // each with a different skill (the share of the car's limit it drives at),
-    // spread from the slowest to the fastest, and its own colour
+    // spread from the fastest to the slowest, and its own colour
     const playerDriver = player.driver ?? DRIVERS[0];
     // each AI gets a different driver (not the player's), with its car bonus
     const drivers = aiDrivers ?? DRIVERS.filter((d) => d !== playerDriver)
@@ -341,7 +358,7 @@ export class RaceField {
     ai.speedCap = Infinity;
     // a bend in the next second and a half: the line crosses the road there, there is room for one
     let bend = false;
-    for (let j = 0, reach = Math.round((v * 1.5 * line.k.length) / L); j <= reach && !bend; j += 2) bend = Math.abs(line.k[(r.hint + j) % line.k.length]) > ONE_AT_A_TIME;
+    for (let j = 0, reach = Math.round((v * 1.5 * line.k.length) / L); j <= reach && !bend; j += 2) bend = ai.cornering(r.car, (r.hint + j) % line.k.length) > ONE_AT_A_TIME;
     for (const o of this.racers) {
       if (o === r) continue;
       let ahead = o.s - r.s;
@@ -358,11 +375,19 @@ export class RaceField {
       const soon = across + SOON * (r.drift - o.drift);
       if (ahead < CAR_LENGTH + 1.5 + SOON * Math.max(0, v - vo) && ahead > -CAR_LENGTH - 3 - SOON * Math.max(0, vo - v)
         && (Math.abs(across) < ALONGSIDE + ALONGSIDE_WATCH || Math.abs(soon) < ALONGSIDE || soon * across < 0)) {
-        if (across >= 0) atLeast = Math.max(atLeast, Math.min(lim, o.lateral + ALONGSIDE) - lineHere);
-        else atMost = Math.min(atMost, Math.max(-lim, o.lateral - ALONGSIDE) - lineHere);
+        // (where it is going to be: the player says nothing of what they mean to do, but the car moving over does)
+        const coming = o.lateral + (o.ai ? 0 : SOON * (across >= 0 ? Math.max(0, o.drift) : Math.min(0, o.drift)));
+        if (across >= 0) atLeast = Math.max(atLeast, Math.min(lim, coming + ALONGSIDE) - lineHere);
+        else atMost = Math.min(atMost, Math.max(-lim, coming - ALONGSIDE) - lineHere);
         // into a bend the line crosses the road and there is room for one: the car that has not
         // got its nose up to the other's doors by then lets it go (wheel to wheel, both keep their side)
-        if (ahead > OVERLAP && bend) ai.speedCap = Math.min(ai.speedCap, Math.max(3, vo - 1.5));
+        // (not if it is much the slower of the two: the pass goes on through the bend)
+        if (ahead > OVERLAP && bend && free < MUCH_SLOWER * vo) ai.speedCap = Math.min(ai.speedCap, Math.max(3, vo - 1.5));
+        // it is coming over and the road has no room left for both: the one that is not in front lifts and drops
+        // in behind, instead of being squeezed against the edge. The player is given the benefit of the doubt:
+        // nobody knows whether they have looked
+        const squeezed = across >= 0 ? coming + ALONGSIDE - SQUEEZE > lim : coming - ALONGSIDE + SQUEEZE < -lim;
+        if (squeezed && ahead > (o.ai ? 0 : -1) && vo > CRAWL) ai.speedCap = Math.min(ai.speedCap, Math.max(3, vo - 2));
       }
       if (ahead <= 0.5) continue;
       const closing = Math.max(0, v - vo);
@@ -383,10 +408,10 @@ export class RaceField {
       // out of its slipstream the closing speed fades, and going back behind it would start it all again)
       const near = ahead < 12 + 0.5 * v;
       const heldUp = free > vo + HELD_UP && near;
-      const begun = near && Math.abs(theirs - mine) >= 0.6 * CAR_CLEAR && v > vo - 1;
       // A pass is not begun with a bend coming (a car braking for it earlier than we do is not a
       // slower car: pulling out there only spoils our own corner), unless the car ahead is hardly moving
-      const open = !bend || vo < 0.5 * v;
+      const open = !bend || free > MUCH_SLOWER * vo;
+      const begun = near && Math.abs(theirs - mine) >= 0.6 * CAR_CLEAR && v > vo - 1 && (open || ahead < CAR_LENGTH + 2);
       if (ahead > 2 && ahead <= sight + 2.5 * closing && (begun || (open && (closing > 0.5 || heldUp)))) slower.push({ side: theirs, line: line.offset[o.hint], room: line.room[o.hint] });
     }
     // the line: the racing line if it is clear, else the clear way past nearest to where we are
@@ -403,8 +428,8 @@ export class RaceField {
         }
       }
     }
-    // m per tick: smooth lane change, quicker with racecraft
-    const rate = (1.2 + 1.2 * r.craft) * dt;
+    // m per tick: smooth lane change, quicker with racecraft, and where the tyres have nothing else to do
+    const rate = (1.2 + 1.2 * r.craft) * (r.ctl.brake > 0.05 ? ON_THE_BRAKES : bend ? 1 : ON_STRAIGHT) * dt;
     let offset = ai.offset + Math.max(-rate, Math.min(rate, target - ai.offset));
     // beside a car the room is kept whatever the line does (it crosses the road at every bend),
     // as fast as a driver moves over: between two cars, the middle of what they leave

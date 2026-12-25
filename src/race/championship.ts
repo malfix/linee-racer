@@ -17,7 +17,7 @@ export interface ChampionshipRace {
   round: number;
   /** the championship as last saved: with this round's result once it is entered */
   save: ChampionshipSave;
-  /** the rivals in grid order (the slowest of the day on pole), and the grip share each drives at */
+  /** the rivals in grid order (the fastest of the day on pole), and the grip share each drives at */
   drivers: DriverEntry[];
   skills: number[];
   /** this round's order of arrival has been entered */

@@ -106,13 +106,13 @@ export function roundForm(seed: number, rival: number, round: number): number {
 }
 
 /**
- * The rivals of a round as they line up: the slowest of the day on pole and
- * the fastest right ahead of the player, who starts last, as in every race
+ * The rivals of a round as they line up: the fastest of the day on pole and
+ * the slowest right ahead of the player, who starts last, as in every race
  * of the game. `form` is roundForm.
  */
 export function roundGrid(seed: number, rivals: readonly string[], round: number): { driver: string; form: number }[] {
   return rivals
     .map((driver, i) => ({ driver, form: roundForm(seed, i, round), i }))
-    .sort((a, b) => a.form - b.form || b.i - a.i)
+    .sort((a, b) => b.form - a.form || a.i - b.i)
     .map(({ driver, form }) => ({ driver, form }));
 }
