@@ -1,0 +1,246 @@
+import type { Credit, Rank, Tone, WheelLook } from '../../src/render/lineModel';
+import type { CarDrawing } from './encode';
+import { bounds, pick, type Soup } from './gltf';
+import { decimate, distance, leftOf, polish, surfaceOf, weld, type Mesh } from './hull';
+import { follow, leftHalf, lift, loops, simplify, simplifyLoop, smoothPath, snap } from './trace';
+import { closed, dilate, edgeMap, EMPTY, View, type V3, type ViewName } from './views';
+
+/**
+ * From a 3D model to the drawing of a car. A recipe says what each part of
+ * the model is and which lines matter; the geometry is read from pictures of
+ * the car (views.ts), so the recipe has few numbers in it: names of materials,
+ * and a point here and there on a shut line for the tool to follow.
+ */
+export interface Recipe {
+  id: string;
+  credit: Credit;
+  /** materials that are not drawn at all: the interior, the wheels (the game has its own) */
+  discard: RegExp;
+  /** materials measured for the length (all by default) and the width of the car (without mirrors and arch trims) */
+  widthOf: RegExp;
+  /** materials of the tyres: they say where the axles and the ground are */
+  tyres: RegExp;
+  /** parts with a surface of their own instead of being melted into the body: bumpers, mirrors */
+  shells: { of: RegExp; tone: Tone; triangles: number; weld?: number }[];
+  /** parts of the body painted differently: their outline takes this tone */
+  areas?: { of: RegExp; view: ViewName; tone: Tone }[];
+  /** triangles of half the body */
+  bodyTriangles: number;
+  /** narrower grooves than this are filled before the surface is made (m) */
+  fill?: number;
+  wheel: WheelLook;
+  lines: LineRule[];
+  lamps: { head: RegExp | null; tail: RegExp | null; reverse: RegExp | null };
+}
+
+interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
+export type LineRule = LineLook & (
+  /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
+  | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number }
+  /** straight from point to point, laid on the surface of the view (or of the given parts) */
+  | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean }
+);
+
+export interface Dims { length: number; width: number; height: number; wheelbase: number }
+export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
+
+/** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+  const tyres = bounds(pick(s, r.tyres).pos);
+  const all = bounds(s.pos), body = bounds(pick(s, r.widthOf).pos);
+  // axles: the tyres of the front half and of the back half
+  const tp = pick(s, r.tyres).pos;
+  const mid = (tyres.lo[2] + tyres.hi[2]) / 2;
+  const zs = (front: boolean): number => {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 2; i < tp.length; i += 3) if (tp[i] > mid === front) { lo = Math.min(lo, tp[i]); hi = Math.max(hi, tp[i]); }
+    return (lo + hi) / 2;
+  };
+  const zF = zs(true), zR = zs(false), ground = tyres.lo[1];
+  // the wheelbase decides the scale along the car: the wheels must sit in their arches
+  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (body.hi[1] - ground), d.length / (all.hi[2] - all.lo[2])];
+  const uniform = (scale[1] + scale[2]) / 2;
+  const x0 = (body.lo[0] + body.hi[0]) / 2, z0 = (zF + zR) / 2;
+  const wb = (zF - zR) * scale[2];
+  const pos = new Float32Array(s.pos.length);
+  // what is between the axles is stretched to the real wheelbase, the overhangs keep the real length
+  const half = ((zF - zR) / 2) * scale[2], real = d.wheelbase / 2;
+  const nose = (all.hi[2] - z0) * scale[2], tail = (all.lo[2] - z0) * scale[2];
+  const along = (z: number): number => {
+    if (Math.abs(z) <= half) return (z * real) / half;
+    return z > 0 ? real + ((z - half) * (nose - real)) / (nose - half) : -real + ((z + half) * (tail + real)) / (tail + half);
+  };
+  for (let i = 0; i < pos.length; i += 3) {
+    pos[i] = (s.pos[i] - x0) * scale[0];
+    pos[i + 1] = (s.pos[i + 1] - ground) * scale[1];
+    pos[i + 2] = along((s.pos[i + 2] - z0) * scale[2]);
+  }
+  return {
+    soup: { ...s, pos },
+    fit: { scale, uniform, distortion: scale.map((v) => v / uniform - 1) as V3, wheelbaseError: wb / d.wheelbase - 1 },
+  };
+}
+
+const RES = 0.002;
+
+export interface Studio { soup: Soup; views: Record<ViewName, View>; smooth: Record<ViewName, Float32Array>; edges: Record<ViewName, Float32Array> }
+
+/** the pictures of the car */
+export function studio(soup: Soup): Studio {
+  const b = bounds(soup.pos), m = 0.03;
+  const make = (name: ViewName): View => {
+    const [h, v] = name === 'side' ? [2, 1] : name === 'top' ? [0, 2] : [0, 1];
+    return new View(name, RES, b.lo[h] - m, b.lo[v] - m, b.hi[h] + m, b.hi[v] + m).draw(soup);
+  };
+  const views = { side: make('side'), front: make('front'), rear: make('rear'), top: make('top') };
+  const each = <T>(f: (v: View) => T): Record<ViewName, T> => ({ side: f(views.side), front: f(views.front), rear: f(views.rear), top: f(views.top) });
+  const smooth = each((v) => closed(v, 0.012));
+  return { soup, views, smooth, edges: each((v) => edgeMap(v, smooth[v.name])) };
+}
+
+/**
+ * The body as one closed surface: a point is inside when it is behind what is
+ * seen from every side. Shut lines are filled, the interior and the far sides
+ * of the panels disappear, and the wheels get their wells.
+ */
+function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[], fill: number, triangles: number): Mesh {
+  const names: ViewName[] = ['side', 'front', 'rear', 'top'];
+  const maps = names.map((n) => {
+    const v = s.views[n], d = closed(v, fill);
+    // where a well is open to the road the side view sees through it: the wall behind the wheel stops it
+    if (n === 'side') {
+      for (let j = 0; j < v.height; j++) for (let i = 0; i < v.w; i++) {
+        const z = v.h0 + i * v.res, y = v.v0 + j * v.res, k = j * v.w + i;
+        for (const w of wells) if (Math.hypot(z - w.z, y - w.r) < w.r * 1.25 && y > 0.05) d[k] = Math.max(d[k], w.inner);
+      }
+    }
+    return { v, d };
+  });
+  const b = bounds(s.soup.pos);
+  const sample = (m: { v: View; d: Float32Array }, h: number, u: number): number => {
+    const [x, y] = m.v.px(h, u);
+    const i = Math.floor(x), j = Math.floor(y);
+    if (i < 0 || j < 0 || i + 1 >= m.v.w || j + 1 >= m.v.height) return EMPTY;
+    const k = j * m.v.w + i, fx = x - i, fy = y - j;
+    const [a, c, e, g] = [m.d[k], m.d[k + 1], m.d[k + m.v.w], m.d[k + m.v.w + 1]];
+    if (Math.min(a, c, e, g) === EMPTY) return EMPTY;
+    return (a * (1 - fx) + c * fx) * (1 - fy) + (e * (1 - fx) + g * fx) * fy;
+  };
+  const f = (x: number, y: number, z: number): number => {
+    let inside = Infinity;
+    for (const m of maps) {
+      const [h, u, d] = m.v.project([x, y, z]);
+      const depth = sample(m, h, u);
+      if (depth === EMPTY) return -1;
+      inside = Math.min(inside, depth - d);
+    }
+    return inside;
+  };
+  const step = 0.0125;
+  const m = surfaceOf(f, [0, b.lo[1], b.lo[2] - step], [b.hi[0] + step, b.hi[1] + step, b.hi[2] + step], step);
+  return decimate(polish(m, 14), triangles);
+}
+
+/** the drawing of a car: `soup` in the car's frame, without what the recipe discards */
+export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inner: number }[], log: (s: string) => void = () => {}): CarDrawing {
+  const loose = r.shells.map((x) => x.of);
+  const names = soup.names.map((n) => (loose.some((re) => re.test(n)) ? '' : n));
+  const body = pick({ ...soup, names }, /./);
+  const s = studio({ ...body, names: soup.names });
+  const whole = r.shells.length ? studio(soup) : s;
+
+  const hull = bodySurface(s, wheels, r.fill ?? 0.02, r.bodyTriangles);
+  log(`body: ${hull.t.length} triangles a side`);
+  const areaOf = (t: Mesh['t'][number]): Tone => {
+    const c = [0, 1, 2].map((k) => t.reduce((n, i) => n + hull.v[i][k], 0) / 3);
+    for (const a of r.areas ?? []) {
+      const v = s.views[a.view], [h, u, d] = v.project(c), [x, y] = v.px(h, u).map(Math.round);
+      const k = y * v.w + x;
+      if (v.id[k] !== 0xffff && a.of.test(soup.names[v.id[k]]) && Math.abs(v.depth[k] - d) < 0.03) return a.tone;
+    }
+    return 'body';
+  };
+  const tones = hull.t.map(areaOf);
+  const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
+  for (const x of r.shells) {
+    const m = decimate(leftOf(weld(pick(soup, x.of).pos, x.weld ?? 0.0005)), x.triangles, 0.005);
+    log(`${x.of.source}: ${m.t.length} triangles a side`);
+    shells.push({ tone: x.tone, mirror: true, mesh: m });
+  }
+
+  /** just above the surface that hides what is behind: a line under it would come and go */
+  const lay = (p: V3[], over = 0.004): V3[] => {
+    const out: V3[] = [];
+    const raise = (q: V3): V3 => {
+      const { d, n } = distance(hull, q);
+      return d < over && d > -0.05 ? [q[0] === 0 ? 0 : Math.max(0, q[0] + n[0] * (over - d)), q[1] + n[1] * (over - d), q[2] + n[2] * (over - d)] : q;
+    };
+    p.forEach((q, i) => {
+      if (i) {
+        // where the surface bulges between two points the line goes over it
+        const a = p[i - 1], n = Math.floor(Math.hypot(q[0] - a[0], q[1] - a[1], q[2] - a[2]) / 0.06);
+        for (let k = 1; k <= n; k++) {
+          const m = a.map((v, c) => v + ((q[c] - v) * k) / (n + 1)) as V3;
+          const up = raise(m);
+          if (Math.hypot(up[0] - m[0], up[1] - m[1], up[2] - m[2]) > 0.003) out.push(up);
+        }
+      }
+      out.push(raise(q));
+    });
+    return out;
+  };
+
+  const lines: CarDrawing['lines'] = [];
+  /** outlines, on the car's left half, of the parts whose material matches */
+  const outlines = (view: ViewName, of: RegExp, grow = 0.003, alone = false): V3[][] => {
+    const st = loose.some((re) => soup.names.some((n) => of.test(n) && re.test(n))) ? whole : s;
+    const v = alone ? new View(view, RES, st.views[view].h0, st.views[view].v0, st.views[view].h0 + st.views[view].w * RES, st.views[view].v0 + st.views[view].height * RES).draw(pick(soup, of)) : st.views[view];
+    const ok = soup.names.map((n) => of.test(n));
+    const raw = new Float32Array(v.id.length);
+    for (let k = 0; k < raw.length; k++) raw[k] = v.id[k] !== 0xffff && ok[v.id[k]] ? 1 : 0;
+    const g = Math.max(1, Math.round(grow / RES));
+    const shut = dilate(dilate(raw, v.w, v.height, g), v.w, v.height, g, -1);
+    const surface = alone ? closed(v, 0.012) : st.smooth[view];
+    return loops(Uint8Array.from(shut), v.w, v.height).map((l) => l.map((p) => lift(v, surface, p)));
+  };
+
+  for (const rule of r.lines) {
+    const tone = rule.tone ?? 'body', tol = rule.tol ?? 0.005;
+    const add = (p: V3[], mirror = true): void => { if (p.length > 1) lines.push({ rank: rule.rank, tone, mirror, points: lay(p) }); };
+    if (rule.kind === 'outline') {
+      const parts = outlines(rule.view, rule.of, rule.grow, rule.alone)
+        .map((l) => smoothPath(l, rule.smooth ?? 6, true))
+        .flatMap((l) => (l.every((p) => p[0] > 0) ? [simplifyLoop(l, tol)] : l.every((p) => p[0] < 0) ? [] : leftHalf([...l, l[0]]).map((h) => simplify(h, tol))))
+        .slice(0, rule.parts ?? 1);
+      if (!parts.length) throw new Error(`${r.id}: nothing to outline for ${rule.of.source}`);
+      parts.forEach((p) => add(p));
+    } else {
+      const v = s.views[rule.view], e = s.edges[rule.view];
+      const px = rule.through.map(([h, u]) => v.px(h, u));
+      if (rule.kind === 'trace') {
+        const pins = px.map((p) => snap(e, v.w, v.height, p, (rule.snap ?? 0.02) / RES));
+        if (rule.loop) pins.push(pins[0]);
+        const path: [number, number][] = [];
+        for (let i = 1; i < pins.length; i++) path.push(...follow(e, v.w, v.height, pins[i - 1], pins[i]).slice(i > 1 ? 1 : 0));
+        const on = smoothPath(path, rule.smooth ?? 20, rule.loop).map((p) => lift(v, s.smooth[rule.view], p));
+        const soft = smoothPath(on, 4, rule.loop);
+        for (const h of leftHalf(soft)) add(simplify(h, tol));
+      } else {
+        const st = rule.of ? whole : s;
+        const vv = st.views[rule.view];
+        const path = rule.through.map(([h, u]) => lift(vv, st.smooth[rule.view], vv.px(h, u)));
+        add(path, rule.mirror ?? true);
+      }
+    }
+  }
+
+  const lens = (re: RegExp | null, view: ViewName): V3[][] => (re ? outlines(view, re, 0.004)
+    .filter((l) => l.every((p) => p[0] > 0) && l.length > 12)
+    .map((l) => simplifyLoop(smoothPath(l, 6, true), 0.003).slice(0, -1).map((p) => { const { d, n } = distance(hull, p); return d < 0.004 ? p.map((x, k) => x + n[k] * (0.004 - d)) as V3 : p; })) : []);
+  const head = lens(r.lamps.head, 'front'), tail = lens(r.lamps.tail, 'rear'), reverse = lens(r.lamps.reverse, 'rear');
+  const at = head.flat();
+  const y = at.reduce((n, p) => n + p[1], 0) / Math.max(1, at.length), z = Math.max(...at.map((p) => p[2]));
+  return { id: r.id, credit: r.credit, wheel: r.wheel, shells, lines, lamps: { head, tail, reverse, beam: [y, z] } };
+}

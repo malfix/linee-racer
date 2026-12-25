@@ -3,6 +3,8 @@ import type { Car } from '../physics/car';
 import { FILL, LINE, vectorSolid } from './vector';
 import { allWings, bodyOffset, type CarShape } from './carShape';
 import { CarLamps, type LampQuads } from './carLights';
+import { lineBody, lineWheel, type LineBody } from './lineCar';
+import type { LineModel } from './lineModel';
 import { mirrored, REFLECTIONS } from './nightLight';
 
 /**
@@ -20,6 +22,10 @@ import { mirrored, REFLECTIONS } from './nightLight';
  *    from the camera, recomputed every frame (a black body on a black
  *    background shows only through its lines)
  *  - round wheels: 24-sided tyres with rim and five spokes
+ *
+ * A car with a line model (`lines`, src/render/lineModel.ts) is drawn from
+ * that instead of its silhouette: body, lamps and wheels are its own, and
+ * everything else here (pose, ghost, reflection, lights) is the same.
  *
  * Same frame and API as CarModel: faces +z, origin = centre of mass on the
  * ground; update(car) poses it, refresh(camera) redraws the silhouettes.
@@ -61,7 +67,11 @@ export class SilhouetteMesh {
   /** distance along the outline, for dashed lines: allocated once, on the first dashed redraw */
   private dist: THREE.BufferAttribute | null = null;
 
-  constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE) {
+  /** the colour of each edge drawn, when the surface has more than one */
+  private hues: THREE.BufferAttribute | null = null;
+
+  /** `tint`: a colour per vertex of the surface, for an outline of several colours (the material must use vertex colours) */
+  constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE, private readonly tint: Float32Array | null = null, convex = tint !== null) {
     this.mesh = new THREE.Mesh(geom, FILL);
     const pos = (this.pos = geom.attributes.position.array as Float32Array);
     const idx = geom.index!.array;
@@ -101,11 +111,24 @@ export class SilhouetteMesh {
       }
     }
     const list: number[] = [];
-    for (const e of map.values()) if (e.length >= 4) list.push(e[0], e[1], e[2], e[3]);
+    for (const e of map.values()) {
+      if (e.length < 4) continue;
+      if (convex) {
+        // the outline of a solid never runs along an inward fold: one that seems to is the ripple of a low-poly surface
+        const f = e[2] * 3, g = e[3] * 3, N = this.normals, C = this.centers;
+        const x = C[g] - C[f], y = C[g + 1] - C[f + 1], z = C[g + 2] - C[f + 2];
+        if (N[f] * x + N[f + 1] * y + N[f + 2] * z > 0.12 * Math.hypot(x, y, z)) continue;
+      }
+      list.push(e[0], e[1], e[2], e[3]);
+    }
     this.edges = Int32Array.from(list);
     this.out = new Float32Array((list.length / 4) * 6);
     const lg = new THREE.BufferGeometry();
     lg.setAttribute('position', new THREE.BufferAttribute(this.out, 3).setUsage(THREE.DynamicDrawUsage));
+    if (tint) {
+      this.hues = new THREE.BufferAttribute(new Float32Array(this.out.length), 3).setUsage(THREE.DynamicDrawUsage);
+      lg.setAttribute('color', this.hues);
+    }
     lg.setDrawRange(0, 0);
     this.lines = new THREE.LineSegments(lg, lineMat);
     this.lines.frustumCulled = false;
@@ -126,6 +149,7 @@ export class SilhouetteMesh {
       }
       dist = this.dist.array as Float32Array;
     }
+    const tint = this.tint, hue = this.hues ? this.hues.array as Float32Array : null;
     let k = 0, run = 0;
     for (let i = 0; i < e.length; i += 4) {
       const f1 = e[i + 2] * 3, f2 = e[i + 3] * 3;
@@ -141,6 +165,7 @@ export class SilhouetteMesh {
         run += Math.hypot(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]);
         dist[v + 1] = run;
       }
+      if (tint && hue) for (let c = 0; c < 3; c++) hue[k + c] = hue[k + 3 + c] = tint[a + c];
       o[k++] = p[a]; o[k++] = p[a + 1]; o[k++] = p[a + 2];
       o[k++] = p[b]; o[k++] = p[b + 1]; o[k++] = p[b + 2];
     }
@@ -151,6 +176,11 @@ export class SilhouetteMesh {
     attr.clearUpdateRanges();
     attr.addUpdateRange(0, k);
     attr.needsUpdate = true;
+    if (this.hues) {
+      this.hues.clearUpdateRanges();
+      this.hues.addUpdateRange(0, k);
+      this.hues.needsUpdate = true;
+    }
     if (this.dist) {
       this.dist.clearUpdateRanges();
       this.dist.addUpdateRange(0, k / 3);
@@ -346,7 +376,11 @@ export class LoftCarModel {
   /** the plane of the road under the car, for its reflection: xyz = normal, w = −normal·point */
   private mirrorPlane: { value: THREE.Vector4 } | null = null;
 
-  constructor(car: Car, shape: CarShape, opts: { color?: number; night?: boolean } = {}) {
+  /** a car with a line model: how many of its lines a camera this far away sees */
+  private detail: { lines: THREE.LineSegments; shown: LineBody['shown'] } | null = null;
+  private readonly at = new THREE.Vector3();
+
+  constructor(car: Car, shape: CarShape, opts: { color?: number; night?: boolean; lines?: LineModel | null } = {}) {
     const p = car.p;
     const color = opts.color ?? 0xffffff;
     this.bodyMat = new THREE.LineBasicMaterial({ color });
@@ -359,43 +393,49 @@ export class LoftCarModel {
     // wheel centres in body coordinates (for the arches)
     const axles = car.wheels.filter((w, i) => i % 2 === 0 && (w.front || !shape.hideRearAxle)).map((w) => ({ u: w.x - dz, r: w.front ? ws.rF : ws.rR }));
     for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
-    const { sil, features, lamps } = buildBody(shape, axles, this.bodyMat);
-    this.lamps = new CarLamps(lamps, !!opts.night);
+    const paint = opts.color === undefined ? undefined : new THREE.Color(opts.color);
+    const model = opts.lines ?? null;
+    /** many colours in one set of lines: the colour is in the vertices */
+    const inkMat = model ? new THREE.LineBasicMaterial({ vertexColors: true }) : null;
+    if (inkMat) inkMat.userData.light = { floor: CAR_NIGHT_FLOOR };
     const bodyGroup = (this.shell = new THREE.Group());
     bodyGroup.position.z = dz;
-    bodyGroup.add(sil.mesh, sil.lines, features, this.lamps.object);
-    this.sils.push(sil);
-    // parts that are not the greenhouse (sidepods, scoops, roll hoops) and wings stay extruded
-    for (const part of shape.parts ?? []) {
-      if (part === shape.cabin) continue;
-      const sh = new THREE.Shape(part.profile.map(([u, v]) => new THREE.Vector2(u, v)));
-      const g = new THREE.ExtrudeGeometry(sh, { depth: part.width, bevelEnabled: false });
-      g.rotateY(-Math.PI / 2);
-      g.translate(part.width / 2, 0, 0);
-      bodyGroup.add(vectorSolid(g, 20));
-    }
-    for (const w of allWings(shape)) {
-      const wingGeom = new THREE.BoxGeometry(w.width, 0.04, w.chord);
-      wingGeom.translate(0, w.y, w.z);
-      bodyGroup.add(vectorSolid(wingGeom, 20));
-      // endplates
-      for (const side of [-1, 1]) {
-        const ep = new THREE.BoxGeometry(0.02, 0.22, w.chord * 1.1);
-        ep.translate((side * w.width) / 2, w.y - 0.08, w.z);
-        bodyGroup.add(vectorSolid(ep, 20));
-      }
+    if (model && inkMat) {
+      const b = lineBody(model, paint);
+      const sil = new SilhouetteMesh(b.surface, inkMat, b.tint);
+      const lines = new THREE.LineSegments(b.lines, inkMat);
+      this.lamps = new CarLamps(model.lamps, !!opts.night);
+      this.detail = { lines, shown: b.shown };
+      bodyGroup.add(sil.mesh, sil.lines, lines, this.lamps.object);
+      this.sils.push(sil);
+    } else {
+      const { sil, features, lamps } = buildBody(shape, axles, this.bodyMat);
+      this.lamps = new CarLamps(lamps, !!opts.night);
+      bodyGroup.add(sil.mesh, sil.lines, features, this.lamps.object);
+      this.sils.push(sil);
+      this.addExtruded(bodyGroup, shape);
     }
     // the extruded parts and wings take the body colour too
     bodyGroup.traverse((o) => { if (o instanceof THREE.LineSegments && o.material === LINE) o.material = this.bodyMat; });
     this.body.add(bodyGroup);
     this.root.add(this.body);
 
+    /** the wheels of a line model: a tyre of its own shape and its rim, in one set of lines */
+    const drawnWheel = (r: number, width: number): ReturnType<typeof buildWheel> => {
+      const g = lineWheel(model!.wheel, r, width, !!paint);
+      const sil = new SilhouetteMesh(g.surface, this.tyreMat);
+      const walls = new THREE.LineSegments(g.lines, inkMat!);
+      const group = new THREE.Group();
+      group.add(sil.mesh, sil.lines, walls);
+      return { group, sil, walls };
+    };
     for (const w of car.wheels) {
       const r = w.front ? ws.rF : ws.rR;
       const pivot = new THREE.Group();
       pivot.position.set(w.y, r, w.x);
       const spin = new THREE.Group();
-      const wh = buildWheel(r, w.front ? ws.wF : ws.wR, this.tyreMat, this.rimMat);
+      const width = w.front ? ws.wF : ws.wR;
+      const wh = model ? drawnWheel(r, width) : buildWheel(r, width, this.tyreMat, this.rimMat);
       spin.add(wh.group);
       this.sils.push(wh.sil);
       this.tyreWalls.push(wh.walls);
@@ -416,6 +456,29 @@ export class LoftCarModel {
         this.sils.push(wh.sil);
         this.root.add(pivot);
         this.extra.push({ pivot, r: ws.rR });
+      }
+    }
+  }
+
+  /** parts that are not the greenhouse (sidepods, scoops, roll hoops) and wings stay extruded */
+  private addExtruded(bodyGroup: THREE.Group, shape: CarShape): void {
+    for (const part of shape.parts ?? []) {
+      if (part === shape.cabin) continue;
+      const sh = new THREE.Shape(part.profile.map(([u, v]) => new THREE.Vector2(u, v)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: part.width, bevelEnabled: false });
+      g.rotateY(-Math.PI / 2);
+      g.translate(part.width / 2, 0, 0);
+      bodyGroup.add(vectorSolid(g, 20));
+    }
+    for (const w of allWings(shape)) {
+      const wingGeom = new THREE.BoxGeometry(w.width, 0.04, w.chord);
+      wingGeom.translate(0, w.y, w.z);
+      bodyGroup.add(vectorSolid(wingGeom, 20));
+      // endplates
+      for (const side of [-1, 1]) {
+        const ep = new THREE.BoxGeometry(0.02, 0.22, w.chord * 1.1);
+        ep.translate((side * w.width) / 2, w.y - 0.08, w.z);
+        bodyGroup.add(vectorSolid(ep, 20));
       }
     }
   }
@@ -542,6 +605,7 @@ export class LoftCarModel {
   refresh(eye: THREE.Vector3): void {
     this.root.updateMatrixWorld(true);
     for (const s of this.sils) s.refresh(eye);
+    if (this.detail) this.detail.lines.geometry.setDrawRange(0, this.detail.shown(this.at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(eye)));
     if (this.mirrorPlane) {
       // the road under the car: through the body's origin (on the ground), square to its up axis
       const e = this.body.matrixWorld.elements;

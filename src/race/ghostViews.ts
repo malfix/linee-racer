@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Pose } from '../ghost';
 import { LoftCarModel } from '../render/carLoft';
+import { lineModelOf } from '../render/lineModels';
 import { ghostOpacity } from './trackLimits';
 import type { Stage } from './stage';
 import type { RaceState } from './state';
@@ -16,7 +17,7 @@ export function createGhostViews(deps: { world: World; stage: Stage; state: Race
   const { car, carEntry, models } = deps.world;
 
   const ghostCar = (dash?: number, gap?: number): GhostView => {
-    const model = new LoftCarModel(car, carEntry.shape).makeGhost(dash, gap);
+    const model = new LoftCarModel(car, carEntry.shape, { lines: lineModelOf(carEntry.id) }).makeGhost(dash, gap);
     const mats = new Set<THREE.Material>();
     model.root.traverse((o) => { if (o instanceof THREE.LineSegments) mats.add(o.material as THREE.Material); });
     for (const m of mats) m.transparent = true;

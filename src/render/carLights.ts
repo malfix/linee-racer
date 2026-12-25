@@ -19,6 +19,14 @@ type V3 = [number, number, number];
 /** the lenses of a car: one quad of four corners a side, in body coordinates (first two corners towards the end of the car) */
 export interface LampQuads { head: V3[][]; tail: V3[][] }
 
+/**
+ * The lenses of a car with a line model (src/render/lineModel.ts): closed
+ * outlines of any shape, as many as the car has. A car may have none of a
+ * kind (a single-seater has no headlights): `beam` says where the light on
+ * the road comes from all the same.
+ */
+export interface LampOutlines extends LampQuads { reverse: V3[][]; beam: { y: number; z: number } }
+
 const MATERIAL = new THREE.LineBasicMaterial({ vertexColors: true });
 MATERIAL.userData.light = { emissive: true };
 
@@ -46,7 +54,7 @@ export class CarLamps {
   private brake = false;
   private reverse = false;
 
-  constructor(quads: LampQuads, private readonly night: boolean) {
+  constructor(quads: LampQuads | LampOutlines, private readonly night: boolean) {
     const pos: number[] = [];
     const group = (part: Part, draw: (seg: (a: V3, b: V3) => void) => void): void => {
       const from = pos.length / 3;
@@ -58,6 +66,31 @@ export class CarLamps {
     const fill = (q: V3[], n: number) => (seg: (a: V3, b: V3) => void) => {
       for (let k = 1; k <= n; k++) seg(mix(q[0], q[1], k / (n + 1)), mix(q[3], q[2], k / (n + 1)));
     };
+    if ('beam' in quads) {
+      const ring = (q: V3[]) => (seg: (a: V3, b: V3) => void) => { q.forEach((p, k) => seg(p, q[(k + 1) % q.length])); };
+      /** strokes from one side of the outline to the other, about `gap` metres apart */
+      const strokes = (q: V3[], gap: number) => (seg: (a: V3, b: V3) => void) => {
+        const ys = q.map((p) => p[1]), lo = Math.min(...ys), hi = Math.max(...ys);
+        const n = Math.max(2, Math.min(7, Math.round((hi - lo) / gap)));
+        for (let k = 1; k <= n; k++) {
+          const y = lo + ((hi - lo) * k) / (n + 1);
+          const cut: V3[] = [];
+          q.forEach((a, i) => { const b = q[(i + 1) % q.length]; if (a[1] > y !== b[1] > y) cut.push(mix(a, b, (y - a[1]) / (b[1] - a[1]))); });
+          if (cut.length >= 2) seg(cut[0], cut[1]);
+        }
+      };
+      for (const q of quads.tail) group(Part.TailLens, ring(q));
+      for (const q of quads.head) group(Part.HeadLens, ring(q));
+      for (const q of quads.head) group(Part.HeadFill, strokes(q, 0.03));
+      for (const q of quads.tail) group(Part.BrakeFill, strokes(q, 0.025));
+      for (const q of quads.reverse) group(Part.Reverse, strokes(q, 0.025));
+      this.headY = quads.beam.y;
+      this.frontZ = quads.beam.z;
+      this.base = Float32Array.from(pos);
+      this.object = this.build();
+      this.apply();
+      return;
+    }
     for (const q of quads.tail) group(Part.TailLens, outline(q));
     for (const q of quads.head) group(Part.HeadLens, outline(q));
     for (const q of quads.head) group(Part.HeadFill, fill(q, 2));
@@ -74,11 +107,15 @@ export class CarLamps {
     this.frontZ = Math.max(...zs);
 
     this.base = Float32Array.from(pos);
-    const geom = new THREE.BufferGeometry();
-    geom.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3));
-    geom.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
-    this.object = new THREE.LineSegments(geom, MATERIAL);
+    this.object = this.build();
     this.apply();
+  }
+
+  private build(): THREE.LineSegments {
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(this.base.slice(), 3));
+    geom.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.base.length), 3));
+    return new THREE.LineSegments(geom, MATERIAL);
   }
 
   /** the brake pedal is down / the car is in reverse; redraws only when something changes */

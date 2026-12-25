@@ -8,12 +8,15 @@ import { CARS, carById } from './cars';
 import { CarModel } from './render/carModel';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
+import { loadLineModel } from './render/lineModels';
 import { CAR_COLORS } from './realCars/colors';
 import { segments } from './render/vector';
 
 /**
  * Showroom for the car-shape prototype (?vetrina[=car id]): the current
  * model, the lofted one and its sprite side by side on a turntable.
+ * With `solo=nuovo` or `solo=attuale` one car alone, drawn as the race draws
+ * it or as it was before it had a line model (for comparisons).
  * ← → car · ↑ ↓ camera height · SPACE stop/start turning · P pixelated sprite
  */
 export function startShowroom(params: URLSearchParams): void {
@@ -51,7 +54,9 @@ export function startShowroom(params: URLSearchParams): void {
   const SPACING = 6.2;
   let cur: { cars: Car[]; old: CarModel; loft: LoftCarModel; sprite: CarSprite; group: THREE.Group } | null = null;
 
-  const load = () => {
+  const solo = params.get('solo');
+  const load = async (): Promise<void> => {
+    const lines = solo === 'attuale' ? null : await loadLineModel(ids[idx]);
     if (cur) { scene.remove(cur.group, cur.sprite.object); cur.sprite.texture.dispose(); }
     const entry = carById(ids[idx]);
     const mk = (x: number) => {
@@ -63,23 +68,25 @@ export function startShowroom(params: URLSearchParams): void {
     const cars = [mk(-SPACING), mk(0), mk(SPACING)];
     const old = new CarModel(cars[0], entry.shape);
     const color = params.has('bianco') ? undefined : CAR_COLORS[entry.id];
-    const loft = new LoftCarModel(cars[1], entry.shape, { color });
-    const sprite = new CarSprite(renderer, entry.params, entry.shape, Number(params.get('cella') ?? 256), pixel, color);
+    const loft = new LoftCarModel(cars[1], entry.shape, { color, lines });
+    const sprite = new CarSprite(renderer, entry.params, entry.shape, Number(params.get('cella') ?? 256), pixel, color, lines);
     const group = new THREE.Group();
     group.add(old.root, loft.root);
     scene.add(group, sprite.object);
+    if (solo) old.root.visible = sprite.object.visible = false;
     cur = { cars, old, loft, sprite, group };
     label.textContent = `${entry.name.toUpperCase()} · ${idx + 1} / ${ids.length} · ← → AUTO · ↑ ↓ CAMERA · SPAZIO GIRA · P PIXEL`;
   };
-  load();
+  if (solo) label.style.display = cols.style.display = 'none';
+  void load();
 
   addEventListener('keydown', (e) => {
-    if (e.code === 'ArrowRight') { idx = (idx + 1) % ids.length; load(); }
-    if (e.code === 'ArrowLeft') { idx = (idx - 1 + ids.length) % ids.length; load(); }
+    if (e.code === 'ArrowRight') { idx = (idx + 1) % ids.length; void load(); }
+    if (e.code === 'ArrowLeft') { idx = (idx - 1 + ids.length) % ids.length; void load(); }
     if (e.code === 'ArrowUp') elev = Math.min(60, elev + 4);
     if (e.code === 'ArrowDown') elev = Math.max(2, elev - 4);
     if (e.code === 'Space') turning = !turning;
-    if (e.code === 'KeyP') { pixel = !pixel; load(); }
+    if (e.code === 'KeyP') { pixel = !pixel; void load(); }
   });
   addEventListener('resize', () => {
     camera.aspect = innerWidth / innerHeight;
@@ -89,7 +96,7 @@ export function startShowroom(params: URLSearchParams): void {
   });
   if (params.has('angolo')) { heading = Number(params.get('angolo')); turning = false; }
   if (params.has('alto')) elev = Number(params.get('alto'));
-  (window as unknown as Record<string, unknown>).__vetrina = { setHeading: (h: number) => { heading = h; turning = false; }, setCar: (id: string) => { idx = ids.indexOf(id); load(); } };
+  (window as unknown as Record<string, unknown>).__vetrina = { setHeading: (h: number, up = elev) => { heading = h; elev = up; turning = false; }, setCar: (id: string) => { idx = ids.indexOf(id); return load(); } };
 
   let last = performance.now();
   const frame = (now: number) => {
