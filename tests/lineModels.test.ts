@@ -1,0 +1,160 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import licence from '../LICENSE.md?raw';
+import { CARS, carById } from '../src/cars';
+import { translateText } from '../src/i18n';
+import { MODEL_CREDITS } from '../src/menu/screens/credits';
+import { lineModelSvg } from '../src/menu/carDrawing';
+import { Car } from '../src/physics/car';
+import { REAL_CARS } from '../src/realCars/data';
+import { LoftCarModel } from '../src/render/carLoft';
+import { decodeLineModel, segmentsOf, type LineModelFile, type P3 } from '../src/render/lineModel';
+import { hasLineModel, lineModelOf, loadLineModel } from '../src/render/lineModels';
+
+const RAW = import.meta.glob<string>('../src/data/carLines/*.json', { query: '?raw', import: 'default', eager: true });
+const files = Object.entries(RAW).map(([path, text]) => ({ id: path.slice(path.lastIndexOf('/') + 1, -5), text }));
+const model = (id: string) => decodeLineModel(JSON.parse(files.find((f) => f.id === id)!.text));
+
+/** a small valid file: a mirrored triangle and a line that crosses the centre */
+const tiny = (over: Partial<LineModelFile> = {}): LineModelFile => ({
+  v: 1, id: 'tiny', unit: 2, wheel: { rim: 0.6, spokes: 0, grooves: 0 },
+  shells: [{ tone: 0, m: 1, p: [0, 0, 0, 100, 0, 0, -100, 100, 0], t: [0, 0, 0] }],
+  lines: [{ r: 3, tone: 1, m: 1, p: [100, 50, 0, 50, 0, 0] }, { r: 1, tone: 0, m: 1, p: [0, 100, 0, 100, 0, 0] }],
+  lamps: { head: [], tail: [], reverse: [], beam: [300, 900] },
+  ...over,
+});
+
+describe('line model: the format', () => {
+  it('points are differences, a mirrored part appears on both sides, the most important lines first', () => {
+    const m = decodeLineModel(tiny());
+    expect(m.lines.map((l) => l.rank)).toEqual([1, 3, 3]);
+    expect(m.lines[0].points.map((p) => p[0] + 0)).toEqual([-0.2, 0, 0.2]); // one line across the centre
+    expect(m.lines[1].points.map((p) => p[0])).toEqual([0.2, 0.3]);
+    expect(m.shells[0].index).toHaveLength(6);
+    expect(m.shells[0].pos[3]).toBeCloseTo(0.2);
+    expect(segmentsOf(m, 1)).toBe(2);
+    expect(segmentsOf(m)).toBe(4);
+  });
+  it('refuses what it cannot draw instead of drawing it wrong', () => {
+    const bad: unknown[] = [
+      null, 'x', {}, { ...tiny(), v: 2 }, tiny({ unit: 0 }),
+      tiny({ lines: [{ r: 1, tone: 9, m: 0, p: [0, 0, 0, 1, 1, 1] }] }),
+      tiny({ lines: [{ r: 1, tone: 0, m: 0, p: [0, 0, 0] }] }),
+      tiny({ lines: [{ r: 1, tone: 0, m: 0, p: [0, 0, 0, 1, 1] }] }),
+      tiny({ lines: [{ r: 1, tone: 0, m: 0, p: [0, 0, 0, 1, 1, 0.5] }] }),
+      tiny({ shells: [{ tone: 0, m: 0, p: [0, 0, 0], t: [0, 5, 0] }] }),
+    ];
+    for (const b of bad) expect(() => decodeLineModel(b), JSON.stringify(b)).toThrow();
+  });
+});
+
+describe.each(files)('line model of $id', ({ id, text }) => {
+  const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
+  const vertices = (pos: Float32Array): P3[] => Array.from({ length: pos.length / 3 }, (_, i): P3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
+  const all: P3[] = [...m.shells.flatMap((s) => vertices(s.pos)), ...m.lines.flatMap((l) => l.points)];
+  const most = (k: number): number => all.reduce((a, p) => Math.max(a, p[k]), -9);
+  const least = (k: number): number => all.reduce((a, p) => Math.min(a, p[k]), 9);
+
+  it('is a car of the game, and its file says so', () => {
+    expect(spec).toBeDefined();
+    expect(m.id).toBe(id);
+  });
+  it('has the size of the real car', () => {
+    expect(Math.abs(most(2) - least(2) - spec.dims.length), 'length').toBeLessThan(0.06);
+    expect(Math.abs(most(1) - spec.dims.height), 'height').toBeLessThan(0.05);
+    // a single-seater is as wide as its wheels, which are not in the model
+    const width = most(0) - least(0);
+    expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
+    if (id !== 'ferrari-f2004') expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
+    expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
+  });
+  it('the same left and right', () => {
+    const key = (p: P3) => p.map((v) => Math.round(v * 500) || 0).join();
+    const have = new Set(all.map(key));
+    for (const [x, y, z] of all) expect(have.has(key([-x, y, z])), `${x} ${y} ${z}`).toBe(true);
+  });
+  it('within its budget: file (6 kB compressed), lines, triangles', async () => {
+    const packed = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    expect(packed.byteLength).toBeLessThan(6144);
+    expect(segmentsOf(m)).toBeLessThan(1200);
+    expect(m.shells.reduce((n, s) => n + s.index.length / 3, 0)).toBeLessThan(1600);
+  });
+  it('strokes, not a wireframe; and enough of them from far away', () => {
+    expect(m.lines.length).toBeLessThan(110);
+    expect(segmentsOf(m, 1)).toBeGreaterThan(200);
+  });
+  it('someone else\'s model is credited in the game, in both languages, and in LICENSE.md', () => {
+    const shown = MODEL_CREDITS.find((c) => c.car === id);
+    if (!m.credit) { expect(shown).toBeUndefined(); return; }
+    expect(shown).toMatchObject(m.credit);
+    for (const s of [m.credit.title, m.credit.author, m.credit.source, m.credit.licenceUrl]) expect(licence).toContain(s);
+    expect(translateText('disegno dal modello 3D di')).toBe('drawn from the 3D model by');
+  });
+  it('the menu draws it inside its frame', () => {
+    const svg = lineModelSvg(carById(id), m, 5.7);
+    const [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)![1].split(' ').map(Number);
+    const n = [...svg.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((q) => [Number(q[1]), Number(q[2])]);
+    expect(n.length).toBeGreaterThan(200);
+    for (const [px, py] of n) expect(px > x && px < x + w && py > y && py < y + h, `${px} ${py}`).toBe(true);
+  });
+});
+
+describe('line models: fetching', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  const id = 'mini-cooper-s';
+
+  it('a car without one asks for nothing', async () => {
+    const get = vi.fn();
+    expect(CARS.filter((c) => hasLineModel(c.id)).map((c) => c.id).sort()).toEqual(files.map((f) => f.id).sort());
+    expect(await loadLineModel('ferrari-f40', get)).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+    expect(lineModelOf('ferrari-f40')).toBeNull();
+  });
+  it('a failed or unreadable file is no model, never an error, and is asked for again; a good one only once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(await loadLineModel(id, () => Promise.reject(new Error('offline')))).toBeNull();
+    expect(await loadLineModel(id, () => Promise.resolve({ v: 7 }))).toBeNull();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(lineModelOf(id)).toBeNull();
+    const get = vi.fn(() => Promise.resolve(JSON.parse(files.find((f) => f.id === id)!.text) as unknown));
+    const [a, b] = await Promise.all([loadLineModel(id, get), loadLineModel(id, get)]);
+    expect(a?.id).toBe(id);
+    expect(b).toBe(a);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(lineModelOf(id)).toBe(a);
+  });
+});
+
+describe('line models in the race', () => {
+  const make = (id: string, lines: ReturnType<typeof model> | null) => {
+    const c = carById(id), car = new Car(c.params);
+    car.reset(0, 0, 0);
+    return new LoftCarModel(car, c.shape, { lines });
+  };
+  /** objects drawn, and segments of all the lines */
+  const cost = (m: LoftCarModel): { objects: number; segments: number } => {
+    let objects = 0, segments = 0;
+    m.root.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) objects++;
+      if (!(o instanceof THREE.LineSegments)) return;
+      const g = o.geometry as THREE.BufferGeometry;
+      segments += Math.min(g.drawRange.count, g.attributes.position.count) / 2;
+    });
+    return { objects, segments };
+  };
+
+  it.each(files)('$id: fewer lines from far away, no more objects than the old look, and it can be a ghost', ({ id }) => {
+    const m = make(id, model(id)), old = make(id, null);
+    expect(cost(m).objects).toBeLessThanOrEqual(cost(old).objects);
+    m.refresh(new THREE.Vector3(3, 2, 7));
+    const near = cost(m).segments;
+    m.refresh(new THREE.Vector3(20, 8, 60));
+    expect(cost(m).segments).toBeLessThan(near);
+    expect(() => make(id, model(id)).makeGhost().refresh(new THREE.Vector3(3, 2, 7))).not.toThrow();
+  });
+  it('a car whose model did not arrive is drawn as before', () => {
+    const m = make('mini-cooper-s', null);
+    m.refresh(new THREE.Vector3(3, 2, 7));
+    expect(cost(m).segments).toBeGreaterThan(50);
+  });
+});

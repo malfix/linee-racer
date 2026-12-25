@@ -1,0 +1,71 @@
+# Le linee delle auto
+
+Due auto (Mini Cooper S e Ferrari F2004) hanno un **modello a linee**: un
+disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
+Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
+disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
+menu.
+
+## Il formato
+
+`src/render/lineModel.ts` lo descrive e lo legge. In breve:
+
+- **superfici** (`shells`): poche centinaia di triangoli che non si vedono mai.
+  Nascondono ciò che sta dietro e danno la sagoma da qualunque lato.
+- **linee** (`lines`): il disegno. Ognuna ha un **rango**: 1 = senza questa
+  l'auto non è più lei; 2 = da vicino (entro 45 m); 3 = un dettaglio (entro
+  16 m). Il rango dà anche la luminosità.
+- **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
+  Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
+- **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
+- **ruote** (`wheel`): solo l'aspetto. Posizione e misure vengono dalla fisica.
+
+Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
+passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
+speculari si scrivono per un lato solo. Limite: 6 kB compressi per auto
+(`tests/lineModels.test.ts`).
+
+Il file si scarica quando l'auto sta per essere mostrata; il service worker lo
+conserva con il resto della build. In gara la costruzione della pista lo aspetta
+prima di fare le auto. Se non arriva entro 6 secondi, o non si legge, l'auto ha
+la forma di prima.
+
+## Rifare i file
+
+```bash
+npm run cars:lines                                   # le auto disegnate a mano
+CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modello 3D
+CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
+```
+
+`CAR_MODELS` contiene `mini/scene.gltf` e `mini/scene.bin`. I modelli di partenza
+**non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
+si leggono le coordinate per la ricetta.
+
+## Da un modello 3D (`tools/carLines/fromModel.ts`)
+
+1. Si legge il glTF come dati estranei: ogni indice è controllato, niente
+   immagini, estensioni o indirizzi esterni.
+2. Si scartano interni, ruote e parti di un'altra versione dell'auto, e si adatta
+   alle misure vere asse per asse; il passo si corregge tra i due assi. Lo
+   strumento scrive di quanto ha deformato.
+3. Quattro viste ortogonali a 2 mm. La loro intersezione è la superficie, poi
+   ridotta a poche centinaia di triangoli.
+4. Le linee vengono dalla **ricetta** dell'auto (`mini-cooper-s.ts`): `outline` è
+   il contorno di un materiale in una vista, `trace` segue uno spigolo passando
+   per i punti dati, `laid` posa una linea sulla superficie. Scegliere quali linee
+   fanno riconoscere l'auto resta un lavoro a mano.
+
+## A mano (`tools/carLines/build.ts`)
+
+Sezioni, piastre, profili alari, bracci e linee, scritti in metri
+(`ferrari-f2004.ts`). Lunghezza, larghezza, passo e gomme sono quelli pubblicati;
+le forme dei singoli pezzi sono a occhio.
+
+## Aggiungere un'auto
+
+1. Il file in `tools/carLines/`, e la riga in `tools/carLines.gen.test.ts`.
+2. `npm run cars:lines`, poi `?vetrina=<id>&solo=nuovo` e `&solo=attuale` per il
+   confronto.
+3. Se viene da un modello altrui: licenza che permetta opere derivate, `credit`
+   nella ricetta, la voce in `src/menu/screens/credits.ts` e in `LICENSE.md`.
