@@ -37,6 +37,9 @@ const SCENES = [
   { key: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3&qualita=alta' },
 ];
 
+/** driving measured in each scene, in the game's own time (ms) */
+const DRIVE_MS = 5000;
+
 const pct = (a, p) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))] ?? 0; };
 
 const browser = await launch();
@@ -62,7 +65,12 @@ for (const s of SCENES) {
   await page.goto(`${base}?nopad&${s.url}`);
   await page.waitForFunction(() => window.__lineePerf, null, { timeout: 20000 });
   if (s.key === 'monaco') pages.race = asked;
-  await page.waitForTimeout(6000); // drive (race: countdown + start)
+  // The entrance first: on a machine that renders in software it outlasts any fixed wait, and a
+  // measure taken during it reads no draw calls and only the cold start of the logic. Then so
+  // many seconds of the game's own time, whatever the frame rate (race: countdown + start).
+  await page.waitForFunction(() => window.__lineePerf.calls > 0, null, { timeout: 120000 });
+  await page.evaluate(() => { const p = window.__lineePerf; p.logicMs.length = p.renderMs.length = p.dtMs.length = 0; });
+  await page.waitForFunction((ms) => window.__lineePerf.dtMs.reduce((x, y) => x + y, 0) >= ms, DRIVE_MS, { timeout: 180000 });
   const p = await page.evaluate(() => ({ ...window.__lineePerf }));
   measured[s.key] = {
     calls: p.calls, triangles: p.triangles, lines: p.lines,
@@ -93,6 +101,9 @@ if (write) {
   writeFileSync(BUDGET, JSON.stringify(budget, null, 2) + '\n');
   console.log('budget written');
 }
+
+// a guard that saw nothing must not pass
+for (const s of SCENES) if (!(measured[s.key].calls > 0 && measured[s.key].lines > 0)) errors.push(`${s.key}: nothing was measured`);
 
 const budget = JSON.parse(readFileSync(BUDGET, 'utf8'));
 const over = [];
