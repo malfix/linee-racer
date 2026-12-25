@@ -25,6 +25,7 @@ npm run lint        # oxlint: a small set of rules for mistakes, not style (.oxl
 npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData.json (a few minutes)
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
+npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
 ```
 

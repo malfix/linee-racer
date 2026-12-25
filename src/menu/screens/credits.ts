@@ -1,0 +1,41 @@
+import { CARS } from '../../cars';
+import { esc } from '../../util/html';
+import type { MenuContext } from '../context';
+
+/**
+ * Work by others that the game is built on, as its licences ask: who made
+ * it, where it is, its licence, and what was changed. The same notices are
+ * in LICENSE.md; a car made from a 3D model carries its credit in its own
+ * file (src/data/carLines), and tests/lineModels.test.ts checks that this
+ * list has it.
+ */
+export const MODEL_CREDITS: readonly { car: string; title: string; author: string; source: string; licence: string; licenceUrl: string }[] = [
+  {
+    car: 'mini-cooper-s', title: 'Mini Cooper S', author: 'kowalski_30',
+    source: 'https://sketchfab.com/3d-models/mini-cooper-s-f4eaecb588254bfabf295fedfdf01775',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+];
+
+const link = (url: string, text: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(text)}</a>`;
+
+export function openCredits(ctx: MenuContext, back: () => void): void {
+  const { screen, items, setNav } = ctx;
+  const models = MODEL_CREDITS.map((m) => `
+      <div class="credit">
+        <div><span>DISEGNO DELL'AUTO</span> · <span translate="no">${CARS.find((c) => c.id === m.car)!.name}</span></div>
+        <div class="desc"><span>dal modello 3D</span> ${link(m.source, `“${m.title}”`)} <span>di</span> <span translate="no">${esc(m.author)}</span> · ${link(m.licenceUrl, m.licence)}</div>
+        <div class="desc">modificato: ridotto a poche linee e adattato alle misure dell'auto vera</div>
+      </div>`).join('');
+  const el = screen(`
+      <div class="heading">CREDITI</div>
+      <div class="credits">${models}
+        <div class="credit"><div>CIRCUITI</div><div class="desc">${link('https://www.openstreetmap.org/copyright', '© OpenStreetMap contributors')} · ODbL</div></div>
+        <div class="credit"><div>ALTIMETRIA</div><div class="desc">${link('https://open-meteo.com/en/license', 'Copernicus DEM GLO-90 · Open-Meteo')} · CC BY 4.0</div></div>
+        <div class="credit"><div>MAPPAMONDO</div><div class="desc">${link('https://www.naturalearthdata.com', 'Natural Earth')}</div></div>
+        <div class="credit"><div>GRAFICA 3D</div><div class="desc">${link('https://threejs.org', 'three.js')} · MIT</div></div>
+      </div>
+      <div class="list"><div class="item" data-item>INDIETRO</div></div>
+      <div class="hint">ESC / B INDIETRO</div>`);
+  setNav([{ el: items(el)[0], select: back }], { back });
+}
