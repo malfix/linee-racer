@@ -99,6 +99,14 @@ try {
     await page.keyboard.up('ArrowUp');
     check('offline: the physical engine sound is available', physical);
 
+    // the look of a car is a file of its own (src/data/carLines): a car never shown online has it too
+    failed.length = 0;
+    const look = page.waitForResponse((r) => /\/assets\/ferrari-f2004-[^/]+\.json$/.test(r.url()), { timeout: 20000 }).then((r) => r.ok(), () => false);
+    await page.goto(`${BASE}?nopad&pista=monaco&auto=ferrari-f2004&pilota=nauda`).catch(() => undefined);
+    const drawn = await look;
+    const carUp = await page.waitForFunction(() => window.__lineeDebug, null, { timeout: 20000 }).then(() => true, () => false);
+    check('offline: a car with a line model has it', drawn && carUp && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
+
     // the English texts are a chunk the Italian visit never asked for: stored all the same
     failed.length = 0;
     await page.goto(`${BASE}?nopad&lang=en`).catch(() => undefined);

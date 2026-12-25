@@ -20,6 +20,7 @@ import { sanitizeSetup } from '../menu/safe';
 import { buildSky } from '../render/weather';
 import { Atmosphere } from '../render/atmosphere';
 import { LoftCarModel } from '../render/carLoft';
+import { lineModelOf } from '../render/lineModels';
 import { CarSprite } from '../render/carSprite';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
@@ -103,7 +104,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const sim = new Sim(car, track);
   // line colour of a car: its own paint, or white (ASSETTO → COLORE AUTO)
   const colorOf = (id: string) => (setup.carColor === 'bianco' ? undefined : CAR_COLORS[id]);
-  const carModel = new LoftCarModel(car, carEntry.shape, { color: colorOf(carEntry.id), night });
+  const carModel = new LoftCarModel(car, carEntry.shape, { color: colorOf(carEntry.id), night, lines: lineModelOf(carEntry.id) });
   scene.add(carModel.root);
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
@@ -119,7 +120,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   // the car as a 2D sprite (prototype, ?modello=sprite): V switches 3D / sprite
   const looks = params.has('modello')
     ? (() => {
-        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'), colorOf(carEntry.id));
+        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'), colorOf(carEntry.id), lineModelOf(carEntry.id));
         scene.add(sprite.object);
         let useSprite = params.get('modello') === 'sprite';
         const apply = () => {

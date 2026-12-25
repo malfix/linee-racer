@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import { decodeLineModel } from '../src/render/lineModel';
+import { encode } from '../tools/carLines/encode';
+import { ferrariF2004 } from '../tools/carLines/ferrari-f2004';
+import { fitToCar } from '../tools/carLines/fromModel';
+import { bounds, readGltf } from '../tools/carLines/gltf';
+import stored from '../src/data/carLines/ferrari-f2004.json?raw';
+
+/** a glTF with boxes given by two corners, one material each */
+function boxes(list: { name: string; lo: number[]; hi: number[] }[], scale = 1): { json: string; bin: Uint8Array } {
+  const faces = [0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3];
+  const v = list.flatMap((b) => Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((k) => ((i >> k) & 1 ? b.hi : b.lo)[k])).flat());
+  const bin = new Uint8Array(v.length * 4 + faces.length * 2);
+  bin.set(new Uint8Array(Float32Array.from(v).buffer), 0);
+  bin.set(new Uint8Array(Uint16Array.from(faces).buffer), v.length * 4);
+  const json = JSON.stringify({
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ scale: [scale, scale, scale], children: list.map((_, i) => i + 1) }, ...list.map((_, i) => ({ mesh: i }))],
+    meshes: list.map((_, i) => ({ primitives: [{ attributes: { POSITION: i }, indices: list.length, material: i }] })),
+    materials: list.map((b) => ({ name: b.name })),
+    accessors: [
+      ...list.map((_, i) => ({ bufferView: 0, byteOffset: i * 96, componentType: 5126, count: 8, type: 'VEC3' })),
+      { bufferView: 1, componentType: 5123, count: 36, type: 'SCALAR' },
+    ],
+    bufferViews: [{ buffer: 0, byteLength: v.length * 4 }, { buffer: 0, byteOffset: v.length * 4, byteLength: 72 }],
+  });
+  return { json, bin };
+}
+
+describe('reading a 3D model', () => {
+  it('triangles in world coordinates, with their materials', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-1, 0, -2], hi: [1, 1, 2] }, { name: 'Seat', lo: [0, 0, 0], hi: [1, 1, 1] }], 2);
+    const s = readGltf(json, bin);
+    expect(s.names).toEqual(['Body', 'Seat']);
+    expect(s.mat).toHaveLength(24);
+    expect(bounds(s.pos)).toEqual({ lo: [-2, 0, -4], hi: [2, 2, 4] });
+    expect(readGltf(json, bin, /Seat/).mat).toHaveLength(12);
+  });
+  it('a file that points outside itself, or in circles, is refused', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-1, 0, -2], hi: [1, 1, 2] }]);
+    expect(() => readGltf(json, bin.slice(0, 60))).toThrow(/outside/);
+    expect(() => readGltf(json.replace('"mesh":0', '"mesh":7'), bin)).toThrow(/does not exist/);
+    expect(() => readGltf(json.replace('"children":[1]', '"children":[0]'), bin)).toThrow(/too deep/);
+    const far = bin.slice();
+    far[96] = 200;
+    expect(() => readGltf(json, far)).toThrow(/outside its vertices/);
+  });
+});
+
+describe('fitting to the real car', () => {
+  it('takes the length, width, height and wheelbase asked for', () => {
+    const tyre = (x: number, z: number) => ({ name: 'Tyre', lo: [x - 0.1, 0, z - 0.3], hi: [x + 0.1, 0.6, z + 0.3] });
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.9, 0.2, -2], hi: [0.9, 1.4, 2] }, tyre(-0.8, 1.2), tyre(0.8, 1.2), tyre(-0.8, -1.2), tyre(0.8, -1.2)], 10);
+    const dims = { length: 4.2, width: 1.7, height: 1.3, wheelbase: 2.5 };
+    const { soup, fit } = fitToCar(readGltf(json, bin), { widthOf: /Body/, tyres: /Tyre/, discard: /Tyre/ }, dims);
+    const body = bounds(soup.pos.filter((_, i) => soup.names[soup.mat[Math.floor(i / 9)]] === 'Body'));
+    expect(body.hi[0] - body.lo[0]).toBeCloseTo(1.7, 2);
+    expect(body.hi[1]).toBeCloseTo(1.3, 2);
+    expect(body.hi[2] - body.lo[2]).toBeCloseTo(4.2, 1);
+    for (const d of fit.distortion) expect(Math.abs(d)).toBeLessThan(0.15);
+  });
+});
+
+describe('the car made by hand', () => {
+  it('what is in the game is what the tool makes', () => {
+    expect(JSON.stringify(encode(ferrariF2004()))).toBe(stored.trim());
+  });
+  it('read back, it is the drawing to a couple of millimetres', () => {
+    const c = ferrariF2004(), m = decodeLineModel(JSON.parse(JSON.stringify(encode(c))));
+    const read = m.lines.flatMap((l) => l.points);
+    const far = c.lines.flatMap((l) => l.points).map((p) => Math.min(...read.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))));
+    expect(Math.max(...far)).toBeLessThan(0.0025);
+  });
+});

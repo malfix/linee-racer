@@ -4,6 +4,7 @@ import { ChaseCamera } from './render/chaseCamera';
 import { AutoQuality, FIXED_LEVEL, parseAutoQuality, QUALITY_LEVELS } from './render/quality';
 import { KEYS } from './storage/keys';
 import { loadItem } from './storage/store';
+import { sessionCar } from './menu/lastChoice';
 import { Input } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
@@ -21,6 +22,7 @@ import { createLapSession } from './race/lapSession';
 import { createOverlay } from './race/overlay';
 import { createPauseMenu } from './race/pauseMenu';
 import { createPlacer } from './race/placement';
+import { loadLineModel } from './render/lineModels';
 import { dressForNight } from './render/atmosphere';
 import { createEntrance, type Entrance } from './race/entrance';
 import { DESCENT_FREE, DESCENT_RACE } from './race/entranceView';
@@ -75,10 +77,11 @@ export function startRace(params: URLSearchParams): Promise<void> {
   }
 
   const course = openCourse(params);
+  // what the car looks like, downloaded while the track is built (the opponents and the ghosts drive the same car)
+  const look = loadLineModel(sessionCar(params.get('auto')).car.id);
   // in one go, as it was before the entrance: debug, and the views that have no use for it
   if (params.has('subito') || params.has('mappa')) {
-    runNow(sessionSteps(params, championship, course, null))(false);
-    return Promise.resolve();
+    return look.then(() => runNow(sessionSteps(params, championship, course, null))(false));
   }
 
   const entrance = createEntrance(course.track, course.trackEntry.name);
@@ -96,6 +99,8 @@ export function startRace(params: URLSearchParams): Promise<void> {
     onStep: (part, work) => {
       noteStep(part, work);
       entrance.step(part);
+      // the last part before the cars: they are built with their look, never changed after
+      return part === BEFORE_CARS ? look.then(() => undefined) : undefined;
     },
   }).then(async (begin) => {
     await entrance.ready();
@@ -115,6 +120,9 @@ export function startRace(params: URLSearchParams): Promise<void> {
  * ends within the 50 ms after which a task counts as long.
  */
 const SLICE_MS = 8;
+
+/** the part of the build after which the cars come (src/render/trackModel.ts, src/race/world.ts) */
+const BEFORE_CARS = 'horizon';
 
 /** the time each part of the build took, for the tools that measure the start of a race (performance.getEntriesByType('measure'), "build:<part>") */
 function noteStep(part: string, work: number): void {

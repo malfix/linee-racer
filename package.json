@@ -26,6 +26,7 @@
     "offline": "node tools/offline.mjs",
     "audio:demo": "AUDIO_DEMO=audio-demo vitest run --config tools/vitest.gen.config.ts tools/engineDemo.gen.test.ts",
     "cars:data": "GEN_CARS=1 vitest run --config tools/vitest.gen.config.ts tools/carData.gen.test.ts",
+    "cars:lines": "GEN_CAR_LINES=1 vitest run --config tools/vitest.gen.config.ts --disableConsoleIntercept tools/carLines.gen.test.ts",
     "cars:viewer": "GEN_VIEWER=1 vitest run --config tools/vitest.gen.config.ts tools/carViewer.gen.test.ts",
     "cars:docs": "GEN_DOCS=1 vitest run --config tools/vitest.gen.config.ts tools/carDocs.gen.test.ts",
     "corners:data": "GEN_CORNERS=1 vitest run --config tools/vitest.gen.config.ts tools/corners.gen.test.ts"
