@@ -5,6 +5,7 @@ import { raceBonusPoints, raceMultiplier } from '../garage';
 import { RaceField, RIVAL_COLORS, rivalPace } from '../opponents';
 import type { CarInput } from '../physics/car';
 import { LoftCarModel } from '../render/carLoft';
+import { lineModelOf } from '../render/lineModels';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { recordRace } from '../stats';
 import { arrivalOrder } from './championship';
@@ -71,7 +72,7 @@ export function* buildFieldSteps(deps: {
       const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
       const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
       r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];
-      const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color, night });
+      const m = new LoftCarModel(r.car, r.entry.shape, { color: r.color, night, lines: lineModelOf(r.entry.id) });
       scene.add(m.root);
       models.push(m);
       r.car.rain = rain;

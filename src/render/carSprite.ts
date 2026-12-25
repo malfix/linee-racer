@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Car } from '../physics/car';
 import type { CarShape } from './carShape';
 import { LoftCarModel } from './carLoft';
+import type { LineModel } from './lineModel';
 
 /**
  * The car as a 2D sprite in the 3D world (prototype, ?modello): the lofted
@@ -28,12 +29,12 @@ export class CarSprite {
   private tmp = new THREE.Vector3();
   readonly texture: THREE.Texture;
 
-  constructor(renderer: THREE.WebGLRenderer, params: Car['p'], shape: CarShape, cell = 256, pixelated = false, color?: number) {
+  constructor(renderer: THREE.WebGLRenderer, params: Car['p'], shape: CarShape, cell = 256, pixelated = false, color?: number, lines: LineModel | null = null) {
     // a resting model at the origin
     const car = new Car(params);
     car.reset(0, 0, 0);
     for (let i = 0; i < 400; i++) car.step(1 / 1000, { throttle: 0, brake: 0, steer: 0, handbrake: 1 });
-    const model = new LoftCarModel(car, shape, { color });
+    const model = new LoftCarModel(car, shape, { color, lines });
     model.update(car);
     const scene = new THREE.Scene();
     scene.add(model.root);
