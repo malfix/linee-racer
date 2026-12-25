@@ -60,7 +60,7 @@ export function ferrariF2004(): CarDrawing {
     { z: -1.55, p: [[0, 0.18], [0.13, 0.27], [0.105, 0.36], [0.066, 0.445], [0.024, 0.545], [0, 0.553]] },
     { z: -1.86, p: [[0, 0.2], [0.08, 0.24], [0.076, 0.3], [0.056, 0.355], [0.022, 0.41], [0, 0.415]] },
   ])], 'body');
-  cover.across(-0.13, 1).along(4, 1, -0.13);
+  cover.across(-0.13, 1).along(5, 2, -0.13);
   c.line([[0, 0.835, -0.13], [0.108, 0.835, -0.13]], 3);
   // the roll hoop goes on to the headrest
   c.line([[0.118, 0.8, -0.13], [0.165, 0.742, -0.1], [0.21, 0.69, 0.06]], 1);
@@ -79,9 +79,6 @@ export function ferrariF2004(): CarDrawing {
     { z: -1.5, p: [[0.06, 0.09], [0.13, 0.09], [0.16, 0.14], [0.165, 0.2], [0.14, 0.26], [0.06, 0.3]] },
   ]), 'body', true);
   pod.across(0.43, 1, 0, 5, true).along(4, 1).along(2, 2).along(1, 2, 0.43, -1.25);
-  // the inlet splitter and the panel joint of the cover
-  c.line([[0.44, 0.215, 0.432], [0.45, 0.52, 0.432]], 3);
-  pod.across(-0.2, 3, 2, 5);
 
   // ---- floor: a plate wider than the car's waist
   const floor: V3[] = [[0, 0.06, 0.62], [0.32, 0.06, 0.62], [0.7, 0.06, 0.34], [0.7, 0.06, -0.86], [0.5, 0.06, -1.12], [0.42, 0.06, -1.5], [0, 0.06, -1.5]];
@@ -93,12 +90,12 @@ export function ferrariF2004(): CarDrawing {
   c.plate([[0.692, 0.07, -0.6], [0.692, 0.24, -0.6], [0.692, 0.31, -0.86], [0.692, 0.47, -1.1], [0.692, 0.2, -1.1], [0.692, 0.07, -0.98]], 1, 'body');
 
   // ---- exhausts out of the top of the bodywork
-  const pipe = (z: number, y: number, r: number): Section => ({ z, p: Array.from({ length: 6 }, (_, k): P2 => [0.255 + r * Math.sin((k / 6) * 2 * Math.PI), y - r * Math.cos((k / 6) * 2 * Math.PI)]) });
-  c.loft([pipe(-0.72, 0.52, 0.055), pipe(-0.86, 0.545, 0.048), pipe(-0.98, 0.56, 0.042)], 'trim', true).across(-0.98, 2, 0, 5, true, 'chrome');
+  const pipe = (z: number, y: number, r: number): Section => ({ z, p: Array.from({ length: 8 }, (_, k): P2 => [0.275 + r * Math.sin((k / 8) * 2 * Math.PI), y - r * Math.cos((k / 8) * 2 * Math.PI)]) });
+  c.loft([pipe(-0.7, 0.5, 0.06), pipe(-0.84, 0.545, 0.052), pipe(-0.98, 0.575, 0.048)], 'trim', true).across(-0.98, 1, 0, 7, true, 'chrome');
 
   // ---- boards behind the front wheels, and the small ones by the sidepods
   c.strip([[0.235, 0.1, 1.22], [0.3, 0.09, 1.02], [0.42, 0.085, 0.84], [0.545, 0.085, 0.7]], [[0.25, 0.36, 1.18], [0.31, 0.43, 1.0], [0.43, 0.42, 0.84], [0.55, 0.36, 0.72]], 1, 'body');
-  c.plate([[0.7, 0.065, 0.36], [0.7, 0.3, 0.42], [0.705, 0.4, 0.3], [0.7, 0.065, 0.12]], 2, 'body');
+  c.plate([[0.7, 0.065, 0.4], [0.7, 0.2, 0.42], [0.7, 0.21, 0.3], [0.7, 0.065, 0.16]], 2, 'body');
 
   // ---- mirrors
   c.plate([[0.36, 0.655, 0.6], [0.5, 0.665, 0.58], [0.5, 0.722, 0.58], [0.36, 0.71, 0.6]], 1, 'body');
@@ -112,8 +109,9 @@ export function ferrariF2004(): CarDrawing {
   c.line([[0.7, 0.066, 1.95], [0.745, 0.075, 2.02], [0.745, 0.075, 2.3], [0.7, 0.064, 2.4]], 2);
   c.plate([[0.062, 0.27, 2.33], [0.066, 0.09, 2.36], [0.066, 0.1, 2.2], [0.075, 0.27, 2.12]], 1, 'body');
 
-  // ---- rear wing: two elements on top, one low, on end plates
-  c.foil([0, 0.497].map((x) => ({ x, le: [-1.77, 0.79] as P2, te: [-1.985, 0.855] as P2, thick: 0.03 })), 1, 'second');
+  // ---- rear wing: two elements on top, one low, on end plates; only the upper one is white, or from behind
+  // two white bars burn at night and hide the colour of an opponent
+  c.foil([0, 0.497].map((x) => ({ x, le: [-1.77, 0.79] as P2, te: [-1.985, 0.855] as P2, thick: 0.03 })), 1, 'body');
   c.foil([0, 0.497].map((x) => ({ x, le: [-1.97, 0.868] as P2, te: [-2.115, 0.946] as P2 })), 1, 'second');
   c.foil([0, 0.497].map((x) => ({ x, le: [-1.76, 0.365] as P2, te: [-1.98, 0.42] as P2 })), 1, 'body');
   c.plate([[0.5, 0.955, -1.72], [0.5, 0.955, -2.12], [0.5, 0.36, -2.12], [0.5, 0.25, -1.99], [0.5, 0.25, -1.86], [0.5, 0.42, -1.74]], 1, 'body');

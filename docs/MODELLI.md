@@ -53,7 +53,8 @@ si leggono le coordinate per la ricetta.
    ridotta a poche centinaia di triangoli.
 4. Le linee vengono dalla **ricetta** dell'auto (`mini-cooper-s.ts`): `outline` è
    il contorno di un materiale in una vista, `trace` segue uno spigolo passando
-   per i punti dati, `laid` posa una linea sulla superficie. Scegliere quali linee
+   per i punti dati, `laid` posa una linea sulla superficie; `rim`
+   dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
 
 ## A mano (`tools/carLines/build.ts`)
