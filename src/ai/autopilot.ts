@@ -1,5 +1,6 @@
 import type { Car, CarInput } from '../physics/car';
 import type { Track } from '../track/track';
+import { DIRTY_AIR } from '../slipstream';
 import { at, driveAt, envelopeOf, trailAt, type Envelope } from './envelope';
 import { racingLine, type RacingLine } from './racingLine';
 import { speedProfile } from './speedProfile';
@@ -44,10 +45,18 @@ const ASTRAY_FROM = 0.5;
 const ASTRAY_OVER = 2;
 /** beside the line: how far ahead the bends are looked at (s), and the margin taken on what they ask */
 const SHIFT_AHEAD = 1.5;
+/** wide of the line by more than this (m) the way back to it is paid for with speed; a driver takes this long over it (s), and longer the further ahead the bend is */
+const WIDE_FROM = 0.5;
+const BACK_IN = 1.2;
 const SHIFT_MARGIN = 1.3;
 /** rear slip angle, as a share of the one of peak grip, from which the car is taken to be sliding, and over which fully so */
 const SLIDE_FROM = 0.85;
 const SLIDE_OVER = 0.5;
+/** rear slip, as a share of the one of peak grip, from which the hands forget the line and catch the car, and over which fully so */
+const CATCH_FROM = 2;
+const CATCH_OVER = 3;
+/** how long after a slide the foot stays light (s): full throttle at once starts the next one, the other way */
+const SETTLE = 1;
 /** share of the brake pedal given up in a full slide: not all of it, the corner is still coming */
 const SLIDE_BRAKE = 0.6;
 /** front slip angle, as a share of the one of peak grip, from which the throttle is held back (none left at 0.9, where the steering assist stops) */
@@ -74,6 +83,9 @@ export class Autopilot {
 
   /** current (smoothed) controls — humans can't move pedals/wheel instantly */
   private out: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+
+  /** how recent and how big the last slide is, 0..1 */
+  private shaken = 0;
 
   readonly line: RacingLine;
   /** speed at each sample on the line, and on the tightest path along the road (off the line) */
@@ -108,6 +120,12 @@ export class Autopilot {
     return this.vLine![trackIndex];
   }
 
+  /** share of the car's grip that the line asks for at a sample, at the speed planned there */
+  cornering(car: Car, trackIndex: number): number {
+    const v = this.plannedSpeed(car, trackIndex);
+    return (v * v * Math.abs(this.line.k[trackIndex])) / (at(this.env!.lat, v) || 1);
+  }
+
   drive(car: Car, trackIndex: number, dt: number): CarInput {
     const want = this.target(car, trackIndex);
     const approach = (cur: number, tgt: number, rate: number) =>
@@ -121,6 +139,16 @@ export class Autopilot {
       want.brake *= 1 - SLIDE_BRAKE * slide;
       want.throttle *= 1 - 0.7 * slide;
     }
+    // a real slide: whatever the line asks for, the front wheels are pointed where they are going, so
+    // that they stop turning the car round. Held into the bend at their peak (the car is wide of its
+    // line, so the line asks for more lock) they feed the slide until it is a spin
+    const catching = car.vx > 5 ? Math.max(0, Math.min(1, (rear - Math.max(CATCH_FROM, front)) / CATCH_OVER)) : 0;
+    if (catching > 0) {
+      const free = Math.atan2(car.vy + car.p.a * car.yawRate, car.vx) / car.p.maxSteer;
+      if ((free - want.steer) * car.tel.alphaR > 0) want.steer += (free - want.steer) * catching;
+    }
+    this.shaken = Math.max(catching, this.shaken - dt / SETTLE);
+    if (catching < this.shaken) want.throttle *= 1 - 0.6 * this.shaken;
     // (a foot comes off the throttle quicker than it goes down)
     this.out.throttle = approach(this.out.throttle, want.throttle, want.throttle < this.out.throttle ? 8 : 3);
     this.out.brake = approach(this.out.brake, want.brake, 6 + 20 * slide);
@@ -217,13 +245,24 @@ export class Autopilot {
     const astray = Math.max(0, Math.min(1, (Math.abs(lat) - ASTRAY_FROM) / ASTRAY_OVER));
     // beside the line on purpose (another car there): the same line a few metres over. On the
     // inside of it the bend is tighter by that much, and the speed lower with its square root;
-    // the tightest of what comes in the next SHIFT_AHEAD seconds, so that it is braked for in time
-    let tighter = 0;
-    if (this.offset !== 0) {
+    // the tightest of what comes in the next SHIFT_AHEAD seconds, so that it is braked for in time.
+    // Two more things take from the grip a bend was planned with, in the same look ahead:
+    //  - being wide of where it meant to be: the way back is cornering too, on top of the bend's own;
+    //  - another car's wake, which costs the downforce (what is felt now, in the bend that comes)
+    const wake = (DIRTY_AIR * car.draft * at(env.down, v)) / (G + at(env.down, v));
+    const wide = Math.abs(lat) - WIDE_FROM;
+    let tighter = 0, short = 0;
+    if (this.offset !== 0 || wake > 0 || wide > 0) {
       const reach = Math.round((v * SHIFT_AHEAD) / spacing);
-      for (let j = 0; j <= reach; j += 2) tighter = Math.max(tighter, this.line.k[(pi + j) % n] * this.offset);
+      for (let j = 0; j <= reach; j += 2) {
+        const q = (pi + j) % n, k = this.line.k[q];
+        tighter = Math.max(tighter, k * this.offset);
+        const use = Math.min(1, (this.vLine![q] ** 2 * Math.abs(k)) / grip);
+        const time = BACK_IN + (j * spacing) / Math.max(v, 5);
+        short = Math.max(short, use * ((wide > 0 && k * lat < 0 ? (2 * wide) / (time * time * grip) : 0) + wake));
+      }
     }
-    const shifted = Math.sqrt(Math.max(0.5, 1 - SHIFT_MARGIN * tighter));
+    const shifted = Math.sqrt(Math.max(0.5, 1 - SHIFT_MARGIN * tighter) * Math.max(0.4, 1 - short));
     const vLine = this.vLine!, vEdge = this.vEdge!;
     const vHere = (vLine[pi] + (vEdge[pi] - vLine[pi]) * astray) * shifted;
     const vNext = (vLine[pj] + (vEdge[pj] - vLine[pj]) * astray) * shifted;
@@ -236,20 +275,24 @@ export class Autopilot {
     const need = asked + at(env.drag, v) + G * here.grade;
     // the tyres are shared with the bend: what cornering leaves for the pedals now
     const cornering = Math.abs(car.ay) / (at(env.lat, v) || 1);
+    // (and front tyres at their peak slip have nothing left, whatever the lateral acceleration
+    // says: in a hairpin a limited-slip differential under power pushes the nose wide, and a car
+    // that brakes with its front wheels turned to the stop goes straight on)
+    const pushing = Math.max(0, Math.min(1, (Math.abs(car.tel.alphaF) / car.alphaPeak - PUSH_FROM) / (0.9 - PUSH_FROM)));
+    const inUse = Math.max(cornering, pushing);
     let throttle = 0, brake = 0;
     if (need > 0) {
-      // (and front tyres at their peak slip have nothing left, whatever the lateral acceleration
-      // says: in a hairpin a limited-slip differential under power pushes the nose wide)
-      const pushing = Math.max(0, Math.min(1, (Math.abs(car.tel.alphaF) / car.alphaPeak - PUSH_FROM) / (0.9 - PUSH_FROM)));
       const engine = at(env.engine, v) || 1;
-      const grip = this.aggression * driveAt(env, v, Math.max(cornering, pushing)) + at(env.drag, v);
+      const grip = this.aggression * driveAt(env, v, inUse) + at(env.drag, v);
       throttle = Math.min(1, need / engine, Math.max(MIN_THROTTLE, grip / engine));
     } else if (need < -COAST) {
       const brakes = car.p.brakeForce / car.p.mass;
       // too fast for what comes next: braking counts for more than holding the line with tyres
-      // that are not holding it anyway (up to OVERSPEED_BRAKE of the pedal at 10% too fast)
-      const tooFast = Math.max(0, Math.min(1, (v - vTarget) / (0.1 * vTarget + 1)));
-      brake = Math.min(1, -need / brakes, Math.max(0.1 + (OVERSPEED_BRAKE - 0.1) * tooFast, trailAt(env, v, cornering) / brakes));
+      // that are not holding it anyway (up to OVERSPEED_BRAKE of the pedal at 10% too fast; for the
+      // bend itself: being wide of the line or in a wake is for the tyres that are left to sort out)
+      const most = Math.min(vHere / shifted, this.speedCap);
+      const tooFast = Math.max(0, Math.min(1, (v - most) / (0.1 * most + 1)));
+      brake = Math.min(1, -need / brakes, Math.max(0.1 + (OVERSPEED_BRAKE - 0.1) * tooFast, trailAt(env, v, inUse) / brakes));
     }
     return { throttle, brake, steer, handbrake: 0 };
   }

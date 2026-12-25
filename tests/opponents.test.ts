@@ -154,8 +154,8 @@ describe('opponents', () => {
       runRace(field, { until: (f) => rivals(f).every((r) => r.finished !== null) });
       for (const r of rivals(field)) expect(r.laps, `${level} ${r.name}`).toBe(1);
       for (const r of rivals(field)) expect(r.sim.hits, `${level} ${r.name}`).toBe(0);
-      // the skills are spread over the level's range, the slowest first on the grid
-      expect(rivals(field).map((r) => r.skill)).toEqual([DIFFICULTY[level].min, (DIFFICULTY[level].min + DIFFICULTY[level].max) / 2, DIFFICULTY[level].max]);
+      // the skills are spread over the level's range, the fastest first on the grid
+      expect(rivals(field).map((r) => r.skill)).toEqual([DIFFICULTY[level].max, (DIFFICULTY[level].min + DIFFICULTY[level].max) / 2, DIFFICULTY[level].min]);
       laps[level] = rivals(field).map((r) => r.best!);
     }
     const show = (l: number[]) => l.map((x) => x.toFixed(1)).join(' ');
@@ -185,9 +185,8 @@ describe('opponents', () => {
     const easy = race('facile'), medium = race('medio'), hard = race('difficile'), expert = race('esperto');
     console.log(`stand-in at 0.55: easy P${easy.pos} (${easy.t.toFixed(1)} s) · medium P${medium.pos} · hard P${hard.pos}`);
     expect(easy.pos).toBe(1);
-    // on MEDIO that pace is the one of the slowest opponent: from the back of the grid it wins nothing
-    expect(medium.pos).toBeGreaterThan(1);
-    expect(medium.t - medium.field.standings()[0].finished!).toBeLessThan(12); // in the race, though: the leader in sight
+    // on MEDIO that pace is slower than everybody's: it takes better laps than these
+    expect(medium.pos).toBe(4);
     expect(hard.pos).toBe(4);
     expect(expert.pos).toBe(4);
     // a first race is short: one lap of the ring, grid start included

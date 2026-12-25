@@ -79,10 +79,11 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     scia), **meteo** (asciutto o pioggia) e **ora** (giorno o notte). I livelli
     sono misurati sul **limite** dell'auto su quella pista, il giro di un punto
     materiale con il grip e la potenza dell'auto sulla traiettoria ideale: il
-    più veloce degli avversari gira il 40-50% più lento del limite a FACILE, il
-    20-25% a MEDIO, il 10% circa a DIFFICILE e il 2-3% a ESPERTO, dove è il
+    più veloce degli avversari gira il 35-47% più lento del limite a FACILE, il
+    11-15% a MEDIO, il 3-5% a DIFFICILE e il 2-3% a ESPERTO, dove è il
     pilota dei tempi di riferimento (`tests/difficulty.test.ts` tiene ferme le
-    fasce). Ci sono anche i
+    fasce). In griglia partono dal più veloce al più lento, tu dietro di loro.
+    Ci sono anche i
     tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
 - **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle auto

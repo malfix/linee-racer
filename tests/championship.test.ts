@@ -256,13 +256,13 @@ describe('the rivals', () => {
     expect(mid / 400).toBeLessThan(0.32);
   });
 
-  it('the grid of a round: the slowest of the day on pole, the pace inside the level\'s band', () => {
+  it('the grid of a round: the fastest of the day on pole, the pace inside the level\'s band', () => {
     const rivals = ['aenna', 'arost', 'soeb'];
     for (let seed = 0; seed < 50; seed++) {
       const grid = roundGrid(seed, rivals, 2);
       expect(grid.map((g) => g.driver).sort()).toEqual([...rivals].sort());
-      expect(grid[0].form).toBeLessThanOrEqual(grid[1].form);
-      expect(grid[1].form).toBeLessThanOrEqual(grid[2].form);
+      expect(grid[0].form).toBeGreaterThanOrEqual(grid[1].form);
+      expect(grid[1].form).toBeGreaterThanOrEqual(grid[2].form);
       expect(roundGrid(seed, rivals, 2)).toEqual(grid);
     }
   });
@@ -528,10 +528,10 @@ describe('the race of a round', () => {
     expect(race.round).toBe(0);
     expect(race.def.id).toBe('primi-passi');
     expect(race.drivers.map((d) => d.id).sort()).toEqual([...save.rivals].sort());
-    // each rival at the pace of its day, inside the band of the level, the slowest on pole
+    // each rival at the pace of its day, inside the band of the level, the fastest on pole
     const band = DIFFICULTY.difficile;
     for (const s of race.skills) { expect(s).toBeGreaterThanOrEqual(band.min); expect(s).toBeLessThanOrEqual(band.max); }
-    expect([...race.skills].sort((a, b) => a - b)).toEqual(race.skills);
+    expect([...race.skills].sort((a, b) => b - a)).toEqual(race.skills);
     // the same round again is the same grid
     const again = championshipRace(address('pista=bahrain&campionato=1'), store);
     expect(again !== 'gone' && again?.skills).toEqual(race.skills);

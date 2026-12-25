@@ -23,8 +23,8 @@ describe('difficulty levels', () => {
       expect(below.craft).toBeLessThan(above.craft);
     }
     expect(SKILL_MAX).toBe(DIFFICULTY.esperto.max);
-    // three opponents: the slowest of the level on pole, the fastest right ahead of the player
-    expect([0, 1, 2].map((k) => rivalSkill(DIFFICULTY.medio, k, 3))).toEqual([DIFFICULTY.medio.min, (DIFFICULTY.medio.min + DIFFICULTY.medio.max) / 2, DIFFICULTY.medio.max]);
+    // three opponents: the fastest of the level on pole, the slowest right ahead of the player
+    expect([0, 1, 2].map((k) => rivalSkill(DIFFICULTY.medio, k, 3))).toEqual([DIFFICULTY.medio.max, (DIFFICULTY.medio.min + DIFFICULTY.medio.max) / 2, DIFFICULTY.medio.min]);
     // the fastest opponent of all is the driver of the reference laps (CLASSIFICHE): nobody plans past the limit
     expect(DIFFICULTY.esperto.max).toBe(REFERENCE_SHARE);
     expect(DIFFICULTY.esperto.braking).toBe(REFERENCE_BRAKING);
@@ -53,24 +53,24 @@ describe('difficulty levels', () => {
     console.log(`${trackKey} ${carId} (limit ${limit.toFixed(1)} s): easy ${show(easy)} · medium ${show(medium)} · hard ${show(hard)} · expert ${show(expert)}`);
     // nobody laps under the limit
     for (const b of [easy, medium, hard, expert]) expect(b.fastest).toBeGreaterThan(1);
-    // every level is a pack, not a procession, and the levels do not overlap
+    // the field of a level is within reach of its fastest, and the levels do not overlap
     for (const b of [easy, medium, hard, expert]) expect(b.slowest).toBeGreaterThan(b.fastest);
-    expect(easy.slowest / easy.fastest).toBeLessThan(1.1);
+    expect(easy.slowest / easy.fastest).toBeLessThan(1.12);
     expect(medium.slowest / medium.fastest).toBeLessThan(1.08);
-    expect(hard.slowest / hard.fastest).toBeLessThan(1.06);
-    expect(expert.slowest / expert.fastest).toBeLessThan(1.04);
+    expect(hard.slowest / hard.fastest).toBeLessThan(1.035);
+    expect(expert.slowest / expert.fastest).toBeLessThan(1.02);
     expect(medium.slowest).toBeLessThan(easy.fastest);
     expect(hard.slowest).toBeLessThan(medium.fastest);
     expect(expert.slowest).toBeLessThan(hard.fastest);
-    // FACILE: a tidy, unhurried lap wins: the fastest opponent is 28 to 66% off the limit
-    expect(easy.fastest).toBeGreaterThan(1.28);
-    expect(easy.fastest).toBeLessThan(1.66);
-    // MEDIO: it takes a good lap: the fastest opponent is 11 to 31% off the limit
-    expect(medium.fastest).toBeGreaterThan(1.11);
-    expect(medium.fastest).toBeLessThan(1.31);
-    // DIFFICILE: a fast lap with no mistakes: 5 to 13% off the limit
-    expect(hard.fastest).toBeGreaterThan(1.05);
-    expect(hard.fastest).toBeLessThan(1.13);
+    // FACILE: a tidy, unhurried lap wins: the fastest opponent is 24 to 56% off the limit
+    expect(easy.fastest).toBeGreaterThan(1.24);
+    expect(easy.fastest).toBeLessThan(1.56);
+    // MEDIO: it takes good laps: the fastest opponent is 7 to 18% off the limit
+    expect(medium.fastest).toBeGreaterThan(1.07);
+    expect(medium.fastest).toBeLessThan(1.18);
+    // DIFFICILE: near the limit and no mistakes: the fastest opponent within 5% of it, the slowest within 8.5%
+    expect(hard.fastest).toBeLessThan(1.05);
+    expect(hard.slowest).toBeLessThan(1.085);
     // ESPERTO: the limit: the fastest opponent within 3.5% of it, the slowest within 5.5%
     expect(expert.fastest).toBeLessThan(1.035);
     expect(expert.slowest).toBeLessThan(1.055);
@@ -81,7 +81,7 @@ describe('difficulty levels', () => {
     ['spa', 'porsche-956'],
     ['suzuka', 'shelby-cobra-427'],
     ['monaco', 'ferrari-f2004'],
-  ])('the car to beat at %s with the %s: hard within 13% of the limit, expert within 5.5%, both clean', (trackKey, carId) => {
+  ])('the car to beat at %s with the %s: hard within 6.5% of the limit, expert within 5.7%, both clean', (trackKey, carId) => {
     const track = new Track(TRACKS.find((t) => t.key === trackKey)!.data);
     const car = CARS.find((c) => c.id === carId)!;
     const limit = limitLap(car.params, track);
@@ -90,9 +90,9 @@ describe('difficulty levels', () => {
     console.log(`${trackKey} ${carId} (limit ${limit.toFixed(1)} s): hard ${hard.lap.toFixed(1)} · expert ${expert.lap.toFixed(1)}`);
     expect(hard.clean).toBe(true);
     expect(expert.clean).toBe(true);
-    expect(hard.lap / limit).toBeGreaterThan(1.05);
-    expect(hard.lap / limit).toBeLessThan(1.13);
+    expect(hard.lap).toBeGreaterThan(expert.lap);
+    expect(hard.lap / limit).toBeLessThan(1.065);
     expect(expert.lap / limit).toBeGreaterThan(1);
-    expect(expert.lap / limit).toBeLessThan(1.055);
+    expect(expert.lap / limit).toBeLessThan(1.057);
   });
 });

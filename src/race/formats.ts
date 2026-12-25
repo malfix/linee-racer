@@ -7,8 +7,9 @@ export const RACE_LAPS = [1, 3, 5] as const;
 
 /**
  * A race lap against the car's reference AI lap of the track, which is a lap
- * near the limit of the car: the pace of a race on MEDIO (a fifth to a quarter
- * off the limit), the start from the back of the grid, traffic.
+ * near the limit of the car: the pace of a player still learning, who wins on
+ * FACILE (about a third off the limit), the start from the back of the
+ * grid, traffic. At the pace of DIFFICILE a race is over a fifth sooner.
  */
 const RACE_PACE = 1.34;
 
