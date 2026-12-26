@@ -58,7 +58,7 @@ export function showMenu(root: HTMLElement): void {
     photoScreen: () => openPhotoImport(ctx),
     errorScreen: () => openErrorScreen(ctx),
   };
-  const { guard } = ctx;
+  const { guard, withCar } = ctx;
   const { title, settingsMenu, carSelect, rankingScreen, driverSelect, trackSelect, modeSelect, setupScreen, controlsScreen, editorScreen, photoScreen, championship, championshipDetail } = ctx.go;
 
   // ?schermata=auto|piloti|piste|assetto|classifiche|comandi|campionato opens a screen directly (debug/screenshots;
@@ -71,11 +71,11 @@ export function showMenu(root: HTMLElement): void {
   const directGroup: SetupGroup = (['auto', 'guida', 'grafica', 'audio'] as const).find((g) => g === askedGroup) ?? 'auto';
   const open = (): void => {
     if (direct === 'auto') carSelect(0, directIdx);
-    else if (direct === 'piloti') driverSelect(0, GARAGE[0], directIdx);
+    else if (direct === 'piloti') withCar(GARAGE[0], (car) => driverSelect(0, car, directIdx), title);
     else if (direct === 'piste') trackSelect(directIdx);
     else if (direct === 'assetto') setupScreen(directGroup);
     else if (direct === 'impostazioni') settingsMenu();
-    else if (direct === 'modo') modeSelect(lastTrackIndex(ctx), GARAGE[0], DRIVERS[0]);
+    else if (direct === 'modo') withCar(GARAGE[0], (car) => modeSelect(lastTrackIndex(ctx), car, DRIVERS[0]), title);
     else if (direct === 'classifiche') rankingScreen(directIdx);
     else if (direct === 'campionato') { if (new URLSearchParams(location.search).has('i')) championshipDetail(directIdx); else championship(); }
     else if (direct === 'comandi') controlsScreen();

@@ -6,7 +6,9 @@
 // values written here.
 //
 // - install: every file of the build is stored at once, all or nothing, so
-//   the game starts offline after a single visit (bundle, worklet, icons)
+//   the game starts offline after a single visit (bundle, worklet, icons, the
+//   data and the drawing of every car). The hashed files that the build before
+//   already stored are copied from there: a deploy costs what it changed
 // - activate: the caches of older builds are deleted (only our own: the
 //   origin may host other sites)
 // - pages (navigations): network first and never the HTTP cache's copy, so a new deploy shows up at once;
@@ -22,14 +24,25 @@ const CACHE = 'linee-racer-dev';
 const PRECACHE = ['./'];
 const PREFIX = 'linee-racer-';
 
+async function store() {
+  const c = await caches.open(CACHE);
+  const names = (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
+  const older = await Promise.all(names.map((k) => caches.open(k)));
+  const missing = [], had = [];
+  for (const u of PRECACHE) {
+    let hit;
+    // a hashed name is its content: the same name is the same file
+    if (u.startsWith('./assets/')) for (const o of older) hit ??= await o.match(u);
+    if (hit) had.push([u, hit]); else missing.push(u);
+  }
+  // hashed files never change: the HTTP cache may answer (the page has just
+  // downloaded them); the rest must come from the server
+  await c.addAll(missing.map((u) => new Request(u, { cache: u.startsWith('./assets/') ? 'default' : 'reload' })));
+  await Promise.all(had.map(([u, res]) => c.put(new Request(u), res)));
+}
+
 self.addEventListener('install', (e) => {
-  e.waitUntil(
-    caches.open(CACHE)
-      // hashed files never change: the HTTP cache may answer (the page has just
-      // downloaded them); the rest must come from the server
-      .then((c) => c.addAll(PRECACHE.map((u) => new Request(u, { cache: u.startsWith('./assets/') ? 'default' : 'reload' }))))
-      .then(() => self.skipWaiting()),
-  );
+  e.waitUntil(store().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

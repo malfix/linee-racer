@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Car, TYRES, wetFactor } from '../src/physics/car';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { aiLap } from '../src/lapSim';
 import { Track } from '../src/track/track';
 import { trackByKey } from '../src/tracks';

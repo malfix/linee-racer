@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../src/tracks';
 import { FREE_CARS, GARAGE } from '../src/garage';
 import { carRecord } from '../src/carData';
+import { carById } from '../src/realCars/catalogue';
 import { RACE_LAPS, raceMinutes } from '../src/race/formats';
 import { parseRaceConfig } from '../src/race/config';
 
@@ -28,7 +29,7 @@ describe('race formats', () => {
     const short: number[] = [], three: number[] = [];
     for (const t of TRACKS) {
       for (const car of GARAGE.slice(0, FREE_CARS)) {
-        const ref = carRecord(car).laps[t.key]?.lap;
+        const ref = carRecord(carById(car.id)).laps[t.key]?.lap;
         if (ref == null) continue; // the autopilot did not complete that lap (2 pairs)
         short.push(raceMinutes(1, ref)!);
         three.push(raceMinutes(3, ref)!);

@@ -24,6 +24,9 @@ const GHOST_KEY = recordStorageKey('ghost', REC);
 const STATS_KEY = recordStorageKey('stats', REC);
 const DT = 1 / 60;
 
+/** the first car the points open */
+const NEXT = garageProgress().next!;
+
 let page: Page;
 beforeEach(() => { page = installPage(); });
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -129,8 +132,8 @@ describe('a lap of the session', () => {
     expect(points()).toBeCloseTo(before + L / 1000, 3);
     expect(s.laps.session.points).toBeCloseTo(L / 1000, 6);
     const opened = s.said.texts.filter((t) => t.startsWith('nuova auto sbloccata'));
-    expect(opened).toEqual([`nuova auto sbloccata su tutte le piste: ${GARAGE[10].name}`]);
-    expect(s.laps.session.unlocked).toEqual([GARAGE[10].name]);
+    expect(opened).toEqual([`nuova auto sbloccata su tutte le piste: ${NEXT.name}`]);
+    expect(s.laps.session.unlocked).toEqual([NEXT.name]);
     expect(s.audio.cues().filter((c) => c === 'unlock')).toHaveLength(1);
     // the frames after the line earn nothing more, and the next lap opens nothing new
     s.drive(200);
@@ -140,7 +143,7 @@ describe('a lap of the session', () => {
     expect(s.said.texts.filter((t) => t.startsWith('nuova auto sbloccata'))).toHaveLength(1);
     // the pause and results screens tell it
     const notes = s.laps.progressNotes() as unknown as FakeElement[];
-    expect(notes[0].textContent).toBe(`NUOVA AUTO SBLOCCATA: ${GARAGE[10].name.toUpperCase()}`);
+    expect(notes[0].textContent).toBe(`NUOVA AUTO SBLOCCATA: ${NEXT.name.toUpperCase()}`);
     expect(notes[1].textContent).toContain('PROSSIMA AUTO');
   });
 

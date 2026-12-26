@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LIMITER, limiterOutDb } from '../src/audioLimiter';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { cuePeak, CUES, renderCue, type CueName } from '../src/cues';
 import { EngineDsp, engineDspConfig } from '../src/engineDsp';
 import { engineSound, engineStageGain } from '../src/engineSound';

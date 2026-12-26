@@ -8,7 +8,7 @@ import { translateText } from '../src/i18n';
 import { Car } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
-import { CARS } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { COUNTDOWN, RaceField } from '../src/opponents';
 import { Autopilot } from '../src/ai/autopilot';
 import { driverById } from '../src/drivers';
@@ -97,10 +97,10 @@ describe('race results', () => {
 describe('restarting a race', () => {
   it('everybody is back on the grid with the countdown to run, same drivers, and nothing of the old race is left', () => {
     const track = new Track(TRACK_ANELLO);
-    const car = new Car(CARS[0].params);
+    const car = new Car(carById('ferrari-f2004').params);
     const sim = new Sim(car, track);
     const ids = ['arost', 'soeb', 'lamilton'];
-    const first = new RaceField(track, { car, sim, entry: CARS[0], driver: driverById('nauda') }, 3, 2, ids.map(driverById), 'medio');
+    const first = new RaceField(track, { car, sim, entry: carById('ferrari-f2004'), driver: driverById('nauda') }, 3, 2, ids.map(driverById), 'medio');
     first.racers.slice(1).forEach((r, k) => { r.color = 0x100 + k; });
     const gridOf = (f: RaceField) => f.racers.map((r) => [r.car.x, r.car.z, r.car.heading]);
     const grid0 = gridOf(first);
@@ -297,7 +297,7 @@ describe('track limits', () => {
   it('the autopilot laps an open circuit without ever putting four wheels off', () => {
     const track = new Track(trackByKey('zandvoort').data);
     expect(track.hasWalls).toBe(false);
-    const c = new Car(CARS[0].params);
+    const c = new Car(carById('ferrari-f2004').params);
     const sim = new Sim(c, track);
     const pilot = new Autopilot(track);
     const i0 = track.indexAtS(track.length - 40);

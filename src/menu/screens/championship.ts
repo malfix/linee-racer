@@ -1,7 +1,7 @@
 import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, ROUND_POINTS } from '../../championship/series';
 import { loadChampionship, loadRecord } from '../../championship/save';
 import { DIFFICULTIES } from '../../difficulty';
-import { CAR_COST, GARAGE, garageProgress } from '../../garage';
+import { GARAGE, garageProgress, missingPoints } from '../../garage';
 import { esc } from '../../util/html';
 import { bestLine, calendars, roundLine, trackName } from '../championshipView';
 import type { MenuContext } from '../context';
@@ -23,15 +23,13 @@ export function openChampionshipList(ctx: MenuContext, start?: number): void {
   const record = loadRecord();
   const prog = garageProgress();
   const cals = calendars(ctx);
-  // points still missing for each locked car: they open one at a time, slowest first
-  const lockedOrder = GARAGE.filter((c) => !prog.open.has(c.id));
-  const missing = (carId: string) => Math.ceil(prog.need + lockedOrder.findIndex((c) => c.id === carId) * CAR_COST - 1e-9);
+  const missing = missingPoints(prog);
   const series = CHAMPIONSHIPS.map((def, i) => {
     const cars = classCars(i, GARAGE);
     const mine = eligibleCars(i, GARAGE, prog.open);
     const best = record.best[def.id];
     const state = running?.id === def.id ? `IN CORSO · ${roundLine(running)} · ${running.level.toUpperCase()}`
-      : !mine.length ? `SERVE UN'AUTO DI QUESTA CLASSE · MANCANO ${missing(cars[0].id)} PUNTI`
+      : !mine.length ? `SERVE UN'AUTO DI QUESTA CLASSE · MANCANO ${missing.get(cars[0].id)} PUNTI`
       : best ? `MIGLIORE: ${bestLine(record, def.id)}` : `${def.rounds} GARE · DA CORRERE`;
     return { def, cars, mine, state, live: running?.id === def.id };
   });

@@ -1,3 +1,5 @@
+import { loadCar, loadedCar } from '../carFiles';
+import type { CarInfo } from '../carIndex';
 import type { CarEntry } from '../cars';
 import type { DriverEntry } from '../drivers';
 import type { SetupGroup } from '../setup';
@@ -42,9 +44,17 @@ export interface MenuContext {
   items(el: HTMLElement, sel?: string): HTMLElement[];
   guard<A extends unknown[]>(fn: ((...a: A) => void) | undefined): ((...a: A) => void) | undefined;
   setNav(list: NavItem[], opts?: NavOptions): void;
+  /**
+   * Go on with a car complete: at once when its file is here, else when it arrives (if the player
+   * is still on the same screen). Without it the player is told, and `failed` runs
+   */
+  withCar(car: Pick<CarInfo, 'id'>, then: (car: CarEntry) => void, failed?: () => void): void;
   bindCarousel(el: HTMLElement): void;
   go: MenuScreens;
 }
+
+/** the file of a car could not be had */
+const CAR_MISSING = 'auto non scaricata: controlla la connessione o ricarica la pagina';
 
 /** The shared services; `go` is filled in by the caller once the screens exist. */
 export function createMenuContext(root: HTMLElement): MenuContext {
@@ -92,7 +102,7 @@ export function createMenuContext(root: HTMLElement): MenuContext {
    */
   const setNav = (list: NavItem[], opts: NavOptions = {}): void => {
     nav.set(
-      list.map((it) => ({ el: it.el, select: guard(it.select), left: guard(it.left), right: guard(it.right) })),
+      list.map((it) => ({ el: it.el, select: guard(it.select), left: guard(it.left), right: guard(it.right), page: guard(it.page) })),
       { ...opts, back: guard(opts.back), up: guard(opts.up), down: guard(opts.down) },
     );
     const scr = root.firstElementChild;
@@ -104,6 +114,14 @@ export function createMenuContext(root: HTMLElement): MenuContext {
     b.innerHTML = '<span class="glyph">◀</span><span class="txt">INDIETRO</span>';
     b.addEventListener('click', () => nav.handle('back'));
     scr.prepend(b);
+  };
+
+  const withCar = ({ id }: Pick<CarInfo, 'id'>, then: (car: CarEntry) => void, failed?: () => void): void => {
+    const car = loadedCar(id);
+    if (car) { then(car); return; }
+    const here = root.firstElementChild;
+    const still = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A): void => { if (root.firstElementChild === here) guard(fn)!(...a); };
+    loadCar(id).then(still(then), still(() => { toast(CAR_MISSING); failed?.(); }));
   };
 
   /** carousels: the arrows, a horizontal swipe and a sideways wheel move to the next card */
@@ -147,7 +165,7 @@ export function createMenuContext(root: HTMLElement): MenuContext {
   };
 
   const ctx: MenuContext = {
-    root, nav, tracks: [], refreshTracks, toast, screen, items, guard, setNav, bindCarousel,
+    root, nav, tracks: [], refreshTracks, toast, screen, items, guard, setNav, withCar, bindCarousel,
     go: {} as MenuScreens,
   };
   refreshTracks();

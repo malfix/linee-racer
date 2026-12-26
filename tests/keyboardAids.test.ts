@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CARS, type CarEntry } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
+import type { CarEntry } from '../src/cars';
 import { Car } from '../src/physics/car';
 import { aidOn, applySetup, DEFAULT_SETUP, loadSetup, saveSetup, type Setup } from '../src/setup';
 import { sanitizeSetup } from '../src/menu/safe';

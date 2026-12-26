@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Car, type CarInput } from '../src/physics/car';
-import { CARS, carById } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
 import { Sim } from '../src/sim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { trackByKey } from '../src/tracks';

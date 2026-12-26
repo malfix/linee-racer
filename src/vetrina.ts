@@ -4,12 +4,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Car } from './physics/car';
-import { CARS, carById } from './cars';
+import { loadCar } from './carFiles';
+import { CAR_INDEX } from './carIndex';
 import { CarModel } from './render/carModel';
 import { LoftCarModel } from './render/carLoft';
 import { CarSprite } from './render/carSprite';
 import { loadLineModel } from './render/lineModels';
-import { CAR_COLORS } from './realCars/colors';
 import { segments } from './render/vector';
 
 /**
@@ -48,7 +48,7 @@ export function startShowroom(params: URLSearchParams): void {
   floor.material = new THREE.LineBasicMaterial({ color: 0x2a2a2a });
   scene.add(floor);
 
-  const ids = CARS.map((c) => c.id);
+  const ids = CAR_INDEX.map((c) => c.id);
   let idx = Math.max(0, ids.indexOf(params.get('vetrina') || 'ferrari-f40'));
   let heading = 0.6, turning = true, elev = 14, pixel = params.has('pixel');
   const SPACING = 6.2;
@@ -56,9 +56,8 @@ export function startShowroom(params: URLSearchParams): void {
 
   const solo = params.get('solo');
   const load = async (): Promise<void> => {
-    const lines = solo === 'attuale' ? null : await loadLineModel(ids[idx]);
+    const [entry, lines] = await Promise.all([loadCar(ids[idx]), solo === 'attuale' ? null : loadLineModel(ids[idx])]);
     if (cur) { scene.remove(cur.group, cur.sprite.object); cur.sprite.texture.dispose(); }
-    const entry = carById(ids[idx]);
     const mk = (x: number) => {
       const c = new Car(entry.params);
       c.reset(x, 0, heading);
@@ -67,7 +66,7 @@ export function startShowroom(params: URLSearchParams): void {
     };
     const cars = [mk(-SPACING), mk(0), mk(SPACING)];
     const old = new CarModel(cars[0], entry.shape);
-    const color = params.has('bianco') ? undefined : CAR_COLORS[entry.id];
+    const color = params.has('bianco') ? undefined : entry.color;
     const loft = new LoftCarModel(cars[1], entry.shape, { color, lines });
     const sprite = new CarSprite(renderer, entry.params, entry.shape, Number(params.get('cella') ?? 256), pixel, color, lines);
     const group = new THREE.Group();

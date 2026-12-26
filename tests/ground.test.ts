@@ -4,7 +4,7 @@ import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
 import { TerrainField } from '../src/track/terrainField';
 import { TRACKS } from '../src/tracks';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { buildTrackModel } from '../src/render/trackModel';
 import * as THREE from 'three';
 

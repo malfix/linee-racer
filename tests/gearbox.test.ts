@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Car } from '../src/physics/car';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 
 const DT = 1 / 1000;
 const full = { throttle: 1, brake: 0, steer: 0, handbrake: 0 };

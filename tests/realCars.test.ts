@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { CARS } from '../src/cars';
-import { carRecord, hasCarData, lapRanking } from '../src/carData';
+import { CARS, REAL_CARS } from '../src/realCars/catalogue';
+import { carRecord } from '../src/carData';
 import { measureCar } from '../src/carStats';
 import { carScores } from '../src/carScores';
 import { aiLap } from '../src/lapSim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
-import { REAL_CARS } from '../src/realCars/data';
-import { hasSilhouette } from '../src/realCars/shapes';
-import { buildParams, gearing } from '../src/realCars/spec';
+import { LapTable } from '../src/carFiles';
+import { measuresOf, packCars } from '../src/realCars/pack';
+import { buildParams, CATEGORIES, gearing } from '../src/realCars/spec';
 import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 
 describe('legendary cars', () => {
-  it('54 cars in the requested categories, each with its own silhouette', () => {
-    const count = (k: string) => REAL_CARS.filter((c) => c.category === k).length;
-    expect(REAL_CARS.length).toBe(54);
-    expect([count('formula'), count('hyper'), count('sport'), count('muscle'), count('rally'), count('classic')]).toEqual([11, 11, 12, 5, 5, 10]);
-    expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
-    for (const c of REAL_CARS) expect(hasSilhouette(c.id), c.id).toBe(true);
+  it('every category has its cars, every car a file of its own and a silhouette', () => {
+    const files = Object.keys(import.meta.glob('../src/realCars/cars/*.ts'));
+    expect(REAL_CARS).toHaveLength(files.length);
+    for (const { key } of CATEGORIES) expect(REAL_CARS.filter((c) => c.category === key).length, key).toBeGreaterThanOrEqual(5);
+    expect(new Set(CARS.map((c) => c.id)).size).toBe(files.length);
+    for (const c of CARS) expect(c.data.shape.b.length, c.id).toBeGreaterThan(3);
   });
 
   it('precomputed data covers every car (npm run cars:data)', () => {
-    for (const c of CARS) expect(hasCarData(c.id), c.id).toBe(true);
+    for (const c of CARS) expect(measuresOf(c.id), c.id).toBeDefined();
   });
 
   it('every car laps the garage tracks on the road, with the same AI driver', () => {
@@ -73,6 +73,7 @@ describe('legendary cars', () => {
   it('ratings are 1-100 and come from the measurements', () => {
     for (const c of CARS) {
       const r = carRecord(c);
+      expect(r.scores, `${c.id}: run npm run cars:data`).toEqual(measuresOf(c.id)!.scores);
       for (const v of Object.values(r.scores)) {
         expect(v).toBeGreaterThanOrEqual(1);
         expect(v).toBeLessThanOrEqual(100);
@@ -101,8 +102,9 @@ describe('legendary cars', () => {
   });
 
   it('F1 cars top the lap ranking on every track', () => {
+    const table = new LapTable(packCars().laps);
     for (const t of RANKED_TRACKS) {
-      const first = lapRanking(CARS, t.key)[0].car;
+      const first = table.ranking(CARS, t.key)[0].car;
       expect(first.category, `${t.key}: ${first.name}`).toBe('formula');
     }
   });

@@ -1,3 +1,4 @@
+import { loadCar, loadedCar } from '../carFiles';
 import type { CarEntry } from '../cars';
 import { bodyOffset } from '../render/carShape';
 import { drawCar } from '../render/lineDrawing';
@@ -12,8 +13,9 @@ import { carSideSvg } from './draw';
  * keep their side view (src/menu/draw.ts). Both at the same scale: `span` is
  * the width of the drawing in metres.
  *
- * The model is a file of its own: until it is here the drawing is an empty
- * space of the right size, never the old picture first and the new one after.
+ * The car and its model are files of their own: until they are here the
+ * drawing is an empty space of the right size, never the old picture first
+ * and the new one after. It stays empty if the car can not be had.
  */
 const YAW = 0.62, PITCH = 0.17;
 /** share of the full stroke for the lines of each rank */
@@ -40,20 +42,21 @@ export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
   return frame(span, path(3) + path(2) + path(1));
 }
 
-/** the drawing of a car: ready, or a space that fills itself when the model arrives */
-export function carDrawing(c: CarEntry, span: number): string {
-  if (!hasLineModel(c.id)) return carSideSvg(c.params, c.shape, span);
-  const key = `${c.id} ${span}`;
-  const make = (m: LineModel): string => {
+/** the drawing of a car: ready, or a space that fills itself when its files arrive */
+export function carDrawing(id: string, span: number): string {
+  const car = loadedCar(id);
+  const make = (c: CarEntry, m: LineModel | null): string => {
+    if (!m) return carSideSvg(c.params, c.shape, span);
+    const key = `${id} ${span}`;
     let svg = done.get(key);
     if (!svg) { svg = lineModelSvg(c, m, span); done.set(key, svg); }
     return svg;
   };
-  const m = lineModelOf(c.id);
-  if (m) return make(m);
-  void loadLineModel(c.id).then((got) => {
-    const svg = got ? make(got) : carSideSvg(c.params, c.shape, span);
-    for (const el of document.querySelectorAll(`[data-line-car="${c.id}"]`)) el.outerHTML = svg;
-  });
-  return `<div data-line-car="${esc(c.id)}">${frame(span, '')}</div>`;
+  const m = lineModelOf(id);
+  if (car && (m || !hasLineModel(id))) return make(car, m);
+  void Promise.all([loadCar(id), loadLineModel(id)]).then(([c, got]) => {
+    const svg = make(c, got);
+    for (const el of document.querySelectorAll(`[data-line-car="${id}"]`)) el.outerHTML = svg;
+  }).catch(() => { /* the space stays empty; whoever needs the car says why */ });
+  return `<div data-line-car="${esc(id)}">${frame(span, '')}</div>`;
 }

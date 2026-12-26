@@ -1,4 +1,4 @@
-import { CARS } from '../../cars';
+import { carInfo } from '../../carIndex';
 import { trackTotals } from '../../garage';
 import type { TrackGeometryStats } from '../../trackStats';
 import { TRACK_GEO } from '../../track/geo';
@@ -19,7 +19,7 @@ export function openTrackSelect(ctx: MenuContext, start = 0): void {
     const g: TrackGeometryStats = geo;
     const width = g.minWidth === g.maxWidth ? `${g.minWidth.toFixed(0)} M` : `${g.minWidth.toFixed(1)}–${g.maxWidth.toFixed(1)} M`;
     const tot = trackTotals(entry.key);
-    const carOf = (b: typeof tot.best) => (b?.carId ? CARS.find((c) => c.id === b.carId) : undefined);
+    const carOf = (b: typeof tot.best) => carInfo(b?.carId);
     const bestCar = carOf(tot.best), oldCar = carOf(tot.oldBest);
     return `
         <div class="card track-card" data-item>

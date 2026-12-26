@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { CARS } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
 import { Car } from '../src/physics/car';
 
 /** the page's key listeners, captured so the test can press keys */
@@ -25,7 +25,7 @@ const FRAME = 1 / 60;
  * limit after the key changes (the dead time the player feels).
  */
 function deadFrames(kmh: number, antiWindup: boolean, then: 'release' | 'reverse'): number {
-  const f40 = CARS.find((c) => c.id.includes('f40')) ?? CARS[0];
+  const f40 = CARS.find((c) => c.id.includes('f40')) ?? carById('ferrari-f2004');
   const car = new Car(f40.params);
   car.setSpeed(kmh / 3.6);
   car.gear = 4;

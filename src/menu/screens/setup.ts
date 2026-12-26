@@ -1,4 +1,5 @@
 import { Car, TYRES, DIFFS } from '../../physics/car';
+import type { CarEntry } from '../../cars';
 import { GARAGE } from '../../garage';
 import { carStart } from '../lastChoice';
 import { carRecord } from '../../carData';
@@ -14,12 +15,18 @@ import { SECTIONS } from './settings';
 import type { MenuContext } from '../context';
 
 // ---------------- setup (ASSETTO) ----------------
+/** the sections about the car show it with the setup applied: they wait for its file (the title has already asked for it) */
 export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 0): void {
+  // the car a quick race would take (for a new player the first of the list is a locked one)
+  const car = GARAGE[carStart()];
+  if (group === 'auto' || group === 'guida') ctx.withCar(car, (c) => showSetup(ctx, group, start, c), () => { if (!ctx.root.firstElementChild) ctx.go.settingsMenu(); });
+  else showSetup(ctx, group, start, null);
+}
+
+function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: CarEntry | null): void {
   const { screen, items, setNav } = ctx;
   const { setupScreen, settingsMenu } = ctx.go;
   const s: Setup = sanitizeSetup(loadSetup());
-  // the car a quick race would take (for a new player the first of the list is a locked one)
-  const car0 = GARAGE[carStart()];
   const aidName = (m: AidMode, serie: boolean) => (m === 'auto' ? 'AUTOMATICO' : m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
   type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
   const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
@@ -43,7 +50,7 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
     { label: 'DIFFERENZIALE', group: 'auto', value: () => (s.diff === 'serie' ? 'DI SERIE' : s.diff.toUpperCase()), step: (d) => (s.diff = cycle(['serie', ...DIFFS] as const, s.diff, d)),
       help: 'Aperto: la ruota interna pattina in uscita di curva. Autobloccante: più trazione. Bloccato: massima trazione ma sottosterzo in inserimento.' },
     { label: 'RIPARTIZIONE FRENATA', group: 'auto',
-      value: () => `${Math.round(Math.max(0.45, Math.min(0.85, car0.params.brakeBias + s.brakeShift)) * 100)}% ANT${s.brakeShift === 0 ? ' (SERIE)' : ''}`,
+      value: () => `${Math.round(Math.max(0.45, Math.min(0.85, (car0?.params.brakeBias ?? 0) + s.brakeShift)) * 100)}% ANT${s.brakeShift === 0 ? ' (SERIE)' : ''}`,
       step: (d) => (s.brakeShift = Math.max(-0.1, Math.min(0.1, Math.round((s.brakeShift + d * 0.02) * 100) / 100))),
       help: 'Più freno davanti = stabile ma sottosterzante in frenata. Più dietro = l\'auto ruota in ingresso curva, rischio testacoda.' },
     { label: 'MOLLE', group: 'auto', value: () => s.springs.toUpperCase(),
@@ -52,9 +59,9 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
     { label: 'BILANCIAMENTO', group: 'auto', value: () => balanceName[s.balance + 2],
       step: (d) => (s.balance = Math.max(-2, Math.min(2, s.balance + d))),
       help: 'Barre antirollio. Verso sottosterzo: l\'auto allarga di muso, più sicura. Verso sovrasterzo: il posteriore gira di più, più agile ma più nervosa.' },
-    { label: 'CONTROLLO TRAZIONE', group: 'guida', value: () => aidName(s.tcMode, car0.aids.tc), step: (d) => (s.tcMode = cycle(AID_MODES, s.tcMode, d)),
+    { label: 'CONTROLLO TRAZIONE', group: 'guida', value: () => aidName(s.tcMode, !!car0?.aids.tc), step: (d) => (s.tcMode = cycle(AID_MODES, s.tcMode, d)),
       help: 'Taglia la coppia quando le ruote motrici pattinano. Automatico: acceso con tastiera e pedali touch, che non si possono dosare; con i grilletti del joypad come l\'auto vera. Di serie: solo se l\'auto vera lo aveva. Off: devi dosare il gas. In pista: tasto 1.' },
-    { label: 'ABS', group: 'guida', value: () => aidName(s.absMode, car0.aids.abs), step: (d) => (s.absMode = cycle(AID_MODES, s.absMode, d)),
+    { label: 'ABS', group: 'guida', value: () => aidName(s.absMode, !!car0?.aids.abs), step: (d) => (s.absMode = cycle(AID_MODES, s.absMode, d)),
       help: 'Impedisce il bloccaggio delle ruote in frenata. Automatico: acceso con tastiera e pedali touch, che non si possono dosare; con i grilletti del joypad come l\'auto vera. Di serie: solo se l\'auto vera lo aveva. Off: frenata a fondo = ruote bloccate e l\'auto non sterza. In pista: tasto 2.' },
     { label: 'STERZO ASSISTITO', group: 'guida', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
       help: 'Tiene le gomme anteriori al massimo grip anche con lo sterzo a fondo. Consigliato con tastiera e joypad.' },
@@ -88,7 +95,7 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
         <span class="value"><span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span></span>
       </div>`).join('');
   const el = screen(`
-      <div class="heading">${SECTIONS.find((x) => x.key === group)!.name}${group === 'auto' || group === 'guida' ? ` <span class="count">${car0.name}</span>` : ''}</div>
+      <div class="heading">${SECTIONS.find((x) => x.key === group)!.name}${car0 ? ` <span class="count">${car0.name}</span>` : ''}</div>
       <div class="setup">
         <div class="list wide">${rowHtml}
           ${group === 'auto' ? '<div class="item" data-item>RIPRISTINA ASSETTO DI SERIE</div>' : ''}
@@ -107,10 +114,10 @@ export function openSetup(ctx: MenuContext, group: SetupGroup = 'auto', start = 
   // live "effect" panel of the car setup: re-measure the car with it (debounced).
   // The driving aids do not change what is measured (straight-line and steady-state
   // limits of the car itself), so their section has no panel.
-  const base = carRecord(car0).perf;
   let timer = 0;
   const updateEffect = () => {
-    if (!el.querySelector('#effect')) return;
+    if (!car0 || !el.querySelector('#effect')) return;
+    const base = carRecord(car0).perf;
     clearTimeout(timer);
     timer = window.setTimeout(() => {
       const car = new Car(car0.params);

@@ -44,7 +44,7 @@ export function* buildFieldSteps(deps: {
 }): Steps<void> {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
-  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, colorOf, models, atmosphere } = deps.world;
+  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, ownColor: own, models, atmosphere } = deps.world;
 
   const raceLaps = cfg.raceLaps;
   {
@@ -68,7 +68,6 @@ export function* buildFieldSteps(deps: {
       yield;
       const r = rivals[k];
       // same model as yours, each in its own colour (none close to yours)
-      const own = colorOf(carEntry.id);
       const near = (a: number, b: number) => Math.hypot(((a >> 16) & 255) - ((b >> 16) & 255), ((a >> 8) & 255) - ((b >> 8) & 255), (a & 255) - (b & 255)) < 90;
       const palette = RIVAL_COLORS.filter((c) => own === undefined || !near(c, own));
       r.color = setup.carColor === 'bianco' ? undefined : palette[k % palette.length];

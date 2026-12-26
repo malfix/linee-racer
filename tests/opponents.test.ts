@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Car, type CarInput } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
-import { CARS } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
 import { collideCars, COUNTDOWN, DIFFICULTIES, DIFFICULTY, RaceField, rivalPace, type Difficulty, type Racer } from '../src/opponents';
 import { freshField } from '../src/race/fieldReset';
 import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
@@ -63,7 +63,7 @@ function runRace(
 // a road car: on the ring a Formula 1 car is flat out everywhere and every driver laps the same
 const F40 = CARS.find((c) => c.id === 'ferrari-f40')!;
 
-function newField(laps: number, level: Difficulty, ids = LINE_UP, entry = CARS[0]): RaceField {
+function newField(laps: number, level: Difficulty, ids = LINE_UP, entry = carById('ferrari-f2004')): RaceField {
   const track = new Track(TRACK_ANELLO);
   const car = new Car(entry.params);
   return new RaceField(track, { car, sim: new Sim(car, track), entry }, 3, laps, ids.map(driverById), level);

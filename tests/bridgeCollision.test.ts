@@ -4,11 +4,11 @@ import { Sim } from '../src/sim';
 import { Track, type TrackData } from '../src/track/track';
 import { CAR_HEIGHT, DECK_DEPTH } from '../src/track/bridges';
 import { TRACKS } from '../src/tracks';
-import { CARS, carById } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
+import { measuresOf } from '../src/realCars/pack';
 import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { aiLap } from '../src/lapSim';
 import { collideCars } from '../src/opponents';
-import carData from '../src/data/carData.json';
 
 const DT = 1 / 1000;
 const idle: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
@@ -282,11 +282,10 @@ describe('tracks that cross themselves', () => {
 
 describe('AI laps of Suzuka with the bridge in the physics', () => {
   it('stay clean and take the time they took: the line does not touch the parapets', () => {
-    const laps = carData as unknown as Record<string, { laps: Record<string, { lap: number | null; clean: boolean; wallHits: number }> }>;
     for (const id of ['mini-cooper-s', 'ferrari-f40', CARS[CARS.length - 1].id]) {
       const car = carById(id);
       const l = aiLap(car.params, suzuka);
-      const ref = laps[id].laps.suzuka;
+      const ref = measuresOf(id)!.laps.suzuka;
       expect(l.wallHits, id).toBe(0);
       expect(l.clean, id).toBe(ref.clean);
       expect(+l.lap.toFixed(2), id).toBe(ref.lap);

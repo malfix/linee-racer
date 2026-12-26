@@ -9,7 +9,7 @@
  *
  * RAISE IT BY ONE, in the same commit, when a change to the physics
  * (src/physics/) or to the cars (src/realCars/) moves the lap times a player
- * can drive. A sign of it: the reference laps (src/data/carData.json), made
+ * can drive. A sign of it: the reference laps (src/data/carData), made
  * again with the autopilot unchanged, are different. Do not raise it for
  * graphics, sound, the opponents, or a new car or track; the bonus of one
  * driver alone has its own number (RECORD_ERA in src/cars.ts). Never lower it

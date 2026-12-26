@@ -1,4 +1,5 @@
-import { carRecord } from '../../carData';
+import { loadedLaps, loadLaps } from '../../carFiles';
+import { carInfo } from '../../carIndex';
 import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, RESTART_RULE, ROUND_POINTS, roundsFor } from '../../championship/series';
 import { abandonChampionship, loadChampionship, loadRecord, newChampionship, prizeOpen, saveChampionship, type ChampionshipSave } from '../../championship/save';
 import { DRIVERS } from '../../drivers';
@@ -11,6 +12,7 @@ import { calendarHtml, calendars, championshipOf, roundLine, standingsHtml, trac
 import { lastDriver } from '../lastChoice';
 import { startRound } from '../launch';
 import { sanitizeSetup } from '../safe';
+import { PAGE, pageStep } from '../nav';
 import type { MenuContext } from '../context';
 
 const lapsText = (n: number) => `${n} ${n === 1 ? 'GIRO' : 'GIRI'}`;
@@ -35,7 +37,7 @@ function openRunning(ctx: MenuContext, index: number, save: ChampionshipSave, st
   const { championshipList } = ctx.go;
   const def = championshipOf(save);
   const next = save.rounds[save.results.length];
-  const car = GARAGE.find((c) => c.id === save.car);
+  const car = carInfo(save.car);
   const done = save.results.length;
   const after = done === 1 ? `CLASSIFICA DOPO ${done} GARA` : `CLASSIFICA DOPO ${done} GARE`;
   const el = screen(`
@@ -87,17 +89,21 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
   const lastCar = cars.findIndex((c) => c.id === lastCarId());
   const pick = { car: lastCar >= 0 ? lastCar : cars.length - 1, driver: lastDriver(), level: sanitizeSetup(loadSetup()).difficulty };
   const step = (n: number, d: number, size: number) => (n + d + size) % size;
-  const rows: { label: string; value: () => string; change: (d: number) => void }[] = [
-    { label: 'AUTO', value: () => cars[pick.car].name.toUpperCase(), change: (d) => { pick.car = step(pick.car, d, cars.length); } },
+  const rows: { label: string; value: () => string; change: (d: number) => void; page?: (d: -1 | 1) => void }[] = [
+    { label: 'AUTO', value: () => cars[pick.car].name.toUpperCase(), change: (d) => { pick.car = step(pick.car, d, cars.length); },
+      ...(cars.length > PAGE && { page: (d) => { pick.car = pageStep(pick.car, d, cars.length); } }) },
     { label: 'PILOTA', value: () => DRIVERS[pick.driver].short, change: (d) => { pick.driver = step(pick.driver, d, DRIVERS.length); } },
     { label: 'DIFFICOLTÀ', value: () => pick.level.toUpperCase(), change: (d) => { pick.level = LEVELS[step(LEVELS.indexOf(pick.level), d, LEVELS.length)]; } },
   ];
+  /** the lap table could not be had */
+  let missed = false;
   /** the rounds as they would be driven with the car chosen: laps and minutes follow its pace */
   const plan = (): string => {
-    const car = cars[pick.car];
-    const rounds = roundsFor(calendar, car);
+    const car = cars[pick.car], laps = loadedLaps();
+    if (!laps) return `<div class="mine-title">CALENDARIO · ${car.name.toUpperCase()}</div><div class="desc" role="status">${missed ? 'Tempi delle auto non scaricati: controlla la connessione e riprova con INIZIA.' : 'Scarico i tempi delle auto…'}</div>`;
+    const rounds = roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap);
     const lines = rounds.map((r, i) => {
-      const min = raceMinutes(r.laps, carRecord(car).laps[r.track]?.lap);
+      const min = raceMinutes(r.laps, laps.lap(car.id, r.track)?.lap);
       return `<tr><td>${i + 1} · ${esc(trackName(ctx, r.track).toUpperCase())}</td><td>${lapsText(r.laps)}${min === null ? '' : ` · CIRCA ${min} MIN`}</td></tr>`;
     }).join('');
     const prize = prizeOpen(record, def.id, pick.level)
@@ -118,7 +124,7 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
       <div class="desc">${def.description}</div>
       <div class="list wide">
         <div class="item primary" data-item>${begin}</div>
-        ${rows.map((r) => `<div class="item setup-row" data-item><span class="label">${r.label}</span><span class="value"><span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span></span></div>`).join('')}
+        ${rows.map((r) => `<div class="item setup-row" data-item><span class="label">${r.label}</span><span class="value">${r.page ? `<span class="ten" data-arrow="-1">◀${PAGE}</span>` : ''}<span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span>${r.page ? `<span class="ten" data-arrow="1">${PAGE}▶</span>` : ''}</span></div>`).join('')}
         <div class="item" data-item>INDIETRO</div>
       </div>
       <div class="garage-progress">${RULES}</div>
@@ -127,10 +133,16 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
       <div class="hint">↑↓ VOCE · ◀ ▶ CAMBIA · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
   const its = items(el);
   const back = () => championshipList(index);
+  const redraw = () => { el.querySelector('#champ-plan')!.innerHTML = plan(); };
+  // how long the rounds are depends on the lap table: without it nothing is entered
+  const needLaps = (then: () => void) => {
+    loadLaps().then(() => { if (el.isConnected) { redraw(); then(); } }, () => { missed = true; if (el.isConnected) redraw(); });
+  };
   const enter = () => {
-    const car = cars[pick.car];
+    const car = cars[pick.car], laps = loadedLaps();
+    if (!laps) { needLaps(enter); return; }
     const save = newChampionship({
-      id: def.id, level: pick.level, car: car.id, driver: DRIVERS[pick.driver].id, rounds: roundsFor(calendar, car),
+      id: def.id, level: pick.level, car: car.id, driver: DRIVERS[pick.driver].id, rounds: roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap),
       seed: Math.floor(Math.random() * 0x100000000),
     });
     // a championship that cannot be saved cannot be driven: every round is entered in the save
@@ -142,11 +154,16 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
       { el: its[0], select: enter },
       ...rows.map((r, i) => {
         const row = its[1 + i];
-        const change = (d: number) => { r.change(d); row.querySelector('.v')!.textContent = r.value(); el.querySelector('#champ-plan')!.innerHTML = plan(); };
-        return { el: row, left: () => change(-1), right: () => change(1), select: () => change(1) };
+        const after = () => { row.querySelector('.v')!.textContent = r.value(); redraw(); };
+        const change = (d: number) => { r.change(d); after(); };
+        const { page } = r;
+        const ten = page && ((d: -1 | 1) => { page(d); after(); });
+        row.querySelectorAll<HTMLElement>('.ten').forEach((b) => b.addEventListener('click', () => ten?.(b.dataset.arrow === '1' ? 1 : -1)));
+        return { el: row, left: () => change(-1), right: () => change(1), select: () => change(1), page: ten };
       }),
       { el: its[1 + rows.length], select: back },
     ],
     { back, start },
   );
+  if (!loadedLaps()) needLaps(() => {});
 }

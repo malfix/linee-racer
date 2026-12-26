@@ -1,11 +1,12 @@
 import type { CarParams } from './physics/car';
 import type { EngineSpec } from './engineSound';
 import type { CarShape } from './render/carShape';
-import { REAL_CARS } from './realCars/data';
-import { buildParams, CATEGORIES, type Category, type RealCarSpec } from './realCars/spec';
+import { buildParams, type Category, type RealCarSpec } from './realCars/spec';
 import { realShape } from './realCars/shapes';
+import type { CarData } from './realCars/source';
 import { PHYSICS_ERA, physicsSuffix } from './physicsEra';
 
+/** a car complete with everything known of it: built from its file (src/carFiles.ts) */
 export interface CarEntry {
   id: string;
   name: string;
@@ -16,8 +17,14 @@ export interface CarEntry {
   params: CarParams;
   shape: CarShape;
   category: Category;
-  /** published specs (real cars only) */
-  real?: RealCarSpec;
+  /** published specs */
+  real: RealCarSpec;
+  /** line colour (src/realCars/source.ts) */
+  color: number;
+  /** the English texts */
+  en: CarData['en'];
+  /** its file as downloaded: the measures are read from it (src/carData.ts), and the credit of its drawing */
+  data: CarData;
   /** factory driver aids: what "di serie" means in the setup */
   aids: { abs: boolean; tc: boolean };
 }
@@ -47,7 +54,9 @@ function engineFromSpec(s: RealCarSpec): EngineSpec {
   return { cylinders, layout, crossplane, aspiration, displacement: e.liters, exhaust };
 }
 
-function realEntry(s: RealCarSpec): CarEntry {
+/** the car a file describes; the specs in the menu are measured from the physics these parameters make */
+export function carEntry(data: CarData): CarEntry {
+  const s = data.spec;
   const drive = s.id === 'mercedes-g63-6x6' ? 'trazione 6x6' : LAYOUT_DRIVE[s.drive];
   return {
     id: s.id,
@@ -57,26 +66,14 @@ function realEntry(s: RealCarSpec): CarEntry {
     layout: `${s.year} · ${s.engine.kind === 'elettrico' ? 'elettrica' : `motore ${s.engine.position}`} · ${drive}`,
     engine: engineFromSpec(s),
     params: buildParams(s),
-    shape: realShape(s),
+    shape: realShape(s, data.shape),
     category: s.category,
     real: s,
     aids: s.aids,
+    color: data.color,
+    en: data.en,
+    data,
   };
-}
-
-/**
- * The catalogue: 50 real cars built from their published specs.
- * Specs in the menu are measured from the physics.
- */
-export const CARS: CarEntry[] = REAL_CARS.map(realEntry);
-
-/** categories in menu order, each with its cars */
-export function carsByCategory(): { key: Category; name: string; cars: CarEntry[] }[] {
-  return CATEGORIES.map((c) => ({ ...c, cars: CARS.filter((e) => e.category === c.key) })).filter((c) => c.cars.length);
-}
-
-export function carById(id: string | null): CarEntry {
-  return CARS.find((c) => c.id === id) ?? CARS[0];
 }
 
 /**

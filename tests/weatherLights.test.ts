@@ -16,7 +16,7 @@ import { buildTrackModel, ROAD_SURFACE } from '../src/render/trackModel';
 import { FILL } from '../src/render/vector';
 import { LoftCarModel } from '../src/render/carLoft';
 import { Car } from '../src/physics/car';
-import { CARS } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { ReplayBuffer } from '../src/replay';
 
@@ -303,7 +303,7 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     const scene = new THREE.Scene();
     scene.add(buildTrackModel(track, 'nero', { night, wet }));
     const camera = new THREE.PerspectiveCamera();
-    const entry = CARS[0];
+    const entry = carById('ferrari-f2004');
     const car = new Car(entry.params);
     const model = new LoftCarModel(car, entry.shape, { night });
     scene.add(model.root);

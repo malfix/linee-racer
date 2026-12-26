@@ -1,19 +1,20 @@
-import { CARS } from '../../cars';
-import { CAR_COST, GARAGE, GARAGE_SEEN, type GarageProgress } from '../../garage';
+import { LONGEST_CAR } from '../../carIndex';
+import { GARAGE, GARAGE_SEEN, type GarageProgress } from '../../garage';
 import { SectorTimer } from '../../sectors';
 import { newCarCount } from '../garageNews';
 import { idealLap } from '../safe';
 
 /** What several screens draw or format in the same way. */
 
-/** the open cars in garage order, and how many of the fastest ones the player has not seen yet */
-export const garageNews = (g: GarageProgress) => {
-  const open = GARAGE.map((c, i) => (g.open.has(c.id) ? i : -1)).filter((i) => i >= 0);
-  return { open, fresh: new Set(open.slice(open.length - Math.min(open.length, newCarCount(GARAGE_SEEN, open.length)))) };
+/** the cars opened since the garage was last seen: their ids, and the garage index of the fastest (null without any) */
+export const garageNews = (g: GarageProgress): { fresh: ReadonlySet<string>; newest: number | null } => {
+  const open = [...g.open]; // in the order they were opened, wherever they are in the garage
+  const fresh = new Set(open.slice(open.length - Math.min(open.length, newCarCount(GARAGE_SEEN, open.length))));
+  return { fresh, newest: fresh.size ? GARAGE.reduce((last, c, i) => (fresh.has(c.id) ? i : last), 0) : null };
 };
 
 /** same scale for every drawing: the longest car fills the card */
-export const drawSpan = Math.max(...CARS.map((c) => c.shape.length ?? 4.6)) + 0.5;
+export const drawSpan = LONGEST_CAR + 0.5;
 export const fmtLap = (t: number | null | undefined) => {
   if (t == null) return '—';
   const m = Math.floor(t / 60);
@@ -31,7 +32,7 @@ export const fmtLap3 = (t: number | null | undefined) => {
 export const progressHtml = (g: GarageProgress): string => {
   if (!g.next) return '<div class="next-car">TUTTE LE AUTO SBLOCCATE</div>';
   const have = Math.floor(g.have + 1e-9);
-  return `<div class="next-car"><span>PROSSIMA AUTO: ${g.next.name.toUpperCase()}</span><span class="bar"><span style="width:${Math.round((have / CAR_COST) * 100)}%"></span></span><span>${have} / ${CAR_COST} PUNTI</span></div>`;
+  return `<div class="next-car"><span>PROSSIMA AUTO: ${g.next.name.toUpperCase()}</span><span class="bar"><span style="width:${Math.round((have / g.cost) * 100)}%"></span></span><span>${have} / ${g.cost} PUNTI</span></div>`;
 };
 
 /** sum of the best sectors saved for a track */

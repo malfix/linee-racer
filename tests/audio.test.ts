@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { squealGain, windGain } from '../src/audio';
 import { LIMITER, limiterMakeupDb } from '../src/audioLimiter';
 import { engineSound, engineTone } from '../src/engineSound';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 
 const hatch = carById('mini-cooper-s'); // 4 cylinders
 const hatchSound = engineSound(hatch.engine, hatch.params);

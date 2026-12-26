@@ -22,6 +22,7 @@ import { createLapSession } from './race/lapSession';
 import { createOverlay } from './race/overlay';
 import { createPauseMenu } from './race/pauseMenu';
 import { createPlacer } from './race/placement';
+import { loadCar } from './carFiles';
 import { loadLineModel } from './render/lineModels';
 import { dressForNight } from './render/atmosphere';
 import { createEntrance, type Entrance } from './race/entrance';
@@ -77,8 +78,11 @@ export function startRace(params: URLSearchParams): Promise<void> {
   }
 
   const course = openCourse(params);
-  // what the car looks like, downloaded while the track is built (the opponents and the ghosts drive the same car)
-  const look = loadLineModel(sessionCar(params.get('auto')).car.id);
+  // the car and what it looks like, downloaded while the track is built (the opponents and the ghosts drive the same car);
+  // without its drawing it has the plain one, without its data there is no race: the start-up panel says so (src/boot.ts)
+  const { id } = sessionCar(params.get('auto')).car;
+  const look = Promise.all([loadCar(id), loadLineModel(id)]);
+  look.catch(() => { /* reported where it is waited for */ });
   // in one go, as it was before the entrance: debug, and the views that have no use for it
   if (params.has('subito') || params.has('mappa')) {
     return look.then(() => runNow(sessionSteps(params, championship, course, null))(false));

@@ -75,10 +75,10 @@ export function createLapSession(deps: {
     const opened = unsaved ? null : awardPoints(points);
     if (!opened) return; // a demo, a locked car, or the storage refused: nothing is promised
     session.points += points;
-    for (const c of opened) {
-      session.unlocked.push(c.name);
-      say(`nuova auto sbloccata su tutte le piste: ${c.name}`);
-    }
+    session.unlocked.push(...opened.map((c) => c.name));
+    if (opened.length === 1) say(`nuova auto sbloccata su tutte le piste: ${opened[0].name}`);
+    // a good race opens several at once: one message, not a queue of them
+    else if (opened.length) say(`${opened.length} nuove auto sbloccate: fino a ${opened[opened.length - 1].name}`);
     if (opened.length) audio.cue('unlock');
   };
   /** what the session earned and how far the next car is, for the pause and results screens */
@@ -86,7 +86,8 @@ export function createLapSession(deps: {
     if (demo) return [];
     if (guest) return [el('div', 'note', GUEST_NOTE.toUpperCase())];
     const notes: HTMLElement[] = [];
-    if (session.unlocked.length) notes.push(el('div', 'note news', `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ').toUpperCase()}`));
+    const n = session.unlocked.length;
+    if (n) notes.push(el('div', 'note news', (n <= 3 ? `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ')}` : `${n} nuove auto sbloccate: fino a ${session.unlocked[n - 1]}`).toUpperCase()));
     const progress = garageProgress();
     const whole = pointsGained(progress.points, session.points);
     const gained = whole > 0

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Car, type CarInput } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { RaceField, type Difficulty } from '../src/opponents';
 import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { driverById } from '../src/drivers';

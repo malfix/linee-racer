@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARS, carById } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
 import {
   BlowOff, boostTarget, engineLabel, engineSound, engineTone, firingPulses, harmonics, HARMONICS, motorPartials, onLimiter,
   popsPerSecond, superchargerWhine, type EngineSpec,
@@ -54,7 +54,7 @@ describe('engine sound from the engine spec', () => {
   });
 
   it('a bigger engine has a deeper exhaust note, an open exhaust is louder and raspier', () => {
-    const p = CARS[0].params;
+    const p = carById('ferrari-f2004').params;
     const small = engineSound({ cylinders: 4, layout: 'linea', aspiration: 'aspirato', displacement: 1.2, exhaust: 0.2 }, p);
     const big = engineSound({ cylinders: 4, layout: 'linea', aspiration: 'aspirato', displacement: 2.5, exhaust: 0.9 }, p);
     expect(big.bodyHz).toBeLessThan(small.bodyHz);
@@ -165,7 +165,7 @@ describe('turbo blow-off', () => {
 });
 
 describe('superchargers and electric motors', () => {
-  const p = CARS[0].params;
+  const p = carById('ferrari-f2004').params;
   const base = { cylinders: 8, layout: 'V', crossplane: true, displacement: 6.2, exhaust: 0.6 } as const;
   const sc = engineSound({ ...base, aspiration: 'compressore' }, p);
   const ev = engineSound({ cylinders: 4, layout: 'linea', aspiration: 'elettrico', displacement: 1, exhaust: 0 }, { ...p, idleRpm: 500, redlineRpm: 16000 });

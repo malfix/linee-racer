@@ -1,0 +1,30 @@
+{
+ "perf": {"powerKw":361.995,"powerRpm":6050,"torqueNm":640,"torqueRpm":4000,"massKg":1275,"frontWeight":42,"zeroTo100":4.565,"zeroTo200":11.643,"topSpeed":296.921,"brake100":31.023,"brake200":119.103,"lateralG":1.049,"lateralFastG":1.105,"fastSpeed":198,"yawResponse":0.055,"gears":4},
+ "scores": {"acceleration":60,"topSpeed":51,"handling":52,"braking":47,"grip":37},
+ "laps": {
+  "anello": {"lap":50.9,"clean":true,"vmax":200,"wallHits":0},
+  "albert-park": {"lap":130.88,"clean":true,"vmax":231,"wallHits":0},
+  "shanghai": {"lap":146.11,"clean":true,"vmax":258,"wallHits":0},
+  "suzuka": {"lap":145.89,"clean":true,"vmax":248,"wallHits":0},
+  "bahrain": {"lap":140.29,"clean":true,"vmax":252,"wallHits":0},
+  "jeddah": {"lap":146.67,"clean":true,"vmax":245,"wallHits":0},
+  "miami": {"lap":134.61,"clean":true,"vmax":256,"wallHits":0},
+  "montreal": {"lap":110.32,"clean":true,"vmax":250,"wallHits":0},
+  "monaco": {"lap":110.16,"clean":true,"vmax":206,"wallHits":0},
+  "barcellona": {"lap":123.17,"clean":true,"vmax":253,"wallHits":0},
+  "spielberg": {"lap":108.06,"clean":true,"vmax":228,"wallHits":0},
+  "silverstone": {"lap":145.87,"clean":true,"vmax":240,"wallHits":0},
+  "spa": {"lap":169.02,"clean":true,"vmax":244,"wallHits":0},
+  "hungaroring": {"lap":125.25,"clean":true,"vmax":233,"wallHits":0},
+  "zandvoort": {"lap":120.75,"clean":true,"vmax":229,"wallHits":0},
+  "monza": {"lap":121.15,"clean":true,"vmax":261,"wallHits":0},
+  "baku": {"lap":148.35,"clean":true,"vmax":270,"wallHits":0},
+  "singapore": {"lap":142.03,"clean":true,"vmax":225,"wallHits":0},
+  "austin": {"lap":151.5,"clean":true,"vmax":250,"wallHits":0},
+  "messico": {"lap":115.39,"clean":true,"vmax":260,"wallHits":0},
+  "interlagos": {"lap":114.08,"clean":true,"vmax":248,"wallHits":0},
+  "las-vegas": {"lap":138.5,"clean":true,"vmax":273,"wallHits":0},
+  "lusail": {"lap":143.02,"clean":true,"vmax":250,"wallHits":0},
+  "yas-marina": {"lap":136.88,"clean":true,"vmax":251,"wallHits":0}
+ }
+}

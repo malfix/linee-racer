@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Car, type CarInput } from '../src/physics/car';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
 import { trackByKey } from '../src/tracks';

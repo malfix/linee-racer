@@ -1,4 +1,4 @@
-import { CARS } from '../cars';
+import { CAR_INDEX } from '../carIndex';
 import { DRIVERS } from '../drivers';
 import { awardPoints } from '../garage';
 import { DIFFICULTIES, type Difficulty } from '../difficulty';
@@ -57,7 +57,7 @@ export interface Known {
 const KNOWN: Known = {
   championships: new Set(CHAMPIONSHIPS.map((c) => c.id)),
   tracks: new Set(TRACKS.map((t) => t.key)),
-  cars: new Set(CARS.map((c) => c.id)),
+  cars: new Set(CAR_INDEX.map((c) => c.id)),
   drivers: new Set(DRIVERS.map((d) => d.id)),
 };
 

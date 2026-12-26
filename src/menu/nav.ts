@@ -2,11 +2,18 @@ import { activePad } from '../gamepad';
 /**
  * Menu navigation shared by every screen: keyboard, mouse and gamepad.
  *
- * Keyboard: arrows / WASD, Enter / Space = select, Esc / Backspace = back.
- * Gamepad (standard mapping): d-pad or left stick, A = select, B = back,
- * Start = select. Holding a direction auto-repeats.
+ * Keyboard: arrows / WASD, PgUp / PgDn = ten at a time, Enter / Space =
+ * select, Esc / Backspace = back. Gamepad (standard mapping): d-pad or left
+ * stick, LB / RB = ten at a time, A = select, B = back, Start = select.
+ * Holding a direction auto-repeats.
  */
-export type Action = 'up' | 'down' | 'left' | 'right' | 'select' | 'back';
+export type Action = 'up' | 'down' | 'left' | 'right' | 'pageUp' | 'pageDown' | 'select' | 'back';
+
+/** how far PgUp / PgDn and LB / RB go */
+export const PAGE = 10;
+
+/** ten further on or back in a list of `n`, stopping at its ends */
+export const pageStep = (i: number, dir: number, n: number): number => Math.max(0, Math.min(n - 1, i + dir * PAGE));
 
 export interface NavItem {
   el: HTMLElement;
@@ -14,6 +21,8 @@ export interface NavItem {
   /** change a value (setup rows) — if absent, left/right move focus in horizontal menus */
   left?: () => void;
   right?: () => void;
+  /** a value with many choices: ten back (-1) or on (1); without it the focus moves by ten items */
+  page?: (dir: -1 | 1) => void;
 }
 
 export interface NavOptions {
@@ -31,6 +40,7 @@ export interface NavOptions {
 const KEY_ACTIONS: Record<string, Action> = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  PageUp: 'pageUp', PageDown: 'pageDown',
   Enter: 'select', Space: 'select', Escape: 'back', Backspace: 'back',
 };
 
@@ -127,12 +137,18 @@ export class Nav {
     // the sound comes first: choosing an item may leave the page
     if (a === 'select') { if (it.select) this.onAction?.('select'); }
     else if (a === 'back') { if (this.opts.back) this.onAction?.('back'); }
+    else if (a === 'pageUp' || a === 'pageDown') { if (it.page || this.items.length > 1) this.onAction?.('move'); }
     else if (a === 'up' || a === 'down' ? !fixed || this.opts[a] : h || it[a]) this.onAction?.('move');
     switch (a) {
       case 'up': if (!fixed) this.focus(this.idx - 1); else if (this.opts.up) this.opts.up(); else this.scroll(-1); break;
       case 'down': if (!fixed) this.focus(this.idx + 1); else if (this.opts.down) this.opts.down(); else this.scroll(1); break;
       case 'left': if (it.left) it.left(); else if (h) this.focus(this.idx - 1); break;
       case 'right': if (it.right) it.right(); else if (h) this.focus(this.idx + 1); break;
+      case 'pageUp': case 'pageDown': {
+        const dir = a === 'pageUp' ? -1 : 1;
+        if (it.page) it.page(dir); else this.focus(pageStep(this.idx, dir, this.items.length));
+        break;
+      }
       case 'select': it.select?.(); break;
       case 'back': this.opts.back?.(); break;
     }
@@ -200,6 +216,8 @@ export class NavInput {
       down: b(13) || ay > 0.5,
       left: b(14) || ax < -0.5,
       right: b(15) || ax > 0.5,
+      pageUp: b(4),
+      pageDown: b(5),
     };
     const fresh = !this.padSeen;
     this.padSeen = true;

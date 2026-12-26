@@ -5,7 +5,7 @@ import { MAX_STEP } from '../src/race/lapTimer';
 import { Car } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
-import { CARS } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { RaceField } from '../src/opponents';
 import { driverById } from '../src/drivers';
 import { trackByKey } from '../src/tracks';
@@ -168,8 +168,8 @@ describe('race results with a time penalty', () => {
 
   it('the field adds the penalty to the race time at the flag, and only while racing', () => {
     const track = new Track(trackByKey('monza').data);
-    const car0 = new Car(CARS[0].params);
-    const field = new RaceField(track, { car: car0, sim: new Sim(car0, track), entry: CARS[0], driver: driverById('nauda') }, 1, 1, undefined, 'facile');
+    const car0 = new Car(carById('ferrari-f2004').params);
+    const field = new RaceField(track, { car: car0, sim: new Sim(car0, track), entry: carById('ferrari-f2004'), driver: driverById('nauda') }, 1, 1, undefined, 'facile');
     field.penalise(5); // on the grid: the race has not started
     expect(field.player.penalty).toBe(0);
     while (!field.started) field.step(1 / 120);

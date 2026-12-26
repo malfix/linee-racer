@@ -4,7 +4,7 @@ import { Car } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { buildTrackModel } from '../src/render/trackModel';
 import { bridgeSpans, DECK_DEPTH, onBridge, pierOffsets } from '../src/render/bridge';
 

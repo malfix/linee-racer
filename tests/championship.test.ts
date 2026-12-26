@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { carRecord } from '../src/carData';
+import { uncleanShare, type CarInfo } from '../src/carIndex';
+import { carById } from '../src/realCars/catalogue';
 import {
-  buildCalendars, CHAMPION_BONUS, CHAMPIONSHIPS, CLASS_SIZE, classCars, eligibleCars, RESTART_RULE, ROUND_POINTS, roundPoints, roundsFor,
-  trackDemand, uncleanShare, type TrackFacts,
+  buildCalendars, CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, RESTART_RULE, ROUND_POINTS, roundPoints, roundsFor,
+  trackDemand, type TrackFacts,
 } from '../src/championship/series';
 import {
   abandonChampionship, encodeSave, entrants, loadChampionship, loadRecord, newChampionship, parseRecord, parseSave, prizeOpen, recordRound,
@@ -37,6 +39,9 @@ const FACTS: TrackFacts[] = TRACKS.map((t) => {
 const CALENDARS = buildCalendars(FACTS);
 const IDS = DRIVERS.map((d) => d.id);
 
+/** the reference laps of a car, as the lap table gives them */
+const refLaps = (car: CarInfo) => (track: string) => carRecord(carById(car.id)).laps[track]?.lap;
+
 describe('the series', () => {
   it('five championships of four to six rounds, with names and descriptions of their own, in both languages', () => {
     expect(CHAMPIONSHIPS).toHaveLength(5);
@@ -52,14 +57,21 @@ describe('the series', () => {
     expect(en.get(RESTART_RULE)).toBeTruthy();
   });
 
-  it('the classes are the garage order in tens: every car is in one, the first class is the free cars', () => {
+  it('the classes are the garage order in equal parts: every car is in one, the first holds the free cars', () => {
     const all = CHAMPIONSHIPS.flatMap((_, i) => classCars(i, GARAGE));
     expect(all).toEqual(GARAGE);
-    expect(classCars(0, GARAGE)).toEqual(GARAGE.slice(0, FREE_CARS));
-    expect(CLASS_SIZE).toBe(FREE_CARS);
+    expect(classCars(0, GARAGE).slice(0, FREE_CARS)).toEqual(GARAGE.slice(0, FREE_CARS));
+    // balanced with any number of cars: one more or less, none left out, none twice
+    for (let n = 5; n <= 200; n++) {
+      const cars = Array.from({ length: n }, (_, i) => i);
+      const parts = CHAMPIONSHIPS.map((_, i) => classCars(i, cars));
+      expect(parts.flat(), `${n} cars`).toEqual(cars);
+      const sizes = parts.map((p) => p.length);
+      expect(Math.max(...sizes) - Math.min(...sizes), `${n} cars`).toBeLessThanOrEqual(1);
+    }
     expect(classCars(-1, GARAGE)).toEqual([]);
     // each class is faster than the one before: its slowest car is at least as fast as the fastest of the class below
-    const pace = (id: string) => { const l = carRecord(GARAGE.find((c) => c.id === id)!).laps; return l.monaco.lap! + l.monza.lap!; };
+    const pace = (id: string) => { const l = carRecord(carById(id)).laps; return l.monaco.lap! + l.monza.lap!; };
     for (let i = 1; i < CHAMPIONSHIPS.length; i++) {
       expect(pace(classCars(i, GARAGE)[0].id)).toBeLessThanOrEqual(pace(classCars(i - 1, GARAGE).slice(-1)[0].id));
     }
@@ -69,10 +81,12 @@ describe('the series', () => {
     const free = new Set(GARAGE.slice(0, FREE_CARS).map((c) => c.id));
     expect(eligibleCars(0, GARAGE, free)).toHaveLength(FREE_CARS);
     expect(eligibleCars(1, GARAGE, free)).toEqual([]);
-    const one = new Set([...free, GARAGE[FREE_CARS].id]);
-    expect(eligibleCars(1, GARAGE, one).map((c) => c.id)).toEqual([GARAGE[FREE_CARS].id]);
-    // the first car of class k is (k-1) x 10 cars into the locked ones: 15, 165, 315, 465 points
-    expect([1, 2, 3, 4].map((k) => ((k * CLASS_SIZE - FREE_CARS) + 1) * CAR_COST)).toEqual([15, 165, 315, 465]);
+    const first = classCars(1, GARAGE)[0].id;
+    expect(eligibleCars(1, GARAGE, new Set([...free, first])).map((c) => c.id)).toEqual([first]);
+    // the second one is near, and the last opens with a fifth of the garage still to come
+    const at = CHAMPIONSHIPS.map((_, k) => (GARAGE.indexOf(classCars(k, GARAGE)[0]) - FREE_CARS + 1) / (GARAGE.length - FREE_CARS));
+    expect(at[1]).toBeLessThan(0.15);
+    expect(at[4]).toBeLessThan(0.8);
   });
 
   it('a circuit asks more with more corners per kilometre, a narrower road, walls, and laps the reference AI could not keep clean', () => {
@@ -87,7 +101,6 @@ describe('the series', () => {
     expect(uncleanShare('monza')).toBeGreaterThanOrEqual(0);
     expect(uncleanShare('monza')).toBeLessThanOrEqual(1);
     expect(uncleanShare('no-such-track')).toBe(1);
-    expect(uncleanShare('monza', [])).toBe(0);
   });
 
   it('the calendars: every circuit raced once, from the simplest to the most demanding, the last series between the walls', () => {
@@ -119,8 +132,8 @@ describe('the series', () => {
   it('every round lasts 4 to 8 minutes with any car of its class', () => {
     CALENDARS.forEach((calendar, i) => {
       for (const car of classCars(i, GARAGE)) {
-        for (const r of roundsFor(calendar, car)) {
-          const min = raceMinutes(r.laps, carRecord(car).laps[r.track]?.lap);
+        for (const r of roundsFor(calendar, refLaps(car))) {
+          const min = raceMinutes(r.laps, carRecord(carById(car.id)).laps[r.track]?.lap);
           expect(min, `${car.id} ${r.track}`).toBeGreaterThanOrEqual(4);
           expect(min, `${car.id} ${r.track}`).toBeLessThanOrEqual(8);
         }
@@ -138,28 +151,27 @@ describe('the series', () => {
     expect(ROUND_POINTS).toEqual([10, 6, 3, 1]);
     expect([1, 2, 3, 4, 5, 0, Number.NaN].map(roundPoints)).toEqual([10, 6, 3, 1, 0, 0, 0]);
     expect(CHAMPION_BONUS).toEqual({ facile: 10, medio: 15, difficile: 20, esperto: 25 });
-    expect(CHAMPION_BONUS.esperto).toBeLessThanOrEqual(CAR_COST * 1.7);
+    expect(CHAMPION_BONUS.esperto).toBeLessThanOrEqual((GARAGE.length - FREE_CARS) * CAR_COST * 0.04);
   });
 
-  it('garage pacing: the rounds pay like any race, the five prizes on MEDIO are a ninth of the garage', () => {
+  it('garage pacing: the rounds pay like any race, the five prizes on MEDIO are a small part of the garage', () => {
     const total = (GARAGE.length - FREE_CARS) * CAR_COST;
-    expect(total).toBe(660);
-    expect((CHAMPIONSHIPS.length * CHAMPION_BONUS.medio) / total).toBeCloseTo(75 / 660);
+    expect((CHAMPIONSHIPS.length * CHAMPION_BONUS.medio) / total).toBeLessThanOrEqual(75 / 660);
     // winning each championship once on MEDIO with the fastest car of its class: points and minutes, series by series
     const km = (key: string) => FACTS.find((f) => f.key === key)!.length / 1000;
     const series = CALENDARS.map((calendar, i) => {
       const car = classCars(i, GARAGE).slice(-1)[0];
-      const rounds = roundsFor(calendar, car);
+      const rounds = roundsFor(calendar, refLaps(car));
       return {
         points: rounds.reduce((sum, r) => sum + r.laps * km(r.track) * raceMultiplier(1, 'medio'), 0),
-        minutes: rounds.reduce((sum, r) => sum + raceMinutes(r.laps, carRecord(car).laps[r.track]?.lap)!, 0),
+        minutes: rounds.reduce((sum, r) => sum + raceMinutes(r.laps, carRecord(carById(car.id)).laps[r.track]?.lap)!, 0),
       };
     });
-    /** minutes of championships won in a row until the garage is full */
+    /** minutes of championships won in a row until the garage is full; a second time round there is no prize */
     const minutesToFull = (bonus: number): number => {
       let points = 0, minutes = 0;
-      for (const s of series) {
-        const pays = s.points + bonus;
+      for (let i = 0; i < 100; i++) {
+        const s = series[i % series.length], pays = s.points + (i < series.length ? bonus : 0);
         if (points + pays >= total) return minutes + s.minutes * ((total - points) / pays);
         points += pays;
         minutes += s.minutes;
@@ -167,11 +179,11 @@ describe('the series', () => {
       return Infinity;
     };
     const without = minutesToFull(0), withPrize = minutesToFull(CHAMPION_BONUS.medio);
-    // about two hours of championships won on MEDIO fill the garage: the prizes take some ten minutes off
-    expect(without).toBeGreaterThan(110);
-    expect(without).toBeLessThan(135);
+    // about two hours of championships won on MEDIO fill a garage of 660 points: the prizes take some ten minutes off
+    expect(without).toBeGreaterThan(110 * (total / 660));
+    expect(without).toBeLessThan(135 * (total / 660));
     expect(withPrize).toBeLessThan(without);
-    expect(without - withPrize).toBeLessThan(15);
+    expect(without - withPrize).toBeLessThan(15 * (total / 660));
   });
 });
 
@@ -543,8 +555,8 @@ describe('the race of a round', () => {
     const race = championshipRace(address('pista=bahrain&campionato=1'), store);
     if (!race || race === 'gone') throw new Error('no round');
     const track = new Track(TRACK_ANELLO);
-    const car = new Car(GARAGE[0].params);
-    const field = new RaceField(track, { car, sim: new Sim(car, track), entry: GARAGE[0] }, 3, 2, race.drivers, 'medio', 1, race.skills);
+    const car = new Car(carById(GARAGE[0].id).params);
+    const field = new RaceField(track, { car, sim: new Sim(car, track), entry: carById(GARAGE[0].id) }, 3, 2, race.drivers, 'medio', 1, race.skills);
     const rivals = field.racers.filter((r) => r !== field.player);
     expect(rivals.map((r) => r.driver.id)).toEqual(race.drivers.map((d) => d.id));
     expect(rivals.map((r) => r.skill)).toEqual(race.skills);

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, it } from 'vitest';
-import { REAL_CARS } from '../src/realCars/data';
+import { REAL_CARS } from '../src/realCars/catalogue';
 import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';

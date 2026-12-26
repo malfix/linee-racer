@@ -5,7 +5,7 @@ import { loadItem, putItem } from '../storage/store';
  * Interface language: Italian (the source texts) or English.
  *
  * The game is written in Italian; English is applied on top:
- *  - car texts by car id (carTagline / carDescription)
+ *  - car texts from the car's own file, which has both (carTagline / carDescription)
  *  - everything else by the Italian text itself (UI_EN): `t()` in code, and
  *    `watchTranslate()` on the DOM, which translates the text nodes of the
  *    menus, pause screen and messages as they are rendered. Values that
@@ -72,9 +72,8 @@ const norm = (s: string) => s.replace(NUM, '{n}');
 const exact = new Map<string, string>();
 const upper = new Map<string, string>();
 const templates: { re: RegExp; out: string; kinds: ('n' | 'x')[] }[] = [];
-/** word rules for spec lines, and the car texts by car id: empty until the English texts are loaded */
+/** word rules for spec lines: empty until the English texts are loaded */
 let WORDS_EN: readonly (readonly [RegExp, string])[] = [];
-let CARS_EN: Record<string, { trait?: string; description?: string }> = {};
 
 function install(en: typeof import('./english')): void {
   for (const [it, text] of en.UI_EN) {
@@ -93,7 +92,6 @@ function install(en: typeof import('./english')): void {
     upper.set(k.toUpperCase(), norm(text).toUpperCase().replace(/\{N\}/g, '{n}'));
   }
   WORDS_EN = en.WORDS_EN;
-  CARS_EN = en.CARS_EN;
 }
 
 let english: Promise<void> | null = null;
@@ -179,8 +177,8 @@ export function t(it: string): string {
 }
 
 // ---------- car texts ----------
-export function carDescription(c: { id: string; description: string }): string {
-  return (lang === 'en' && CARS_EN[c.id]?.description) || c.description;
+export function carDescription(c: { description: string; en: { description: string } }): string {
+  return lang === 'en' ? c.en.description : c.description;
 }
 
 /**
@@ -190,9 +188,8 @@ export function carDescription(c: { id: string; description: string }): string {
  * posteriore · motore centrale e trazione posteriore" is "1983 · motore
  * centrale e trazione posteriore"). In the language asked for, ready to show.
  */
-export function carTagline(c: { id: string; layout: string; real?: { trait: string } }, l: Lang = lang): string {
-  const raw = (l === 'en' && CARS_EN[c.id]?.trait) || c.real?.trait || '';
-  const trait = l === 'en' ? raw : raw.toLowerCase();
+export function carTagline(c: { layout: string; real: { trait: string }; en: { trait: string } }, l: Lang = lang): string {
+  const trait = l === 'en' ? c.en.trait : c.real.trait.toLowerCase();
   const said = trait.toLowerCase();
   const parts = c.layout.split(' · ')
     .map((p) => (l === 'en' ? translateText(p) : p))

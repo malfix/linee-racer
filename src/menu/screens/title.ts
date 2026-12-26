@@ -33,14 +33,13 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   // cars unlocked and not seen in the garage yet, or else how far the next one is
   const prog = garageProgress();
   const news = garageNews(prog);
-  const newest = GARAGE[news.open[news.open.length - 1]];
-  const garageLine = news.fresh.size > 1 ? `${news.fresh.size} NUOVE AUTO · FINO A ${newest.name}`
-    : news.fresh.size === 1 ? `NUOVA AUTO: ${newest.name}` : nextCarLine(prog);
+  const garageLine = news.newest === null ? nextCarLine(prog)
+    : news.fresh.size > 1 ? `${news.fresh.size} NUOVE AUTO · FINO A ${GARAGE[news.newest].name}` : `NUOVA AUTO: ${GARAGE[news.newest].name}`;
   // the championship in progress or just finished, or what there is to win
   const series = titleLine(loadChampionship(), loadRecord());
   const el = screen(`
       <div class="logo">LINEE RACER</div>
-      <div class="car-hero">${carDrawing(quickCar, drawSpan)}<div class="speedlines"></div></div>
+      <div class="car-hero">${carDrawing(quickCar.id, drawSpan)}<div class="speedlines"></div></div>
       ${physicsNews() ? `<div class="note news physics-news" role="status">${PHYSICS_NEWS}</div>` : ''}
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>

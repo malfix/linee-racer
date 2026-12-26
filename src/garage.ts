@@ -1,5 +1,4 @@
-import { CARS, type CarEntry } from './cars';
-import { carRecord } from './carData';
+import { CAR_INDEX, type CarInfo } from './carIndex';
 import { isOldPhysics, physicsEraOf } from './physicsEra';
 import type { Difficulty } from './opponents';
 import { KEYS, recordPrefix } from './storage/keys';
@@ -7,8 +6,8 @@ import { browserStore, loadItem, loadJson, saveItem, storedKeys, type Store } fr
 
 /**
  * The garage: every car in order of pace, slowest first, and one garage for
- * every track. The first FREE_CARS are open from the start; the others open
- * one at a time, slowest first, every CAR_COST points.
+ * every track. Ten cars are open from the start (FREE_IDS); the others open
+ * one at a time, slowest first, every so many points (carCost).
  *
  * Points are kilometres of valid laps: a lap is worth its length in km, on
  * any track and with any open car. A race against the AI taken to the flag
@@ -17,14 +16,38 @@ import { browserStore, loadItem, loadJson, saveItem, storedKeys, type Store } fr
  * per kilometre exactly like a long one.
  *
  * The order comes from simulated laps, so it moves whenever the physics, the
- * AI or a spec sheet changes. An unlocked car is therefore saved by id and
- * stays unlocked wherever the car ends up in a later order: unlocks only grow.
+ * AI or a spec sheet changes, and new cars slip in anywhere. An open car is
+ * therefore saved by id and stays open wherever it ends up in a later order:
+ * what is open only grows, and points are never taken back.
  */
 
 /** cars open from the start */
 export const FREE_CARS = 10;
-/** points that open one more car */
-export const CAR_COST = 15;
+/**
+ * Which ones: a list, not "the first ten of the order", so that a slower car
+ * added later opens with the points like the others and locks none of these.
+ * They were the ten slowest when the garage was first published with one order
+ * for every track.
+ */
+const FREE_IDS = [
+  'mini-cooper-s', 'mercedes-g63-6x6', 'vw-golf-gti-mk1', 'mustang-boss-302', 'porsche-959-dakar',
+  'mercedes-300sl', 'jaguar-e-type', 'shelby-gt500-1967', 'renault-5-turbo-2', 'bmw-m3-e30',
+];
+
+/** a car never costs more than this (points) */
+const TOP_COST = 15;
+/** what a large garage costs in all, about (points): some 175 clean laps, or 20 three-lap wins on MEDIO */
+const WHOLE_GARAGE = 880;
+
+/**
+ * Points that open one more car. The whole garage asks for about the same
+ * driving however many cars it has, so with more cars each costs less: 15
+ * points up to 70 cars (54 cars: 660 in all), 10 with 100, 8 with 124 (912).
+ * It never goes up when cars are added: points already earned open more, never fewer.
+ */
+export function carCost(cars: number): number {
+  return Math.max(1, Math.min(TOP_COST, Math.round(WHOLE_GARAGE / Math.max(1, cars - FREE_CARS))));
+}
 
 /** how far each difficulty reaches down the order of arrival: one more place pays at each level */
 const LEVEL: Record<Difficulty, number> = { facile: 1, medio: 2, difficile: 3, esperto: 4 };
@@ -49,14 +72,14 @@ export function raceBonusPoints(position: number, difficulty: Difficulty, laps: 
 }
 
 /** pace of a car: AI flying laps on Monaco + Monza (s), lower = faster */
-function paceOf(c: CarEntry): number {
-  const laps = carRecord(c).laps;
-  const m = laps.monaco?.lap, z = laps.monza?.lap;
-  return m != null && z != null ? m + z : Infinity; // no lap data: counted among the slowest
+function paceOf({ laps: { monaco, monza } }: CarInfo): number {
+  return monaco !== null && monza !== null ? monaco + monza : Infinity; // no lap data: counted among the slowest
 }
 
 /** all cars, slowest first */
-export const GARAGE: CarEntry[] = [...CARS].sort((a, b) => paceOf(b) - paceOf(a) || a.name.localeCompare(b.name));
+export const GARAGE: readonly CarInfo[] = [...CAR_INDEX].sort((a, b) => (paceOf(a) === paceOf(b) ? 0 : paceOf(b) - paceOf(a)) || a.name.localeCompare(b.name));
+/** points that open one more car today */
+export const CAR_COST = carCost(GARAGE.length);
 
 // what the garage saves, and where (src/storage/keys.ts)
 const KEY = KEYS.completed;
@@ -165,17 +188,26 @@ function loadProgress(ls: Store | null): Progress {
   return out;
 }
 
+/** false while an older save could not be brought over */
+const upToDate = (ls: Store): boolean => (Number(loadItem(VERSION_KEY, ls)) || 0) >= SAVE_VERSION;
+
 const saveProgress = (ls: Store, p: Progress): boolean =>
   saveItem(PROGRESS_KEY, JSON.stringify({ punti: round3(p.points), auto: p.cars }), ls);
 
+/** the cars of an order that are open from the start (an order without them: its slowest) */
+function freeCars(order: readonly string[]): string[] {
+  const free = FREE_IDS.filter((id) => order.includes(id));
+  return [...free, ...order.filter((id) => !free.includes(id)).slice(0, FREE_CARS - free.length)];
+}
+
 /**
- * The open cars of an order: those saved as open, the free ones, and as many
- * more as the points pay for, slowest first.
+ * The open cars of an order, in the order they were opened: the free ones,
+ * those saved as open, and as many more as the points pay for, slowest first.
  */
 function openCars(p: Progress, order: readonly string[]): Set<string> {
   const known = new Set(order);
-  const open = new Set([...p.cars.filter((id) => known.has(id)), ...order.slice(0, FREE_CARS)]);
-  const target = Math.min(order.length, FREE_CARS + Math.floor(p.points / CAR_COST + 1e-9));
+  const open = new Set([...freeCars(order), ...p.cars.filter((id) => known.has(id))]);
+  const target = Math.min(order.length, FREE_CARS + Math.floor(p.points / carCost(order.length) + 1e-9));
   for (const id of order) {
     if (open.size >= target) break;
     open.add(id);
@@ -187,38 +219,50 @@ function openCars(p: Progress, order: readonly string[]): Set<string> {
 export interface GarageProgress {
   /** points earned so far */
   points: number;
-  /** ids of the open cars */
+  /** ids of the open cars, in the order they were opened */
   open: Set<string>;
   /** the car that opens next (the slowest one still locked), null when everything is open */
-  next: CarEntry | null;
-  /** points of the current step already earned, 0..CAR_COST */
+  next: CarInfo | null;
+  /** points of a step: what one more car costs */
+  cost: number;
+  /** points of the current step already earned, 0..cost */
   have: number;
   /** points still missing for `next` */
   need: number;
 }
 
-function progressOf(p: Progress, garage: readonly CarEntry[]): GarageProgress {
-  const open = openCars(p, garage.map((c) => c.id));
+function progressOf(p: Progress, garage: readonly CarInfo[]): GarageProgress {
+  const open = openCars(p, garage.map((c) => c.id)), cost = carCost(garage.length);
   const next = garage.find((c) => !open.has(c.id)) ?? null;
   // cars kept from an older save or order can be more than the points pay for: the next one waits for them
-  const need = next ? Math.max(0, (open.size - FREE_CARS + 1) * CAR_COST - p.points) : 0;
-  return { points: p.points, open, next, need, have: next ? Math.max(0, CAR_COST - need) : CAR_COST };
+  const need = next ? Math.max(0, (open.size - FREE_CARS + 1) * cost - p.points) : 0;
+  return { points: p.points, open, next, cost, need, have: next ? Math.max(0, cost - need) : cost };
 }
 
 /** `garage` is the order to use (the current one; another one in the tests) */
-export function garageProgress(garage: readonly CarEntry[] = GARAGE): GarageProgress {
+export function garageProgress(garage: readonly CarInfo[] = GARAGE): GarageProgress {
   const ls = storage();
   migrateSave(ls);
-  return progressOf(loadProgress(ls), garage);
+  const p = loadProgress(ls), g = progressOf(p, garage);
+  // More open than was saved: the game has more cars than when the points were earned, and each costs less.
+  // What has been shown as open is saved at once, or the next cars added could take its place
+  const had = new Set([...p.cars, ...freeCars(garage.map((c) => c.id))]);
+  if (ls && upToDate(ls) && [...g.open].some((id) => !had.has(id))) saveProgress(ls, { points: p.points, cars: [...new Set([...p.cars, ...g.open])] });
+  return g;
+}
+
+/** points still missing for each locked car: they open one at a time, slowest first */
+export function missingPoints(g: GarageProgress, garage: readonly CarInfo[] = GARAGE): Map<string, number> {
+  return new Map(garage.filter((c) => !g.open.has(c.id)).map((c, k) => [c.id, Math.ceil(g.need + k * g.cost - 1e-9)]));
 }
 
 /** how many cars are open */
-export function unlockedCount(garage: readonly CarEntry[] = GARAGE): number {
+export function unlockedCount(garage: readonly CarInfo[] = GARAGE): number {
   return garageProgress(garage).open.size;
 }
 
 /** the ids of every open car */
-export function unlockedIds(garage: readonly CarEntry[] = GARAGE): Set<string> {
+export function unlockedIds(garage: readonly CarInfo[] = GARAGE): Set<string> {
   return garageProgress(garage).open;
 }
 
@@ -235,12 +279,12 @@ export function pointsGained(total: number, earned: number): number {
 /** "PROSSIMA AUTO: <name> · 9 / 15 PUNTI", the one line every screen uses for the way to the next car */
 export function nextCarLine(g: GarageProgress = garageProgress()): string {
   return g.next
-    ? `PROSSIMA AUTO: ${g.next.name.toUpperCase()} · ${Math.floor(g.have + 1e-9)} / ${CAR_COST} PUNTI`
+    ? `PROSSIMA AUTO: ${g.next.name.toUpperCase()} · ${Math.floor(g.have + 1e-9)} / ${g.cost} PUNTI`
     : 'TUTTE LE AUTO SBLOCCATE';
 }
 
 /** whether a car can be driven */
-export function isUnlocked(carId: string, garage: readonly CarEntry[] = GARAGE): boolean {
+export function isUnlocked(carId: string, garage: readonly CarInfo[] = GARAGE): boolean {
   return garageProgress(garage).open.has(carId);
 }
 
@@ -249,12 +293,12 @@ export function isUnlocked(carId: string, garage: readonly CarEntry[] = GARAGE):
  * first, or null when the progress could not be saved: a car is never
  * announced and then found locked again.
  */
-export function awardPoints(points: number, garage: readonly CarEntry[] = GARAGE): CarEntry[] | null {
+export function awardPoints(points: number, garage: readonly CarInfo[] = GARAGE): CarInfo[] | null {
   const ls = storage();
   if (!ls || !Number.isFinite(points) || points < 0) return null;
   migrateSave(ls);
   // an older save that could not be brought over is not written on top of: the cars it holds would be lost
-  if ((Number(loadItem(VERSION_KEY, ls)) || 0) < SAVE_VERSION) return null;
+  if (!upToDate(ls)) return null;
   const p = loadProgress(ls);
   const order = garage.map((c) => c.id);
   const before = openCars(p, order);
@@ -276,6 +320,8 @@ function chain(order: readonly string[], done: ReadonlySet<string>, kept: Readon
 
 /** a win saved before the difficulty and the length of a race were: counted as the smallest one, a lap of a short track on facile */
 const LEGACY_WIN_POINTS = 3;
+/** and what a car cost then: a save that comes late is worth what it was worth to the others */
+const LEGACY_CAR_COST = 15;
 
 const migrated = new WeakSet<Store>();
 
@@ -320,20 +366,22 @@ export function migrateSave(ls: Store | null = storage()): void {
     if (loadItem(PROGRESS_KEY, ls) === null) {
       const order = GARAGE.map((c) => c.id);
       const known = new Set(order);
+      // the run of open cars is read among the cars there were
+      const then = order.filter((id) => ORDER_V0.includes(id));
       const had = new Set<string>();
       for (const track of new Set([...tracks, ...Object.keys(kept)])) {
         const mine = new Set(kept[track] ?? []);
         const done = completedCars(track, ls);
         if (!mine.size && !done.size) continue;
-        for (const id of order.slice(0, chain(order, done, mine))) had.add(id);
+        for (const id of then.slice(0, chain(then, done, mine))) had.add(id);
         for (const id of mine) had.add(id);
       }
       const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
       const driven = stats.reduce((sum, { s }) => sum + num(s.distanceKm) + Math.round(num(s.wins)) * LEGACY_WIN_POINTS, 0);
       if (had.size || driven > 0) {
-        const cars = new Set([...had, ...order.slice(0, FREE_CARS)]);
+        const cars = new Set([...had, ...freeCars(order)]);
         const before = [...cars].filter((id) => known.has(id)).length;
-        const p: Progress = { points: round3(Math.max(driven, (before - FREE_CARS) * CAR_COST)), cars: [...cars] };
+        const p: Progress = { points: round3(Math.max(driven, (before - FREE_CARS) * LEGACY_CAR_COST)), cars: [...cars] };
         const now = openCars(p, order);
         p.cars = [...new Set([...p.cars, ...now])];
         put(PROGRESS_KEY, JSON.stringify({ punti: p.points, auto: p.cars }));

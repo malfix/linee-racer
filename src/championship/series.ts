@@ -1,5 +1,4 @@
-import { carRecord } from '../carData';
-import { CARS, type CarEntry } from '../cars';
+import { uncleanShare } from '../carIndex';
 import type { Difficulty } from '../opponents';
 import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
 
@@ -7,7 +6,7 @@ import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
  * The championships: five series of races, from the slowest cars on the
  * simplest circuits to the fastest on the most demanding ones. Nothing here
  * is a list written by hand except the names: the classes are the garage
- * order (the pace measured in src/data/carData.json) cut in tens, and the
+ * order (the pace measured in src/data/carData) cut in equal parts, and the
  * calendars are the circuits sorted by how much they ask of a driver
  * (trackDemand), each circuit raced once.
  *
@@ -39,13 +38,16 @@ export const CHAMPIONSHIPS: readonly Championship[] = [
 ];
 
 // ---------- classes ----------
-/** cars of a class: the garage order, slowest first, cut in tens */
-export const CLASS_SIZE = 10;
-
-/** the cars that may be entered in championship `index`: its ten of the garage order (the last class takes what is left) */
+/**
+ * The cars that may be entered in championship `index`: the garage order,
+ * slowest first, cut in as many equal parts as there are championships (one
+ * car more or less when it does not divide). Cars added later move the cuts:
+ * a championship in progress keeps the car it was entered with (it is in the
+ * save, src/championship/save.ts), whatever class that car is in now.
+ */
 export function classCars<C>(index: number, garage: readonly C[]): C[] {
-  const last = index >= CHAMPIONSHIPS.length - 1;
-  return index < 0 ? [] : garage.slice(index * CLASS_SIZE, last ? garage.length : (index + 1) * CLASS_SIZE);
+  const cut = (k: number) => Math.round((k * garage.length) / CHAMPIONSHIPS.length);
+  return index < 0 || index >= CHAMPIONSHIPS.length ? [] : garage.slice(cut(index), cut(index + 1));
 }
 
 /** of those, the ones the player has open: a championship needs its cars, and nothing else */
@@ -81,13 +83,6 @@ export function trackDemand(t: TrackFacts, uncleanShare: number): number {
   return perKm + Math.max(0, WIDE_ROAD - t.avgWidth) * 0.5 + (t.walls ? 2 : 0) + 10 * uncleanShare;
 }
 
-/** share of the cars whose reference AI lap of a circuit left the road, touched a wall or was not completed */
-export function uncleanShare(trackKey: string, cars: readonly CarEntry[] = CARS): number {
-  if (!cars.length) return 0;
-  const bad = cars.filter((c) => { const l = carRecord(c).laps[trackKey]; return !l || l.lap === null || !l.clean; }).length;
-  return bad / cars.length;
-}
-
 /**
  * The circuits of each championship, in the order they are raced: all the
  * circuits sorted from the least to the most demanding and dealt out in
@@ -116,9 +111,9 @@ export function buildCalendars(
 /** a round of a championship as it is driven */
 export interface Round { track: string; laps: number }
 
-/** the rounds of a calendar for a car: the laps that make each one last about ROUND_MINUTES with it */
-export function roundsFor(calendar: readonly string[], car: CarEntry): Round[] {
-  return calendar.map((track) => ({ track, laps: lapsForMinutes(ROUND_MINUTES, carRecord(car).laps[track]?.lap) }));
+/** the rounds of a calendar for a car, from its reference laps: the laps that make each one last about ROUND_MINUTES with it */
+export function roundsFor(calendar: readonly string[], refLap: (track: string) => number | null | undefined): Round[] {
+  return calendar.map((track) => ({ track, laps: lapsForMinutes(ROUND_MINUTES, refLap(track)) }));
 }
 
 // ---------- rules ----------
@@ -135,7 +130,7 @@ export function roundPoints(position: number): number {
 
 /**
  * Garage points for winning a championship, once per championship and
- * difficulty: at most a car and two thirds (a car is 15 points). All five won
- * once on MEDIO are 75 points of the garage's 660.
+ * difficulty. All five won once on MEDIO are 75 points: about a tenth of the
+ * whole garage (carCost, src/garage.ts).
  */
 export const CHAMPION_BONUS: Readonly<Record<Difficulty, number>> = { facile: 10, medio: 15, difficile: 20, esperto: 25 };

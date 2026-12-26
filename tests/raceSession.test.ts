@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CARS } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { driverById } from '../src/drivers';
 import { COUNTDOWN, RaceField } from '../src/opponents';
 import { Car } from '../src/physics/car';
@@ -37,7 +37,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 function control(opts: { state?: RaceState; gearbox?: 'manuale' | 'automatico' } = {}) {
   const state = opts.state ?? raceState();
-  const car = new Car(CARS[0].params);
+  const car = new Car(carById('ferrari-f2004').params);
   const sim = new Sim(car, track);
   const calls: string[] = [];
   const log = (name: string) => () => { calls.push(name); };
@@ -151,7 +151,7 @@ describe('restart in the middle of a race', () => {
   it('everybody is back on the grid with the countdown to run, and nothing of the race or of its flag is left', () => {
     const c = control({ gearbox: 'manuale' });
     const { state, car, sim } = c;
-    const field = new RaceField(track, { car, sim, entry: CARS[0], driver: driverById('nauda') }, 3, 2, undefined, 'medio');
+    const field = new RaceField(track, { car, sim, entry: carById('ferrari-f2004'), driver: driverById('nauda') }, 3, 2, undefined, 'medio');
     state.field = field;
     const models = field.racers.slice(1).map((r) => ({ r, m: { seen: [] as unknown[], update(carOf: unknown) { this.seen.push(carOf); } } }));
     state.rivalCars = models as never;

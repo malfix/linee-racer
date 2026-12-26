@@ -1,4 +1,4 @@
-import type { CarEntry } from '../cars';
+import type { CarInfo } from '../carIndex';
 import { GARAGE, garageProgress } from '../garage';
 import { DRIVERS } from '../drivers';
 import { lastCarId } from '../setup';
@@ -22,7 +22,7 @@ export const carStart = (): number => {
  * links and demos and tests use them, but nothing it does is the player's to
  * keep (no points, no records, no statistics).
  */
-export const sessionCar = (asked: string | null): { car: CarEntry; guest: boolean } => {
+export const sessionCar = (asked: string | null): { car: CarInfo; guest: boolean } => {
   const { open } = garageProgress();
   const car = GARAGE.find((c) => c.id === asked) ?? GARAGE[carStart()];
   return { car, guest: !open.has(car.id) };

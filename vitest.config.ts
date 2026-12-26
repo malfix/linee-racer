@@ -1,4 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config';
+import { carFiles } from './tools/carPlugin';
 
 /**
  * The test suite: only tests/. Without this, vitest collects every *.test.ts
@@ -7,6 +8,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
  * The generators have their own configuration: tools/vitest.gen.config.ts.
  */
 export default defineConfig({
+  // the index of the cars (virtual:cars)
+  plugins: [carFiles()],
   test: {
     include: ['tests/**/*.test.ts'],
     // the English texts, which the game loads on demand: there before any test asks for a translation

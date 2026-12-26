@@ -1,9 +1,8 @@
 # Le linee delle auto
 
-Sette auto (Mini Cooper S, Ferrari Testarossa, Ferrari 348 TB, Ferrari 550
-Maranello, Ferrari 250 GTO, Ferrari F2004 e Ferrari F1-75) hanno un **modello a linee**: un
-disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
-Le altre 47 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
+Delle <!--n:cars-->54<!--/--> auto del gioco, <!--n:drawn-->7<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->47<!--/-->) hanno la
+forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
 
@@ -104,10 +103,15 @@ sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzion
 sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
 
-## Aggiungere un'auto
+## Aggiungere un disegno
+
+L'auto deve già esserci ([AUTO.md](AUTO.md)).
 
 1. Il file in `tools/carLines/`, e la riga in `tools/carLines.gen.test.ts`.
 2. `npm run cars:lines`, poi `?vetrina=<id>&solo=nuovo` e `&solo=attuale` per il
    confronto.
 3. Se viene da un modello altrui: licenza che permetta opere derivate, `credit`
-   nella ricetta, la voce in `src/menu/screens/credits.ts` e in `LICENSE.md`.
+   nella ricetta e la voce in `LICENSE.md`. La schermata CREDITI e la scheda
+   dell'auto lo leggono dal file del disegno.
+4. `npm run cars:docs`. Il disegno si scarica solo con la sua auto: non c'è altro
+   da registrare.

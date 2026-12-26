@@ -7,7 +7,7 @@
  */
 import { describe, it } from 'vitest';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { Car } from '../src/physics/car';
 import { allWings, bodyOffset } from '../src/render/carShape';
 import { carRecord } from '../src/carData';

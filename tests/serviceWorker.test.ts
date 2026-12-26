@@ -130,6 +130,19 @@ describe('service worker', () => {
     expect(stores.get(`linee-racer-${ID}`)?.map.size).toBe(FILES.length);
   });
 
+  it('a deploy downloads only what it changed: the hashed files already stored are copied', async () => {
+    const files = [...FILES.filter((f) => !f.includes('race-')), 'assets/race-n3.js'];
+    server.set(`${SCOPE}assets/race-n3.js`, { status: 200, body: 'race v2' });
+    const next = boot(buildServiceWorker(swSource, files, 'build2'), server, state, stores);
+    await next.lifecycle('install');
+    expect(next.asked.map((r) => r.url.slice(SCOPE.length)).sort()).toEqual(['', 'assets/race-n3.js', 'icon.svg', 'manifest.webmanifest']);
+    await next.lifecycle('activate');
+    expect([...stores.keys()]).toEqual(['linee-racer-build2']);
+    state.online = false;
+    expect(await next.text('assets/index-a1.js')).toBe('assets/index-a1.js v1');
+    expect(await next.text('assets/race-n3.js')).toBe('race v2');
+  });
+
   it('a missing page visited online does not replace the offline start page', async () => {
     expect((await sw.request('docs/AUTO.md', 'navigate'))?.status).toBe(404); // online the real answer is shown
     state.online = false;

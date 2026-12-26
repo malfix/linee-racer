@@ -36,12 +36,6 @@ export function initGarageSeen(trackKeys: string[], openCount: (trackKey: string
   if (changed) store(ls, seen);
 }
 
-/** garage index of the newest open car when it was not seen yet, else null (`open` = cars open now) */
-export function newCarIndex(trackKey: string, open: number, ls: Store | null = storage()): number | null {
-  const seen = load(ls)[trackKey];
-  return typeof seen === 'number' && Number.isFinite(seen) && open > seen ? open - 1 : null;
-}
-
 /** how many cars were opened since the garage was last seen (`open` = cars open now) */
 export function newCarCount(trackKey: string, open: number, ls: Store | null = storage()): number {
   const seen = load(ls)[trackKey];

@@ -1,15 +1,16 @@
 /**
- * Generates src/data/carData.json: for every car, what the physics measures
+ * Generates src/data/carData/<id>.json: for every car, what the physics measures
  * (0-100, 0-200, top speed, braking, cornering, yaw response), the five
  * ratings and the AI flying-lap times on the built-in tracks.
  *
- *   npm run cars:data
+ *   npm run cars:data                       every car
+ *   CARS=id,id npm run cars:data            only these: a car just added
  *
  * Skipped in the normal test run (it takes a few minutes).
  */
 import { describe, it } from 'vitest';
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { measureCar, type CarPerformance } from '../src/carStats';
 import { carScores } from '../src/carScores';
 import { aiLap } from '../src/lapSim';
@@ -19,12 +20,21 @@ import { Track, TRACK_ANELLO } from '../src/track/track';
 const round = (o: Record<string, number>, d = 3) =>
   Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' && !isNaN(v) ? +v.toFixed(d) : null]));
 
+const OUT = 'src/data/carData';
+
+/** one line per circuit: a change of the physics reads well as a diff */
+const fileText = (d: { perf: unknown; scores: unknown; laps: Record<string, unknown> }): string =>
+  `{\n "perf": ${JSON.stringify(d.perf)},\n "scores": ${JSON.stringify(d.scores)},\n "laps": {\n${
+    Object.entries(d.laps).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n }\n}\n`;
+
 describe.runIf(process.env.GEN_CARS)('car data', () => {
   it('measures every car', () => {
     // the flat test ring (a fixture, not in the game) checks the data is current in realCars.test.ts
     const tracks = [{ key: 'anello', track: new Track(TRACK_ANELLO) }, ...RANKED_TRACKS.map((t) => ({ key: t.key, track: new Track(t.data) }))];
     const only = process.env.CARS?.split(',');
-    const out: Record<string, unknown> = {};
+    const unknown = only?.filter((id) => !CARS.some((c) => c.id === id));
+    if (unknown?.length) throw new Error(`no such car: ${unknown.join(', ')}`);
+    mkdirSync(OUT, { recursive: true });
     for (const c of CARS) {
       if (only && !only.includes(c.id)) continue;
       const t0 = Date.now();
@@ -38,12 +48,8 @@ describe.runIf(process.env.GEN_CARS)('car data', () => {
       // they differ by a point where a score sits on a half
       const stored = round({ ...perf });
       const asRead = Object.fromEntries(Object.entries(stored).map(([k, v]) => [k, v ?? NaN])) as unknown as CarPerformance;
-      out[c.id] = { perf: stored, scores: carScores(asRead), laps };
+      writeFileSync(`${OUT}/${c.id}.json`, fileText({ perf: stored, scores: carScores(asRead), laps }));
       console.log(`${c.name.padEnd(38)} ${Object.entries(laps).map(([k, l]) => `${k} ${l.lap ?? '—'}${l.clean ? '' : '!'}`).join('  ')}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     }
-    // CARS_OUT: write a partial file (parallel runs over subsets, merged afterwards)
-    const file = process.env.CARS_OUT ?? 'src/data/carData.json';
-    if (!process.env.CARS_OUT) mkdirSync('src/data', { recursive: true });
-    writeFileSync(file, JSON.stringify(out, null, 1) + '\n');
   }, 3_600_000);
 });

@@ -65,12 +65,20 @@ describe('what the title screen downloads', () => {
     for (const entry of ['src/main.ts', 'src/menu/menu.ts', 'src/race.ts']) {
       const all = reached(entry);
       expect(all.has('src/i18n/index.ts'), entry).toBe(true);
-      for (const texts of ['src/i18n/english.ts', 'src/i18n/uiEn.ts', 'src/i18n/carsEn.ts']) expect(all.has(texts), `${entry} -> ${texts}`).toBe(false);
+      for (const texts of ['src/i18n/english.ts', 'src/i18n/uiEn.ts']) expect(all.has(texts), `${entry} -> ${texts}`).toBe(false);
     }
     // and the one way to them is the lazy import of the chunk
     expect(sources['../src/i18n/index.ts']).toContain("import('./english')");
   });
 
+  it('the cars are downloaded when they are needed: no page reaches the list of them all', () => {
+    const lazy = Object.keys(sources).filter((f) => /import\((['"])[^'"]+\1\)/.test(sources[f])).map((f) => f.slice(3));
+    for (const entry of ['src/main.ts', 'src/menu/menu.ts', 'src/race.ts', 'src/vetrina.ts', ...lazy]) {
+      const all = reached(entry);
+      for (const list of ['src/realCars/pack.ts', 'src/realCars/catalogue.ts']) expect(all.has(list), `${entry} -> ${list}`).toBe(false);
+      expect([...all].filter((f) => f.startsWith('src/realCars/cars/')), entry).toEqual([]);
+    }
+  });
 
   it('the menu reaches three.js through no import chain', () => {
     expect(chainsTo('src/menu/menu.ts', 'three')).toEqual([]);

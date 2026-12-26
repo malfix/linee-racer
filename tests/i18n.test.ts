@@ -1,8 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { carTagline, enNumber, pickLang, translateText } from '../src/i18n';
 import { UI_EN } from '../src/i18n/uiEn';
-import { CARS_EN } from '../src/i18n/carsEn';
-import { CARS } from '../src/cars';
+import { CARS, CARS_EN, carById } from '../src/realCars/catalogue';
 import { CIRCUITS } from '../src/track/circuits';
 import { DRIVERS } from '../src/drivers';
 import { TRACKS } from '../src/tracks';
@@ -15,11 +14,10 @@ describe('English interface', () => {
     vi.resetModules();
     const fresh = await import('../src/i18n');
     expect(fresh.translateText('GIRO 2 / 5')).toBe('GIRO 2 / 5');
-    expect(fresh.carTagline(CARS[0], 'en')).toBe(fresh.carTagline(CARS[0], 'en').replace(CARS_EN[CARS[0].id].trait, ''));
     await fresh.setLang('en');
     expect(fresh.lang).toBe('en');
     expect(fresh.t('GIRO 2 / 5')).toBe('LAP 2 / 5');
-    expect(fresh.carTagline(CARS[0]).endsWith(CARS_EN[CARS[0].id].trait)).toBe(true);
+    expect(fresh.carTagline(carById('ferrari-f2004')).endsWith(CARS_EN[carById('ferrari-f2004').id].trait)).toBe(true);
     // Italian needs nothing downloaded
     await fresh.setLang('it');
     expect(fresh.t('GIRO 2 / 5')).toBe('GIRO 2 / 5');
@@ -102,8 +100,10 @@ describe('English interface', () => {
       ['8 NUOVE AUTO · FINO A Honda NSX', '8 NEW CARS · UP TO Honda NSX'],
       ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A DIFFICILE: P1 ×4 · P2 ×3 · P3 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON HARD: P1 ×4 · P2 ×3 · P3 ×2 · OTHERS ×1'],
       ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A FACILE: P1 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON EASY: P1 ×2 · OTHERS ×1'],
-      ["1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 5 volte, secondo arrivo e difficoltà. Ogni 15 punti si apre un'auto.",
-        '1 point for every km of valid lap, on any track. In a race the km count up to 5 times, by finishing place and difficulty. Every 15 points a car opens.'],
+      ["Ogni 15 punti si apre un'auto: 1 km di giro valido vale 1 punto, in gara fino a 5, secondo arrivo e difficoltà.",
+        'Every 15 points a car opens: 1 km of valid lap is worth 1 point, in a race up to 5, by finishing place and difficulty.'],
+      ['PAG ▲ ▼ / LB RB 10 AUTO', 'PGUP PGDN / LB RB 10 CARS'],
+      ['9 NUOVE AUTO SBLOCCATE: FINO A HONDA NSX', '9 NEW CARS UNLOCKED: UP TO HONDA NSX'],
       ['GARE · VITTORIE', 'RACES · WINS'],
       ['MIGLIOR ARRIVO', 'BEST FINISH'],
     ];
@@ -226,7 +226,7 @@ describe('English interface', () => {
 
   it('Italian words keep their accent, in capitals too', () => {
     const sources = import.meta.glob<string>(
-      ['../index.html', '../src/*.ts', '../src/menu/**/*.ts', '../src/race/*.ts', '../src/editor/*.ts', '../src/photo/*.ts', '../src/i18n/uiEn.ts', '../src/realCars/data.ts'],
+      ['../index.html', '../src/*.ts', '../src/menu/**/*.ts', '../src/race/*.ts', '../src/editor/*.ts', '../src/photo/*.ts', '../src/i18n/uiEn.ts', '../src/realCars/cars/*.ts'],
       { query: '?raw', import: 'default', eager: true },
     );
     // words that end in an accented vowel, written without it or with an apostrophe in its place

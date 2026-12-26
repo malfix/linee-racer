@@ -3,7 +3,7 @@ import { esc } from '../src/util/html';
 import { keyAction, Nav, NavInput, swipeAction, type NavItem } from '../src/menu/nav';
 import { sessionRecordKey } from '../src/menu/sessionKey';
 import { TrackCache, trackCacheKey } from '../src/menu/trackCache';
-import { initGarageSeen, markGarageSeen, newCarIndex } from '../src/menu/garageNews';
+import { initGarageSeen, markGarageSeen, newCarCount } from '../src/menu/garageNews';
 import { idealLap, sanitizeSetup, sanitizeStats } from '../src/menu/safe';
 import { CONTROLS, controlsTableHtml } from '../src/menu/controls';
 import { allTracks, customEntry, TRACKS } from '../src/tracks';
@@ -294,31 +294,31 @@ describe('garage news', () => {
 
   it('a track met for the first time has no news', () => {
     initGarageSeen(['monaco', 'monza'], (k) => (k === 'monaco' ? 14 : 10), ls);
-    expect(newCarIndex('monaco', 14, ls)).toBeNull();
-    expect(newCarIndex('monza', 10, ls)).toBeNull();
-    expect(newCarIndex('never-seen', 12, ls)).toBeNull();
+    expect(newCarCount('monaco', 14, ls)).toBe(0);
+    expect(newCarCount('monza', 10, ls)).toBe(0);
+    expect(newCarCount('never-seen', 12, ls)).toBe(0);
   });
 
   it('a car unlocked since the last visit is announced once', () => {
     initGarageSeen(['monaco'], () => 10, ls);
-    expect(newCarIndex('monaco', 11, ls)).toBe(10); // garage index of the 11th car
-    expect(newCarIndex('monza', 11, ls)).toBeNull(); // per track
+    expect(newCarCount('monaco', 11, ls)).toBe(1);
+    expect(newCarCount('monza', 11, ls)).toBe(0); // per track
     initGarageSeen(['monaco', 'monza'], () => 11, ls); // a new menu visit does not hide the news
-    expect(newCarIndex('monaco', 11, ls)).toBe(10);
+    expect(newCarCount('monaco', 11, ls)).toBe(1);
     markGarageSeen('monaco', 11, ls);
-    expect(newCarIndex('monaco', 11, ls)).toBeNull();
-    expect(newCarIndex('monaco', 13, ls)).toBe(12);
+    expect(newCarCount('monaco', 11, ls)).toBe(0);
+    expect(newCarCount('monaco', 13, ls)).toBe(2);
   });
 
   it('survives junk in storage and no storage at all', () => {
     ls.setItem('linee-racer:garage-visto', '"ciao"');
-    expect(newCarIndex('monaco', 11, ls)).toBeNull();
+    expect(newCarCount('monaco', 11, ls)).toBe(0);
     ls.setItem('linee-racer:garage-visto', '{"monaco":"x"}');
-    expect(newCarIndex('monaco', 11, ls)).toBeNull();
+    expect(newCarCount('monaco', 11, ls)).toBe(0);
     initGarageSeen(['monaco'], () => 10, ls);
-    expect(newCarIndex('monaco', 11, ls)).toBe(10);
+    expect(newCarCount('monaco', 11, ls)).toBe(1);
     expect(() => { initGarageSeen(['a'], () => 1, null); markGarageSeen('a', 2, null); }).not.toThrow();
-    expect(newCarIndex('a', 2, null)).toBeNull();
+    expect(newCarCount('a', 2, null)).toBe(0);
   });
 });
 

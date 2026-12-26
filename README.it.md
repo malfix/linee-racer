@@ -3,7 +3,7 @@
 *[Read in English](README.md)*
 
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
-54 auto reali leggendarie e 23 circuiti reali.
+<!--n:cars-->54<!--/--> auto reali leggendarie e 23 circuiti reali.
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
@@ -22,7 +22,7 @@ npm run coverage    # gli stessi, con il riepilogo della copertura
 npm run typecheck   # il gioco e i suoi test, poi gli strumenti e la configurazione della build
 npm run lint        # oxlint: poche regole contro gli errori, non sullo stile (.oxlintrc.json)
 npm run build       # controllo dei tipi + build di produzione in dist/
-npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData.json (qualche minuto)
+npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData/ (qualche minuto; CARS=id,id solo alcune)
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 npm run cars:lines  # ridisegna le auto con un modello a linee → src/data/carLines/ (docs/MODELLI.md)
 npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
@@ -44,7 +44,8 @@ in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
   titolo registrato una volta sola. Le schermate vanno in `node_modules/.smoke`.
 - `npm run perf`: il budget di prestazioni. Picchi di draw call, triangoli e
   linee per frame a Monaco, Monza e in gara a Spa, CPU della logica di gioco e
-  JavaScript scaricato da ogni pagina, confrontati con `tools/perf-budget.json`
+  JavaScript e dati scaricati da ogni pagina, e peso di tutto ciò che si
+  scarica per giocare offline, confrontati con `tools/perf-budget.json`
   (la CI fallisce se si supera; `node tools/perf.mjs --write` lo ricalcola
   quando la crescita è voluta).
 - `npm run offline`: dopo una visita il gioco parte senza connessione, una
@@ -69,14 +70,19 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     curve, rettilineo, un **mappamondo** con la posizione del circuito e cosa hai
     fatto lì (giro migliore e con quale auto, giri, km, tempo).
   - **Auto**: il garage, **dalla più lenta alla più veloce** (giro IA a Monaco +
-    Monza). Un garage solo per tutte le piste: le 10 auto più lente sono libere da
-    subito e le altre si aprono una alla volta, dalla più lenta, **ogni 15 punti**.
+    Monza). Un garage solo per tutte le piste: 10 tra le auto più lente sono libere da
+    subito e le altre si aprono una alla volta, dalla più lenta, **ogni <!--n:cost-->15<!--/--> punti**
+    (meno quando il gioco ha più auto, così il garage intero chiede sempre circa la
+    stessa guida: `carCost` in `src/garage.ts`).
     Un punto è un km di giro valido, su qualsiasi pista e con qualsiasi auto aperta.
     In una gara portata alla bandiera i km contano ancora secondo il risultato: ×2
     per la vittoria a FACILE; ×3 e ×2 per i primi due a MEDIO; ×4, ×3 e ×2 per il
     podio a DIFFICILE; ×5, ×4, ×3 e ×2 per i quattro posti a ESPERTO. Il garage
-    intero vale 660 punti: circa 128 giri puliti da soli, o 15 vittorie in gare da
+    intero vale <!--n:total-->660<!--/--> punti: circa <!--n:laps-->128<!--/--> giri puliti da soli, o <!--n:wins-->15<!--/--> vittorie in gare da
     tre giri a MEDIO. Le auto bloccate si vedono, con i punti che mancano.
+    Sinistra e destra cambiano auto, su e giù la categoria (o solo le auto aperte),
+    PagSu / PagGiù e LB / RB vanno di dieci in dieci; con il dito fa lo stesso la
+    riga sopra la scheda.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
   - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
@@ -96,14 +102,13 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
   **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
   - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
-    del garage a decine (le 10 auto libere, poi 10 alla volta; l'ultima classe ha le 14 che
-    restano); i **calendari**
+    del garage diviso in cinque parti uguali (circa <!--n:classSize-->11<!--/--> auto l'una); i **calendari**
     sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
     larghezza, muri, giri che il pilota automatico non tiene puliti) e
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
     finisce sulla sua gara più dura e l'ultima a Monaco.
   - Per iscriverti a un campionato ti serve **un'auto aperta della sua
-    classe**, nient'altro: è il garage a dare il ritmo (15, 165, 315 e 465
+    classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->30, 195, 345, 510<!--/-->
     punti per la prima auto delle classi dalla seconda alla quinta).
   - Le gare sono **monomarca**: i tre avversari guidano la tua stessa auto, e
     sono gli stessi tre piloti per tutta la serie. Ognuno ha la sua forza e la
@@ -249,9 +254,9 @@ l'aderenza è la stessa con o senza.
 
 ## Auto
 
-54 auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
+<!--n:cars-->54<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
 sportive, muscle car, rally, classiche). Ognuna ha una scheda tecnica dai dati
-pubblicati (`src/realCars/data.ts`) che `src/realCars/spec.ts` traduce in parametri
+pubblicati (un file per auto, `src/realCars/cars/`) che `src/realCars/spec.ts` traduce in parametri
 fisici; niente è ritoccato per il gameplay: prestazioni, punteggi e tempi escono
 dalla simulazione. Dettagli, punteggi e tutti i numeri: [docs/AUTO.md](docs/AUTO.md).
 

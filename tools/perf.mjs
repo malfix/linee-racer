@@ -19,10 +19,16 @@
 //  - JS size, gzipped: the whole bundle, and what each page really downloads
 //    before it is usable (the title screen, a race): the game is split in
 //    chunks, so the total alone would neither show nor guard a page's weight
-// --write rewrites the budget from this run (counts +25%, logic ×4 min 80, sizes +15%).
+//  - data size, gzipped: what each page downloads about the cars besides its JS
+//    (the JSON files of src/carFiles.ts and src/render/lineModels.ts), and the
+//    whole download of the service worker (everything the game stores to play
+//    offline, JS included). Moving bytes from JS to JSON shows here
+// --write rewrites the budget from this run (counts +25%, logic ×4 min 80, sizes +15%), except the sizes of the
+// data: their budgets are for the garage to come and are set by hand from a simulated one (tools/simGarage.mjs).
 import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { gameServer, hermetic, launch } from './browser.mjs';
+import { DIST, gameServer, hermetic, launch } from './browser.mjs';
 
 const args = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const write = process.argv.includes('--write');
@@ -55,9 +61,10 @@ await hermetic(context);
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-/** the hashed JS files the current page has asked for */
+/** the hashed JS files the current page has asked for, and the JSON files */
 let asked = new Set();
-page.on('request', (r) => { const m = new URL(r.url()).pathname.match(/\/assets\/([^/]+\.js)$/); if (m) asked.add(m[1]); });
+let askedData = new Set();
+page.on('request', (r) => { const m = new URL(r.url()).pathname.match(/\/assets\/([^/]+\.js(on)?)$/); if (m) (m[2] ? askedData : asked).add(m[1]); });
 
 const measured = {};
 const info = {};
@@ -66,11 +73,25 @@ await page.goto(`${base}?nopad`);
 await page.waitForSelector('.logo', { timeout: 20000 });
 await page.waitForLoadState('networkidle');
 pages.menu = asked;
+/** the data each page asks for before the player touches anything */
+const data = { menu: askedData };
+for (const [name, screen, ready] of [
+  ['garage', 'auto', '.car-card.focus .car-cols'],
+  ['rankings', 'classifiche', '.ranking tr:nth-child(5)'],
+  ['championship', 'campionato&i=0', '#champ-plan'],
+]) {
+  askedData = new Set();
+  await page.goto(`${base}?nopad&schermata=${screen}`);
+  await page.waitForSelector(ready, { timeout: 20000 });
+  await page.waitForLoadState('networkidle');
+  data[name] = askedData;
+}
 for (const s of SCENES) {
   asked = new Set();
+  askedData = new Set();
   await page.goto(`${base}?nopad&${s.url}`);
   await page.waitForFunction(() => window.__lineePerf, null, { timeout: 20000 });
-  if (s.key === 'monaco') pages.race = asked;
+  if (s.key === 'monaco') { pages.race = asked; data.race = askedData; }
   // The entrance first: on a machine that renders in software it outlasts any fixed wait, and a
   // measure taken during it reads no draw calls and only the cold start of the logic. Then so
   // many seconds of the game's own time, whatever the frame rate (race: countdown + start).
@@ -87,7 +108,8 @@ for (const s of SCENES) {
 await browser.close();
 await server.close();
 
-const dist = new URL('../dist/assets/', import.meta.url);
+const site = pathToFileURL(DIST);
+const dist = new URL('assets/', site);
 const js = readdirSync(dist).filter((f) => f.endsWith('.js'));
 const gzipKb = (files) => +(files.reduce((n, f) => n + gzipSync(readFileSync(new URL(f, dist))).length, 0) / 1024).toFixed(1);
 /** a page's own download; unknown names mean the server is not serving dist/ */
@@ -97,14 +119,22 @@ const pageKb = (name, files) => {
   return gzipKb([...files]);
 };
 measured.bundle = { jsGzipKb: gzipKb(js), menuJsGzipKb: pageKb('menu', pages.menu), raceJsGzipKb: pageKb('race', pages.race) };
+const precached = JSON.parse(readFileSync(new URL('sw.js', site), 'utf8').match(/^const PRECACHE = (\[.*\]);$/m)[1]);
+measured.data = {
+  ...Object.fromEntries(Object.entries(data).map(([name, files]) => [`${name}GzipKb`, pageKb(`${name} data`, files)])),
+  offlineGzipKb: +(precached.reduce((n, u) => n + gzipSync(readFileSync(new URL(u === './' ? 'index.html' : u, site))).length, 0) / 1024).toFixed(1),
+};
+for (const [name, files] of Object.entries(data)) if (!files.size) errors.push(`${name}: no data was downloaded (has the measure lost its page?)`);
 
 if (write) {
   const budget = {};
+  const { data: dataBudget } = JSON.parse(readFileSync(BUDGET, 'utf8'));
   for (const [k, m] of Object.entries(measured)) {
-    if (budgetKey(k) !== k) continue; // no budget of its own
+    if (budgetKey(k) !== k || k === 'data') continue; // no budget of its own, or one set by hand
     budget[k] = Object.fromEntries(Object.entries(m).map(([n, v]) => [n,
       n === 'logicMsPerSec' ? Math.max(80, +(v * 4).toFixed(0)) : n.endsWith('GzipKb') ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
   }
+  budget.data = dataBudget;
   writeFileSync(BUDGET, JSON.stringify(budget, null, 2) + '\n');
   console.log('budget written');
 }

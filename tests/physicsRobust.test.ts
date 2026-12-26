@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Car, DEFAULT_CAR, DIFFS, TYRES, type CarInput, type CarParams, type DiffType } from '../src/physics/car';
-import { CARS, carById } from '../src/cars';
+import { CARS, carById } from '../src/realCars/catalogue';
 import { DRIVERS, applyDriver, driverById, reapplyDriverTyres, withDriver } from '../src/drivers';
 
 const DT = 1 / 1000;

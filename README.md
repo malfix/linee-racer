@@ -3,7 +3,7 @@
 *[Leggi in italiano](README.it.md)*
 
 A driving game in the browser: white vector lines on black, realistic physics,
-54 legendary real cars and 23 real circuits.
+<!--n:cars-->54<!--/--> legendary real cars and 23 real circuits.
 
 **▶ Play it: <https://malfix.github.io/linee-racer/>**
 
@@ -23,7 +23,7 @@ npm run coverage    # the same, with a coverage summary
 npm run typecheck   # the game and its tests, then the tools and build configuration
 npm run lint        # oxlint: a small set of rules for mistakes, not style (.oxlintrc.json)
 npm run build       # typecheck + production build in dist/
-npm run cars:data   # re-measure every car + AI laps → src/data/carData.json (a few minutes)
+npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a few minutes; CARS=id,id only some)
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
@@ -45,7 +45,8 @@ Three checks run the built game in a real browser. They need a build
   Screenshots go to `node_modules/.smoke`.
 - `npm run perf`: the performance budget. Peak draw calls, triangles and lines
   per frame on Monaco, Monza and a race at Spa, CPU of the game logic, and the
-  JS each page downloads, against `tools/perf-budget.json` (CI fails above it;
+  JS and the data each page downloads, and the size of the whole offline
+  download, against `tools/perf-budget.json` (CI fails above it;
   `node tools/perf.mjs --write` re-bases it when the growth is wanted).
 - `npm run offline`: after one visit the game starts without a connection, a
   missing page does not replace it, and a new deploy replaces the old cache.
@@ -68,16 +69,20 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     straights, a **globe** with where the circuit is, and what you have done
     there (best lap and with which car, laps, km, time, races, wins and best finish).
   - **Car**: the garage, **slowest to fastest** (AI lap at Monaco + Monza).
-    One garage for every track: the 10 slowest cars are open from the start and
-    the others open one at a time, slowest first, **every 15 points**. A point
+    One garage for every track: 10 of the slowest cars are open from the start and
+    the others open one at a time, slowest first, **every <!--n:cost-->15<!--/--> points**
+    (fewer when the game has more cars, so that the whole garage always takes
+    about the same driving: `carCost` in `src/garage.ts`). A point
     is a km of valid lap, on any track with any open car. In a race taken to the
     flag the km count again for the result: ×2 for a win on FACILE; ×3 and ×2
     for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE;
     ×5, ×4, ×3 and ×2 for the four places on ESPERTO.
-    The whole garage is 660 points: about 128 clean laps alone, or 15 three-lap
+    The whole garage is <!--n:total-->660<!--/--> points: about <!--n:laps-->128<!--/--> clean laps alone, or <!--n:wins-->15<!--/--> three-lap
     wins on MEDIO. The title, the car and mode screens, the pause and the
     results show the next car and how far it is; locked cars are shown, with
-    the points they still need.
+    the points they still need. Left and right change car, up and down the
+    category (or only the open cars), PgUp / PgDn and LB / RB move ten cars at
+    a time; the row above the card does the same with a finger.
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
   - **Mode**: free practice, or a 1-, 3- or 5-lap race against 3 AI opponents. The
     conditions of the race are chosen here: **difficulty** of the opponents
@@ -96,15 +101,14 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
   Cordoli**, **Caccia ai Trecento** and **Corona delle Linee** (5 rounds).
   - Nothing is written by hand but the names. The **classes** are the garage
-    order cut in tens (the 10 free cars, then 10 at a time; the last
-    class has the 14 that are left); the **calendars**
+    order cut in five equal parts (about <!--n:classSize-->11<!--/--> cars each); the **calendars**
     are the 23 tracks sorted by how much they ask of a driver (corners per km,
     width, walls, laps the autopilot cannot keep clean) and dealt out in that
     order: every track is raced once, each series ends on its hardest round and
     the last one at Monaco.
   - Entering a championship takes **an open car of its class**, nothing else:
-    the garage sets the pace (15, 165, 315 and 465 points for the first car of
-    classes two to five).
+    the garage sets the pace (<!--n:classes-->30, 195, 345, 510<!--/--> points for the
+    first car of classes two to five).
   - The rounds are **one-make**: the three opponents drive your own car, and
     they are the same three drivers for the whole series. Each has a strength
     and a form of the day, drawn from the championship's seed: it does not look
@@ -249,9 +253,9 @@ The marks are a picture only: the grip is the same with or without them.
 
 ## Cars
 
-54 legendary real cars in 6 categories (Formula and racing, hypercars, sports,
+<!--n:cars-->54<!--/--> legendary real cars in 6 categories (Formula and racing, hypercars, sports,
 muscle, rally, classics). Each has a spec sheet from published data
-(`src/realCars/data.ts`) that `src/realCars/spec.ts` turns into physics
+(one file per car, `src/realCars/cars/`) that `src/realCars/spec.ts` turns into physics
 parameters; nothing is tuned for gameplay: performance, scores and lap times come
 out of the simulation. Details, scores and all the numbers: [docs/AUTO.md](docs/AUTO.md).
 

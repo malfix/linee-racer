@@ -79,7 +79,7 @@ const MIN_THROTTLE = 0.12;
 const OVERSPEED_BRAKE = 0.5;
 /** deceleration left to the engine and the drag before the brake is touched (m/s²) */
 const COAST = 0.4;
-/** the pace of the reference laps (CLASSIFICHE, src/data/carData.json): the fastest the AI drives cleanly everywhere */
+/** the pace of the reference laps (CLASSIFICHE, src/data/carData): the fastest the AI drives cleanly everywhere */
 export const REFERENCE_SHARE = 0.97;
 export const REFERENCE_BRAKING = 0.97;
 

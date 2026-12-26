@@ -6,7 +6,8 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
+/** the build that is checked: dist/, or the folder named by LINEE_DIST (tools/simGarage.mjs makes one with more cars) */
+export const DIST = process.env.LINEE_DIST ? resolve(process.env.LINEE_DIST) + sep : fileURLToPath(new URL('../dist/', import.meta.url));
 
 /** software rendering: the same picture on a laptop and on a CI machine without a GPU */
 const SOFTWARE_GL = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'];

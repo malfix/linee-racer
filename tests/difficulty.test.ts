@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { aiLap, limitLap } from '../src/lapSim';
 import { REFERENCE_BRAKING, REFERENCE_SHARE } from '../src/ai/autopilot';
 import { DIFFICULTIES, DIFFICULTY, rivalSkill, SKILL_MAX, tuneRival, type Difficulty } from '../src/opponents';

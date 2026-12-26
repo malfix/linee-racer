@@ -9,7 +9,7 @@
  */
 import { describe, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { EngineDsp, engineDspConfig } from '../src/engineDsp';
 
 const SR = 44100;

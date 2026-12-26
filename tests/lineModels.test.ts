@@ -2,12 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import licence from '../LICENSE.md?raw';
 import perf from '../tools/perf.mjs?raw';
-import { CARS, carById } from '../src/cars';
+import { CARS, carById, REAL_CARS } from '../src/realCars/catalogue';
 import { translateText } from '../src/i18n';
-import { MODEL_CREDITS } from '../src/menu/screens/credits';
 import { lineModelSvg } from '../src/menu/carDrawing';
 import { Car } from '../src/physics/car';
-import { REAL_CARS } from '../src/realCars/data';
+import { packCars } from '../src/realCars/pack';
 import { LoftCarModel } from '../src/render/carLoft';
 import { decodeLineModel, segmentsOf, type LineModelFile, type P3 } from '../src/render/lineModel';
 import { hasLineModel, lineModelOf, loadLineModel } from '../src/render/lineModels';
@@ -15,6 +14,8 @@ import { hasLineModel, lineModelOf, loadLineModel } from '../src/render/lineMode
 const RAW = import.meta.glob<string>('../src/data/carLines/*.json', { query: '?raw', import: 'default', eager: true });
 const files = Object.entries(RAW).map(([path, text]) => ({ id: path.slice(path.lastIndexOf('/') + 1, -5), text }));
 const model = (id: string) => decodeLineModel(JSON.parse(files.find((f) => f.id === id)!.text));
+
+const CREDITS = packCars().credits;
 
 /** a small valid file: a mirrored triangle and a line that crosses the centre */
 const tiny = (over: Partial<LineModelFile> = {}): LineModelFile => ({
@@ -90,9 +91,11 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     expect(segmentsOf(m, 1)).toBeGreaterThan(200);
   });
   it('someone else\'s model is credited in the game, in both languages, and in LICENSE.md', () => {
-    const shown = MODEL_CREDITS.find((c) => c.car === id);
+    // what CREDITI downloads, and what the car's card shows
+    const shown = CREDITS.find((c) => c.car === id);
     if (!m.credit) { expect(shown).toBeUndefined(); return; }
     expect(shown).toMatchObject(m.credit);
+    expect(carById(id).data.credit).toEqual(m.credit);
     for (const s of [m.credit.title, m.credit.author, m.credit.source, m.credit.licenceUrl]) expect(licence).toContain(s);
     expect(translateText('disegno dal modello 3D di')).toBe('drawn from the 3D model by');
   });

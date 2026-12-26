@@ -4,5 +4,5 @@
     "types": ["node", "vite/client"],
     "noEmit": true
   },
-  "include": ["tools/*.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src/virtualCars.d.ts", "tools/*.ts", "vite.config.ts", "vitest.config.ts"]
 }

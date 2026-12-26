@@ -21,5 +21,13 @@
     "jsGzipKb": 423,
     "menuJsGzipKb": 170,
     "raceJsGzipKb": 343
+  },
+  "data": {
+    "menuGzipKb": 8,
+    "garageGzipKb": 23,
+    "rankingsGzipKb": 15,
+    "championshipGzipKb": 15,
+    "raceGzipKb": 8,
+    "offlineGzipKb": 1350
   }
 }

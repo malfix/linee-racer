@@ -178,7 +178,18 @@ table.calendar td:first-child { white-space: nowrap; }
 .carousel .arrow:hover { opacity: 1; }
 .row.single .card:not(.focus) { display: none; }
 .row.single .card.focus { transform: none; }
-#car-count, #track-count { font-size: 12px; opacity: 0.65; letter-spacing: 0.3em; }
+/* the garage narrowed to a group, and ten cars at a time */
+.pager { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13px; letter-spacing: 0.16em; user-select: none; }
+.pager [data-page], .pager [data-group], .setup-row .ten { cursor: pointer; opacity: 0.6; white-space: nowrap; }
+.pager [data-page], .pager [data-group] { padding: 3px 9px; border: 1px solid transparent; }
+.pager [data-page] { border-color: rgba(255, 255, 255, 0.35); }
+.pager [data-page]:hover, .pager [data-group]:hover { opacity: 1; }
+/* as wide as the longest group, so the arrows stay under the finger */
+.pager-at { width: 27em; max-width: 100%; text-align: center; }
+.setup-row .ten { font-size: 0.8em; }
+/* a wrapper for the script only: its parts are laid out by the card */
+.card-body { display: contents; }
+#track-count { font-size: 12px; opacity: 0.65; letter-spacing: 0.3em; }
 
 /* --- drawings --- */
 svg.draw { width: 100%; height: auto; fill: none; stroke: #fff; stroke-width: 0.02; stroke-linejoin: round;
@@ -366,6 +377,7 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .track-card svg.map { height: 170px; }
   table.controls td, table.controls th { padding: 1px 18px; }
   .ranking { max-height: max(170px, calc(100vh - 406px)); }
+  .screen:has(> .pager) { padding-top: 22px; gap: 13px; }
 }
 
 /* the same on a wide window (1280 x 720): the badge of a locked or new car stands beside the drawing instead of
@@ -407,6 +419,8 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .carousel { flex-wrap: wrap; justify-content: center; gap: 0 28px; }
   .carousel .row.single { order: 1; flex: 1 0 100%; }
   .carousel .arrow { padding: 4px 18px; }
+  .pager { gap: 2px; width: 100%; letter-spacing: 0.06em; font-size: 12px; }
+  .pager-at { flex: 1 1 0; width: auto; min-width: 0; }
   .car-cols { grid-template-columns: 1fr; }
   .track-card { grid-template-columns: 1fr; }
   .track-card .card-head { grid-column: 1; }
@@ -438,5 +452,6 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .lang-switch span { display: inline-block; min-width: 44px; padding: 12px 6px; box-sizing: border-box; text-align: center; }
   .card-actions span { padding: 13px 12px; }
   .tabs .tab { padding: 12px 14px; }
+  .pager [data-page], .pager [data-group] { min-width: 44px; min-height: 44px; box-sizing: border-box; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; opacity: 0.85; }
   .carousel .arrow { min-width: 44px; min-height: 44px; box-sizing: border-box; text-align: center; opacity: 0.85; }
 }

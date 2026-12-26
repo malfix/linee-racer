@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Car } from '../src/physics/car';
-import { carById } from '../src/cars';
+import { carById } from '../src/realCars/catalogue';
 import { LoftCarModel } from '../src/render/carLoft';
 
 type Sil = { lines: THREE.LineSegments };

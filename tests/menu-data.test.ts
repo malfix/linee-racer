@@ -3,7 +3,7 @@ import { measureCar } from '../src/carStats';
 import { trackStats } from '../src/trackStats';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { Car } from '../src/physics/car';
 import { applySetup, DEFAULT_SETUP } from '../src/setup';
 

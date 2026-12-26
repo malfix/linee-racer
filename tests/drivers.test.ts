@@ -4,7 +4,7 @@ import { Track, TRACK_ANELLO } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { Autopilot } from '../src/ai/autopilot';
 import { Sim } from '../src/sim';
-import { CARS } from '../src/cars';
+import { CARS } from '../src/realCars/catalogue';
 import { measureCar } from '../src/carStats';
 import { applyDriver, DRIVERS, driverById, reapplyDriverTyres, withDriver } from '../src/drivers';
 

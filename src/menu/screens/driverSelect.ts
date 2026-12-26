@@ -74,7 +74,7 @@ export function openDriverSelect(ctx: MenuContext, ti: number, car: CarEntry, st
     })),
     {
       horizontal: true,
-      back: () => carSelect(ti, GARAGE.indexOf(car)),
+      back: () => carSelect(ti, GARAGE.findIndex((c) => c.id === car.id)),
       start,
       onFocus: (i) => {
         el.querySelector('#driver-count')!.textContent = `${i + 1} / ${DRIVERS.length}`;

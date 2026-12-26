@@ -99,6 +99,19 @@ try {
     await page.keyboard.up('ArrowUp');
     check('offline: the physical engine sound is available', physical);
 
+    // so is everything else about it (src/carFiles.ts): the garage goes through cars never shown online, and the
+    // two files about all the cars are there for the rankings and the championships
+    failed.length = 0;
+    await page.goto(`${BASE}?nopad&schermata=auto`).catch(() => undefined);
+    const card = () => page.waitForFunction(() => document.querySelector('.car-card.focus .car-cols') && document.querySelector('.car-card.focus svg.draw'), null, { timeout: 8000 }).then(() => true, () => false);
+    let cards = await card();
+    for (const key of ['ArrowRight', 'PageDown', 'PageDown', 'ArrowDown']) { await page.keyboard.press(key); cards = await card() && cards; }
+    check('offline: the garage shows cars never opened online', cards && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
+    await page.waitForLoadState('networkidle'); // the cards beside the last one: leaving now would cancel them
+    await page.goto(`${BASE}?nopad&schermata=classifiche`).catch(() => undefined);
+    const rows = await page.waitForFunction(() => document.querySelectorAll('.ranking tr').length > 10, null, { timeout: 8000 }).then(() => true, () => false);
+    check('offline: the rankings', rows && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
+
     // the look of a car is a file of its own (src/data/carLines): a car never shown online has it too
     failed.length = 0;
     const look = page.waitForResponse((r) => /\/assets\/ferrari-f2004-[^/]+\.json$/.test(r.url()), { timeout: 20000 }).then((r) => r.ok(), () => false);

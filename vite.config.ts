@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { defineConfig, type Plugin, type ResolvedConfig } from 'vite';
+import { carFiles } from './tools/carPlugin';
 import { buildServiceWorker, precacheList, publishedHtml } from './tools/siteBuild';
 
 /** every file under `dir`, relative to it, with "/" */
@@ -44,7 +45,7 @@ function publish(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [publish()],
+  plugins: [carFiles(), publish()],
   build: {
     // the notices of what the bundle contains (three.js, MIT) travel with it
     license: { fileName: 'THIRD-PARTY-LICENSES.md' },
