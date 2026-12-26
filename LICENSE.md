@@ -126,6 +126,17 @@ endorse this game.
 
 The other line models are drawn for this game.
 
+**Car drawing: "Rimac Nevera" by 3dblender_1.** The line model of the Rimac
+Nevera (`src/data/carLines/rimac-nevera.json`) is derived from the 3D model
+"Rimac Nevera"
+(https://sketchfab.com/3d-models/rimac-nevera-a56cbbb94174426c8011031ca6ca24ac)
+by 3dblender_1 (https://sketchfab.com/3dblenderlol), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, brakes, textures, badges and lettering left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, the arches
+widened over the tyres, and the mirrors, the wing and the diffuser redrawn
+(tools/carLines). The author does not endorse this game.
+
 ## Third-party software
 
 **three.js.** The published game bundles three.js (https://threejs.org),
