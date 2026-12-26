@@ -147,10 +147,14 @@ describe('line models: fetching', () => {
   afterEach(() => { vi.restoreAllMocks(); });
   const id = 'mini-cooper-s';
 
+  it('every car of the game has one', () => {
+    expect(CARS.filter((c) => !hasLineModel(c.id)).map((c) => c.id)).toEqual([]);
+    expect(files.map((f) => f.id).sort()).toEqual(CARS.map((c) => c.id).sort());
+  });
   it('a car without one asks for nothing', async () => {
     const get = vi.fn();
-    expect(CARS.filter((c) => hasLineModel(c.id)).map((c) => c.id).sort()).toEqual(files.map((f) => f.id).sort());
-    const without = CARS.find((c) => !hasLineModel(c.id))!.id;
+    const without = 'a-car-not-drawn-yet'; // no car of the garage is
+    expect(hasLineModel(without)).toBe(false);
     expect(await loadLineModel(without, get)).toBeNull();
     expect(get).not.toHaveBeenCalled();
     expect(lineModelOf(without)).toBeNull();
