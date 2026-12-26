@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Car } from '../physics/car';
 
+import type { BonnetSeat } from './bonnetView';
 import { CAMERA_PRESETS } from './cameraPresets';
 
 export { CAMERA_PRESETS } from './cameraPresets';
@@ -35,6 +36,11 @@ export function fovForAspect(fov: number, aspect: number): number {
   return Math.max(fov, Math.min(FOV_MAX_VERTICAL, need));
 }
 
+/** the bonnet camera looks at a point this much lower than itself, at the look-ahead distance of its preset (m) */
+const BONNET_DIP = 0.25;
+/** the bonnet camera further than this from its place on the car (it is still coming down from above the circuit) sees the car from outside (m) */
+const BONNET_NEAR = 3;
+
 function wrapAngle(a: number): number {
   while (a > Math.PI) a -= 2 * Math.PI;
   while (a < -Math.PI) a += 2 * Math.PI;
@@ -57,6 +63,8 @@ export class ChaseCamera {
   private pos = new THREE.Vector3();
   private desired = new THREE.Vector3();
   private init = false;
+  /** where the bonnet view stands on this car (src/render/bonnetView.ts); without it, where the preset says */
+  seat: BonnetSeat | null = null;
 
   constructor(readonly camera: THREE.PerspectiveCamera) {}
 
@@ -70,9 +78,13 @@ export class ChaseCamera {
     this.update(car, 0);
   }
 
-  /** the camera is inside the car (bonnet view): the car's own body must not be drawn */
+  /**
+   * The camera is on the car (bonnet view): of the car's own body only what is
+   * ahead of it can be drawn. Not while something else holds the camera away
+   * from its place (the entrance of a race, a debug view): the car is whole then.
+   */
   get inside(): boolean {
-    return CAMERA_PRESETS[this.preset].dist < 0;
+    return CAMERA_PRESETS[this.preset].dist < 0 && this.camera.position.distanceTo(this.pos) < BONNET_NEAR;
   }
 
   /** max camera height above the car (e.g. tunnel ceiling); Infinity = free */
@@ -95,8 +107,10 @@ export class ChaseCamera {
     // follow the road up and down: base height = body height, look along the slope
     const baseY = car.bodyY;
     const slope = car.pitch - car.bodyPitch; // ground slope only, not the dive/squat
-    const height = Math.min(p.height, this.ceiling);
-    const dist = hood ? p.dist : p.dist + Math.min(PULL_BACK_MAX, car.speed * PULL_BACK_PER_SPEED);
+    const seat = hood ? this.seat : null;
+    const height = Math.min(seat ? seat.y : p.height, this.ceiling);
+    // on a slope the car leans with the road, and the eye above it leans with the car
+    const dist = seat ? height * slope - seat.z : hood ? p.dist : p.dist + Math.min(PULL_BACK_MAX, car.speed * PULL_BACK_PER_SPEED);
     const desired = this.desired.set(car.x - fx * dist, baseY - slope * dist + height, car.z - fz * dist);
     if (!this.init || hood) this.pos.copy(desired);
     else {
@@ -108,7 +122,7 @@ export class ChaseCamera {
     this.init = true;
 
     this.camera.position.copy(this.pos);
-    const lookY = baseY + slope * p.lookAhead + (hood ? 1.0 : 0.6);
+    const lookY = baseY + slope * p.lookAhead + (hood ? height - BONNET_DIP : 0.6);
     this.camera.lookAt(car.x + fx * p.lookAhead, lookY, car.z + fz * p.lookAhead);
 
     // widen FOV with speed; a narrow window gets a taller one

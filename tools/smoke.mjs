@@ -118,6 +118,8 @@ await step('driven from the bonnet, the replay shows the car (TV and chase camer
   const shown = async (want, where) => {
     // a frame or two later: what is drawn is decided in the loop
     await page.waitForFunction((w) => window.__lineeDebug.carShown === w, want, { timeout: 10000 }).catch(() => { throw new Error(`the car is ${want ? 'hidden' : 'drawn'} ${where}`); });
+    // where the whole car is not drawn its front is, and never both
+    if (await page.evaluate(() => window.__lineeDebug.frontShown) === want) throw new Error(`the front of the car is ${want ? 'drawn twice' : 'missing'} ${where}`);
   };
   await driveOff();
   // a replay needs thirty recorded instants, at most one a frame: counted in frames, however slowly they come

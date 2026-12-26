@@ -54,8 +54,10 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
       state.testPilot = on === false ? null : new Autopilot(track);
       if (state.testPilot && typeof on === 'number') state.testPilot.aggression = on;
     },
-    /** the player's car is drawn (not from the bonnet, where the camera is inside it) */
+    /** the player's car is drawn whole (not from the bonnet, where the camera is inside it) */
     get carShown() { return carModel.shellVisible; },
+    /** only the front of the player's car is drawn: what is seen of it from the bonnet */
+    get frontShown() { return carModel.frontVisible; },
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
     set warp(n: number) { state.debugWarp = n; },
     get finish() { return state.finish; },

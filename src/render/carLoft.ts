@@ -2,9 +2,10 @@ import * as THREE from 'three';
 import type { Car } from '../physics/car';
 import { FILL, LINE, vectorSolid } from './vector';
 import { allWings, bodyOffset, type CarShape } from './carShape';
-import { CarLamps, type LampQuads } from './carLights';
+import { CarLamps, type LampOutlines, type LampQuads } from './carLights';
 import { lineBody, lineWheel, type LineBody } from './lineCar';
 import type { LineModel } from './lineModel';
+import { bonnetSeat, clipSegments, clipSurface, type BonnetSeat } from './bonnetView';
 import { mirrored, REFLECTIONS } from './nightLight';
 
 /**
@@ -34,6 +35,15 @@ import { mirrored, REFLECTIONS } from './nightLight';
 const STATIONS = 64;
 /** least brightness of a car's lines at night, whatever lights them */
 const CAR_NIGHT_FLOOR = 0.42;
+/** the front of a car in the bonnet view is never brighter than this: its lines crowd at the edge of the nose, and a white car would glow over the road by day; at night, when everything glows, less */
+const FRONT_LIGHT = 0.65;
+const FRONT_LIGHT_NIGHT = 0.35;
+/**
+ * In the bonnet view the front leans on its springs by about this much at most, up, down or to a side (radians). The eye
+ * follows the road and not the springs: when a car leaps over a crest its nose would fall out of the picture for
+ * half a second, or come up over the road. Small movements (braking, a bend) are shown nearly as they are.
+ */
+export const FRONT_LEAN = 0.07;
 /** how much the headlights point down (tangent of the angle) */
 const BEAM_DIP = 0.012;
 
@@ -71,7 +81,7 @@ export class SilhouetteMesh {
   private hues: THREE.BufferAttribute | null = null;
 
   /** `tint`: a colour per vertex of the surface, for an outline of several colours (the material must use vertex colours) */
-  constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE, private readonly tint: Float32Array | null = null, convex = tint !== null) {
+  constructor(geom: THREE.BufferGeometry, lineMat: THREE.Material = LINE, readonly tint: Float32Array | null = null, convex = tint !== null) {
     this.mesh = new THREE.Mesh(geom, FILL);
     const pos = (this.pos = geom.attributes.position.array as Float32Array);
     const idx = geom.index!.array;
@@ -370,10 +380,30 @@ export class LoftCarModel {
   private readonly level = [0, 0, 0, 0];
   /** the body itself (not what is attached to it, like the headlight beams) */
   private shell!: THREE.Group;
+  /** the outline of the body, and the surface it is taken from */
+  private skin!: SilhouetteMesh;
+  /** what is drawn of the car from the bonnet view: its body ahead of the camera (made the first time it is needed) */
+  private front: { group: THREE.Group; sil: SilhouetteMesh } | null = null;
+  /** holds the front, turned from the body's own attitude to the one shown in the bonnet view (FRONT_LEAN) */
+  private readonly frontHold = new THREE.Group();
+  private readonly lean = { euler: new THREE.Euler(), turn: new THREE.Quaternion() };
+  /** where the bonnet camera stands, along the car from the centre of mass */
+  private seat: BonnetSeat | null = null;
+  /** how the drawing tells where the bonnet ends */
+  private readonly screen: Parameters<typeof bonnetSeat>[1];
+  /** the outlines of the headlamps, to draw them unlit on the wings in the bonnet view */
+  private readonly lenses: LampOutlines['head'];
+  /** a single-seater: its front wheels are in the open */
+  private readonly openWheel: boolean;
+  /** colour of the car's own paint (white without one) */
+  private readonly paint: THREE.Color;
+  private readonly night: boolean;
   /** line colours: body in the car's colour, tyres grey, rims light grey */
   private bodyMat: THREE.LineBasicMaterial;
   private tyreMat: THREE.LineBasicMaterial;
   private rimMat: THREE.LineBasicMaterial;
+  /** a car all in white: its wheels as white as the rest. They have materials of their own, dimmed in the bonnet view */
+  private readonly whiteWheels: THREE.LineBasicMaterial[] = [];
   /** the lenses: tail, brake, reverse and head lamps (src/render/carLights.ts) */
   readonly lamps: CarLamps;
   /** the plane of the road under the car, for its reflection: xyz = normal, w = −normal·point */
@@ -398,9 +428,22 @@ export class LoftCarModel {
     for (const u of shape.extraAxles ?? []) axles.push({ u, r: ws.rR });
     const paint = opts.color === undefined ? undefined : new THREE.Color(opts.color);
     const model = opts.lines ?? null;
+    this.openWheel = !!shape.openWheel;
+    this.paint = paint ?? new THREE.Color(0xffffff);
+    this.night = !!opts.night;
+    this.lenses = model?.lamps.head ?? [];
+    this.screen = {
+      open: this.openWheel,
+      ...(model ? { glass: model.lines.filter((l) => l.tone === 'glass').map((l) => l.points) } : shape.cabin ? { screen: Math.max(...shape.cabin.profile.map(([u]) => u)) } : {}),
+    };
     /** many colours in one set of lines: the colour is in the vertices */
     const inkMat = model ? new THREE.LineBasicMaterial({ vertexColors: true }) : null;
     if (inkMat) inkMat.userData.light = { floor: CAR_NIGHT_FLOOR };
+    let wheelMat = inkMat;
+    if (!paint && this.openWheel) {
+      if (inkMat) this.whiteWheels.push((wheelMat = inkMat.clone()));
+      this.whiteWheels.push(this.tyreMat, this.rimMat);
+    }
     const bodyGroup = (this.shell = new THREE.Group());
     bodyGroup.position.z = dz;
     if (model && inkMat) {
@@ -410,12 +453,12 @@ export class LoftCarModel {
       this.lamps = new CarLamps(model.lamps, !!opts.night);
       this.detail = { lines, shown: b.shown };
       bodyGroup.add(sil.mesh, sil.lines, lines, this.lamps.object);
-      this.sils.push(sil);
+      this.sils.push((this.skin = sil));
     } else {
       const { sil, features, lamps } = buildBody(shape, axles, this.bodyMat);
       this.lamps = new CarLamps(lamps, !!opts.night);
       bodyGroup.add(sil.mesh, sil.lines, features, this.lamps.object);
-      this.sils.push(sil);
+      this.sils.push((this.skin = sil));
       this.addExtruded(bodyGroup, shape);
     }
     // the extruded parts and wings take the body colour too
@@ -427,7 +470,7 @@ export class LoftCarModel {
     const drawnWheel = (r: number, width: number): ReturnType<typeof buildWheel> => {
       const g = lineWheel(model!.wheel, r, width, !!paint);
       const sil = new SilhouetteMesh(g.surface, this.tyreMat);
-      const walls = new THREE.LineSegments(g.lines, inkMat!);
+      const walls = new THREE.LineSegments(g.lines, wheelMat!);
       const group = new THREE.Group();
       group.add(sil.mesh, sil.lines, walls);
       return { group, sil, walls };
@@ -533,17 +576,108 @@ export class LoftCarModel {
     });
   }
 
+  /** where the bonnet camera stands on this car (src/render/bonnetView.ts), along it from the centre of mass */
+  get bonnet(): BonnetSeat {
+    if (!this.seat) {
+      const g = this.skin.mesh.geometry;
+      const s = bonnetSeat({ pos: g.attributes.position.array, index: g.index!.array }, this.screen);
+      this.seat = { ...s, cut: s.cut + this.shell.position.z, z: s.z + this.shell.position.z };
+    }
+    return this.seat;
+  }
+
   /**
-   * Show or hide the car itself, keeping what is attached to it (headlight
-   * beams): from a camera inside the car the body would black out the road.
+   * The part of the body ahead of the bonnet camera: the same surfaces and
+   * the same lines, cut at the base of the windscreen. The lamps are only
+   * outlines here: lit, a hand's breadth under the eye, they would dazzle.
+   */
+  private buildFront(): { group: THREE.Group; sil: SilhouetteMesh } {
+    const cut = this.bonnet.cut - this.shell.position.z;
+    const { r, g: green, b: blue } = this.paint;
+    const most = this.night ? FRONT_LIGHT_NIGHT : FRONT_LIGHT;
+    /** a set of colours, each no brighter than the front may be */
+    const soft = (c: ArrayLike<number>): Float32Array => {
+      const out = Float32Array.from(c);
+      for (let i = 0; i < out.length; i += 3) {
+        const k = Math.min(1, most / (0.2126 * out[i] + 0.7152 * out[i + 1] + 0.0722 * out[i + 2] || 1));
+        for (let n = 0; n < 3; n++) out[i + n] *= k;
+      }
+      return out;
+    };
+    const ink = this.skin.lines.material as THREE.LineBasicMaterial;
+    const pos: number[] = [], color: number[] = [], solid: { pos: number[]; index: number[] } = { pos: [], index: [] };
+    const add = (p: ArrayLike<number>, c: ArrayLike<number> | null): void => {
+      const s = clipSegments(p, cut, c);
+      for (const v of s.pos) pos.push(v);
+      for (const v of s.color) color.push(v);
+    };
+    this.shell.traverse((o) => {
+      if (o === this.skin.mesh || o === this.skin.lines || o === this.lamps.object || o.name === REFLECTIONS) return;
+      if (o instanceof THREE.LineSegments) {
+        add(o.geometry.attributes.position.array, ink.vertexColors ? o.geometry.attributes.color.array : null);
+      } else if (o instanceof THREE.Mesh) {
+        // the extruded parts of the old shape: a scoop, a wing
+        const p = o.geometry.attributes.position.array as ArrayLike<number>;
+        const s = clipSurface({ pos: p, index: o.geometry.index?.array ?? Array.from({ length: p.length / 3 }, (_, i) => i) }, cut);
+        const base = solid.pos.length / 3;
+        for (const v of s.pos) solid.pos.push(v);
+        for (const i of s.index) solid.index.push(base + i);
+      }
+    });
+    if (ink.vertexColors) for (const q of this.lenses) q.forEach((p, k) => add([...p, ...q[(k + 1) % q.length]], [0.5, 0.5, 0.5, 0.5, 0.5, 0.5]));
+
+    const geometry = (p: number[], index?: number[]): THREE.BufferGeometry => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      if (index) g.setIndex(index);
+      return g;
+    };
+    const g = this.skin.mesh.geometry;
+    const s = clipSurface({ pos: g.attributes.position.array, index: g.index!.array }, cut, this.skin.tint);
+    // behind the cut, where the eye of some cars can see: black, under the line of the edge, as under a windscreen
+    add(s.rim, ink.vertexColors ? Array.from({ length: s.rim.length / 3 }, () => [r / 2, green / 2, blue / 2]).flat() : null);
+    const back = this.bonnet.z - this.shell.position.z - 0.3;
+    for (let i = 0; i < s.rim.length; i += 6) {
+      const base = solid.pos.length / 3, [ax, ay, az, bx, by, bz] = s.rim.slice(i, i + 6);
+      solid.pos.push(ax, ay, az, bx, by, bz, ax, ay, back, bx, by, back);
+      solid.index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+    const sil = new SilhouetteMesh(geometry(s.pos, s.index), ink, this.skin.tint ? soft(s.tint) : null);
+    const lines = new THREE.LineSegments(geometry(pos), ink);
+    if (ink.vertexColors) lines.geometry.setAttribute('color', new THREE.BufferAttribute(soft(color), 3));
+    const group = new THREE.Group();
+    group.add(sil.mesh, sil.lines, lines);
+    group.add(new THREE.Mesh(geometry(solid.pos, solid.index), FILL));
+    // around the camera: always in the picture
+    for (const o of group.children) o.frustumCulled = false;
+    group.position.copy(this.shell.position);
+    this.frontHold.add(group);
+    this.body.add(this.frontHold);
+    return { group, sil };
+  }
+
+  /**
+   * Draw the whole car, or (false) only what is seen of it from the bonnet
+   * view, where the camera is inside the body and the rest would black out
+   * the road: the bonnet and the wings, and the front wheels of a
+   * single-seater. What is attached to the car (headlight beams) stays.
    */
   setShellVisible(v: boolean): void {
     this.shell.visible = v;
-    for (const p of this.pivots) p.visible = v;
+    this.pivots.forEach((p, i) => { p.visible = v || (this.openWheel && i < 2); });
     for (const e of this.extra) e.pivot.visible = v;
+    if (!v && !this.front) this.front = this.buildFront();
+    if (this.front) this.front.group.visible = !v;
+    // the wheels of a single-seater are under the eye too: where every car is drawn in white they would glow
+    for (const m of this.whiteWheels) m.color.setScalar(v ? 1 : this.night ? FRONT_LIGHT_NIGHT : FRONT_LIGHT);
   }
 
-  /** the car itself is drawn (setShellVisible) */
+  /** only the front of the car is drawn, for the bonnet view (setShellVisible) */
+  get frontVisible(): boolean {
+    return this.front !== null && this.front.group.visible;
+  }
+
+  /** the car itself is drawn, whole (setShellVisible) */
   get shellVisible(): boolean {
     return this.shell.visible;
   }
@@ -604,6 +738,10 @@ export class LoftCarModel {
     this.body.position.y = car.bodyY;
     this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch);
     this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll;
+    // the front seen from the bonnet: the same, with what the springs add to the slope of the road kept in check
+    const soft = (a: number): number => FRONT_LEAN * Math.tanh(a / FRONT_LEAN);
+    this.lean.euler.set(-(car.pitch - car.bodyPitch + soft(VIS * car.bodyPitch)), 0, car.roll - car.bodyRoll + soft(VIS * car.bodyRoll));
+    this.frontHold.quaternion.copy(this.body.quaternion).invert().multiply(this.lean.turn.setFromEuler(this.lean.euler));
     car.wheels.forEach((w, i) => {
       this.level[i] = w.ground;
       this.pivots[i].rotation.y = w.steer;
@@ -630,6 +768,7 @@ export class LoftCarModel {
   refresh(eye: THREE.Vector3): void {
     this.root.updateMatrixWorld(true);
     for (const s of this.sils) s.refresh(eye);
+    if (this.frontVisible) this.front!.sil.refresh(eye);
     if (this.detail) this.detail.lines.geometry.setDrawRange(0, this.detail.shown(this.at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(eye)));
     if (this.mirrorPlane) {
       // the road under the car: through the body's origin (on the ground), square to its up axis
