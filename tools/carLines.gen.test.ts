@@ -29,6 +29,7 @@ import { shelbyGt500 } from './carLines/shelby-gt500-1967';
 import { porsche959Dakar } from './carLines/porsche-959-dakar';
 import { viewSheet } from './carLines/png';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
+import { porsche917K } from './carLines/porsche-917k';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -49,7 +50,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
-  mclarenF1,
+  mclarenF1, porsche917K,
 ];
 
 const write = (c: CarDrawing): void => {

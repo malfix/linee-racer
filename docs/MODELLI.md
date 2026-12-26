@@ -150,6 +150,9 @@ con uno scarto di 1-3 cm.
 punti segnati su ognuna e risolti insieme alle posizioni delle fotocamere, con le ruote a dare la
 scala; lo scarto è di 2-3 cm.
 
+`porsche-917k.ts` usa la stessa griglia: la coda è quella del 1970 (due piani che salgono ai lati di un
+canale aperto), non quella con le pinne verticali del 1971.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
