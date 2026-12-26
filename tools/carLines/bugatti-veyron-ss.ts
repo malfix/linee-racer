@@ -93,7 +93,7 @@ export const VEYRON: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.765, 0.8], [0.71, 0.5], [0.65, 0.24], [0.63, 0], [0.62, -0.42], [0.628, -0.8], [0.634, -1.2], [0.64, -1.6], [0.644, -1.85], [0.65, -1.968]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'rear', through: [[0.65, 0.785], [0.658, 0.68], [0.66, 0.58], [0.652, 0.51], [0.62, 0.474], [0.5, 0.458], [0.25, 0.45], [0, 0.45]], rank: 1, tone: 'chrome', filled: true },
     // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.73, 0.153], [1.747, 0.305], [1.728, 0.435], [1.668, 0.554], [1.585, 0.637], [1.467, 0.689], [1.348, 0.701], [1.23, 0.684], [1.111, 0.619], [1.028, 0.53], [0.98, 0.423], [0.964, 0.281], [0.992, 0.112], [-0.961, 0.112], [-0.947, 0.357], [-0.996, 0.544], [-1.09, 0.654], [-1.21, 0.719], [-1.364, 0.739], [-1.507, 0.715], [-1.625, 0.642], [-1.688, 0.568], [-1.744, 0.404], [-1.758, 0.274], [-1.746, 0.146]], rank: 1, rim: true, round: true, tol: 0.007 },
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.73, 0.153], [1.738, 0.2], [1.744, 0.25], [1.747, 0.305], [1.728, 0.435], [1.668, 0.554], [1.585, 0.637], [1.467, 0.689], [1.348, 0.701], [1.23, 0.684], [1.111, 0.619], [1.028, 0.53], [0.98, 0.423], [0.964, 0.281], [0.992, 0.112], [-0.961, 0.112], [-0.947, 0.357], [-0.996, 0.544], [-1.09, 0.654], [-1.21, 0.719], [-1.364, 0.739], [-1.507, 0.715], [-1.625, 0.642], [-1.688, 0.568], [-1.744, 0.404], [-1.758, 0.274], [-1.746, 0.146]], rank: 1, rim: true, round: true, tol: 0.007 },
     // the crescent behind the door: its line comes from the belt, turns round the intake and runs forward over the sill
     { kind: 'laid', view: 'side', through: [[-0.27, 0.804], [-0.5, 0.782], [-0.64, 0.764], [-0.7, 0.737], [-0.727, 0.683], [-0.712, 0.624], [-0.652, 0.541], [-0.557, 0.464], [-0.415, 0.399], [-0.2, 0.351], [0, 0.321], [0.5, 0.297], [0.964, 0.291]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[-0.362, 0.794], [-0.119, 0.339]], rank: 2, filled: true },
@@ -113,7 +113,7 @@ export const VEYRON: Recipe = {
     { kind: 'laid', view: 'front', through: LAMP, rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: shut([[0.34, 0.385], [0.5, 0.383], [0.7, 0.379], [0.86, 0.373], [0.875, 0.31], [0.85, 0.245], [0.79, 0.208], [0.6, 0.19], [0.36, 0.184], [0.275, 0.19], [0.262, 0.23], [0.29, 0.32]]), rank: 1, filled: true },
     ...[0.291].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0.284, y], [0.5, y], [0.7, y], [0.868, y]], rank: 2, filled: true })),
-    { kind: 'laid', view: 'front', through: [[0.14, 0.158], [0.4, 0.158], [0.6, 0.16], [0.8, 0.164], [0.9, 0.172]], rank: 2, filled: true },
+    { kind: 'laid', view: 'front', through: [[0.14, 0.158], [0.4, 0.158], [0.6, 0.16], [0.8, 0.164]], rank: 2, filled: true },
     { kind: 'laid', view: 'side', through: [[1.697, 0.515], [1.78, 0.516], [1.9, 0.516]], rank: 2 },
     // the groove that carries the lower intake round the corner to the wheel
     { kind: 'laid', view: 'side', through: [[1.8, 0.6], [1.86, 0.5], [1.9, 0.38], [1.925, 0.28], [1.985, 0.21], [2.08, 0.18]], rank: 2, filled: true },
@@ -136,6 +136,9 @@ export const VEYRON: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.36], [0.3, 0.36], [0.55, 0.353], [0.65, 0.325], [0.6, 0.272], [0.5, 0.245], [0.25, 0.232], [0, 0.23]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: shut([[0.018, 0.342], [0.24, 0.342], [0.222, 0.29], [0.195, 0.268], [0.018, 0.268]]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.178], [0.35, 0.18], [0.58, 0.19]], rank: 2, filled: true },
+    // the lower edge of the bumpers, from the arches round the corners
+    { kind: 'free', through: [[0.83, 0.176, -1.752], [0.798, 0.15, -1.84], [0.724, 0.155, -1.922], [0.676, 0.169, -1.966], [0.652, 0.186, -2.04], [0.58, 0.19, -2.096]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[1.732, 0.156], [1.85, 0.158], [1.976, 0.164]], rank: 2, filled: true },
     ...[0.2, 0.42].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, 0.232], [x, 0.178]], rank: 2, filled: true })),
   ],
   lamps: { head: [[[0.62, 0.525], [0.79, 0.522], [0.785, 0.58], [0.66, 0.592]]], tail: LAMPS.map((x) => round(x, LAMP_Y, LAMP_R * 0.62, 8)), reverse: null },
