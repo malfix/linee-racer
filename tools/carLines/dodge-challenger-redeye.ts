@@ -119,7 +119,8 @@ export function challengerRedeye(): CarDrawing {
   c.shell(roof, 'body');
 
   // ---- the nose: a dark slot between the brow and the bumper, the lamps inside it
-  const back = (row: V3[]): V3[] => row.map(([x, y, z], i): V3 => [x, y, z - (i < 5 ? 0.055 : 0)]);
+  // (it comes back to the surface at the corner: a wall there would draw its own edge beside the slot's)
+  const back = (row: V3[]): V3[] => row.map(([x, y, z], i): V3 => [x, y, z - (i < 4 ? 0.055 : i < 5 ? 0.005 : 0)]);
   const under = brow.map(([x, y, z]): V3 => [x, y - 0.02, z]);
   const slot = net([back(under), back(nose(0.58, 2.42))]);
   const face = net([nose(0.575, 2.44), nose(0.545, 2.452), nose(0.44, 2.448), nose(0.3, 2.415), nose(0.18, 2.4)]);
@@ -128,12 +129,13 @@ export function challengerRedeye(): CarDrawing {
   c.shell(flipped(net([back(nose(0.58, 2.42)), nose(0.575, 2.44)])), 'body');
   c.shell(flipped(face), 'body');
   // the corner, round from the nose to the flank
-  const corner = [[0.76, 0.8, 2.2], [0.735, 0.77, 2.2], [0.575, 0.575, 2.24], [0.545, 0.545, 2.252], [0.44, 0.44, 2.248], [0.3, 0.3, 2.215], [0.18, 0.2, 2.2]].map(([y0, y1, z]): V3[] => [[0.905, y0, z], [(0.905 + endX(0, y1)) / 2 + 0.006, (y0 + y1) / 2, z - 0.045], [endX(0, y1), y1, 2.15]]);
+  const corner = [[0.76, 0.8, 2.2], [0.735, 0.77, 2.2], [0.575, 0.575, 2.24], [0.545, 0.545, 2.252], [0.44, 0.44, 2.248], [0.3, 0.3, 2.215], [0.18, 0.2, 2.2]].map(([y0, y1, z]): V3[] => [[0.905, y0, z], [(0.905 + endX(0, y1)) / 2 + 0.006, (y0 + y1) / 2, z - 0.025], [endX(0, y1), y1, 2.15]]);
   c.shell(flipped(net(corner)), 'body');
 
   // ---- the tail
-  const rear = (y: number, z: number): V3[] => COLS.map((x, i): V3 => [x, y, z + TAIL[i]]);
-  const tailRows: P[] = [[0.99, -2.395], [0.95, -2.43], [0.7, -2.55], [0.66, -2.568], [0.54, -2.57], [0.42, -2.535], [0.26, -2.49]];
+  // never outside the flank nor ahead of its end, where the shoulder rolls in: the corner would fold over
+  const rear = (y: number, z: number): V3[] => COLS.map((x, i): V3 => [y > 0.86 ? Math.min(x, endX(-5, y) - 0.004 * (6 - i)) : x, y, Math.min(z + TAIL[i], -2.32 - 0.004 * (6 - i))]);
+  const tailRows: P[] = [[0.99, -2.395], [0.95, -2.43], [0.87, -2.468], [0.7, -2.55], [0.66, -2.568], [0.54, -2.57], [0.42, -2.535], [0.26, -2.49]];
   const tail = net(tailRows.map(([y, z]) => [...rear(y, z), [endX(-5, Math.max(y, 0.255)), Math.max(y, 0.255), -2.32]]));
   c.shell(tail, 'body');
 
@@ -149,7 +151,6 @@ export function challengerRedeye(): CarDrawing {
   draw(kinks([[0, 0.768], [0.6, 0.764], [0.79, 0.757], [0.885, 0.735], [0.9, 0.7], [0.885, 0.62], [0.84, 0.578], [0.57, 0.578], [0.5, 0.592], [0, 0.6]]).map(([x, y]) => laid(front, 2, 1, x, y)), 1);
   const ring = (x: number, r: number, n = 14): V3[] => circle(x, 0.672, touch(slot, 2, 1, x, 0.672)! + 0.03, r, n);
   for (const x of [0.79, 0.61]) draw(ring(x, 0.076), 1, 'chrome', true);
-  for (const y of [0.71, 0.65]) draw([laid(slot, 2, 1, 0, y), laid(slot, 2, 1, 0.52, y)], 3, 'trim');
   on(face, 2, 1, [[0, 0.375], [0.62, 0.37], [0.635, 0.35], [0.56, 0.255], [0.5, 0.235], [0, 0.225]], 1);
   on(face, 2, 1, [[0.68, 0.37], [0.79, 0.37], [0.8, 0.31], [0.75, 0.285], [0.7, 0.3], [0.68, 0.37]], 2);
   draw([...nose(0.55, 2.455), corner[3][1], [flankX(2.15, 0.545) + 0.003, 0.545, 2.15]], 2);
@@ -159,18 +160,19 @@ export function challengerRedeye(): CarDrawing {
   draw(lip(0.02, 0.165), 1, 'trim');
   draw(lip(-0.03, 0.2), 2, 'trim');
 
-  // ---- bonnet: its cut, the two nostrils and the ridges that leave them
+  // ---- bonnet: its cut, the two nostrils and the ridge that leaves each
   on(bonnet, 1, 1, [[0, 2.265], [0.45, 2.255], [0.74, 2.2], [0.8, 2.13], [0.8, 1.6], [0.765, 0.92]], 1);
   const S = 0.355, at = (x: number, z: number, up: number): V3 => [x, touch(bonnet, 1, 1, x, z)! + up, z];
-  const hood = [[-0.175, 1.93, 0.002], [-0.15, 1.835, 0.03], [0, 1.82, 0.034], [0.15, 1.835, 0.03], [0.175, 1.93, 0.002]].map(([x, z, up]) => at(S + x, z, up));
-  c.shell(net([hood, hood.map(([x], i) => at(x, [1.86, 1.62, 1.6, 1.62, 1.86][i], 0.002))]), 'body');
-  c.shell(net([hood.map(([x], i) => at(x, [1.96, 1.98, 1.985, 1.98, 1.96][i], 0.003)), hood]), 'trim');
-  draw([...hood, ...[0.15, 0, -0.15].map((x) => at(S + x, 1.985, 0.004))], 1, 'body', true);
-  on(bonnet, 1, 1, [[0.19, 1.8], [0.24, 1.1]], 2);
-  on(bonnet, 1, 1, [[0.54, 1.8], [0.6, 1.1]], 2);
+  // each nostril is a flat oval, its rear edge raised into a lip
+  const oval = [0, 0.09, 0.25, 0.5, 0.75, 0.91, 1].map((t) => [S - 0.178 * Math.cos(t * Math.PI), Math.sin(t * Math.PI) ** 0.7]);
+  const hood = oval.map(([x, k]) => at(x, 1.925 - 0.1 * k, 0.004 + 0.03 * k)), mouth = oval.map(([x, k]) => at(x, 1.925 + 0.06 * k, 0.004));
+  c.shell(net([hood, oval.map(([x, k]) => at(x, 1.925 - 0.32 * k, 0.002))]), 'body');
+  c.shell(net([mouth, hood]), 'trim');
+  draw([...hood, ...mouth.slice(1, -1).reverse()], 1, 'body', true);
+  on(bonnet, 1, 1, [[0.52, 1.68], [0.6, 1.08]], 2);
 
   // ---- glass
-  draw(([[0, 1, 0.975], [0.42, 0.995, 0.94], [0.69, 0.98, 0.81], [0.57, 1.31, 0.135], [0.4, 1.355, 0.25], [0, 1.367, 0.28]] as V3[]).map(([x, y, z]): V3 => [x, y + 0.004, z + 0.004]), 1, 'glass');
+  draw(([[0, 1, 0.975], [0.42, 0.995, 0.94], [0.69, 0.98, 0.81], [0.57, 1.31, 0.135], [0.4, 1.355, 0.25], [0, 1.367, 0.28]] as V3[]).map(([x, y, z]): V3 => [x, y + 0.01, z + 0.01]), 1, 'glass');
   on(roof, 0, 1, [[0.6, 0.98], [-0.6, 0.985], [-0.85, 1.035], [-1.04, 1.092], [-0.99, 1.15], [-0.8, 1.29], [-0.68, 1.325], [-0.5, 1.338], [-0.2, 1.332], [0.02, 1.3], [0.2, 1.23], [0.42, 1.1], [0.6, 0.98]], 1, 'glass');
   on(roof, 0, 1, [[-0.605, 0.985], [-0.525, 1.335]], 2, 'glass');
   on(roof, 1, 1, [[0, -1.18], [0.46, -1.17], [0.53, -1.2], [0.655, -1.57], [0.62, -1.62], [0, -1.665]], 1, 'glass');
@@ -193,9 +195,8 @@ export function challengerRedeye(): CarDrawing {
   // ---- lines of the tail: the dark panel, the lamps, the black valance and the pipes
   /** (on the kinks of the tail too, so that no line dips under it) */
   const pane = (p: P[], by = 0.002): V3[] => kinks(p).map(([x, y]): V3 => { const q = laid(tail, 2, -1, x, y); return [q[0], q[1], q[2] - by]; });
-  draw(pane([[0, 0.942], [0.3, 0.942], [0.6, 0.94], [0.79, 0.93], [0.87, 0.9], [0.895, 0.83], [0.885, 0.75], [0.85, 0.715], [0.6, 0.7], [0.3, 0.697], [0, 0.697]]), 1);
+  draw(pane([[0, 0.942], [0.3, 0.942], [0.6, 0.94], [0.79, 0.93], [0.86, 0.9], [0.895, 0.83], [0.885, 0.75], [0.85, 0.715], [0.6, 0.7], [0.3, 0.697], [0, 0.697]]), 1);
   draw(pane([[0.2, 0.735], [0.185, 0.9]]), 3);
-  draw(pane([[0, 0.985], [0.3, 0.985], [0.6, 0.985], [0.79, 0.985]]), 2);
   draw([...pane([[0, 0.61], [0.3, 0.61], [0.6, 0.61], [0.79, 0.61], [0.9, 0.61]]), [flankX(-2.32, 0.62) + 0.006, 0.62, -2.32]], 2);
   draw(pane([[0, 0.53], [0.21, 0.53], [0.26, 0.405]]), 3);
   draw([...pane([[0, 0.405], [0.3, 0.405], [0.6, 0.41], [0.79, 0.425], [0.9, 0.44]]), [flankX(-2.32, 0.43) + 0.006, 0.43, -2.32], [flankX(-1.96, 0.325) + 0.004, 0.325, -1.96]], 1, 'trim');
@@ -225,7 +226,7 @@ export function challengerRedeye(): CarDrawing {
   const [wide, small] = [cup(0.3, 1), cup(0.42, 0.65)];
   c.shell(net([[...small, small[0]], [...wide, wide[0]]]), 'body');
   c.shell({ v: [...wide, ...small], t: [1, 2, 3, 4].flatMap((i): Mesh['t'] => [[0, i + 1, i], [6, i + 6, i + 7]]) }, 'body');
-  draw(cup(0.298, 1), 1, 'body', true);
+  draw(cup(0.298, 1.05), 1, 'body', true);
   draw([wide[2], small[2], small[3], wide[3]], 3);
   draw([[0.955, 0.98, 0.33], [0.86, 0.93, 0.45]], 2);
 
