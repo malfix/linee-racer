@@ -282,8 +282,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     }
     return 'body';
   };
-  const rim = r.lines.find((l) => l.kind === 'trace' && l.rim);
-  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
+  for (const rim of r.lines) if (rim.kind === 'trace' && rim.rim) toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {

@@ -11,6 +11,10 @@ const BAND = [[0, -1.94, 0, -1.885], [0.257, -1.935, 0.25, -1.88], [0.527, -1.92
 /** the slats of the engine cover: how far back, half width */
 const COVER = [[-1.14, 0.456], [-1.23, 0.475], [-1.32, 0.494], [-1.41, 0.513], [-1.5, 0.532], [-1.59, 0.55]] as const;
 
+/** an arch: up from its front foot, round the wheel, down to its rear foot (side view) */
+const arch = (z: number, y: number, r: number, front: [number, number][], rear: [number, number][]): [number, number][] =>
+  [...front, ...Array.from({ length: 31 }, (_, i): [number, number] => [z + r * Math.cos((i / 30) * Math.PI), y + r * Math.sin((i / 30) * Math.PI)]), ...rear];
+
 const circle = (x: number, y: number, z: number, r: number): V3[] =>
   Array.from({ length: 9 }, (_, i) => [x + r * Math.cos((i / 8) * 2 * Math.PI), y + r * Math.sin((i / 8) * 2 * Math.PI), z]);
 
@@ -32,10 +36,24 @@ export const F348: Recipe = {
   patch: [
     { as: 'lids', corners: [[0.39, 0.553, 2.135], [0.7, 0.553, 2.05], [0.712, 0.664, 1.81], [0.39, 0.678, 1.835]] },
     // straight skirts, without the duct and the steps under the doors, and their two ends
-    { as: 'skirts', corners: [[0.925, 0.148, 0.852], [0.925, 0.3, 0.852], [0.925, 0.3, -0.866], [0.925, 0.148, -0.866]] },
-    ...[0.85, -0.864].map((z) => ({ as: 'skirts', corners: [[0.5, 0.148, z], [0.925, 0.148, z], [0.925, 0.3, z], [0.5, 0.3, z]] as V3[] })),
-    // the bumper whole above the pipes
-    { as: 'bumper', corners: [[0.24, 0.268, -1.935], [0.54, 0.262, -1.92], [0.54, 0.45, -1.95], [0.24, 0.45, -1.96]] },
+    ...([[0.852, 0.892], [0.77, 0.914], [0.5, 0.926], [-0.5, 0.934], [-0.866, 0.94]] as const).slice(1).map(([z, x], i, all) => {
+      const [z0, x0] = i ? all[i - 1] : [0.852, 0.892];
+      return { as: 'skirts', corners: [[x0, 0.148, z0], [x0, 0.3, z0], [x, 0.3, z], [x, 0.148, z]] as V3[] };
+    }),
+    ...[[0.85, 0.892], [-0.864, 0.94]].map(([z, x]) => ({ as: 'skirts', corners: [[0.5, 0.148, z], [x, 0.148, z], [x, 0.3, z], [0.5, 0.3, z]] as V3[] })),
+    // the bumper whole above the pipes and out to its corner
+    { as: 'bumper', corners: [[0, 0.31, -1.95], [0.24, 0.31, -1.94], [0.24, 0.45, -1.96], [0, 0.45, -1.97]] },
+    { as: 'bumper', corners: [[0.24, 0.268, -1.935], [0.54, 0.268, -1.92], [0.54, 0.45, -1.95], [0.24, 0.45, -1.96]] },
+    { as: 'bumper', corners: [[0.54, 0.268, -1.92], [0.735, 0.296, -1.842], [0.775, 0.45, -1.86], [0.54, 0.45, -1.95]] },
+    { as: 'bumper', corners: [[0.54, 0.45, -1.95], [0.775, 0.45, -1.86], [0.77, 0.605, -1.915], [0.54, 0.605, -1.95]] },
+    // the nose whole behind the grille and beside it, and over the duct under it
+    { as: 'nose', corners: [[0, 0.31, 2.226], [0.34, 0.31, 2.213], [0.34, 0.49, 2.236], [0, 0.49, 2.25]] },
+    { as: 'nose', corners: [[0.34, 0.31, 2.213], [0.42, 0.31, 2.202], [0.48, 0.49, 2.203], [0.34, 0.49, 2.236]] },
+    { as: 'nose', corners: [[0, 0.19, 2.22], [0.3, 0.19, 2.21], [0.3, 0.315, 2.219], [0, 0.315, 2.229]] },
+    { as: 'nose', corners: [[0.3, 0.19, 2.21], [0.574, 0.19, 2.155], [0.6, 0.315, 2.172], [0.3, 0.315, 2.219]] },
+    { as: 'nose', corners: [[0.574, 0.19, 2.155], [0.71, 0.182, 2.082], [0.74, 0.345, 2.125], [0.6, 0.34, 2.176]] },
+    // the glass of the lamp as one flat piece, flush with the nose
+    { as: 'Headlight Glass/Parts', corners: [[0.45, 0.345, 2.205], [0.69, 0.345, 2.166], [0.707, 0.46, 2.16], [0.485, 0.464, 2.209]] },
     // the band of the tail as one surface, for the lines of the slats to lie on
     ...BAND.slice(1).map(([x, zLow, xTop, zTop], i) => ({ as: 'band', corners: [[BAND[i][0], 0.638, BAND[i][1]], [x, 0.638, zLow], [xTop, 0.789, zTop], [BAND[i][2], 0.789, BAND[i][3]]] as V3[] })),
   ],
@@ -45,7 +63,7 @@ export const F348: Recipe = {
   heightOf: /^Body\/Body$/,
   tyres: /^Wheel\/Parts$/,
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 44 }],
-  bodyTriangles: 540,
+  bodyTriangles: 570,
   // wide enough to close the side intakes and what is cut into the tail: their edges are lines
   fill: { side: 0.06, rear: 0.072 },
   wheel: { rim: 0.66, spokes: 5, grooves: 0 },
@@ -56,17 +74,18 @@ export const F348: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.405, 0.82], [-0.335, 1.105]], rank: 1, tone: 'glass' },
     { kind: 'outline', view: 'rear', of: /^Body\.005\/Parts$/, rank: 1, tone: 'glass' },
     // the buttresses, from the roof to the tail
-    { kind: 'laid', view: 'top', through: [[0.52, -0.78], [0.545, -1.1], [0.584, -1.65]], rank: 1 },
-    // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.604, 0.16], [1.598, 0.272], [1.582, 0.382], [1.542, 0.502], [1.448, 0.616], [1.328, 0.67], [1.208, 0.682], [1.088, 0.662], [1.004, 0.622], [0.928, 0.542], [0.872, 0.412], [0.854, 0.272], [0.852, 0.149], [0.6, 0.149], [0.3, 0.149], [0, 0.149], [-0.15, 0.149], [-0.25, 0.149], [-0.35, 0.149], [-0.45, 0.149], [-0.55, 0.149], [-0.6, 0.149], [-0.65, 0.149], [-0.7, 0.149], [-0.78, 0.149], [-0.866, 0.149], [-0.868, 0.292], [-0.896, 0.492], [-0.954, 0.594], [-1.028, 0.666], [-1.108, 0.702], [-1.206, 0.716], [-1.322, 0.702], [-1.422, 0.648], [-1.516, 0.552], [-1.558, 0.432], [-1.582, 0.346], [-1.604, 0.244]], rank: 1, rim: true, round: true, tol: 0.003 },
+    { kind: 'laid', view: 'top', through: [[0.52, -0.78], [0.545, -1.1], [0.578, -1.668]], rank: 1 },
+    // arches: round, as those of the car are; the outline of the surface draws the sill between them
+    { kind: 'trace', view: 'side', snap: 0, through: arch(1.225, 0.32, 0.363, [[1.604, 0.16], [1.598, 0.25]], [[0.858, 0.25], [0.852, 0.155]]), rank: 1, rim: true, round: true, tol: 0.003 },
+    { kind: 'trace', view: 'side', snap: 0, through: arch(-1.225, 0.352, 0.361, [[-0.866, 0.155], [-0.865, 0.27]], [[-1.6, 0.25]]), rank: 1, rim: true, round: true, tol: 0.003 },
     // the groove all round the car at the height of the bumpers
     { kind: 'laid', view: 'side', through: [[0.915, 0.531], [0.138, 0.549], [-0.4, 0.566], [-0.94, 0.572]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[1.55, 0.49], [1.9, 0.492], [2.14, 0.494]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[-1.48, 0.612], [-1.62, 0.622], [-1.77, 0.638]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-1.48, 0.612], [-1.62, 0.622], [-1.8, 0.64]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.497], [0.4, 0.496], [0.72, 0.494]], rank: 1 },
     // the black skirts and spoiler
     { kind: 'laid', view: 'side', through: [[0.845, 0.268], [0, 0.268], [-0.86, 0.268]], rank: 2, tone: 'trim' },
-    { kind: 'laid', view: 'side', through: [[1.6, 0.258], [1.75, 0.258], [1.9, 0.258], [2.0, 0.258]], rank: 1, tone: 'trim' },
+    { kind: 'laid', view: 'side', through: [[1.63, 0.258], [1.75, 0.258], [1.9, 0.258], [2.0, 0.258]], rank: 1, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0, 0.258], [0.3, 0.258], [0.45, 0.258], [0.55, 0.258], [0.62, 0.258], [0.68, 0.258], [0.73, 0.258], [0.78, 0.258]], rank: 1, tone: 'trim' },
     // the intake in the door and its strakes
     { kind: 'laid', view: 'side', through: [[TIP, 0.535], [0.2, 0.547], [-0.335, 0.557], [-0.378, 0.548], [-0.398, 0.526], [-0.386, 0.42], [-0.362, 0.35], [-0.3, 0.302], [0.2, 0.3], [TIP, 0.298]], rank: 1 },
