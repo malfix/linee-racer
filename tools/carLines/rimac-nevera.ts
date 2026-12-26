@@ -80,12 +80,14 @@ export const NEVERA: Recipe = {
   lines: [
     // glass: windscreen, side window, the long window over the back
     { kind: 'laid', view: 'top', through: [[0, 1.205], [0.2, 1.192], [0.4, 1.138], [0.55, 1.035], [0.655, 0.9], [0.695, 0.79], [0.66, 0.6], [0.585, 0.325], [0.3, 0.352], [0, 0.358]], rank: 1, tone: 'glass' },
-    { kind: 'laid', view: 'side', through: shut([[0.67, 0.788], [0.3, 0.802], [0, 0.834], [-0.15, 0.857], [-0.24, 0.882], [-0.31, 0.914], [-0.35, 0.962], [-0.388, 1.05], [-0.28, 1.07], [-0.1, 1.08], [0.05, 1.07], [0.2, 1.038], [0.35, 0.982], [0.47, 0.922], [0.57, 0.86]]), rank: 1, tone: 'glass', filled: true },
-    { kind: 'laid', view: 'top', through: [[0, -0.82], [0.31, -0.82], [0.312, -1.1], [0.292, -1.5], [0.235, -1.84], [0, -1.845]], rank: 1, tone: 'glass', filled: true },
-    { kind: 'laid', view: 'top', through: [[0, -1.4], [0.297, -1.4]], rank: 2, tone: 'glass', filled: true },
+    { kind: 'laid', view: 'side', through: shut([[0.67, 0.788], [0.3, 0.814], [0, 0.852], [-0.15, 0.872], [-0.25, 0.895], [-0.388, 1.05], [-0.28, 1.07], [-0.1, 1.08], [0.05, 1.07], [0.2, 1.038], [0.35, 0.982], [0.47, 0.922], [0.57, 0.86]]), rank: 1, tone: 'glass', filled: true },
+    { kind: 'laid', view: 'top', through: [[0, -0.8], [0.4, -0.8], [0.385, -1.1], [0.325, -1.5], [0.235, -1.84], [0, -1.845]], rank: 1, tone: 'glass', filled: true },
+    { kind: 'laid', view: 'top', through: [[0, -1.4], [0.34, -1.4]], rank: 2, tone: 'glass', filled: true },
     { kind: 'laid', view: 'side', through: shut([[-0.555, 1.02], [-0.6, 1.035], [-0.56, 0.945], [-0.53, 0.935]]), rank: 2, tone: 'trim', filled: true },
-    // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', snap: 0.008, through: [[1.752, 0.14], [1.755, 0.24], [1.765, 0.37], [1.752, 0.5], [1.72, 0.598], [1.66, 0.648], [1.6, 0.685], [1.5, 0.722], [1.4, 0.737], [1.35, 0.737], [1.28, 0.727], [1.2, 0.702], [1.15, 0.672], [1.11, 0.634], [1.05, 0.55], [1.015, 0.47], [1, 0.4], [1.003, 0.3], [1.008, 0.122], [-1.018, 0.122], [-1, 0.2], [-0.985, 0.3], [-0.99, 0.4], [-1.01, 0.51], [-1.035, 0.58], [-1.08, 0.635], [-1.15, 0.69], [-1.28, 0.735], [-1.37, 0.746], [-1.46, 0.74], [-1.54, 0.72], [-1.6, 0.695], [-1.68, 0.65], [-1.735, 0.595], [-1.78, 0.52], [-1.8, 0.45], [-1.815, 0.37], [-1.815, 0.27], [-1.8, 0.158]], rank: 1, rim: true, clear: 0.025, round: true, tol: 0.006 },
+    // arches, and the foot of the sill straight between them
+    { kind: 'free', through: [[0.952, 0.122, 1.002], [0.952, 0.122, -1.016]], rank: 1 },
+    { kind: 'trace', view: 'side', snap: 0.008, through: [[1.752, 0.14], [1.755, 0.24], [1.765, 0.37], [1.752, 0.5], [1.72, 0.598], [1.66, 0.648], [1.6, 0.685], [1.5, 0.722], [1.4, 0.737], [1.35, 0.737], [1.28, 0.727], [1.2, 0.702], [1.15, 0.672], [1.11, 0.634], [1.05, 0.55], [1.015, 0.47], [1, 0.4], [1.003, 0.3], [1.008, 0.122]], rank: 1, rim: true, clear: 0.025, round: true, tol: 0.006 },
+    { kind: 'trace', view: 'side', snap: 0.008, through: [[-1.018, 0.122], [-1, 0.2], [-0.985, 0.3], [-0.99, 0.4], [-1.01, 0.51], [-1.035, 0.58], [-1.08, 0.635], [-1.15, 0.69], [-1.28, 0.735], [-1.37, 0.746], [-1.46, 0.74], [-1.54, 0.72], [-1.6, 0.695], [-1.68, 0.65], [-1.735, 0.595], [-1.78, 0.52], [-1.8, 0.45], [-1.815, 0.37], [-1.815, 0.27], [-1.8, 0.158]], rank: 1, rim: true, clear: 0.025, round: true, tol: 0.006 },
     // the tie: a dark panel behind the front wheel, two lines that draw together over the door, the blade of the intake
     { kind: 'laid', view: 'side', through: shut([[1.13, 0.638], [0.76, 0.662], [0.815, 0.56], [0.72, 0.266], [1.004, 0.244], [1.004, 0.4], [1.04, 0.53]]), rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[0.76, 0.662], [0.5, 0.7], [0.2, 0.72], [0, 0.712], [-0.2, 0.69], [-0.4, 0.655], [-0.55, 0.628], [-0.65, 0.608]], rank: 1, filled: true },
@@ -93,7 +95,7 @@ export const NEVERA: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[-0.55, 0.545], [-0.65, 0.608], [-0.76, 0.622], [-0.88, 0.62], [-1.025, 0.58], [-1.008, 0.511], [-0.9, 0.506], [-0.64, 0.497]]), rank: 1, filled: true },
     // door
     { kind: 'laid', view: 'side', through: [[0.79, 0.775], [0.86, 0.73], [0.965, 0.652]], rank: 2, filled: true },
-    { kind: 'laid', view: 'side', through: [[-0.495, 0.848], [-0.46, 0.72], [-0.446, 0.68], [-0.436, 0.646], [-0.42, 0.6], [-0.365, 0.4], [-0.285, 0.13]], rank: 2, filled: true },
+    { kind: 'free', through: [[0.795, 0.885, -0.498], [0.9, 0.808, -0.478], [0.962, 0.728, -0.46], [0.982, 0.68, -0.446], [0.956, 0.64, -0.434], [0.958, 0.56, -0.408], [0.99, 0.4, -0.364], [0.962, 0.13, -0.284]], rank: 2 },
     // behind the rear wheel: the side marker, and the edge of the dark bumper
     { kind: 'laid', view: 'side', through: shut([[-1.78, 0.655], [-2, 0.662], [-2.02, 0.585], [-1.8, 0.566]]), rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'side', through: [[-2.035, 0.75], [-2.06, 0.64], [-2.066, 0.46], [-2.03, 0.36], [-1.93, 0.17]], rank: 1, filled: true },
@@ -110,7 +112,9 @@ export const NEVERA: Recipe = {
     { kind: 'laid', view: 'front', through: shut([[0.52, 0.365], [0.74, 0.395], [0.77, 0.2], [0.59, 0.175]]), rank: 2, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.2], [0.2, 0.2], [0.405, 0.2]], rank: 2, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.142], [0.38, 0.142], [0.6, 0.142], [0.78, 0.142]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[2.2, 0.142], [2.08, 0.2], [2, 0.228], [1.765, 0.235]], rank: 1, filled: true },
+    // the blade of the splitter, on to the arch: its upper edge and its foot
+    { kind: 'free', through: [[0.78, 0.146, 2.264], [0.882, 0.172, 2.212], [0.935, 0.208, 2.1], [0.95, 0.234, 1.98], [0.968, 0.238, 1.86], [0.978, 0.234, 1.76]], rank: 1 },
+    { kind: 'free', through: [[0.78, 0.142, 2.264], [0.88, 0.138, 2.208], [0.94, 0.136, 2.05], [0.966, 0.138, 1.752]], rank: 1 },
     // tail: the crest of the deck with its hollow sides, the body-coloured lip between the lamps
     { kind: 'laid', view: 'rear', through: [[0.84, 0.852], [0.65, 0.852], [0.452, 0.846], [0.395, 0.778], [0.2, 0.766], [0, 0.758]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.765, 0.79], [0.55, 0.748], [0.4, 0.716], [0.25, 0.69], [0, 0.677]], rank: 1, filled: true },
@@ -119,7 +123,7 @@ export const NEVERA: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0.85, 0.39], [0.8, 0.46], [0.74, 0.51], [0.66, 0.522], [0.45, 0.5], [0.39, 0.47], [0.33, 0.39], [0.2, 0.38], [0, 0.38]], rank: 2, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.52], [0.26, 0.52], [0.26, 0.41], [0, 0.41]], rank: 3, tone: 'trim', filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.33], [0.3, 0.33], [0.36, 0.38], [0.5, 0.385], [0.7, 0.37], [0.735, 0.3], [0.765, 0.212]], rank: 1, filled: true },
-    ...[0.12, 0.33, 0.55].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, x === 0.55 ? 0.38 : 0.33], [x, 0.18]], rank: 2, filled: true })),
+    ...[0.33, 0.55].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, x === 0.55 ? 0.38 : 0.35], [x, 0.225]], rank: 2, filled: true })),
     // the mirror: its glass and its arm
     { kind: 'free', through: [...GLASS, GLASS[0]].map(([x, y, z]): V3 => [x, y, z - 0.004]), rank: 2, tone: 'chrome' },
     { kind: 'free', through: [[0.9, 0.876, 0.66], [0.8, 0.8, 0.74]], rank: 2 },
