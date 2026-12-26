@@ -32,12 +32,16 @@ export function createReplay(deps: {
 }) {
   const { state, laps, overlay, audio, input, hud, chase, say, pause, showResults } = deps;
   const { camera } = deps.stage;
-  const { track, car, carModel, particles } = deps.world;
+  const { track, car, carModel, particles, atmosphere } = deps.world;
   const { ghostView, rivalView } = deps.ghosts;
 
   const tvCams = tvCameras(track);
   let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
   const replayCamPos = new THREE.Vector3();
+  /** the chase camera has nowhere to come from (it was not on screen, or the car jumped): it goes straight to its place */
+  let chaseCut = true;
+  /** which ghosts were on track when the replay was opened */
+  let ghostsShown = [false, false];
   /** how fast the replay ran in its last frame: 1, ±4 when wound, 0 frozen */
   let rate = 0;
   /** the last valid lap (kept whole), or the last minute of driving */
@@ -50,20 +54,37 @@ export function createReplay(deps: {
     overlay.closeMenu();
     document.body.classList.remove('results-mode');
     document.body.classList.add('replay-mode');
+    chaseCut = true;
+    // the driving frame, which decides what is on show, does not run now: no ghosts, and the car itself, hidden from the bonnet
+    ghostsShown = [ghostView, rivalView].map((g) => g.model.root.visible);
     ghostView.model.root.visible = false;
     rivalView.model.root.visible = false;
+    carModel.setShellVisible(true);
     particles.clear(); // smoke hanging where the cars were when the replay was asked for is not part of it
+    atmosphere.cut(); // nor is their spray
     audio.silenceRivals(); // a replay stores where the others were, not their engines
     audio.suspend(false);
     input.drain();
   }
+  /**
+   * Back to the live picture, whole: under the pause menu, or the results once
+   * the world has stopped, no driving frame comes to put right what the replay changed.
+   */
   function stop(): void {
     replay = null;
     document.body.classList.remove('replay-mode');
     hud.setReplayInfo(null);
     carModel.update(car); // back to the live cars
-    for (const { r, m } of state.rivalCars) m.update(r.car);
+    carModel.lamps.set(lampsPlayerBrake(state.lampBits), lampsReverse(state.lampBits));
+    state.rivalCars.forEach(({ r, m }, k) => {
+      m.update(r.car);
+      m.lamps.set(lampsRivalBrake(state.lampBits, k), r.car.gear < 0);
+    });
     chase.snap(car);
+    state.intro?.(0); // paused while the camera was still coming down from above the circuit: where it had got to
+    carModel.setShellVisible(!chase.inside);
+    [ghostView, rivalView].forEach((g, k) => { g.model.root.visible = ghostsShown[k]; });
+    atmosphere.cut();
     if (state.finish) {
       // opened from the results: back to them (the race is over, there is no pause to return to)
       showResults();
@@ -78,7 +99,7 @@ export function createReplay(deps: {
   function frame(dt: number): void {
     const r = replay!;
     if (input.consume('Escape')) { stop(); return; }
-    if (input.consume('KeyC')) r.tv = !r.tv;
+    if (input.consume('KeyC')) { r.tv = !r.tv; chaseCut = true; }
     if (input.consume('Space')) {
       r.playing = !r.playing;
       audio.suspend(!r.playing); // a frozen picture has no engine note
@@ -86,18 +107,23 @@ export function createReplay(deps: {
     const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
     rate = ff;
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
-    if (r.t >= r.t1 && ff > 0) r.t = r.t0; // loop
+    if (r.t >= r.t1 && ff > 0) { r.t = r.t0; chaseCut = true; } // loop
     const f = r.src.at(r.t)!;
-    carModel.updatePose(f, car.p.wheelRadius);
+    carModel.updatePose({ ...f, ground: f.ground?.slice(0, 4) }, car.p.wheelRadius);
     // the lamps as they were (a clip recorded before they were kept shows them off)
     const lamps = f.lamps ?? 0;
     carModel.lamps.set(lampsPlayerBrake(lamps), lampsReverse(lamps));
     // the other cars of the race, where they were at that moment
-    const o = f.others;
+    const o = f.others, w = f.othersWheels;
     if (o) {
       state.rivalCars.forEach(({ m }, k) => {
         const i = 6 * k;
-        if (o.length >= i + 6) m.updatePose({ x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5] });
+        if (o.length >= i + 6) {
+          m.updatePose({
+            x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5],
+            steer: w?.[2 * k], wheel: w?.[2 * k + 1], ground: f.ground?.slice(4 * k + 4, 4 * k + 8),
+          });
+        }
         m.lamps.set(lampsRivalBrake(lamps, k));
       });
     }
@@ -111,7 +137,8 @@ export function createReplay(deps: {
       camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
     } else {
       const fx = Math.sin(f.h), fz = Math.cos(f.h);
-      replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), Math.min(1, dt * 6));
+      replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), chaseCut ? 1 : Math.min(1, dt * 6));
+      chaseCut = false;
       camera.position.copy(replayCamPos);
       camera.lookAt(f.x + fx * 6, f.y + 0.8, f.z + fz * 6);
       camera.fov = fovForAspect(62, camera.aspect);

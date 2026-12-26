@@ -35,7 +35,8 @@ Tre controlli provano il gioco compilato in un browser vero. Vogliono una build
 (`npx vite build`) e Google Chrome, oppure un eseguibile Chrome/Chromium indicato
 in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
 
-- `npm run smoke`: menu → gara → guida → audio → pausa, il titolo in inglese,
+- `npm run smoke`: menu → gara → guida → audio → pausa, il replay di una guida dal
+  cofano (l'auto, nascosta mentre si guida, si vede), il titolo in inglese,
   GARA RAPIDA dal titolo alla griglia, il pannello mostrato senza WebGL e una
   gara intera di 3 giri portata alla bandiera dal pilota automatico con
   l'orologio accelerato (i risultati devono concordare con il piazzamento, i

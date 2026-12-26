@@ -82,6 +82,18 @@ describe('replay', () => {
     expect(solo.at(0.5)!.others).toBeUndefined();
   });
 
+  it('their wheels and the road under every wheel are interpolated too; a frame without them has none', () => {
+    const buf = new ReplayBuffer(10);
+    buf.push({ ...frame(0), othersWheels: [0, 10], ground: [0, 1, 2, 3] });
+    buf.push({ ...frame(1), othersWheels: [0.2, 30], ground: [1, 2, 3, 4] });
+    buf.push(frame(2));
+    const f = buf.at(0.5)!;
+    expect(f.othersWheels).toEqual([0.1, 20]);
+    expect(f.ground).toEqual([0.5, 1.5, 2.5, 3.5]);
+    expect(buf.at(1.5)!.othersWheels).toBeUndefined();
+    expect(buf.at(1.5)!.ground).toBeUndefined();
+  });
+
   it('due() says when a frame would be stored, so the caller can skip building it', () => {
     const b = new ReplayBuffer(10);
     expect(b.due(0)).toBe(true);

@@ -364,8 +364,10 @@ export class LoftCarModel {
   private sils: SilhouetteMesh[] = [];
   /** the side walls of the tyres (what of a wheel shows in its reflection) */
   private tyreWalls: THREE.LineSegments[] = [];
-  /** wheels of a second rear axle, drawn only (6x6): `ahead` = how far in front of the physics' own rear wheel, `like` = that wheel */
-  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; ahead: number; like: number }[] = [];
+  /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1) */
+  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; along: number; like: number }[] = [];
+  /** height of the road under the four wheels (reused: no allocation while driving) */
+  private readonly level = [0, 0, 0, 0];
   /** the body itself (not what is attached to it, like the headlight beams) */
   private shell!: THREE.Group;
   /** line colours: body in the car's colour, tyres grey, rims light grey */
@@ -462,7 +464,7 @@ export class LoftCarModel {
         this.tyreWalls.push(wh.walls);
         this.root.add(pivot);
         const like = car.wheels.findIndex((w) => !w.front && Math.sign(w.y) === side);
-        this.extra.push({ pivot, spin, r: ws.rR, ahead: u + dz - car.wheels[like].x, like });
+        this.extra.push({ pivot, spin, r: ws.rR, along: (u + dz - car.wheels[like].x) / (car.wheels[like - 2].x - car.wheels[like].x), like });
       }
     }
   }
@@ -541,6 +543,18 @@ export class LoftCarModel {
     for (const e of this.extra) e.pivot.visible = v;
   }
 
+  /** the car itself is drawn (setShellVisible) */
+  get shellVisible(): boolean {
+    return this.shell.visible;
+  }
+
+  /** stand the wheels on the road: its height under each of the four of the physics */
+  private standOn(ground: ArrayLike<number>): void {
+    for (let i = 0; i < this.pivots.length; i++) this.pivots[i].position.y = ground[i] + this.radii[i];
+    // an axle of the drawing alone is on the line of the road from the front wheel of its side to the physics' rear one
+    for (const e of this.extra) e.pivot.position.y = ground[e.like] + (ground[e.like - 2] - ground[e.like]) * e.along + e.r;
+  }
+
   /**
    * Turn this model into a ghost: no black fill (you see through it) and
    * dashed white lines.
@@ -561,9 +575,13 @@ export class LoftCarModel {
     return this;
   }
 
-  /** place the model from a recorded pose (ghost and replay playback) */
+  /**
+   * Place the model from a recorded pose (ghost and replay playback).
+   * `ground`: the road under the four wheels; without it they stand level
+   * with the middle of the car, which on a slope is not where the road is.
+   */
   updatePose(
-    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number },
+    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number; ground?: ArrayLike<number> },
     _wheelRadius?: number,
   ): void {
     this.root.position.set(pose.x, 0, pose.z);
@@ -571,11 +589,8 @@ export class LoftCarModel {
     this.body.position.y = pose.y;
     this.body.rotation.x = -pose.p;
     this.body.rotation.z = pose.r;
-    this.pivots.forEach((pv, i) => {
-      pv.position.y = pose.y + this.radii[i];
-      if (pose.steer !== undefined && i < 2) pv.rotation.y = pose.steer;
-    });
-    for (const e of this.extra) e.pivot.position.y = pose.y + e.r;
+    this.standOn(pose.ground ?? this.level.fill(pose.y));
+    if (pose.steer !== undefined) for (let i = 0; i < 2; i++) this.pivots[i].rotation.y = pose.steer;
     if (pose.wheel !== undefined) {
       for (const sp of this.spinners) sp.rotation.x = pose.wheel;
       for (const e of this.extra) e.spin.rotation.x = pose.wheel;
@@ -590,16 +605,12 @@ export class LoftCarModel {
     this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch);
     this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll;
     car.wheels.forEach((w, i) => {
-      this.pivots[i].position.y = w.ground + this.radii[i];
+      this.level[i] = w.ground;
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
-    for (const e of this.extra) {
-      // on the line of the road from the front wheel of its side to the physics' rear one
-      const rear = car.wheels[e.like], front = car.wheels[e.like - 2];
-      e.pivot.position.y = rear.ground + ((front.ground - rear.ground) * e.ahead) / (front.x - rear.x) + e.r;
-      e.spin.rotation.x = rear.angle;
-    }
+    this.standOn(this.level);
+    for (const e of this.extra) e.spin.rotation.x = car.wheels[e.like].angle;
   }
 
   /** where the headlights are and the way they point, in the world (after refresh): `out` = x, y, z, dx, dy, dz */

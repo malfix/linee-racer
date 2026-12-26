@@ -174,6 +174,9 @@ export function createFrameLoop(deps: {
         gear: car.gear, shifting: car.shifting, speed: car.speed, slip: worstSlip,
         // in a race the others are recorded too, or the replay shows a lone car among parked ones
         others: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.x, r.car.bodyY, r.car.z, r.car.heading, r.car.pitch, r.car.roll]) : undefined,
+        // their wheels too: they turn and steer, and every wheel stands on its own bit of road, not level under a car on a slope
+        othersWheels: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.steerAngle, r.car.wheels[2].angle]) : undefined,
+        ground: [car, ...rivalCars.map(({ r }) => r.car)].flatMap((c) => c.wheels.map((w) => w.ground)),
         lamps: state.lampBits,
       });
     }
