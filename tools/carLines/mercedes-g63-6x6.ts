@@ -106,7 +106,9 @@ export function mercedesG636x6(): CarDrawing {
     g.strip(at(FLARE - 0.03, lip), at(FLARE, open), LEFT);
     const o = at(FLARE, open), i = at(IN, open), hub: V3 = [0.75, 0.6, (open[0][0] + open[open.length - 1][0]) / 2];
     for (let k = 1; k < o.length; k++) u.face([o[k - 1], o[k], i[k], i[k - 1]], minus(hub, o[k]));
-    draw(at(FLARE - 0.028, lip), 1);
+    // the tail end of the rear flare is open to the eye: its edge goes back in to the flank
+    const end = top[top.length - 1], bare: V3[] = end[0] < TAIL + 0.3 ? [[W + 0.003, end[1], end[0]]] : [];
+    draw([...at(FLARE - 0.028, lip), ...bare], 1);
     draw(at(FLARE + 0.002, open), 1);
   }
   u.face([[IN, 0.6, NOSE], [IN, 0.6, TAIL], [IN, 1.15, TAIL], [IN, 1.15, NOSE]], LEFT);
@@ -227,10 +229,10 @@ export function mercedesG636x6(): CarDrawing {
     c.shell({ v: m.v, t: m.t }, 'chrome');
   };
   tube([[0, 2.172, -1.0], [0.64, 2.165, -1.0], [0.75, 2.1, -1.06], [0.835, 1.45, -1.48]]);
-  tube([[0.75, 2.1, -1.06], [0.8, 1.87, -2.2], [0.84, 1.48, -2.47]]);
+  tube([[0.75, 2.1, -1.06], [0.8, 1.9, -2.3], [0.84, 1.48, -2.47]]);
   // the light along the top of the tubes
   draw([[0, 2.212, -1.0], [0.65, 2.204, -1.0], [0.775, 2.125, -1.07], [0.876, 1.45, -1.485]], 1, 'chrome');
-  draw([[0.77, 2.135, -1.08], [0.825, 1.905, -2.22], [0.878, 1.48, -2.5]], 1, 'chrome');
+  draw([[0.77, 2.135, -1.08], [0.825, 1.935, -2.325], [0.878, 1.48, -2.5]], 1, 'chrome');
 
   // ---- mirrors
   const m = new Panels();
