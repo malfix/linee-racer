@@ -362,9 +362,10 @@ export class LoftCarModel {
   private spinners: THREE.Object3D[] = [];
   private radii: number[] = [];
   private sils: SilhouetteMesh[] = [];
-  /** the side walls of the four tyres (what of a wheel shows in its reflection) */
+  /** the side walls of the tyres (what of a wheel shows in its reflection) */
   private tyreWalls: THREE.LineSegments[] = [];
-  private extra: { pivot: THREE.Object3D; r: number }[] = [];
+  /** wheels of a second rear axle, drawn only (6x6): `ahead` = how far in front of the physics' own rear wheel, `like` = that wheel */
+  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; ahead: number; like: number }[] = [];
   /** the body itself (not what is attached to it, like the headlight beams) */
   private shell!: THREE.Group;
   /** line colours: body in the car's colour, tyres grey, rims light grey */
@@ -435,12 +436,14 @@ export class LoftCarModel {
       pivot.position.set(w.y, r, w.x);
       const spin = new THREE.Group();
       const width = w.front ? ws.wF : ws.wR;
-      const wh = model ? drawnWheel(r, width) : buildWheel(r, width, this.tyreMat, this.rimMat);
-      spin.add(wh.group);
-      this.sils.push(wh.sil);
-      this.tyreWalls.push(wh.walls);
+      // an axle that is only in the physics (6x6) is an empty pivot: nothing to draw, or to show by mistake
+      if (w.front || !shape.hideRearAxle) {
+        const wh = model ? drawnWheel(r, width) : buildWheel(r, width, this.tyreMat, this.rimMat);
+        spin.add(wh.group);
+        this.sils.push(wh.sil);
+        this.tyreWalls.push(wh.walls);
+      }
       pivot.add(spin);
-      pivot.visible = w.front || !shape.hideRearAxle;
       this.root.add(pivot);
       this.spinners.push(spin);
       this.pivots.push(pivot);
@@ -451,11 +454,15 @@ export class LoftCarModel {
       for (const side of [1, -1]) {
         const pivot = new THREE.Group();
         pivot.position.set((side * p.trackWidth) / 2, ws.rR, u + dz);
-        const wh = buildWheel(ws.rR, ws.wR, this.tyreMat, this.rimMat);
-        pivot.add(wh.group);
+        const spin = new THREE.Group();
+        const wh = model ? drawnWheel(ws.rR, ws.wR) : buildWheel(ws.rR, ws.wR, this.tyreMat, this.rimMat);
+        spin.add(wh.group);
+        pivot.add(spin);
         this.sils.push(wh.sil);
+        this.tyreWalls.push(wh.walls);
         this.root.add(pivot);
-        this.extra.push({ pivot, r: ws.rR });
+        const like = car.wheels.findIndex((w) => !w.front && Math.sign(w.y) === side);
+        this.extra.push({ pivot, spin, r: ws.rR, ahead: u + dz - car.wheels[like].x, like });
       }
     }
   }
@@ -569,7 +576,10 @@ export class LoftCarModel {
       if (pose.steer !== undefined && i < 2) pv.rotation.y = pose.steer;
     });
     for (const e of this.extra) e.pivot.position.y = pose.y + e.r;
-    if (pose.wheel !== undefined) for (const sp of this.spinners) sp.rotation.x = pose.wheel;
+    if (pose.wheel !== undefined) {
+      for (const sp of this.spinners) sp.rotation.x = pose.wheel;
+      for (const e of this.extra) e.spin.rotation.x = pose.wheel;
+    }
   }
 
   update(car: Car): void {
@@ -584,8 +594,12 @@ export class LoftCarModel {
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
-    const [, , RL] = car.wheels;
-    for (const e of this.extra) e.pivot.position.y = RL.ground + e.r;
+    for (const e of this.extra) {
+      // on the line of the road from the front wheel of its side to the physics' rear one
+      const rear = car.wheels[e.like], front = car.wheels[e.like - 2];
+      e.pivot.position.y = rear.ground + ((front.ground - rear.ground) * e.ahead) / (front.x - rear.x) + e.r;
+      e.spin.rotation.x = rear.angle;
+    }
   }
 
   /** where the headlights are and the way they point, in the world (after refresh): `out` = x, y, z, dx, dy, dz */

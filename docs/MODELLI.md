@@ -110,6 +110,11 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`mercedes-g63-6x6.ts` è fatta allo stesso modo, senza modello: misure pubblicate, e il resto
+letto sulle fotografie. È l'unica a sei ruote: il file del disegno non le contiene, la forma
+dell'auto dice dove sono i due assi posteriori (`extraAxles`), e quello unico della fisica,
+a metà tra i due, non si disegna.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

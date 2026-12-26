@@ -17,6 +17,7 @@ import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, mirrored, patched, reshaped, splitParts, studio, turned, type Recipe } from './carLines/fromModel';
 import { readGltf } from './carLines/gltf';
 import { defender90 } from './carLines/land-rover-defender-90';
+import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { MINI } from './carLines/mini-cooper-s';
 import { viewSheet } from './carLines/png';
 
@@ -36,7 +37,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
   { recipe: RS6, folder: 'rs6' },
 ];
-const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90];
+const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90, mercedesG636x6];
 
 const write = (c: CarDrawing): void => {
   const file = encode(c), text = JSON.stringify(file) + '\n';

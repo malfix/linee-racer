@@ -47,11 +47,11 @@ const ARCHES: { open: P[]; flare: P[] }[] = [
   },
 ];
 
-const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** flat pieces that share their corners, each facing the way it is told */
-class Panels {
+export class Panels {
   readonly v: V3[] = [];
   readonly t: [number, number, number][] = [];
   face(p: V3[], out: V3): this {
@@ -69,7 +69,7 @@ class Panels {
   }
 }
 
-const circle = (x: number, y: number, z: number, r: number, n = 12): V3[] =>
+export const circle = (x: number, y: number, z: number, r: number, n = 12): V3[] =>
   Array.from({ length: n }, (_, i): V3 => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI), z]);
 const LEFT: V3 = [1, 0, 0], RIGHT: V3 = [-1, 0, 0], UP: V3 = [0, 1, 0], DOWN: V3 = [0, -1, 0], AHEAD: V3 = [0, 0, 1], BACK: V3 = [0, 0, -1];
 

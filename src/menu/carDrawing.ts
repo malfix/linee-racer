@@ -33,7 +33,7 @@ const frame = (span: number, inside: string): string => {
 export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
   const p = c.params, off = bodyOffset(p.a, p.b);
   const ws = c.shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
-  const lines = drawCar(m, { zF: p.a - off, zR: -p.b - off, half: p.trackWidth / 2, ...ws }, YAW, PITCH);
+  const lines = drawCar(m, { zF: p.a - off, zR: -p.b - off, half: p.trackWidth / 2, ...ws, rears: c.shape.extraAxles }, YAW, PITCH);
   const all = lines.flatMap((l) => l.points);
   const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
   const mid = (Math.min(...xs) + Math.max(...xs)) / 2, low = Math.min(...ys);

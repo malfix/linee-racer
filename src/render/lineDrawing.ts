@@ -11,6 +11,8 @@ export interface Stance {
   /** axles from the middle of the wheelbase, and half the track (m) */
   zF: number; zR: number; half: number;
   rF: number; rR: number; wF: number; wR: number;
+  /** where the rear axles are when there is more than one (6x6): drawn instead of the one at zR */
+  rears?: number[];
 }
 
 /** a line of the drawing: x to the right, y up (m) */
@@ -28,7 +30,7 @@ export function drawCar(m: LineModel, s: Stance, yaw: number, pitch: number): Dr
     return [right, y * cp - near * sp, near * cp + y * sp];
   };
 
-  const wheels = ([[s.zF, s.rF, s.wF], [s.zR, s.rR, s.wR]] as const).flatMap(([z, r, w]) => [-1, 1].map((side) => {
+  const wheels = [[s.zF, s.rF, s.wF], ...(s.rears ?? [s.zR]).map((z) => [z, s.rR, s.wR])].flatMap(([z, r, w]) => [-1, 1].map((side) => {
     const put = (p: P3): P3 => [p[0] + side * s.half, p[1] + r, p[2] + z];
     const mesh = tyreMesh(r, w), lines = wheelLines(m.wheel, r, w);
     return { mesh, put, lines: [...lines.tyre, ...lines.rim].map((l) => l.map(put)) };
