@@ -37,8 +37,25 @@ const newPage = async () => {
   await context.addInitScript(() => { try { localStorage.setItem('linee-racer:lingua', 'it'); } catch { /* no storage */ } });
   const page = await context.newPage();
   const failed = [];
-  page.on('requestfailed', (r) => failed.push(r.url().replace(BASE, '')));
-  return { context, page, failed };
+  const open = new Set();
+  page.on('request', (r) => open.add(r));
+  page.on('requestfinished', (r) => open.delete(r));
+  page.on('requestfailed', (r) => { open.delete(r); failed.push(`${r.url().replace(BASE, '')} ${r.failure()?.errorText ?? ''}`.trim()); });
+  /**
+   * Waits until the page has asked for nothing for 300 ms and everything it asked for has ended, well or badly: a page
+   * left earlier cancels what it was loading ahead (the cards beside the one shown), and that is no failure of the game.
+   * Not waitForLoadState('networkidle'): that comes once per document, so after a pause it no longer waits for anything.
+   * A request still open after 20 s (the game gives up on a file after 8 s, twice) counts as failed.
+   */
+  const quiet = async () => {
+    let calm = 0;
+    for (const end = Date.now() + 20000; calm < 6 && Date.now() < end;) {
+      await page.waitForTimeout(50);
+      calm = open.size ? 0 : calm + 1;
+    }
+    if (calm < 6) failed.push(...[...open].map((r) => `${r.url().replace(BASE, '')} never ended`));
+  };
+  return { context, page, failed, quiet };
 };
 const menuUp = async (page) => { try { await page.waitForSelector('.logo', { timeout: 8000 }); return true; } catch { return false; } };
 /** the caches of the origin: name → stored paths */
@@ -74,7 +91,7 @@ const settled = async (page) => {
 try {
   // ---- 1 and 2: one visit, then offline ----
   {
-    const { context, page, failed } = await newPage();
+    const { context, page, failed, quiet } = await newPage();
     await page.goto(BASE);
     check('first visit: the menu starts', await menuUp(page));
     const ready = await settled(page);
@@ -98,6 +115,7 @@ try {
     const physical = await page.waitForFunction(() => window.__lineeEnginePhysical?.() === true, null, { timeout: 10000 }).then(() => true, () => false);
     await page.keyboard.up('ArrowUp');
     check('offline: the physical engine sound is available', physical);
+    await quiet();
 
     // so is everything else about it (src/carFiles.ts): the garage goes through cars never shown online, and the
     // two files about all the cars are there for the rankings and the championships
@@ -106,10 +124,11 @@ try {
     const card = () => page.waitForFunction(() => document.querySelector('.car-card.focus .car-cols') && document.querySelector('.car-card.focus svg.draw'), null, { timeout: 8000 }).then(() => true, () => false);
     let cards = await card();
     for (const key of ['ArrowRight', 'PageDown', 'PageDown', 'ArrowDown']) { await page.keyboard.press(key); cards = await card() && cards; }
+    await quiet(); // the cards beside the last one too
     check('offline: the garage shows cars never opened online', cards && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
-    await page.waitForLoadState('networkidle'); // the cards beside the last one: leaving now would cancel them
     await page.goto(`${BASE}?nopad&schermata=classifiche`).catch(() => undefined);
     const rows = await page.waitForFunction(() => document.querySelectorAll('.ranking tr').length > 10, null, { timeout: 8000 }).then(() => true, () => false);
+    await quiet();
     check('offline: the rankings', rows && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
 
     // the look of a car is a file of its own (src/data/carLines): a car never shown online has it too
@@ -118,6 +137,7 @@ try {
     await page.goto(`${BASE}?nopad&pista=monaco&auto=ferrari-f2004&pilota=nauda`).catch(() => undefined);
     const drawn = await look;
     const carUp = await page.waitForFunction(() => window.__lineeDebug, null, { timeout: 20000 }).then(() => true, () => false);
+    await quiet();
     check('offline: a car with a line model has it', drawn && carUp && !failed.length, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
 
     // the English texts are a chunk the Italian visit never asked for: stored all the same
