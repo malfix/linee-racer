@@ -62,6 +62,19 @@ describe('wheels', () => {
   });
 });
 
+describe('wheels: a star', () => {
+  it('two edges per spoke, that start where the next one ends and narrow towards the rim', () => {
+    const edges = wheelLines({ rim: 0.7, spokes: 5, grooves: 0, star: true }, 0.35, 0.3).rim.filter((l) => l.length === 2);
+    expect(edges).toHaveLength(20);
+    const turn = (p: P3): number => ((Math.atan2(p[2], p[1]) / Math.PI) * 180 + 720) % 72;
+    // on the hub all of them meet at the five notches, on the rim they stand by twos round the middle of a spoke
+    for (const [hub, rim] of edges) {
+      expect(turn(hub)).toBeCloseTo(36, 5);
+      expect(Math.min(turn(rim), 72 - turn(rim))).toBeLessThan(18);
+    }
+  });
+});
+
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15 };
 
@@ -127,9 +140,10 @@ describe('line models: fetching', () => {
   it('a car without one asks for nothing', async () => {
     const get = vi.fn();
     expect(CARS.filter((c) => hasLineModel(c.id)).map((c) => c.id).sort()).toEqual(files.map((f) => f.id).sort());
-    expect(await loadLineModel('ferrari-f40', get)).toBeNull();
+    const without = CARS.find((c) => !hasLineModel(c.id))!.id;
+    expect(await loadLineModel(without, get)).toBeNull();
     expect(get).not.toHaveBeenCalled();
-    expect(lineModelOf('ferrari-f40')).toBeNull();
+    expect(lineModelOf(without)).toBeNull();
   });
   it('a failed or unreadable file is no model, never an error, and is asked for again; a good one only once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);

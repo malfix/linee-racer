@@ -54,6 +54,8 @@ export interface WheelLook {
   wire?: boolean;
   /** the spokes leave the hub in pairs and part towards the rim */
   twin?: boolean;
+  /** a star: every spoke is as wide as its share of the hub and narrows towards the rim */
+  star?: boolean;
 }
 
 export interface Shell { tone: Tone; pos: Float32Array; index: Uint16Array }

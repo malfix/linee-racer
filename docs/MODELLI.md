@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->14<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->42<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->18<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->38<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -18,7 +18,7 @@ menu.
 - **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
   Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
 - **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
-- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo). Posizione e misure vengono dalla fisica.
+- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio). Posizione e misure vengono dalla fisica.
 
 Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
 passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
@@ -137,6 +137,10 @@ a metà tra i due, non si disegna.
 `porsche-959-dakar.ts` è a mano, da misure pubblicate e fotografie. La carrozzeria è una
 sola superficie: tabelle (bordo inferiore, larghezza, cresta dei parafanghi, cofano) lungo
 l'auto, e una sezione per ogni punto degli archi; le linee si posano su di essa.
+
+`ferrari-f40.ts` è una carrozzeria chiusa disegnata a mano: una griglia di sezioni, con il bordo
+basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
+state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
 ## Aggiungere un disegno
 

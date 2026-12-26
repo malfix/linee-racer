@@ -11,6 +11,7 @@ import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { F348 } from './carLines/ferrari-348-tb';
 import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
+import { ferrariF40 } from './carLines/ferrari-f40';
 import { GTO } from './carLines/ferrari-250-gto';
 import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
@@ -45,7 +46,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
-  mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar,
+  mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40,
 ];
 
 const write = (c: CarDrawing): void => {
