@@ -20,6 +20,10 @@ export interface Recipe {
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
   /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
   fromRight?: boolean;
+  /** corrections of the shape where the model is not like the real car: where a point of it (car's frame, m) should be */
+  shape?: (p: V3) => V3;
+  /** deep openings (a grille, a vent) closed in the picture of a view, inside a box of it (m) on both sides of the car: no wider than `width` one way or the other. Their edges are drawn with lines laid on the lid */
+  plugs?: { view: ViewName; lo: [number, number]; hi: [number, number]; width: number }[];
   /** materials that are not drawn at all: the interior, the wheels (the game has its own) */
   discard: RegExp;
   /** materials measured for the length (all by default) and the width of the car (without mirrors and arch trims) */
@@ -117,16 +121,37 @@ export function mirrored(s: Soup): Soup {
   return { ...s, pos };
 }
 
+/** the model with its shape corrected by the recipe */
+export function reshaped(s: Soup, shape: (p: V3) => V3): Soup {
+  const pos = new Float32Array(s.pos.length);
+  for (let i = 0; i < pos.length; i += 3) pos.set(shape([s.pos[i], s.pos[i + 1], s.pos[i + 2]]), i);
+  return { ...s, pos };
+}
+
+/** close the deep openings of a picture that a recipe names */
+export function plug(v: View, plugs: NonNullable<Recipe['plugs']>): void {
+  for (const p of plugs) {
+    if (p.view !== v.name) continue;
+    const lid = closed(v, p.width / 2);
+    for (let j = 0; j < v.height; j++) for (let i = 0; i < v.w; i++) {
+      const h = v.h0 + i * v.res, u = v.v0 + j * v.res, across = v.name === 'side' ? h : Math.abs(h), k = j * v.w + i;
+      if (across >= p.lo[0] && across <= p.hi[0] && u >= p.lo[1] && u <= p.hi[1]) v.depth[k] = lid[k];
+    }
+  }
+}
+
 const RES = 0.002;
 
 export interface Studio { soup: Soup; views: Record<ViewName, View>; smooth: Record<ViewName, Float32Array>; edges: Record<ViewName, Float32Array> }
 
 /** the pictures of the car */
-export function studio(soup: Soup): Studio {
+export function studio(soup: Soup, plugs: NonNullable<Recipe['plugs']> = []): Studio {
   const b = bounds(soup.pos), m = 0.03;
   const make = (name: ViewName): View => {
     const [h, v] = name === 'side' ? [2, 1] : name === 'top' ? [0, 2] : [0, 1];
-    return new View(name, RES, b.lo[h] - m, b.lo[v] - m, b.hi[h] + m, b.hi[v] + m).draw(soup);
+    const view = new View(name, RES, b.lo[h] - m, b.lo[v] - m, b.hi[h] + m, b.hi[v] + m).draw(soup);
+    plug(view, plugs);
+    return view;
   };
   const views = { side: make('side'), front: make('front'), rear: make('rear'), top: make('top') };
   const each = <T>(f: (v: View) => T): Record<ViewName, T> => ({ side: f(views.side), front: f(views.front), rear: f(views.rear), top: f(views.top) });
@@ -233,8 +258,8 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   const loose = r.shells.map((x) => x.of);
   const names = soup.names.map((n) => (loose.some((re) => re.test(n)) ? '' : n));
   const body = pick({ ...soup, names }, /./);
-  const s = studio({ ...body, names: soup.names });
-  const whole = r.shells.length ? studio(soup) : s;
+  const s = studio({ ...body, names: soup.names }, r.plugs);
+  const whole = r.shells.length ? studio(soup, r.plugs) : s;
 
   const hull = bodySurface(s, wheels, r.fill, r.bodyTriangles);
   log(`body: ${hull.t.length} triangles a side`);

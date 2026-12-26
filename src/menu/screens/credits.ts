@@ -20,6 +20,11 @@ export const MODEL_CREDITS: readonly { car: string; title: string; author: strin
     source: 'https://sketchfab.com/3d-models/ferrari-testarossa-84-low-poly-1786b089bfbb40ea9ecd9dc4f4e73127',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    car: 'ferrari-250-gto', title: 'Ferrari 250 GTO 1962', author: 'Jayakrishnan Marath',
+    source: 'https://sketchfab.com/3d-models/ferrari-250-gto-1962-9dc5da1ed66a48b4b9dca4e6a508965f',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
 
 const link = (url: string, text: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(text)}</a>`;

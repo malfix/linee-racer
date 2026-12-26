@@ -7,8 +7,9 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
+import { GTO } from './carLines/ferrari-250-gto';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
-import { draw, fitToCar, mirrored, splitParts, studio, type Recipe } from './carLines/fromModel';
+import { draw, fitToCar, mirrored, reshaped, splitParts, studio, type Recipe } from './carLines/fromModel';
 import { readGltf } from './carLines/gltf';
 import { MINI } from './carLines/mini-cooper-s';
 import { viewSheet } from './carLines/png';
@@ -24,7 +25,7 @@ import { viewSheet } from './carLines/png';
  */
 const env = process.env;
 const only = env.CAR ? env.CAR.split(',') : null;
-const MODELS: { recipe: Recipe; folder: string }[] = [{ recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }];
+const MODELS: { recipe: Recipe; folder: string }[] = [{ recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: GTO, folder: '250gto' }];
 const BY_HAND: (() => CarDrawing)[] = [ferrariF2004];
 
 const write = (c: CarDrawing): void => {
@@ -43,7 +44,8 @@ it.runIf(env.GEN_CAR_LINES)('writes the line models of the cars', () => {
     const spec = REAL_CARS.find((c) => c.id === recipe.id)!;
     const all = readGltf(readFileSync(join(dir, 'scene.gltf'), 'utf8'), readFileSync(join(dir, 'scene.bin')), undefined, recipe.byPart);
     const { soup: fitted, fit } = fitToCar(all, recipe, spec.dims);
-    const soup = splitParts(recipe.fromRight ? mirrored(fitted) : fitted, recipe.split ?? []);
+    const named = splitParts(recipe.fromRight ? mirrored(fitted) : fitted, recipe.split ?? []);
+    const soup = recipe.shape ? reshaped(named, recipe.shape) : named;
     const pct = (v: number): string => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
     console.log(`${recipe.id}: fitted to ${spec.dims.length} x ${spec.dims.width} x ${spec.dims.height} m; against the model's own proportions: width ${pct(fit.distortion[0])}, height ${pct(fit.distortion[1])}, length ${pct(fit.distortion[2])}; wheelbase off by ${pct(fit.wheelbaseError)} before it is corrected`);
     const keep = { ...soup, names: soup.names };
@@ -52,7 +54,7 @@ it.runIf(env.GEN_CAR_LINES)('writes the line models of the cars', () => {
     const shown = { pos: Float32Array.from(kept.flatMap((t) => [...keep.pos.subarray(t * 9, t * 9 + 9)])), mat: Uint16Array.from(kept.map((t) => keep.mat[t])), names: keep.names };
     if (env.CAR_VIEWS) {
       mkdirSync(env.CAR_VIEWS, { recursive: true });
-      const s = studio(shown);
+      const s = studio(shown, recipe.plugs);
       for (const v of Object.values(s.views)) writeFileSync(join(env.CAR_VIEWS, `${recipe.id}-${v.name}.png`), viewSheet(v, s.edges[v.name]));
     }
     const w = wheelSizes(spec), track = spec.dims.track / 2, wb = spec.dims.wheelbase / 2;

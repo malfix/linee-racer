@@ -50,6 +50,8 @@ export interface WheelLook {
   spokes: number;
   /** grooves round the tread */
   grooves: number;
+  /** wire wheel: the spokes are thin and lean by turns one way and the other, round a knock-off nut */
+  wire?: boolean;
 }
 
 export interface Shell { tone: Tone; pos: Float32Array; index: Uint16Array }
