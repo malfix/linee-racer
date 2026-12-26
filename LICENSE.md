@@ -124,6 +124,18 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Lamborghini Aventador SVJ | Low Poly | DOWNLOAD" by
+angeeell301.** The line model of the Lamborghini Aventador SVJ
+(`src/data/carLines/lamborghini-aventador-svj.json`) is derived from the 3D model
+"Lamborghini Aventador SVJ | Low Poly | DOWNLOAD"
+(https://sketchfab.com/3d-models/lamborghini-aventador-svj-low-poly-download-19fc0b74e840465790acd3e9327fc7e6)
+by angeeell301 (https://sketchfab.com/angeeell301), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels and
+brakes left out, reduced to a low-poly surface and a few lines, scaled to the
+published size of the car, rear wing redrawn, wheel arches made round, exhausts
+enlarged, splitter drawn out, and mirrors moved in (tools/carLines). The author does not endorse
+this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

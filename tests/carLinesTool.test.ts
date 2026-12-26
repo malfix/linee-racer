@@ -80,6 +80,16 @@ describe('fitting to the real car', () => {
     expect(across(true)).toBeLessThan(-1.99);
     expect(across()).toBeGreaterThan(-1.92);
   });
+  it('a line laid on the surface keeps its points, or loses the ones that hardly bend it when the recipe asks', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
+    const points = (tidy?: number): number => draw(readGltf(json, bin), {
+      id: 'box', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200, tidy,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null },
+      lines: [{ kind: 'laid', view: 'rear', through: [[0.1, 0.55], [0.13, 0.552], [0.16, 0.55]], rank: 1 }],
+    }, []).lines[0].points.length;
+    expect(points()).toBe(3);
+    expect(points(0.004)).toBe(2);
+  });
 });
 
 describe.each([
