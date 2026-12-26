@@ -134,6 +134,17 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Renault 5 Turbo Low Poly" by Cosmo.** The line model of the
+Renault 5 Turbo 2 (`src/data/carLines/renault-5-turbo-2.json`) is derived from
+the 3D model "Renault 5 Turbo Low Poly"
+(https://sketchfab.com/3d-models/renault-5-turbo-low-poly-145b026b63194f0d9a729857a5a402ce)
+by Cosmo (https://sketchfab.com/Cosmo_312), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its measurements as low-poly surfaces and lines, wheels, exhaust and
+badge left out, arches, lamps, bumpers and bonnet corrected on photographs, and
+scaled to the published size of the car (tools/carLines). The author does not
+endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
