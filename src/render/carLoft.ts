@@ -38,6 +38,12 @@ const CAR_NIGHT_FLOOR = 0.42;
 /** the front of a car in the bonnet view is never brighter than this: its lines crowd at the edge of the nose, and a white car would glow over the road by day; at night, when everything glows, less */
 const FRONT_LIGHT = 0.65;
 const FRONT_LIGHT_NIGHT = 0.35;
+/**
+ * In the bonnet view the front leans on its springs by about this much at most, up, down or to a side (radians). The eye
+ * follows the road and not the springs: when a car leaps over a crest its nose would fall out of the picture for
+ * half a second, or come up over the road. Small movements (braking, a bend) are shown nearly as they are.
+ */
+export const FRONT_LEAN = 0.07;
 /** how much the headlights point down (tangent of the angle) */
 const BEAM_DIP = 0.012;
 
@@ -378,6 +384,9 @@ export class LoftCarModel {
   private skin!: SilhouetteMesh;
   /** what is drawn of the car from the bonnet view: its body ahead of the camera (made the first time it is needed) */
   private front: { group: THREE.Group; sil: SilhouetteMesh } | null = null;
+  /** holds the front, turned from the body's own attitude to the one shown in the bonnet view (FRONT_LEAN) */
+  private readonly frontHold = new THREE.Group();
+  private readonly lean = { euler: new THREE.Euler(), turn: new THREE.Quaternion() };
   /** where the bonnet camera stands, along the car from the centre of mass */
   private seat: BonnetSeat | null = null;
   /** how the drawing tells where the bonnet ends */
@@ -393,6 +402,8 @@ export class LoftCarModel {
   private bodyMat: THREE.LineBasicMaterial;
   private tyreMat: THREE.LineBasicMaterial;
   private rimMat: THREE.LineBasicMaterial;
+  /** a car all in white: its wheels as white as the rest. They have materials of their own, dimmed in the bonnet view */
+  private readonly whiteWheels: THREE.LineBasicMaterial[] = [];
   /** the lenses: tail, brake, reverse and head lamps (src/render/carLights.ts) */
   readonly lamps: CarLamps;
   /** the plane of the road under the car, for its reflection: xyz = normal, w = −normal·point */
@@ -428,6 +439,11 @@ export class LoftCarModel {
     /** many colours in one set of lines: the colour is in the vertices */
     const inkMat = model ? new THREE.LineBasicMaterial({ vertexColors: true }) : null;
     if (inkMat) inkMat.userData.light = { floor: CAR_NIGHT_FLOOR };
+    let wheelMat = inkMat;
+    if (!paint && this.openWheel) {
+      if (inkMat) this.whiteWheels.push((wheelMat = inkMat.clone()));
+      this.whiteWheels.push(this.tyreMat, this.rimMat);
+    }
     const bodyGroup = (this.shell = new THREE.Group());
     bodyGroup.position.z = dz;
     if (model && inkMat) {
@@ -454,7 +470,7 @@ export class LoftCarModel {
     const drawnWheel = (r: number, width: number): ReturnType<typeof buildWheel> => {
       const g = lineWheel(model!.wheel, r, width, !!paint);
       const sil = new SilhouetteMesh(g.surface, this.tyreMat);
-      const walls = new THREE.LineSegments(g.lines, inkMat!);
+      const walls = new THREE.LineSegments(g.lines, wheelMat!);
       const group = new THREE.Group();
       group.add(sil.mesh, sil.lines, walls);
       return { group, sil, walls };
@@ -635,7 +651,8 @@ export class LoftCarModel {
     // around the camera: always in the picture
     for (const o of group.children) o.frustumCulled = false;
     group.position.copy(this.shell.position);
-    this.body.add(group);
+    this.frontHold.add(group);
+    this.body.add(this.frontHold);
     return { group, sil };
   }
 
@@ -651,6 +668,8 @@ export class LoftCarModel {
     for (const e of this.extra) e.pivot.visible = v;
     if (!v && !this.front) this.front = this.buildFront();
     if (this.front) this.front.group.visible = !v;
+    // the wheels of a single-seater are under the eye too: where every car is drawn in white they would glow
+    for (const m of this.whiteWheels) m.color.setScalar(v ? 1 : this.night ? FRONT_LIGHT_NIGHT : FRONT_LIGHT);
   }
 
   /** only the front of the car is drawn, for the bonnet view (setShellVisible) */
@@ -719,6 +738,10 @@ export class LoftCarModel {
     this.body.position.y = car.bodyY;
     this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch);
     this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll;
+    // the front seen from the bonnet: the same, with what the springs add to the slope of the road kept in check
+    const soft = (a: number): number => FRONT_LEAN * Math.tanh(a / FRONT_LEAN);
+    this.lean.euler.set(-(car.pitch - car.bodyPitch + soft(VIS * car.bodyPitch)), 0, car.roll - car.bodyRoll + soft(VIS * car.bodyRoll));
+    this.frontHold.quaternion.copy(this.body.quaternion).invert().multiply(this.lean.turn.setFromEuler(this.lean.euler));
     car.wheels.forEach((w, i) => {
       this.level[i] = w.ground;
       this.pivots[i].rotation.y = w.steer;

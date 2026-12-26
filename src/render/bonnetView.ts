@@ -24,7 +24,7 @@ export const FRONT_DROP = 0.34;
 /** the eye is at least this far above the metal under it (m) */
 export const CLEARANCE = 0.24;
 /** ...and at most this much above the roof (m) */
-export const OVER_ROOF = 0.06;
+export const OVER_ROOF = 0.12;
 /** the eye is behind the cut by its height over the metal divided by this, the slope of the lower edge of the picture at its widest and a little more: the cut stays out of it... */
 const EDGE_SLOPE = Math.tan((41 * Math.PI) / 180);
 /** ...but never by more than this (m) */

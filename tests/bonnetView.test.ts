@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Car } from '../src/physics/car';
 import { CARS } from '../src/realCars/catalogue';
 import { clipSegments, clipSurface } from '../src/render/bonnetView';
-import { LoftCarModel } from '../src/render/carLoft';
+import { FRONT_LEAN, LoftCarModel } from '../src/render/carLoft';
 import { CAMERA_PRESETS, ChaseCamera } from '../src/render/chaseCamera';
 import { decodeLineModel } from '../src/render/lineModel';
 import { REFLECTIONS } from '../src/render/nightLight';
@@ -140,6 +140,32 @@ describe('on a slope', () => {
   });
 });
 
+describe('a car that leaves the ground over a crest', () => {
+  // the attitudes read on a lap of Monaco: the nose of a racing car drops by 15 degrees before it lands
+  it.each(['ferrari-f2004', 'lotus-79', 'mclaren-mp4-4', 'porsche-917k', 'lamborghini-aventador-svj'])('%s: the front stays in the picture, and off the road', (id) => {
+    const at = (pitch: number, roll = 0) => seated(id, true, 16 / 9, (car) => {
+      car.pitch = car.bodyPitch = pitch; car.roll = car.bodyRoll = roll;
+      (car as unknown as Car).vx = 37; // they take it at 135 km/h or more
+    });
+    const height = (s: ReturnType<typeof seated>) => share(drawn(s.model), s.camera);
+    const rest = height(at(0));
+    expect(height(at(-0.27))).toBeGreaterThan(0.05);
+    expect(height(at(-0.27))).toBeLessThan(height(at(-0.03)));
+    expect(height(at(-0.03))).toBeLessThan(rest);
+    expect(height(at(0.06))).toBeLessThan(0.4);
+    expect(height(at(-0.13, 0.14))).toBeGreaterThan(0.05);
+  });
+
+  it('only what the springs do is kept in check, not the slope of the road; from outside the body leans as ever', () => {
+    const s = seated('ferrari-f2004', true, 16 / 9, (car) => { car.pitch = 0.1 - 0.27; car.bodyPitch = -0.27; });
+    const { body, frontHold } = s.model as unknown as { body: THREE.Object3D; frontHold: THREE.Object3D };
+    const turn = new THREE.Euler().setFromQuaternion(frontHold.getWorldQuaternion(new THREE.Quaternion()));
+    expect(-turn.x).toBeGreaterThan(0.1 - FRONT_LEAN);
+    expect(-turn.x).toBeLessThan(0.1 - 0.9 * FRONT_LEAN);
+    expect(body.rotation.x).toBeCloseTo(-(0.1 - 1.5 * 0.27), 6);
+  });
+});
+
 describe('what of the car is drawn', () => {
   const parts = (m: LoftCarModel) => {
     const { pivots, shell } = m as unknown as { pivots: THREE.Object3D[]; shell: THREE.Object3D };
@@ -178,6 +204,23 @@ describe('what of the car is drawn', () => {
     car.wheels[0].steer = 0.2;
     model.update(car);
     expect((model as unknown as { pivots: THREE.Object3D[] }).pivots[0].rotation.y).toBe(0.2);
+  });
+
+  it.each([true, false])('all in white, the wheels beside the nose are dimmed too, and white again from outside (own drawing: %s)', (lines) => {
+    const entry = CARS.find((c) => c.id === 'lotus-79')!;
+    const model = new LoftCarModel(new Car(entry.params), entry.shape, { lines: lines ? drawing(entry.id) : null });
+    const brightest = (): number => {
+      let most = 0;
+      (model as unknown as { pivots: THREE.Object3D[] }).pivots[0].traverse((o) => {
+        if (o instanceof THREE.LineSegments) most = Math.max(most, (o.material as THREE.LineBasicMaterial).color.g);
+      });
+      return most;
+    };
+    expect(brightest()).toBe(1);
+    model.setShellVisible(false);
+    expect(brightest()).toBeLessThan(0.7);
+    model.setShellVisible(true);
+    expect(brightest()).toBe(1);
   });
 
   it('the lamps are not lit under the eye at night, and the wet road does not mirror the front', () => {
