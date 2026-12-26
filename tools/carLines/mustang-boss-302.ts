@@ -14,7 +14,7 @@ import type { V3 } from './views';
  *
  * What makes it a 1969 and not a 1970: four headlamps, the outer pair in the
  * wings; the C-shaped stripe on the flank (the "hockey stick" came a year
- * later), here one plain line; tail lamps on a hollow panel. No scoops behind
+ * later), here in outline; tail lamps on a hollow panel. No scoops behind
  * the doors, which the Boss 302 did not have. The front spoiler was standard;
  * the rear wing and the slats over the window were options of that year, and
  * the car of the game is described with them. No lettering, no badges.
@@ -45,7 +45,9 @@ const side = (z: number, y: number): number => {
 
 /** the front is an arrow seen from above: how far forward its upper lip is, and its face under it */
 const lip = along([[0, 2.31], [0.3, 2.268], [0.62, 2.16], [0.79, 2.085]]);
-const face = (x: number, y: number): number => lip(x) - (0.79 - y) * 0.2;
+const face = (x: number, y: number): number => lip(x) - (0.79 - y) * LEAN(x);
+/** the wings lean back more than the grille, and carry the outer lamps behind it */
+const LEAN = along([[0.3, 0.2], [0.62, 0.26], [0.79, 0.36]]);
 /** the tail panel, a little hollow and leaning in */
 const back = (x: number, y: number): number => -2.385 + x * x * 0.05 + (0.83 - y) * 0.16;
 
@@ -84,7 +86,8 @@ export function mustangBoss302(): CarDrawing {
   // the wells and the floor
   const IN = 0.58;
   for (const a of [REAR, FRONT]) c.shell(skin([a.map(([z, y]): V3 => [side(z, y), y, z]), a.map(([z, y]): V3 => [IN, y, z])]), 'trim');
-  c.shell(skin([[[0, 0.25, -2.2], [0, 0.25, 2]], [[IN, 0.25, -2.2], [IN, 0.25, 2]], [[IN, 0.75, -2.2], [IN, 0.75, 2]]]), 'trim');
+  const UNDER: P2[] = [[-2.2, 0.37], [-1.75, 0.37], [-1, 0.25], [1, 0.25], [1.75, 0.38], [1.9, 0.42]];
+  c.shell(skin([UNDER.map(([z, y]): V3 => [0, y, z]), UNDER.map(([z, y]): V3 => [IN, y, z]), UNDER.map(([z]): V3 => [IN, 0.75, z])]), 'trim');
   c.shell(skin([[[0.85, 0.25, -1], [0.85, 0.25, 1]], [[IN, 0.25, -1], [IN, 0.25, 1]]]), 'trim');
 
   // ---- from the belt up over the wings and the bonnet; behind the windscreen the cabin stands on it
@@ -107,10 +110,9 @@ export function mustangBoss302(): CarDrawing {
   c.shell(skin([[0.79, 0.4]].flatMap(([a, b]) => [a, b].map((y) => xs.map((x): V3 => [x, y, face(x, y)])))), 'body');
   draw(NOSES[0].slice(2).map((p): V3 => [p[0], p[1] + 0.002, p[2] + 0.003]), 1);
   draw([[side(2.085, 0.79), 0.79, 2.088], [0.79, 0.62, face(0.79, 0.62)], [0.785, 0.5, face(0.785, 0.5)]], 1);
-  // the mouth: one frame round the grille and the inner lamps, the outer lamps in the wings
-  front([[0, 0.752], [0.3, 0.752], [0.535, 0.745], [0.612, 0.662], [0.6, 0.6], [0.53, 0.545], [0, 0.54]], 1, 'chrome');
-  front([[0.56, 0.745], [0.768, 0.742], [0.775, 0.66], [0.755, 0.56], [0.575, 0.55]], 2, 'trim');
-  for (const y of [0.71, 0.675, 0.64, 0.605, 0.57]) front([[0, y], [0.36, y]], 2, 'trim');
+  // the mouth: one frame round the grille and the inner lamps; the outer lamps alone in the wings, with paint between
+  front([[0, 0.755], [0.3, 0.755], [0.51, 0.748], [0.566, 0.705], [0.574, 0.645], [0.545, 0.58], [0.48, 0.545], [0, 0.54]], 1, 'chrome');
+  for (const y of [0.71, 0.675, 0.64, 0.605, 0.57]) front([[0, y], [0.35, y]], 2, 'trim');
   // chin and spoiler
   const chin = (y: number, z: number): V3[] => xs.map((x): V3 => [x * 0.97, y, face(x, 0.4) + z]);
   c.shell(skin([chin(0.4, 0), chin(0.33, -0.05)]), 'body');
@@ -197,8 +199,9 @@ export function mustangBoss302(): CarDrawing {
   draw(low.slice(1).map((p): V3 => [p[0] + 0.003, p[1], p[2]]), 1);
   draw([[-2.36, 0.8], [-1.9, 0.828], [-1.37, 0.846], [-1.05, 0.835], [-0.82, 0.79]].map(([z, y]): V3 => [side(z, y) + 0.005, y, z]), 1);
   flank([[-0.7, 0.92], [-0.715, CREASE], [-0.715, BELT], [-0.71, 0.4], [-0.68, 0.32], [0.6, 0.32], [0.615, 0.45], [0.62, BELT], [0.617, CREASE], [0.61, 0.893]], 1);
-  // the stripe: a C lying open to the back, one plain line
+  // the stripe: a C lying open to the back, one plain line, with a second edge where it is broad, ahead of the door
   flank([[-0.74, 0.738], [0.945, 0.79], [0.94, CREASE], [0.93, BELT], [0.915, 0.57], [0.94, 0.355], [-0.98, 0.355]], 1, 'second');
+  flank([[0.64, 0.777], [0.79, BELT], [0.775, 0.45], [0.66, 0.36]], 2, 'second');
   flank([[-1.76, 0.41], [-2.22, 0.47]], 2, 'second');
   flank([[-0.52, 0.8], [-0.52, 0.825], [-0.67, 0.825], [-0.67, 0.8]], 2, 'chrome', true);
   flank([[-2.13, 0.61], [-2.13, 0.65], [-2.25, 0.65], [-2.25, 0.61]], 3, 'chrome', true);
@@ -216,7 +219,7 @@ export function mustangBoss302(): CarDrawing {
     wheel: { rim: 0.58, spokes: 5, grooves: 3 },
     shells: c.shells, lines: c.lines,
     lamps: {
-      head: [lens(0.688, 0.65, 0.082), lens(0.462, 0.65, 0.072)],
+      head: [lens(0.703, 0.65, 0.07), lens(0.447, 0.65, 0.07)],
       tail: [lamp(0.482), lamp(0.587), lamp(0.692)],
       reverse: [([[0.42, 0.44], [0.52, 0.44], [0.52, 0.405], [0.42, 0.405]] as P2[]).map(([x, y]): V3 => [x, y, -2.33])],
       beam: [0.65, 2.16],
