@@ -212,6 +212,10 @@ paraurti sono superfici a parte. Le posizioni vengono da sei fotografie risolte 
 scarto stimato in circa 2 cm (la coda è la parte meno certa). Le facce vanno girate tutte dallo stesso lato e senza triangoli vuoti: dove non è così il
 contorno mostra una giuntura.
 
+`detomaso-pantera.ts` usa la stessa griglia: è la prima serie del 1971-72, stretta e senza ala. Le posizioni vengono da
+cinque fotografie risolte insieme, con uno scarto di 1-3 cm; la coda sono due pinne che scendono ai lati di un cofano
+basso, dietro un lunotto quasi verticale. I fari a scomparsa sono chiusi: di notte la luce parte dai fanalini sotto il paraurti.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
