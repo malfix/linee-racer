@@ -152,7 +152,7 @@ export function koenigseggAgeraRs(): CarDrawing {
   const side = joined([belt, [bow[4], ...belt.slice(1).map((b, i): V3 => { const m = between(b, eave[i + 1], 0.5); return [m[0] + 0.012, m[1], m[2]]; })], eave]);
   c.shell(side, 'body');
   const lift = (p: V3[]): V3[] => p.map(([x, y, z]): V3 => [x + 0.006, y + 0.004, z]);
-  draw([...cowl, bow[4], ...[...brow].reverse()], 1, 'glass');
+  draw([...cowl.map(([x, y, z], i): V3 => [x, y + (i > 2 ? 0.014 : 0), z]), bow[4], ...[...brow].reverse()], 1, 'glass'); // its foot clear of the front wings
   // the side window behind the pillar: a drop with its round end at the back
   const window = laid([side], 0, [[0.795, 0.49], [0.803, 0.2], [0.82, -0.03], [0.855, -0.17], [0.91, -0.255], [0.97, -0.315]]);
   const pillar = [bow[4], eave[0]].map(([x, y, z]): V3 => [x + 0.004, y, z - 0.03]);
@@ -174,16 +174,15 @@ export function koenigseggAgeraRs(): CarDrawing {
   top([[0, 1.49], [0.13, 1.49], [0.2, 1.59], [0.15, 1.61], [0, 1.6]], 1, 'trim');
   top([[0.74, 1.16], [0.86, 1.06], [0.9, 1.25], [0.83, 1.5]], 2, 'trim', true);
   top([[0.45, 1.13], [0.54, 1.46], [0.52, 1.75], [0.46, 1.98]], 2);
-  top([[0.47, 1.36], [0.555, 1.61], [0.5, 1.59]], 2, 'trim', true);
 
   // ---- flank: the intake with its round tip, the panel up to the wheel, door, vent behind the front wheel
   flank([[-0.95, 0.56], [-0.74, 0.56], [-0.44, 0.52], [-0.17, 0.47], [0.16, 0.39], [0.43, 0.305], [0.5, 0.275], [0.505, 0.245], [0.45, 0.222], [0.1, 0.215], [-0.4, 0.217], [-0.54, 0.235], [-0.64, 0.3], [-0.735, 0.45], [-0.95, 0.45]], 1);
   flank([[-0.735, 0.45], [-0.74, 0.56]], 1);
   flank([[-0.6, 0.535], [-0.56, 0.4], [-0.45, 0.255]], 2, 'trim');
   flank([[-0.44, 0.4], [-0.1, 0.37], [0.2, 0.3], [0.42, 0.255]], 2, 'trim');
-  flank([[-0.38, 0.82], [-0.375, 0.76], [-0.33, 0.67], [-0.22, 0.485]], 1);
-  flank([[-0.09, 0.31], [0.1, 0.285], [0.5, 0.275], [0.66, 0.3], [0.755, 0.4], [0.78, 0.53], [0.76, 0.66], [0.7, 0.75]], 1);
-  draw(laid([side], 0, [[0.97, -0.33], [0.91, -0.37], [0.875, -0.385]]), 1);
+  flank([[-0.09, 0.31], [0.1, 0.285], [0.5, 0.275], [0.66, 0.3], [0.755, 0.4], [0.78, 0.53], [0.76, 0.66]], 1);
+  draw(laid([body], 0, [[0.66, 0.76], [0.7, 0.735], [0.72, 0.72]]).map(([x, y, z]): V3 => [x + 0.01, y + 0.004, z]), 1);
+  draw(out([...laid([side], 0, [[0.97, -0.33], [0.91, -0.37], [0.885, -0.38]]), ...laid([body], 0, [[0.84, -0.385], [0.76, -0.375], [0.67, -0.33], [0.485, -0.22]])], 0.008), 1); // one cut from the window to the intake
   flank([[0.9, 0.17], [0.905, 0.4], [0.95, 0.56], [1.03, 0.65], [0.78, 0.66]], 1);
   // sill blade with the kick before the rear wheel
   const sill: V3[] = [[0.99, 0.105, 0.97], [1.005, 0.105, 0.3], [1.01, 0.105, -0.5], [1.02, 0.1, -1]];
@@ -192,7 +191,8 @@ export function koenigseggAgeraRs(): CarDrawing {
 
   // ---- mirrors on their stalks
   const glass: V3[] = [[1, 0.845, 0.37], [1.13, 0.835, 0.36], [1.16, 0.875, 0.36], [1.11, 0.935, 0.365], [1.01, 0.93, 0.37]];
-  const cup = glass.map(([x, y]): V3 => [mix(x, 1.07, 0.4), mix(y, 0.885, 0.4), 0.47]);
+  // shallow and pointed, so that the rim is its outline from in front too
+  const cup = glass.map(([x, y]): V3 => [mix(x, 1.07, 0.75), mix(y, 0.885, 0.75), 0.42]);
   c.shell(joined([[...glass, glass[0]], [...cup, cup[0]]]), 'body');
   c.plate(glass, 1, 'body');
   draw([[0.8, 0.77, 0.52], [0.95, 0.82, 0.46], [1.03, 0.85, 0.42]], 1, 'trim');
@@ -208,7 +208,8 @@ export function koenigseggAgeraRs(): CarDrawing {
   draw([...onTail([[0, 0.48], [0.53, 0.48], [0.88, 0.49]]), corner(7, 0.485), ...laid([body], 0, [[0.47, -1.73], [0.465, -1.68]])], 1);
   draw(onTail([[0, 0.685], [0.41, 0.68], [0.5, 0.6], [0.42, 0.508], [0, 0.508]]), 1, 'trim');
   const oval = (a: number, b: number, y: number, h: number, by: number): V3[] => onTail([[a + h, y - h], [a + h * 0.3, y - h * 0.7], [a, y], [a + h * 0.3, y + h * 0.7], [a + h, y + h], [b - h, y + h], [b - h * 0.3, y + h * 0.7], [b, y], [b - h * 0.3, y - h * 0.7], [b - h, y - h]], by);
-  draw(oval(0.515, 0.85, 0.708, 0.062, 0.008), 1, 'body', true);
+  // the face is flatter up here than tailZ says: they stand clear of it
+  draw(oval(0.515, 0.85, 0.708, 0.062, 0.022), 1, 'body', true);
   draw(oval(0.6, 0.84, 0.41, 0.022, 0.008), 2, 'trim', true);
   // the foot of the bumper goes up over the two channels of the diffuser
   draw([[0.975, 0.185, -1.706], corner(8), ...onTail([[0.88, 0.19], [0.64, 0.2], [0.59, 0.3], [0.52, 0.355], [0.26, 0.355], [0.18, 0.31], [0.12, 0.21], [0, 0.205]])], 1);
@@ -223,7 +224,8 @@ export function koenigseggAgeraRs(): CarDrawing {
   // ---- the wing: low in the middle, on two uprights, with tall ends that reach under it
   c.foil([[0, 0.838, 0.93], [0.36, 0.838, 0.93], [0.52, 0.872, 0.955], [0.885, 0.88, 0.96]].map(([x, a, b]) => ({ x, le: [-1.72, a] as P2, te: [-1.99, b] as P2, thick: 0.03 })), 1, 'body');
   c.plate([[0.89, 1.005, -2], [0.895, 0.955, -1.86], [0.9, 0.935, -1.76], [0.9, 0.885, -1.77], [0.895, 0.83, -1.85], [0.88, 0.77, -1.94], [0.885, 0.88, -1.95]], 1, 'body');
-  c.plate([[0.1, 0.885, -1.93], [0.1, 0.87, -1.8], [0.15, 0.755, -1.72], [0.15, 0.745, -1.83]], 1, 'body');
+  c.plate([[0.1, 0.875, -1.92], [0.1, 0.835, -1.8], [0.15, 0.755, -1.72], [0.15, 0.745, -1.86]], 1, 'body', false);
+  draw([[0.1, 0.885, -1.925], [0.15, 0.765, -1.866]], 1); // of an upright only the rear edge: the rest is a speck under the wing
 
   // ---- floor and wheel wells: dark
   const dark: Mesh = { v: [], t: [] }, FLOOR = 0.13;
@@ -243,8 +245,8 @@ export function koenigseggAgeraRs(): CarDrawing {
     shells: c.shells, lines: c.lines,
     lamps: {
       head: [laid([body], 1, [[0.66, 1.93], [0.8, 1.85], [0.87, 1.76], [0.875, 1.69], [0.78, 1.75], [0.7, 1.8]])],
-      tail: [oval(0.545, 0.82, 0.708, 0.036, 0.012)],
-      reverse: [onTail([[0.62, 0.7], [0.75, 0.7], [0.75, 0.714], [0.62, 0.714]], 0.014)],
+      tail: [oval(0.545, 0.82, 0.708, 0.036, 0.027)],
+      reverse: [onTail([[0.62, 0.7], [0.75, 0.7], [0.75, 0.714], [0.62, 0.714]], 0.029)],
       beam: [0.56, 1.9],
     },
   };
