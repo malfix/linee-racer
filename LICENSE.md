@@ -176,7 +176,7 @@ model "Shelby Cobra 427"
 by dmitry04 (https://sketchfab.com/dmitry04), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 engine, wheels, textures, badges and lettering left out, wheel arches raised
-over the real tyres and front wings widened, bonnet scoop, stripes and driver
+over the real tyres, front wings widened and fuller, bonnet scoop, stripes and driver
 added, windscreen, roll hoop, side pipes and bumpers redrawn, reduced to a
 low-poly surface and a few lines, and scaled to the size of the car
 (tools/carLines). The author does not endorse this game.

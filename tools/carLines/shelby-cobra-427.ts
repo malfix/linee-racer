@@ -105,7 +105,9 @@ export const COBRA: Recipe = {
   shape: ([x, y, z]) => {
     // the front wings come out as far as the wheels
     const wing = Math.exp(-(((z - AXLE) / 0.34) ** 4)) * Math.min(1, Math.max(0, (Math.abs(x) - 0.45) / 0.3));
-    return [x + Math.sign(x) * 0.03 * wing, lifted(y * 1.038, z), z];
+    // and their crests are round and full, over the valley beside the bonnet
+    const crest = 0.028 * Math.exp(-(((Math.abs(x) - 0.65) / 0.13) ** 2) - ((z - 1.1) / 0.42) ** 2) * Math.min(1, Math.max(0, (y - 0.5) / 0.12));
+    return [x + Math.sign(x) * 0.03 * wing, lifted(y * 1.038, z) + crest, z];
   },
   // the floor of the cockpit; the opening behind the front wheel, with the notch of the pipes under it; the seats of the lamps
   patch: [
@@ -116,7 +118,7 @@ export const COBRA: Recipe = {
   ],
   plugs: [{ view: 'front', lo: [0, 0.1], hi: [0.36, 0.6], width: 0.34 }, { view: 'front', lo: [0.4, 0.2], hi: [0.5, 0.44], width: 0.1 }],
   shells: [],
-  bodyTriangles: 290,
+  bodyTriangles: 330,
   // a star of six spokes, close to the pin-drive magnesium wheels of the time
   wheel: { rim: 0.62, spokes: 6, grooves: 0, star: true },
   lines: [
@@ -124,8 +126,8 @@ export const COBRA: Recipe = {
     { kind: 'trace', view: 'side', snap: 0.006, through: arch([[1.544, 0.198], [1.514, 0.322], [1.45, 0.432], [1.33, 0.552], [1.15, 0.602], [0.97, 0.558], [0.83, 0.442], [0.75, 0.282], [0.734, 0.152], [-0.746, 0.132], [-0.77, 0.282], [-0.85, 0.432], [-0.96, 0.552], [-1.12, 0.61], [-1.29, 0.562], [-1.4, 0.472], [-1.5, 0.322], [-1.54, 0.152]]), rank: 1, rim: true, round: true, smooth: 60, tol: 0.009 },
     // the valleys between the wings and the bonnet, and the haunches at the back
     { kind: 'laid', view: 'top', through: [[0.386, 1.53], [0.396, 1.23], [0.436, 0.93], [0.506, 0.53], [0.596, 0.17]], rank: 1 },
-    { kind: 'laid', view: 'top', through: [[0.576, -0.95], [0.496, -1.17], [0.482, -1.4], [0.476, -1.57], [0.46, -1.8], [0.442, -2.02]], rank: 1 },
-    { kind: 'laid', view: 'rear', through: [[0.438, 0.56], [0.436, 0.44], [0.436, 0.24]], rank: 2 },
+    { kind: 'laid', view: 'top', through: [[0.576, -0.95], [0.496, -1.17], [0.482, -1.4], [0.476, -1.57], [0.46, -1.8], [0.454, -1.91], [0.45, -1.96], [0.444, -1.995], [0.442, -2.02]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0.44, 0.59], [0.438, 0.56], [0.436, 0.44], [0.436, 0.24]], rank: 2 },
     // edge of the cockpit
     { kind: 'laid', view: 'top', through: [[0, 0.045], [0.3, 0.033], [0.5, 0.012], [0.645, -0.01], [0.645, -0.4], [0.643, -0.76], [0.64, -0.87], [0.52, -0.935], [0.35, -0.96], [0, -0.962]], rank: 1 },
     // door
@@ -141,9 +143,9 @@ export const COBRA: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.21, 1.64], [0.21, 1.4], [0.21, 0.9], [0.21, 0.5], [0.21, 0.14]], rank: 1, tone: 'second' },
     { kind: 'laid', view: 'top', through: [[0.045, 1.66], [0.045, 1.4], [0.045, 0.94]], rank: 2, tone: 'second' },
     ...[[0.21, 1], [0.045, 2]].flatMap(([x, r]): LineRule[] => [
-      { kind: 'laid', view: 'top', through: [[x, -0.97], [x, -1.3], [x, -1.7], [x, -1.9], [x, -2.01]], rank: r as 1 | 2, tone: 'second' },
+      { kind: 'laid', view: 'top', through: [[x, -0.97], [x, -1.3], [x, -1.7], [x, -1.86], [x, -1.93], [x, -1.98], [x, -2.02]], rank: r as 1 | 2, tone: 'second' },
       { kind: 'laid', view: 'front', through: [[x, 0.68], [x, 0.59]], rank: r as 1 | 2, tone: 'second' },
-      { kind: 'laid', view: 'rear', through: [[x, 0.63], [x, 0.53], [x, 0.43]], rank: r as 1 | 2, tone: 'second' },
+      { kind: 'laid', view: 'rear', through: [[x, 0.66], [x, 0.6], [x, 0.53], [x, 0.43]], rank: r as 1 | 2, tone: 'second' },
     ]),
     // nose: the mouth, its bars, the small one below, lamps
     { kind: 'laid', view: 'front', through: [[0, 0.572], [0.13, 0.565], [0.226, 0.542], [0.285, 0.502], [0.32, 0.45], [0.328, 0.4], [0.318, 0.345], [0.285, 0.295], [0.236, 0.266], [0, 0.264]], rank: 1, filled: true },
