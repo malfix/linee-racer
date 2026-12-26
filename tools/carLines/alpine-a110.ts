@@ -61,15 +61,17 @@ function edge(z: number): number {
   }
   return LIP;
 }
-/** seen from above both ends are round: the corners stand as far back as the arches begin */
+/** seen from above both ends are round: the corners stand a few centimetres from the arches */
 function back(z: number, x: number): number {
-  if (z > ENDS[0][0]) return z - (z - ENDS[0][0]) * 1.03 * (x / 0.87) ** 2;
-  if (z < ENDS[1][1]) return z - (z - ENDS[1][1]) * 1.06 * (x / 0.87) ** 4;
+  if (z > ENDS[0][0]) return z - (z - ENDS[0][0]) * 0.84 * (x / 0.87) ** 2;
+  if (z < ENDS[1][1]) return z - (z - ENDS[1][1]) * 0.84 * (x / 0.87) ** 4;
   return z;
 }
 function row(z: number, low: number): V3[] {
   const [, c, kx, ky, sx, sy, tx, ty, rx, ry] = place(z);
-  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? 0.02 : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, i === 5 ? rx : x)]);
+  // the flank leans in towards the sill; a point at the height of the axle, or the step at the ends of an arch would show as a line
+  const hip = Math.max(ry, low), hub = Math.max(WHEELS[z > 0 ? 0 : 1].y, low), under = (y: number): number => rx - (0.02 * (hip - y)) / (ry - LIP);
+  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, hip], [under(hub), hub], [under(low), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, i > 4 ? rx : x)]);
 }
 /** two surfaces as one */
 const both = (a: Mesh, b: Mesh): Mesh => ({ v: [...a.v, ...b.v], t: [...a.t, ...b.t.map((t) => t.map((i) => i + a.v.length) as Mesh['t'][number])] });
@@ -117,9 +119,8 @@ export function alpineA110(): CarDrawing {
   const nose = joined([brow, across([0, 0.36, 0.6, 0.76, 0.857], [0.45, 0.45, 0.44, 0.42, 0.4], 2.045), across([0, 0.37, 0.6, 0.74, 0.853], [0.24, 0.24, 0.24, 0.24, 0.25], 2.05), chin]);
   // one skin, or the seam between them would show as an edge
   const ahead = both(nose, body);
-  c.shell(ahead, 'body');
   const front = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(ahead, 2, p, rank, tone, closed);
-  draw(chin, 1);
+  draw([...chin, [0.856, LIP, ENDS[0][0]]], 1);
   front([[0, 0.39], [0.45, 0.395], [0.56, 0.377], [0.64, 0.3], [0.683, 0.232], [0.5, 0.212], [0, 0.208]], 1);
   front([[0, 0.3], [0.63, 0.3]], 2, 'trim');
   front([[0.8, 0.475], [0.717, 0.391], [0.762, 0.27]], 1, 'body', true);
@@ -171,11 +172,11 @@ export function alpineA110(): CarDrawing {
 
   // ---- deck and tail
   top([[0.45, -1.5], [0.44, -1.65], [0.4, -1.85], [0.325, -2.0]], 1);
-  top([[0.55, -1.45], [0.62, -1.7], [0.5, -1.78]], 2);
-  const lip = rows[rows.length - 1].slice(0, 5);
-  const low = across([0, 0.45, 0.6, 0.74, 0.838], [0.24, 0.24, 0.22, LIP + 0.02, LIP], -2.03);
-  const tail = joined([lip, across([0, 0.34, 0.6, 0.74, 0.86], [0.62, 0.62, 0.61, 0.58, 0.5], -2.04), across([0, 0.36, 0.6, 0.76, 0.866], [0.46, 0.46, 0.46, 0.45, 0.42], -2.085), low]);
-  c.shell(tail, 'body');
+  const end = rows[rows.length - 1], lip = end.slice(0, 5);
+  // at the corner it takes the last points of the flank: an open seam there would leave the car without an outline
+  const low = [...across([0, 0.45, 0.6, 0.74], [0.222, 0.222, 0.215, LIP + 0.02], -2.03), end[6]];
+  const tail = joined([lip, [...across([0, 0.34, 0.6, 0.74], [0.62, 0.62, 0.61, 0.58], -2.04), end[4]], [...across([0, 0.36, 0.6, 0.76], [0.46, 0.46, 0.46, 0.45], -2.085), end[5]], low]);
+  c.shell(both(ahead, tail), 'body');
   const seen = reversed(tail);
   const behind = (p: P2[], closed = false): V3[] => on(seen, 2, p, closed).map(([x, y, z]): V3 => [x, y, -z]);
   const rear = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => { c.line(behind(p, closed), rank, tone); };
@@ -184,14 +185,12 @@ export function alpineA110(): CarDrawing {
   flank([[-1.78, 0.725], [-1.62, 0.69], [-1.5, 0.6]], 1);
   // the face hangs in a hollow between the lamps
   rear([[0.735, 0.69], [0.66, 0.56], [0.55, 0.49], [0.4, 0.463], [0, 0.457]], 1);
-  // the black tray, with the pipe in its middle
+  // the black tray, closed below, with the pipe in its middle
   rear([[0.72, 0.17], [0.62, 0.3], [0.54, 0.35], [0, 0.36]], 1);
-
-  draw([[0.838, LIP, back(-2.03, 0.838)], ...[...low].reverse().slice(1, 3)], 1);
+  draw([...low, [0.869, LIP, ENDS[1][1]]], 1);
   const PIPE: P2[] = [[0, 0.342], [0.075, 0.342], [0.115, 0.3], [0.08, 0.255], [0, 0.255]];
   draw(PIPE.map(([x, y]): V3 => [x, y, -2.06]), 1, 'chrome');
   draw(PIPE.map(([x, y]): V3 => [x * 0.8, 0.299 + (y - 0.299) * 0.68, -2.06]), 2, 'chrome');
-  rear([[0, 0.225], [0.5, 0.225], [0.62, 0.3]], 2, 'trim');
   const LENS: P2[] = [[0.325, 0.762], [0.5, 0.757], [0.72, 0.712], [0.67, 0.685], [0.455, 0.668]];
   rear(LENS, 1, 'glass', true);
 

@@ -165,7 +165,7 @@ posizioni vengono da una vista di fianco messa in scala sul passo, con uno scart
 
 `alpine-a110.ts` usa la griglia della McLaren F1: la A110 del 2017, non la berlinetta del 1973. Una quarantina di punti
 segnati su sei fotografie e risolti insieme alle fotocamere, con le ruote e la lunghezza a dare la scala; lo scarto è di
-2-3 cm. Muso e cofano sono una sola superficie, perché la giunta non si veda come uno spigolo.
+2-3 cm. Muso, fianchi e coda sono una sola superficie: una giunta si vedrebbe come uno spigolo, o aprirebbe il contorno.
 
 ## Aggiungere un disegno
 
