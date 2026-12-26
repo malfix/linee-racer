@@ -6,6 +6,7 @@ import { REAL_CARS } from '../src/realCars/catalogue';
 import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
+import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { F348 } from './carLines/ferrari-348-tb';
 import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
@@ -30,7 +31,7 @@ const env = process.env;
 const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
-  { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' },
+  { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175];
 

@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->54<!--/--> auto del gioco, <!--n:drawn-->7<!--/--> hanno un **modello a linee**: un disegno tecnico in
+Delle <!--n:cars-->54<!--/--> auto del gioco, <!--n:drawn-->8<!--/--> hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->47<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -18,7 +18,7 @@ menu.
 - **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
   Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
 - **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
-- **ruote** (`wheel`): solo l'aspetto. Posizione e misure vengono dalla fisica.
+- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo). Posizione e misure vengono dalla fisica.
 
 Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
 passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -78,6 +78,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
 - `patch`: pezzi piani aggiunti su entrambi i lati, per chiudere un'apertura troppo larga
   per `fill` (i vani dei fari a scomparsa, che nel modello della 348 sono alzati).
+  Con molti pezzi si rifà una zona intera: `bugatti-veyron-ss.ts` chiude così il cofano e la coda
+  della Super Sport, che nel modello (la 16.4 di serie) sono aperti.
 - `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
   (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
