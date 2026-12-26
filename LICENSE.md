@@ -179,6 +179,17 @@ wheels, exhaust, badges and lettering left out, reduced to a low-poly surface an
 a few lines, scaled to the published size of the car, and the mirrors made
 narrower (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Toyota Supra MK4 (LowPoly)" by Mike Farrant.** The line model of
+the Toyota Supra MK4 (`src/data/carLines/toyota-supra-mk4.json`) is derived from
+the 3D model "Toyota Supra MK4 (LowPoly)"
+(https://sketchfab.com/3d-models/toyota-supra-mk4-lowpoly-36e53ad2f8f04e819baf5519dcb1bf7a)
+by Mike Farrant (https://sketchfab.com/MikeFarrant), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, wipers, textures, badges and lettering left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, and the
+intakes at the foot of the doors added (tools/carLines). The author does not
+endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

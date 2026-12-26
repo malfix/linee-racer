@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitToCar, mirrored, patched, plug, reshaped, splitParts, stripped, toRim, turned } from '../tools/carLines/fromModel';
+import { fitToCar, loosePieces, mirrored, patched, plug, reshaped, splitParts, stripped, toRim, turned } from '../tools/carLines/fromModel';
 import { readGltf } from '../tools/carLines/gltf';
 import { View, type V3 } from '../tools/carLines/views';
 import { wheelLines } from '../src/render/wheelLines';
@@ -39,6 +39,14 @@ describe('car lines tool: names of the parts', () => {
     expect([...left.pos]).toEqual([1, 0, 5, 1, 1, 5, 1, 0, 6]);
     expect([...left.mat]).toEqual([0]);
     expect(stripped(two, [{ of: /glass/, lo: [0, 0, 0], hi: [9, 9, 9] }]).pos).toEqual(two.pos);
+  });
+  it('a model in one mesh comes apart into its loose pieces, the largest first', () => {
+    const tri = (x: number, y: number): number[] => [x, y, 0, x + 1, y, 0, x, y + 1, 0];
+    // one triangle alone, then two that share a corner through a third
+    const s = { pos: Float32Array.from([...tri(9, 9), ...tri(0, 0), ...tri(1, 1), ...tri(1, 0)]), mat: Uint16Array.of(0, 0, 0, 0), names: ['all'] };
+    const r = loosePieces(s);
+    expect([...r.mat].map((m) => r.names[m])).toEqual(['piece 1', 'piece 0', 'piece 0', 'piece 0']);
+    expect(r.pos).toBe(s.pos);
   });
   it('the other half of a model: left and right change places, faces still look outwards', () => {
     const s = readGltf(scene, bin), m = mirrored(s);
