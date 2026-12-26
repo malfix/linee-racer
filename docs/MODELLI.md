@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Due auto (Mini Cooper S e Ferrari F2004) hanno un **modello a linee**: un
+Tre auto (Mini Cooper S, Ferrari Testarossa e Ferrari F2004) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
 Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -38,7 +38,8 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene `mini/scene.gltf` e `mini/scene.bin`. I modelli di partenza
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`) con
+`scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
 
@@ -56,6 +57,19 @@ si leggono le coordinate per la ricetta.
    per i punti dati, `laid` posa una linea sulla superficie; `rim`
    dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
+
+Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):
+
+- `byPart`: i materiali dicono solo "vernice" e "nero", e i nomi diventano
+  `parte/materiale`.
+- `split`: dà un nome proprio a un pezzo che il modello non separa (gli
+  specchietti, uniti alla porta), scelto con un riquadro.
+- `fromRight`: disegna la metà destra del modello, se la sinistra ha un'apertura che
+  l'altra non ha.
+- `fill`: quanto è largo un incavo da chiudere nella superficie, vista per vista.
+  Un incavo aperto lascia contorni spezzati: meglio chiuderlo e disegnarne il bordo.
+- `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
+- `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 ## A mano (`tools/carLines/build.ts`)
 
