@@ -42,6 +42,17 @@ describe('car lines tool: names of the parts', () => {
     expect([...t.pos].map((v) => v + 0)).toEqual([-1, 0, 0, -1, 1, 0, -1, 0, -1]);
     expect([...t.mat]).toEqual([...s.mat]);
   });
+  it('a model that stands at an angle: its nose, so many degrees from +z towards +x, comes to +z', () => {
+    const s = readGltf(scene, bin);
+    turned(s, 180).pos.forEach((v, i) => expect(v).toBeCloseTo(turned(s).pos[i], 6));
+    // looking along +x: what was at x = 1 is ahead, what was at z = 1 is on the right
+    const t = turned(s, 90);
+    for (let i = 0; i < s.pos.length; i += 3) {
+      expect(t.pos[i]).toBeCloseTo(-s.pos[i + 2], 6);
+      expect(t.pos[i + 1]).toBe(s.pos[i + 1]);
+      expect(t.pos[i + 2]).toBeCloseTo(s.pos[i], 6);
+    }
+  });
 });
 
 describe('car lines tool: corrections of a model', () => {

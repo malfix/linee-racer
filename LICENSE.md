@@ -124,6 +124,17 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Subaru Impreza 22B_v2" by Lukas Scheermann.** The line model of
+the Subaru Impreza 22B STI (`src/data/carLines/subaru-impreza-22b.json`) is
+derived from the 3D model "Subaru Impreza 22B_v2"
+(https://sketchfab.com/3d-models/subaru-impreza-22b-v2-dbd871a37f80439f982ca523c1de4eef)
+by Lukas Scheermann (https://sketchfab.com/cainex30), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, wipers,
+badges, number plate, exhaust and textures left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, wings widened,
+bonnet scoop and rear wing remade, and bonnet vents, bumper openings and fog
+lamp covers redrawn (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
