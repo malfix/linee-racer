@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`, `camaro-zl1-1le`, `cobra`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -94,6 +94,9 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `extra`: superfici e linee fatte a mano (`build.ts`) accanto a quelle del modello. In `shelby-cobra-427.ts`,
   un'auto aperta: la presa d'aria sul cofano, gli scarichi laterali, il telaio del parabrezza (senza superficie: ci si
   vede attraverso) e, da un lato solo, il pilota con l'arco di protezione. Il pavimento dell'abitacolo è un `patch`.
+- `size`: le misure pubblicate della versione che il modello raffigura, se è un'altra. `bmw-m1-procar.ts`
+  parte dalla M1 stradale e aggiunge con `patch` ciò che ha solo la Procar (archi squadrati, spoiler, minigonne,
+  ala), con le misure lette su fotografie di fianco, davanti e dietro.
 - `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
   (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla

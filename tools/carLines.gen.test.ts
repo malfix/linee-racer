@@ -7,6 +7,7 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { RS6 } from './carLines/audi-rs6-c5';
+import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { CAMARO_ZL1 } from './carLines/camaro-zl1-1le';
@@ -70,6 +71,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: IMPREZA_22B, folder: '22b' },
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
+  { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
@@ -94,12 +96,13 @@ it.runIf(env.GEN_CAR_LINES)('writes the line models of the cars', () => {
     const read = readGltf(readFileSync(join(dir, 'scene.gltf'), 'utf8'), readFileSync(join(dir, 'scene.bin')), undefined, recipe.byPart);
     const all = recipe.loose ? loosePieces(read) : read;
     const own = recipe.strip ? stripped(all, recipe.strip) : all;
+    const size = { ...spec.dims, ...recipe.size };
     const { soup: fitted, fit } = fitToCar(recipe.turned ? turned(own, recipe.turned) : own, recipe, spec.dims);
     const named = splitParts(recipe.fromRight ? mirrored(fitted) : fitted, recipe.split ?? []);
     const whole = recipe.patch ? patched(named, recipe.patch) : named;
     const soup = recipe.shape ? reshaped(whole, recipe.shape) : whole;
     const pct = (v: number): string => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
-    console.log(`${recipe.id}: fitted to ${spec.dims.length} x ${spec.dims.width} x ${spec.dims.height} m; against the model's own proportions: width ${pct(fit.distortion[0])}, height ${pct(fit.distortion[1])}, length ${pct(fit.distortion[2])}; wheelbase off by ${pct(fit.wheelbaseError)} before it is corrected`);
+    console.log(`${recipe.id}: fitted to ${size.length} x ${size.width} x ${size.height} m; against the model's own proportions: width ${pct(fit.distortion[0])}, height ${pct(fit.distortion[1])}, length ${pct(fit.distortion[2])}; wheelbase off by ${pct(fit.wheelbaseError)} before it is corrected`);
     const keep = { ...soup, names: soup.names };
     const kept: number[] = [];
     for (let t = 0; t < keep.mat.length; t++) if (!recipe.discard.test(keep.names[keep.mat[t]])) kept.push(t);

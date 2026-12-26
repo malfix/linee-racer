@@ -77,6 +77,13 @@ describe('fitting to the real car', () => {
     expect(fitToCar(readGltf(json, bin), { ...r, widthBelow: 0.6 }, dims).fit.scale[0]).toBeCloseTo(1, 3);
     expect(fitToCar(readGltf(json, bin), r, dims).fit.scale[0]).toBeCloseTo(1.8 / 2.2, 3);
   });
+  it('a model of another version of the car takes the size of that one, on the wheelbase of the car', () => {
+    const tyre = (x: number, z: number) => ({ name: 'Tyre', lo: [x - 0.1, 0, z - 0.3], hi: [x + 0.1, 0.6, z + 0.3] });
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.9, 0.2, -2], hi: [0.9, 1.4, 2] }, tyre(-0.8, 1.2), tyre(0.8, 1.2), tyre(-0.8, -1.2), tyre(0.8, -1.2)]);
+    const r = { widthOf: /Body/, tyres: /Tyre/, discard: /Tyre/ }, dims = { length: 4.3, width: 2, height: 1.4, wheelbase: 2.4 };
+    expect(fitToCar(readGltf(json, bin), { ...r, size: { length: 4, width: 1.8 } }, dims).fit.scale.map((v) => +v.toFixed(3))).toEqual([1, 1, 1]);
+    expect(fitToCar(readGltf(json, bin), r, dims).fit.scale[0]).toBeCloseTo(2 / 1.8, 3);
+  });
   it('a line across a recess is on the surface that closes it, not at its bottom', () => {
     // a tail with a slot 10 cm high and 10 cm deep across it
     const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -1.9], hi: [0.8, 1, 1.9] }, { name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 0.5, 1.9] }, { name: 'Body', lo: [-0.8, 0.6, -2], hi: [0.8, 1, 1.9] }]);
