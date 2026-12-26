@@ -49,6 +49,17 @@ wheels, badges and lettering left out, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "Ferrari 250 GTO 1962" by Jayakrishnan Marath.** The line model
+of the Ferrari 250 GTO (`src/data/carLines/ferrari-250-gto.json`) is derived
+from the 3D model "Ferrari 250 GTO 1962"
+(https://sketchfab.com/3d-models/ferrari-250-gto-1962-9dc5da1ed66a48b4b9dca4e6a508965f)
+by Jayakrishnan Marath (https://sketchfab.com/jayhystic22), licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified:
+interior, wheels, textures, badges and lettering left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, the
+tail reshaped into a spoiler, and the openings on the nose and the vents on the
+sides redrawn (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
