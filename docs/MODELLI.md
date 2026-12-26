@@ -110,6 +110,11 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`jaguar-e-type.ts` è la carrozzeria curva fatta a mano, senza alcun modello: sezioni
+trasversali con il bordo inferiore che segue i passaruota, abitacolo e portellone come
+seconda superficie. Le quote vengono dalle fotografie: dalle ruote, di cui si sanno passo,
+carreggiata e diametro, si ricava la posizione della fotocamera, e da quella i punti.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
