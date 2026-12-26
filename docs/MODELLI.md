@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Sette auto (Mini Cooper S, Ferrari Testarossa, Ferrari 348 TB, Ferrari 550
-Maranello, Ferrari 250 GTO, Ferrari F2004 e Ferrari F1-75) hanno un **modello a linee**: un
+Otto auto (Mini Cooper S, Ferrari Testarossa, Ferrari 348 TB, Ferrari 550
+Maranello, Ferrari 250 GTO, Ferrari F2004, Ferrari F1-75 e Audi RS6) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
 Le altre 47 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `rs6`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.

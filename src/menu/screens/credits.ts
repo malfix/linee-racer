@@ -36,6 +36,11 @@ export const MODEL_CREDITS: readonly { car: string; title: string; author: strin
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
   {
+    car: 'audi-rs6-c5', title: '2002 Audi RS6 Sedan', author: 'o1o6o',
+    source: 'https://sketchfab.com/3d-models/2002-audi-rs6-sedan-c39facb76c7e45b1b82a3bb4052bfc4a',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
     car: 'ferrari-f1-75', title: 'F1-75', author: 'edwardtsai8230',
     source: 'https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',

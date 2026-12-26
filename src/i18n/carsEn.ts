@@ -151,6 +151,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
     trait: 'Brutal torque and power',
     description: '8-litre V10 with 664 Nm, no traction control, no ABS. The torque comes low in the revs: out of slow corners the rear needs a careful right foot.',
   },
+  'audi-rs6-c5': {
+    trait: 'Twin-turbo all-wheel-drive saloon',
+    description: 'A four-door saloon with a 450 PS twin-turbo V8, quattro all-wheel drive and a tiptronic automatic gearbox. Full torque arrives at 1,950 rpm and always finds grip; the 1,840 kg, more than half of them at the front, are felt under braking and on turn-in.',
+    notes: 'Top speed limited electronically. Gear ratios and final drive from the Audi specification sheet. Torsen centre differential; open differentials front and rear, braked by the electronics. Constant power up to 6,400 rpm. Weight distribution, maximum rpm, frontal area, front overhang and centre of gravity height: estimated.',
+  },
   'corvette-c8-z06': {
     trait: 'Naturally aspirated performance',
     description: 'Flat-plane V8 revving to 8,600 rpm, the most powerful naturally aspirated production engine. Mid-engined, dual-clutch gearbox: American with a European soul.',

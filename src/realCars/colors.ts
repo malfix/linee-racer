@@ -39,6 +39,7 @@ export const CAR_COLORS: Record<string, number> = {
   'bmw-m3-e30': 0xf2f2f2, // alpine white
   'ferrari-550-maranello': 0xff3b30, // rosso corsa
   'dodge-viper-gts': 0x7fa0ff, // blue with white stripes
+  'audi-rs6-c5': 0xc9d3e0, // Avus silver
   'corvette-c8-z06': 0xffd23f, // accelerate yellow
   'lotus-elise-s1': 0xffd23f,
   'alpine-a110': 0x6f9bff, // Alpine blue
