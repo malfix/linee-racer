@@ -109,6 +109,10 @@ sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
 state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
+`ferrari-laferrari.ts` usa la stessa griglia, con più punti per i fianchi scavati. Qui le posizioni
+vengono da sei fotografie risolte insieme: la stessa parte vista in due o tre dà il punto nello spazio,
+con uno scarto di 1-3 cm.
+
 `land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
