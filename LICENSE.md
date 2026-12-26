@@ -310,8 +310,8 @@ by Martin Trafas (https://sketchfab.com/Bexxie), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels, exhaust, mud flaps, wipers, badges, number plate and textures left out,
 reduced to a low-poly surface and a few lines, scaled to the published size of
-the car, and raised headlamps redrawn (tools/carLines). The author does not
-endorse this game.
+the car, and raised headlamps, door mirrors and the ends of the rear bumper
+redrawn (tools/carLines). The author does not endorse this game.
 
 **Car drawing: "Shelby Cobra 427" by dmitry04.** The line model of the Shelby
 Cobra 427 (`src/data/carLines/shelby-cobra-427.json`) is derived from the 3D

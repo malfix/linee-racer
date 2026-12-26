@@ -121,7 +121,8 @@ base di fotografie; la targa rientra con `shape`, specchietti e alettone sono ri
 
 `toyota-ae86.ts`: è la Sprinter Trueno a tre porte della prima serie. I fari a scomparsa sono alzati, come nel modello
 e come di solito nelle fotografie: rifatti a facce piane con `patch`, con la lente come pezzo a parte (`lens`) perché di
-notte la luce parta da lì. Scarico e paraspruzzi non ci sono.
+notte la luce parta da lì. Anche gli specchietti sono rifatti con `patch`, e così
+la fine del paraurti dietro la ruota, strappata nel modello dove c'era il paraspruzzi. Scarico e paraspruzzi non ci sono.
 
 ## A mano (`tools/carLines/build.ts`)
 

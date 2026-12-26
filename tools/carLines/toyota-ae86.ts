@@ -22,6 +22,14 @@ const NOSE: P2[] = [[1.745, 0.757], [1.824, 0.728], [1.884, 0.686], [1.914, 0.65
 const edge = (side: V3[], out: number): V3[] => side.map(([x, y, z]): V3 => [x + 0.003 * out, y + 0.003, z + 0.003]).reverse();
 const IN_EDGE = edge(INNER, -1), OUT_EDGE = edge(OUTER, 1);
 
+/** a door mirror, as few flat pieces: a block (its front face, then its glass) on an arm from the corner of the window */
+const FACE: V3[] = [[0.745, 0.994, 0.455], [0.925, 0.986, 0.435], [0.925, 0.88, 0.435], [0.745, 0.872, 0.455]];
+const GLASS: V3[] = [[0.735, 1.003, 0.368], [0.945, 0.996, 0.368], [0.945, 0.87, 0.368], [0.735, 0.862, 0.368]];
+const MIRROR: V3[][] = [[...FACE].reverse(), GLASS, ...[0, 1, 2, 3].map((i) => [FACE[i], FACE[(i + 1) % 4], GLASS[(i + 1) % 4], GLASS[i]]),
+  [[0.745, 0.93, 0.45], FACE[3], [0.69, 0.872, 0.55], [0.69, 0.92, 0.5]]];
+/** the end of the rear bumper behind the wheel, which the model leaves torn where its mud flap was */
+const BUMPER_END: V3[] = [[0.79, 0.54, -1.44], [0.79, 0.54, -1.68], [0.775, 0.31, -1.68], [0.775, 0.3, -1.55], [0.785, 0.42, -1.504]];
+
 /**
  * Toyota Sprinter Trueno AE86, three doors, first series (1983-85), from the
  * model by Martin Trafas, checked against photographs of a GT APEX. The headlamps
@@ -37,7 +45,7 @@ export const AE86: Recipe = {
   },
   byPart: true,
   split: [
-    { of: /^CarBody\/(Trim1|Mirror|Primary|Secondary)$/, lo: [0.775, 0.83, 0.2], hi: [1.1, 1.05, 0.6], as: 'mirrors' },
+    { of: /^CarBody\/(Trim1|Mirror|Primary|Secondary)$/, lo: [0.775, 0.83, 0.2], hi: [1.1, 1.05, 0.6], as: 'old_mirrors' },
     { of: /^CarBody\/Trim[12]$/, lo: [0, 0, -2.06], hi: [0.7, 0.275, -1.25], as: 'underneath' },
     { of: /^CarBody\//, lo: [0.3, 0, -2.2], hi: [0.58, 0.31, -1.4], as: 'exhaust' },
     { of: /^CarBody\/Trim[12]$/, lo: [0.5, 0, -1.6], hi: [0.9, 0.5, -1.44], as: 'mud_flaps' },
@@ -45,17 +53,19 @@ export const AE86: Recipe = {
     { of: /^CarBody\/Trim[12]$/, lo: [0, 0.965, -1.95], hi: [0.6, 1.03, -1.68], as: 'wipers' },
   ],
   patch: [
+    ...MIRROR.map((corners) => ({ as: 'mirrors', corners })),
+    { as: 'bumper_end', corners: BUMPER_END },
     ...PODS.map((corners) => ({ as: 'pods', corners })),
     { as: 'lens', corners: LENS.map(([x, y]): V3 => [x, y, 1.969]) },
     ...NOSE.slice(1).map(([z, y], i) => ({ as: 'nose', corners: [[0.36, NOSE[i][1], NOSE[i][0]], [0.36, y, z], [0.655, y, z], [0.655, NOSE[i][1], NOSE[i][0]]] as V3[] })),
   ],
   // the raised lamps of the model go too: they are redrawn as pods
-  discard: /^(Interior|SteeringWheel|Headlights|.._Wheel|.._Caliper|CarBody\/(Trueno|LicensePlate|Shadow))|^(underneath|exhaust|mud_flaps|wipers)$/,
+  discard: /^(Interior|SteeringWheel|Headlights|.._Wheel|.._Caliper|CarBody\/(Trueno|LicensePlate|Shadow))|^(underneath|exhaust|mud_flaps|wipers|old_mirrors)$/,
   widthOf: /^CarBody\/Primary$/,
   widthBelow: 0.6,
   heightOf: /^CarBody\/(Primary|Trim1)$/,
   tyres: /\/TireMaterial$/,
-  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 36 }, { of: /^(pods|lens)$/, tone: 'body', triangles: 40, weld: 0.001 }],
+  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 28, weld: 0.001 }, { of: /^(pods|lens)$/, tone: 'body', triangles: 40, weld: 0.001 }],
   bodyTriangles: 300,
   // wide enough to close the grille and the grooves between the bumpers and the body: their edges are lines
   fill: { side: 0.05, front: 0.1, rear: 0.05, top: 0.04 },
@@ -80,6 +90,7 @@ export const AE86: Recipe = {
     { kind: 'laid', view: 'side', through: [[0.87, 0.534], [0, 0.534], [-0.9, 0.534]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.85, 0.488], [0, 0.488], [-0.88, 0.488]], rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'side', through: [[0.81, 0.376], [0.7, 0.257], [0, 0.257], [-0.66, 0.257], [-0.824, 0.376]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[0.834, 0.172], [0, 0.172], [-0.858, 0.172]], rank: 1 },
     // door, handle
     { kind: 'laid', view: 'side', through: [[0.616, 0.92], [0.646, 0.706], [0.66, 0.566], [0.616, 0.257]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.644, 0.876], [-0.68, 0.646], [-0.68, 0.526], [-0.628, 0.257]], rank: 2 },
@@ -94,7 +105,7 @@ export const AE86: Recipe = {
     { kind: 'laid', view: 'side', through: [[1.55, 0.228], [1.75, 0.228], [1.88, 0.228]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.53, 0.542], [-1.8, 0.542], [-2.02, 0.542], [-2.08, 0.542]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.6, 0.404], [-1.8, 0.413], [-2.04, 0.422], [-2.1, 0.424]], rank: 1 },
-    { kind: 'laid', view: 'side', through: shut([[1.73, 0.592], [1.73, 0.652], [1.885, 0.652], [1.92, 0.592]]), rank: 2, tone: 'chrome' },
+    { kind: 'laid', view: 'side', through: shut([[1.73, 0.602], [1.73, 0.652], [1.885, 0.652], [1.91, 0.602]]), rank: 2, tone: 'chrome' },
     // nose: edge of the bonnet and grille between the lamps, bumper with its long lamps, chin
     { kind: 'laid', view: 'front', through: [[0, 0.656], [0.36, 0.654]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.62], [0.36, 0.62]], rank: 2, tone: 'trim', filled: true },
@@ -116,8 +127,8 @@ export const AE86: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.366, 1.74], [0.366, 1.3], [0.366, 0.87]], rank: 3 },
     { kind: 'laid', view: 'top', through: [[0, 0.79], [0.3, 0.766], [0.52, 0.73], [0.68, 0.69]], rank: 2, filled: true },
     // tail: foot of the hatch, the band of the lamps, recess of the plate, bumper
-    { kind: 'laid', view: 'rear', through: [[0, 0.962], [0.4, 0.96], [0.68, 0.945]], rank: 2 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.824], [0.4, 0.824], [0.725, 0.822]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.962], [0.4, 0.96], [0.655, 0.947]], rank: 2 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.824], [0.4, 0.824], [0.7, 0.822]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.782], [0.306, 0.782], [0.306, 0.62], [0.295, 0.582], [0.26, 0.566], [0, 0.566]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.306, 0.782], [0.5, 0.782], [0.725, 0.782], [0.728, 0.645], [0.5, 0.645], [0.306, 0.645]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.624, 0.782], [0.624, 0.645]], rank: 1, filled: true },
