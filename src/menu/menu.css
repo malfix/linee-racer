@@ -246,6 +246,8 @@ table.scores td:first-child { font-size: 11px; }
 .driver-card .bonus-head { display: flex; justify-content: space-between; gap: 18px; font-size: 15px; }
 .driver-card .desc { max-width: none; }
 .track-card tr.legacy td, .mode-data tr.legacy td { opacity: 0.55; }
+/* a long car name takes a second line, the labels do not */
+.track-card .mine td:first-child { white-space: nowrap; }
 /* the heading of the times driven with an older physics */
 .mode-data tr.legacy.era td { text-align: left; padding-top: 6px; opacity: 0.8; }
 .physics-news { text-align: center; margin: -8px 0; }
