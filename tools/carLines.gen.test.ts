@@ -7,6 +7,7 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { F348 } from './carLines/ferrari-348-tb';
+import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
 import { GTO } from './carLines/ferrari-250-gto';
 import { F550 } from './carLines/ferrari-550-maranello';
@@ -31,7 +32,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' },
 ];
-const BY_HAND: (() => CarDrawing)[] = [ferrariF2004];
+const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175];
 
 const write = (c: CarDrawing): void => {
   const file = encode(c), text = JSON.stringify(file) + '\n';

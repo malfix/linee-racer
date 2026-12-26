@@ -78,6 +78,15 @@ by o1o6o (https://sketchfab.com/o1o6o), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badges
 and textures left out, headlamps closed, reduced to a low-poly surface and a
 few lines, and scaled to the published size of the car (tools/carLines). The
+
+**Car drawing: "F1-75" by edwardtsai8230.** The line model of the Ferrari F1-75
+(`src/data/carLines/ferrari-f1-75.json`) is derived from the 3D model "F1-75"
+(https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae)
+by edwardtsai8230 (https://sketchfab.com/edwardtsai8230), licensed under CC BY
+4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its cross-sections as a low-poly surface and a few lines, sponsors,
+wheels and textures left out, nose, halo and rear wing corrected, driver and
+cooling slats added, and scaled to the size of the car (tools/carLines). The
 author does not endorse this game.
 
 The other line models are drawn for this game.
