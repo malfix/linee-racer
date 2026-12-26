@@ -78,6 +78,9 @@ describe('wheels: a star', () => {
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12 };
 
+/** the real height (m), where the car's data has a wrong one that the physics reads and so cannot be put right alone: MP4/4 published 0.94, data 0.84 */
+const HEIGHT: Record<string, number> = { 'mclaren-mp4-4': 0.94 };
+
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
   const vertices = (pos: Float32Array): P3[] => Array.from({ length: pos.length / 3 }, (_, i): P3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
@@ -91,13 +94,13 @@ describe.each(files)('line model of $id', ({ id, text }) => {
   });
   it('has the size of the real car', () => {
     expect(Math.abs(most(2) - least(2) - spec.dims.length), 'length').toBeLessThan(0.06);
-    expect(Math.abs(most(1) - spec.dims.height), 'height').toBeLessThan(0.05);
+    expect(Math.abs(most(1) - (HEIGHT[id] ?? spec.dims.height)), 'height').toBeLessThan(0.05);
     // a single-seater is as wide as its wheels, which are not in the model
     // the published width is without the mirrors, which are in the upper part of the car
     const width = 2 * all.reduce((a, p) => (p[1] < spec.dims.height * 0.6 ? Math.max(a, p[0]) : a), 0);
     expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + (MIRRORS[id] ?? 0.05));
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
-    if (id !== 'ferrari-f2004') expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
+    if (!['ferrari-f2004', 'mclaren-mp4-4'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
   });
   it('the same left and right', () => {
