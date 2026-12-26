@@ -56,7 +56,8 @@ export function openTrackSelect(ctx: MenuContext, start = 0): void {
               <tr><td>TEMPO IN PISTA</td><td>${Math.round(tot.minutes)} MIN</td></tr>
               <tr><td>GARE · VITTORIE</td><td>${tot.races} · ${tot.wins}</td></tr>
               <tr><td>MIGLIOR ARRIVO</td><td>${tot.bestFinish ? `P${tot.bestFinish}` : '—'}</td></tr>
-              ${tot.oldBest ? `<tr class="legacy"><td>VECCHIA FISICA</td><td>${fmtLap3(tot.oldBest.lap)}${oldCar ? ` · ${oldCar.name.toUpperCase()}` : ''}</td></tr>` : ''}
+              ${tot.oldBest ? `<tr class="legacy"><td>VECCHIA FISICA</td><td>${fmtLap3(tot.oldBest.lap)}</td></tr>` : ''}
+              ${oldCar ? `<tr class="legacy"><td>CON</td><td>${oldCar.name.toUpperCase()}</td></tr>` : ''}
             </table>
           </div>
           </div>
