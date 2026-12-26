@@ -182,6 +182,10 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`koenigsegg-agera-rs.ts` usa la griglia della LaFerrari, senza alcun modello: sette fotografie risolte
+insieme (una quarantina di punti, le ruote a dare la scala), con uno scarto di 1-3 cm. Le fotografie danno
+uno sbalzo anteriore di 0,88 m; la scheda dell'auto ha ancora 0,98, che serve solo alla forma di prima.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
