@@ -10,7 +10,7 @@
 import { describe, it } from 'vitest';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { CARS } from '../src/cars';
-import { measureCar } from '../src/carStats';
+import { measureCar, type CarPerformance } from '../src/carStats';
 import { carScores } from '../src/carScores';
 import { aiLap } from '../src/lapSim';
 import { RANKED_TRACKS } from '../src/tracks';
@@ -34,7 +34,11 @@ describe.runIf(process.env.GEN_CARS)('car data', () => {
         const l = aiLap(c.params, track);
         laps[key] = { lap: isNaN(l.lap) ? null : +l.lap.toFixed(2), clean: l.clean, vmax: Math.round(l.vmax), wallHits: l.wallHits };
       }
-      out[c.id] = { perf: round({ ...perf }), scores: carScores(perf), laps };
+      // the ratings come from the figures as they are stored: worked out from the unrounded ones
+      // they differ by a point where a score sits on a half
+      const stored = round({ ...perf });
+      const asRead = Object.fromEntries(Object.entries(stored).map(([k, v]) => [k, v ?? NaN])) as unknown as CarPerformance;
+      out[c.id] = { perf: stored, scores: carScores(asRead), laps };
       console.log(`${c.name.padEnd(38)} ${Object.entries(laps).map(([k, l]) => `${k} ${l.lap ?? '—'}${l.clean ? '' : '!'}`).join('  ')}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
     }
     // CARS_OUT: write a partial file (parallel runs over subsets, merged afterwards)

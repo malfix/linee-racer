@@ -27,7 +27,9 @@ export type TyreClass =
   | 'sport90' // 1990s performance tyres
   | 'sport' // modern performance tyres (Pilot Sport 4S, P Zero)
   | 'pista' // road-legal track tyres (Cup 2, Trofeo R)
-  | 'slick60' // 1960s racing tyres
+  | 'slick58' // 1958–64 treaded racing tyres (Dunlop R5, R6)
+  | 'slick60' // 1965–67 racing tyres
+  | 'slick68' // 1968–71 wide racing tyres
   | 'slick80' // 1970s–90s racing slicks
   | 'slickF1' // F1 slicks (grooved or not)
   | 'asfaltoRally' // tarmac rally tyres
@@ -39,7 +41,13 @@ export const TYRE_CLASSES: Record<TyreClass, { name: string; mu: number; B: numb
   sport90: { name: 'sportive anni 90', mu: 1.1, B: 12, C: 1.45, kappaPeak: 0.11, lo: 60, hi: 95, loadSens: 0.2 },
   sport: { name: 'sportive moderne', mu: 1.2, B: 13, C: 1.4, kappaPeak: 0.1, lo: 65, hi: 100, loadSens: 0.2 },
   pista: { name: 'semi-slick stradali', mu: 1.33, B: 14, C: 1.38, kappaPeak: 0.09, lo: 75, hi: 105, loadSens: 0.18 },
-  slick60: { name: 'da corsa anni 60', mu: 1.25, B: 13, C: 1.4, kappaPeak: 0.1, lo: 70, hi: 105, loadSens: 0.18 },
+  // racing tyres gained grip every season of the 1960s, so one class does not cover them. Only 1968-71 has
+  // a measurement: 1.18-1.23 g on the 95 m circle of Weissach (Frère, one table, second hand), which this sim gives with 1.35.
+  // 1.15 is an ESTIMATE (1.05-1.20): scaled back from 1.35 with the best Monaco laps of 1962 and 1968 (time squared).
+  // 1.25 is an ESTIMATE (1.20-1.32): between the two.
+  slick58: { name: 'da corsa 1958-1964', mu: 1.15, B: 12, C: 1.42, kappaPeak: 0.11, lo: 70, hi: 105, loadSens: 0.18 },
+  slick60: { name: 'da corsa 1965-1967', mu: 1.25, B: 13, C: 1.4, kappaPeak: 0.1, lo: 70, hi: 105, loadSens: 0.18 },
+  slick68: { name: 'da corsa 1968-1971', mu: 1.35, B: 13, C: 1.4, kappaPeak: 0.1, lo: 70, hi: 105, loadSens: 0.18 },
   slick80: { name: 'slick da corsa', mu: 1.55, B: 15, C: 1.35, kappaPeak: 0.085, lo: 80, hi: 115, loadSens: 0.12 },
   slickF1: { name: 'slick Formula 1', mu: 1.7, B: 16, C: 1.32, kappaPeak: 0.08, lo: 90, hi: 120, loadSens: 0.08 },
   asfaltoRally: { name: 'rally da asfalto', mu: 1.4, B: 14, C: 1.4, kappaPeak: 0.1, lo: 70, hi: 110, loadSens: 0.16 },
@@ -58,6 +66,21 @@ export const BRAKE_NAMES: Record<Brakes, string> = {
 
 type Gearbox = 'manuale' | 'sequenziale' | 'doppia frizione' | 'automatico' | 'robotizzato' | 'monomarcia';
 
+/**
+ * How the gears are given. Never worked out from real.vmax: correcting a declared
+ * top speed must not move the ratios.
+ */
+type Gearing =
+  /** published ratios and final drive, used exactly as they are */
+  | { ratios: readonly number[]; finalDrive: number; topKmh?: undefined; spread?: undefined }
+  /** published ratios, final drive not known: it is the one that gives topKmh */
+  | { ratios: readonly number[]; finalDrive?: undefined; topKmh: number; spread?: undefined }
+  /**
+   * nothing published was read: progressive ratios. topKmh: speed at the redline in top gear (km/h),
+   * as a rule the real top speed reached between peak power and redline; spread: first / top gear ratio
+   */
+  | { ratios?: undefined; finalDrive?: undefined; topKmh: number; spread?: number };
+
 export interface RealCarSpec {
   id: string;
   name: string;
@@ -72,6 +95,7 @@ export interface RealCarSpec {
     liters: number;
     kind: 'aspirato' | 'turbo' | 'compressore' | 'elettrico' | 'ibrido';
     position: 'anteriore' | 'centrale' | 'posteriore';
+    /** peak power in metric CV (735.5 W): SAE hp × 1.0139 */
     cv: number;
     cvRpm: number;
     nm: number;
@@ -123,12 +147,8 @@ export interface RealCarSpec {
   gearbox: {
     gears: number;
     type: Gearbox;
-    /** speed at the redline in top gear (km/h). Default: real top speed reached between peak power and redline */
-    topKmh?: number;
-    /** first / top gear ratio */
-    spread?: number;
     shiftTime?: number;
-  };
+  } & Gearing;
   brakes: Brakes;
   /** driver aids fitted by the factory */
   aids: { abs: boolean; tc: boolean };
@@ -137,6 +157,7 @@ export interface RealCarSpec {
   /** ride frequency (Hz) */
   ride?: number;
   maxSteer?: number;
+  /** rear grip factor of this car alone (default 1.05): only with a physical reason, said in the notes */
   rearGrip?: number;
   /** single-seater with exposed wheels */
   openWheel?: boolean;
@@ -219,22 +240,23 @@ function torqueCurve(s: RealCarSpec): [number, number][] {
 
 const SPREAD: Record<number, number> = { 1: 1, 4: 2.9, 5: 3.5, 6: 4.2, 7: 4.8, 8: 6.0 };
 
-/** gear ratios (gearbox × final drive split at 3.5 for display) */
-function gearing(s: RealCarSpec, rRear: number): { gears: number[]; finalDrive: number; topKmh: number } {
-  const e = s.engine;
-  const n = s.gearbox.gears;
-  // default: the real top speed is reached between peak power and the redline
-  const topKmh = s.gearbox.topKmh ?? s.real.vmax * (e.redline / ((e.cvRpm + e.redline) / 2));
-  const total = (e.redline * 2 * Math.PI / 60) * rRear / (topKmh / 3.6);
-  const spread = s.gearbox.spread ?? SPREAD[n] ?? 3.5;
-  const finalDrive = n === 1 ? total : 3.5;
+/** gear ratios and final drive: the published ones, or rebuilt from the speed at the redline in top gear */
+export function gearing(s: RealCarSpec): { gears: number[]; finalDrive: number } {
+  const g = s.gearbox, n = g.gears;
+  if (g.ratios && g.ratios.length !== n) throw new Error(`${s.id}: ${n} gears, ${g.ratios.length} ratios`);
+  if (g.ratios && g.finalDrive !== undefined) return { gears: [...g.ratios], finalDrive: g.finalDrive };
+  // overall ratio that puts the redline at topKmh
+  const total = (s.engine.redline * 2 * Math.PI / 60) * wheelSizes(s).rR / (g.topKmh / 3.6);
+  if (g.ratios) return { gears: [...g.ratios], finalDrive: total / g.ratios[n - 1] };
+  const spread = g.spread ?? SPREAD[n] ?? 3.5;
+  const finalDrive = n === 1 ? total : 3.5; // the split between gearbox and axle only matters for display
   const gears: number[] = [];
   for (let i = 0; i < n; i++) {
     // progressive: bigger steps between the low gears, like real gearboxes
     const x = n === 1 ? 1 : Math.pow(i / (n - 1), 0.85);
     gears.push(+((total * Math.pow(spread, 1 - x)) / finalDrive).toFixed(3));
   }
-  return { gears, finalDrive, topKmh };
+  return { gears, finalDrive };
 }
 
 /** ride frequency (Hz): racing cars, then road cars by menu category */
@@ -291,7 +313,7 @@ export function buildParams(s: RealCarSpec): CarParams {
   // dynamic split at the limit, plus a stability margin (the fronts lock first, as with a real proportioning valve)
   const bias = Math.max(0.55, Math.min(0.8, s.frontPct / 100 + (d.cgHeight / L) * Math.min(BRAKE_G[s.brakes], mu) * 0.85 + (isRace ? 0.02 : 0.06)));
 
-  const { gears, finalDrive } = gearing(s, rR);
+  const { gears, finalDrive } = gearing(s);
   const e = s.engine;
   const ev = e.kind === 'elettrico';
   const gearboxEff = ev ? 0.92 : s.drive === 'AWD' ? 0.85 : s.drive === 'FWD' ? 0.9 : 0.88;
