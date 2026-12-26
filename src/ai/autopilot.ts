@@ -15,7 +15,8 @@ import { speedProfile } from './speedProfile';
  *    it brakes where the lap says, trails the brake into the bend and feeds
  *    the throttle in as the steering unwinds.
  * How fast it is: `aggression`, the share of the car's limit it plans with.
- * Steering is pure pursuit of the line with a cross-track and a yaw-rate term.
+ * Steering is pure pursuit of the line with a cross-track and a yaw-rate term,
+ * the way back to the line never faster than the tyres can take the car there.
  */
 const YAW_DAMP = 1.2;
 const G = 9.81;
@@ -40,6 +41,17 @@ const LOOK_BASE = 4;
 const LOOK_TIME = 0.4;
 /** cross-track error to steering (Stanley) */
 const CROSS_GAIN = 0.8;
+/**
+ * The way back to the line, or over to another lane, asks for no more than this share of the car's grip, however far
+ * it is. Both terms above grow with the distance and with the square of the speed, as if the tyres had no limit: 3 m
+ * off the line at 150 km/h they asked for several times the grip there is. The tyres saturated, the car got to the
+ * line going across it too fast to stop there, and swung from side to side down the straight, each swing a slide,
+ * until it left the road. (A limited-slip differential that locked twice what it should had been holding the rear in
+ * line through all this.) Asked for the grip there is, the car goes over at a steady pace and settles.
+ */
+const RETURN_GRIP = 1;
+/** the same with another car beside: the room it needs is given at once, and the hands move first (measured: at RETURN_GRIP a quarter more touches) */
+const BESIDE_GRIP = 3;
 /** off the line by this much (m) the car starts planning with the tightest path, fully so ASTRAY_OVER further */
 const ASTRAY_FROM = 0.5;
 const ASTRAY_OVER = 2;
@@ -78,6 +90,8 @@ export class Autopilot {
   braking = REFERENCE_BRAKING;
   /** how far to the side of the racing line to drive (m, + = left): overtaking, side by side */
   offset = 0;
+  /** another car is beside, or about to be: the lane given in `offset` is wanted now */
+  beside = false;
   /** speed cap (m/s), e.g. stuck behind a slower car; Infinity = none */
   speedCap = Infinity;
 
@@ -196,7 +210,22 @@ export class Autopilot {
     const look = Math.max(2, Math.round((LOOK_BASE + car.speed * LOOK_TIME + Math.min(25, 3 * offRoad)) / spacing));
     const ti = (trackIndex + look) % n;
     const tgt = S[ti];
-    const off = this.pathOffset(ti);
+    // where the car is against the line under it (between this sample and the next one along the road)
+    const ahead = (car.x - here.x) * here.tx + (car.z - here.z) * here.tz;
+    const next = ahead >= 0 ? (trackIndex + 1) % n : (trackIndex - 1 + n) % n;
+    const u = Math.min(1, Math.abs(ahead) / spacing);
+    const hereOff = this.pathOffset(trackIndex);
+    const lat = side - (hereOff + (this.pathOffset(next) - hereOff) * u); // + = left of the line
+    const grip = at(env.lat, car.speed) || 1;
+    const L = car.p.a + car.p.b;
+    // how much of that the hands answer to: about what the tyres can (RETURN_GRIP). What is over is carried along: the
+    // car aims beside the line by it, less and less as it comes nearer. (Off the road all of it: it has to come back)
+    const vs = Math.max(car.speed, 5);
+    /** acceleration across the road asked per metre off the line: the pursuit's, and the cross-track term's (1/s²) */
+    const perMetre = vs * vs * (2 / (look * spacing) ** 2 + CROSS_GAIN / ((vs + 2) * L));
+    const most = offRoad > 0 ? Infinity : ((this.beside ? BESIDE_GRIP : RETURN_GRIP) * grip) / perMetre;
+    const answered = Math.max(-most, Math.min(most, lat));
+    const off = this.pathOffset(ti) + lat - answered;
     const dx = tgt.x + tgt.nx * off - car.x, dz = tgt.z + tgt.nz * off - car.z;
     // angle of the target from where the car is going (positive = left): from its nose, plus
     // the angle it travels at across its own axis. Cornering, the car points inside its path
@@ -209,19 +238,11 @@ export class Autopilot {
     /** slip angle, as a share of the one of peak grip, at which a tyre gives a share of its grip */
     const slipFor = (use: number) => Math.tan(Math.asin(Math.min(0.97, use)) / C) / Math.tan(Math.PI / (2 * C));
     const kHere = this.line.k[trackIndex];
-    const grip = at(env.lat, car.speed) || 1;
     const drift = car.p.b * kHere - (Math.sign(kHere) * slipFor((car.speed * car.speed * Math.abs(kHere)) / grip) * car.alphaPeak) / car.p.rearStiffness;
     const alpha = Math.atan2(left, fwd) - drift;
     const ld = Math.hypot(dx, dz);
-    const L = car.p.a + car.p.b;
     // pure pursuit is kinematic (ignores tyre slip angles): add a Stanley-style
     // cross-track term so the car is pulled back when it drifts off the line
-    // (the line under the car: between this sample and the next one along the road)
-    const ahead = (car.x - here.x) * here.tx + (car.z - here.z) * here.tz;
-    const next = ahead >= 0 ? (trackIndex + 1) % n : (trackIndex - 1 + n) % n;
-    const u = Math.min(1, Math.abs(ahead) / spacing);
-    const hereOff = this.pathOffset(trackIndex);
-    const lat = side - (hereOff + (this.pathOffset(next) - hereOff) * u); // + = left of the line
     // yaw damping: the arc to the target asks for a yaw rate; a driver counters
     // any extra rotation at once (kills the slow weave under braking at speed)
     const yawWanted = (car.speed * 2 * Math.sin(alpha)) / Math.max(ld, 1);
@@ -234,7 +255,7 @@ export class Autopilot {
     const understeer = Math.sign(bend) * slipFor((car.speed * car.speed * Math.abs(bend)) / grip) * car.alphaPeak * (1 - 1 / car.p.rearStiffness);
     const delta = offRoad > 0
       ? alpha
-      : Math.atan(L * bend) + understeer - Math.atan2(CROSS_GAIN * lat, car.speed + 2) - damp;
+      : Math.atan(L * bend) + understeer - Math.atan2(CROSS_GAIN * answered, car.speed + 2) - damp;
     const steer = Math.max(-1, Math.min(1, delta / car.p.maxSteer));
 
     // the speed to be at, a moment ahead (the pedals take that long): the lap's own on the
@@ -290,8 +311,8 @@ export class Autopilot {
       // too fast for what comes next: braking counts for more than holding the line with tyres
       // that are not holding it anyway (up to OVERSPEED_BRAKE of the pedal at 10% too fast; for the
       // bend itself: being wide of the line or in a wake is for the tyres that are left to sort out)
-      const most = Math.min(vHere / shifted, this.speedCap);
-      const tooFast = Math.max(0, Math.min(1, (v - most) / (0.1 * most + 1)));
+      const allowed = Math.min(vHere / shifted, this.speedCap);
+      const tooFast = Math.max(0, Math.min(1, (v - allowed) / (0.1 * allowed + 1)));
       brake = Math.min(1, -need / brakes, Math.max(0.1 + (OVERSPEED_BRAKE - 0.1) * tooFast, trailAt(env, v, inUse) / brakes));
     }
     return { throttle, brake, steer, handbrake: 0 };
