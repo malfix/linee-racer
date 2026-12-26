@@ -76,7 +76,7 @@ describe('wheels: a star', () => {
 });
 
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
-const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12, 'lamborghini-aventador-svj': 0.19 };
+const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12, 'lamborghini-aventador-svj': 0.19, 'dodge-viper-gts': 0.1 };
 
 /** the real height (m), where the car's data has a wrong one that the physics reads and so cannot be put right alone: MP4/4 published 0.94, data 0.84 */
 const HEIGHT: Record<string, number> = { 'mclaren-mp4-4': 0.94 };
