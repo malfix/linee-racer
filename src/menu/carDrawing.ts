@@ -23,9 +23,11 @@ const WEIGHT = { 1: 1, 2: 0.6, 3: 0.4 };
 
 const done = new Map<string, string>();
 const f = (v: number): string => String(Math.round(v * 1000) / 1000);
+/** height of the frame, and the part of it under the wheels (m) */
+const heightOf = (span: number): number => span * 0.36, UNDER = 0.2;
 const frame = (span: number, inside: string): string => {
-  const h = span * 0.36;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(-span / 2)} ${f(-h + 0.2)} ${f(span)} ${f(h)}" class="draw car-lines">${inside}</svg>`;
+  const h = heightOf(span);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(-span / 2)} ${f(-h + UNDER)} ${f(span)} ${f(h)}" class="draw car-lines">${inside}</svg>`;
 };
 
 export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
@@ -35,8 +37,10 @@ export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
   const all = lines.flatMap((l) => l.points);
   const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
   const mid = (Math.min(...xs) + Math.max(...xs)) / 2, low = Math.min(...ys);
+  // an off-roader is taller than the frame: drawn smaller, rather than over the text above it
+  const k = Math.min(1, (heightOf(span) - UNDER - 0.05) / (Math.max(...ys) - low));
   const path = (rank: 1 | 2 | 3): string => {
-    const d = lines.filter((l) => l.weight === rank).map((l) => `M${l.points.map(([x, y]) => `${f(x - mid)} ${f(low - y)}`).join('L')}`).join('');
+    const d = lines.filter((l) => l.weight === rank).map((l) => `M${l.points.map(([x, y]) => `${f((x - mid) * k)} ${f((low - y) * k)}`).join('L')}`).join('');
     return `<path d="${d}" style="stroke-opacity:${WEIGHT[rank]}" />`;
   };
   return frame(span, path(3) + path(2) + path(1));

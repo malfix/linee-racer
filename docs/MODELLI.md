@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->55<!--/--> auto del gioco, <!--n:drawn-->9<!--/--> hanno un **modello a linee**: un disegno tecnico in
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->10<!--/--> hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->47<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -104,6 +104,11 @@ unico. Il modello non serve per rifare il file. Le misure sono state controllate
 sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzioni
 sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
+
+`land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
+con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
+superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
+tetto non ci sono nel modello: vengono dalle fotografie.
 
 ## Aggiungere un disegno
 
