@@ -7,7 +7,7 @@ const round = (x: number, y: number, r: number, n = 12): P2[] =>
 const shut = (p: P2[]): P2[] => [...p, p[0]];
 
 /** the round lamps under the two covers, from the middle of the car outwards: distance from the middle, height, radius */
-const HEAD = [[0.431, 0.609, 0.074], [0.571, 0.606, 0.055], [0.683, 0.603, 0.042]];
+const HEAD = [[0.433, 0.616, 0.064], [0.571, 0.606, 0.055], [0.683, 0.603, 0.042]];
 /** clear, red, red, amber */
 const TAIL = [[0.266, 0.834, 0.044], [0.378, 0.836, 0.048], [0.488, 0.834, 0.047], [0.588, 0.828, 0.04]];
 
@@ -47,7 +47,7 @@ export const SUPRA: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.72, 1.186], [-0.72, 0.922]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'top', through: [[0, -0.94], [0.44, -0.94], [0.47, -0.96], [0.5, -1.1], [0.55, -1.38], [0.575, -1.5], [0.573, -1.61], [0.5, -1.7], [0.4, -1.77], [0.27, -1.83], [0.13, -1.86], [0, -1.865]], rank: 1, tone: 'glass' },
     // arches; the foot of the sill between them, laid just inside the edge, where a traced line would wander
-    { kind: 'trace', view: 'side', snap: 0.008, through: [[1.65, 0.2], [1.66, 0.38], [1.635, 0.47], [1.59, 0.545], [1.53, 0.605], [1.45, 0.65], [1.37, 0.675], [1.29, 0.683], [1.2, 0.675], [1.13, 0.65], [1.07, 0.61], [1.0, 0.55], [0.95, 0.49], [0.92, 0.41], [0.9, 0.33]], rank: 1, rim: true, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', snap: 0.008, through: [[1.65, 0.2], [1.655, 0.38], [1.63, 0.47], [1.585, 0.545], [1.525, 0.605], [1.45, 0.65], [1.37, 0.675], [1.29, 0.683], [1.2, 0.675], [1.13, 0.65], [1.07, 0.61], [1.0, 0.55], [0.95, 0.49], [0.92, 0.41], [0.9, 0.33]], rank: 1, rim: true, round: true, tol: 0.004 },
     { kind: 'laid', view: 'side', through: [[0.9, 0.33], [0.865, 0.265], [0.79, 0.224], [0.57, 0.25], [0, 0.245], [-0.57, 0.24], [-0.68, 0.234], [-0.79, 0.226], [-0.89, 0.218]], rank: 1 },
     { kind: 'trace', view: 'side', snap: 0.008, through: [[-0.897, 0.21], [-0.91, 0.36], [-0.945, 0.45], [-1.0, 0.53], [-1.07, 0.605], [-1.15, 0.655], [-1.23, 0.68], [-1.31, 0.686], [-1.39, 0.68], [-1.47, 0.655], [-1.54, 0.61], [-1.6, 0.54], [-1.65, 0.46], [-1.68, 0.36], [-1.7, 0.255]], rank: 1, rim: true, round: true, tol: 0.004 },
     // the intake at the foot of the door, and the crease of the sill that starts from it
@@ -63,14 +63,14 @@ export const SUPRA: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.712, 0.6], [0.705, 0.9], [0.695, 1.3], [0.68, 1.6], [0.66, 1.85]], rank: 2 },
     { kind: 'laid', view: 'front', through: [[0, 0.656], [0.2, 0.656], [0.34, 0.652]], rank: 2 },
     // nose: covers of the lamps, mouth, ducts with the indicators at their top, seam of the bumper
-    { kind: 'laid', view: 'front', through: [[0.755, 0.538], [0.75, 0.6], [0.72, 0.655], [0.68, 0.688], [0.62, 0.7], [0.45, 0.7], [0.39, 0.693], [0.35, 0.655], [0.325, 0.585], [0.345, 0.55], [0.42, 0.537], [0.6, 0.537], [0.755, 0.538]], rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'front', through: [[0.755, 0.538], [0.75, 0.6], [0.72, 0.655], [0.68, 0.688], [0.62, 0.7], [0.45, 0.7], [0.39, 0.693], [0.35, 0.655], [0.33, 0.59], [0.35, 0.555], [0.42, 0.54], [0.6, 0.537], [0.755, 0.538]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: [[0, 0.42], [0.47, 0.42], [0.52, 0.4], [0.53, 0.35], [0.505, 0.315], [0.46, 0.3], [0, 0.298]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.212], [0.45, 0.212], [0.7, 0.21]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[1.95, 0.212], [1.8, 0.21], [1.655, 0.21]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.36], [0.27, 0.36], [0.528, 0.36]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0.745, 0.5], [0.605, 0.5], [0.592, 0.44], [0.575, 0.34], [0.59, 0.3], [0.65, 0.3], [0.71, 0.34], [0.74, 0.42], [0.745, 0.5]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0.742, 0.44], [0.594, 0.44]], rank: 2, tone: 'trim', filled: true },
-    { kind: 'laid', view: 'side', through: [[1.9, 0.53], [1.73, 0.532], [1.6, 0.535]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[1.9, 0.53], [1.73, 0.532], [1.615, 0.535]], rank: 2 },
     // tail: edge of the deck, lamp covers, bumper, plate, foot
     { kind: 'laid', view: 'top', through: [[0, -0.865], [0.42, -0.865], [0.51, -0.89], [0.6, -1.2], [0.655, -1.55], [0.645, -2.0]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 1.02], [0.25, 1.01], [0.4, 0.99], [0.55, 0.955], [0.64, 0.915]], rank: 1 },
@@ -79,8 +79,8 @@ export const SUPRA: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.762], [0.3, 0.762], [0.6, 0.76], [0.7, 0.75], [0.76, 0.745]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-2.12, 0.75], [-1.99, 0.745], [-1.985, 0.6], [-1.97, 0.4], [-1.94, 0.26]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.655], [0.235, 0.655], [0.235, 0.537], [0, 0.537]], rank: 2, filled: true },
-    { kind: 'laid', view: 'rear', through: [[0, 0.445], [0.4, 0.445], [0.7, 0.445]], rank: 2 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.32], [0.3, 0.32], [0.6, 0.315], [0.65, 0.29], [0.71, 0.222]], rank: 1, tone: 'trim' },
+    { kind: 'laid', view: 'rear', through: [[0, 0.445], [0.4, 0.445], [0.6, 0.445]], rank: 2 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.32], [0.3, 0.32], [0.6, 0.315], [0.65, 0.29], [0.71, 0.222]], rank: 1 },
     // the two outer lamps, clear and amber; the red ones between them light up
     ...[TAIL[0], TAIL[3]].map(([x, y, r]): LineRule => ({ kind: 'laid', view: 'rear', through: shut(round(x, y, r)), rank: 1, tone: 'chrome' })),
     // the wing
