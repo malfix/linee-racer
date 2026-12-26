@@ -163,6 +163,12 @@ su quella pista.
   velocità della gomma anteriore (190/55 HR340) sono da rivedere. Rimandato apposta alla stessa revisione.
 - **Lancia Delta Evoluzione**: le gomme (205/45 ZR16, oppure 205/50 ZR15 secondo l'anno) sono da rivedere.
   Rimandato apposta alla stessa revisione.
+- **Toyota Supra MK4**: lunghezza (4,52 m), carreggiata (1,53 m) e gomme sono da rivedere, alla stessa revisione.
+- **Mazda RX-7 FD**: carreggiata (1,45 m) e larghezza (1,76 m) sono da rivedere, alla stessa revisione.
+- **Honda NSX**: lunghezza (4,405 m) e sbalzo anteriore (1,06 m) sono da rivedere, alla stessa revisione.
+- **Mercedes-AMG One**: sbalzo anteriore (1,12 m) e carreggiata (1,70 m) sono da rivedere, alla stessa revisione.
+- **Rimac Nevera**: larghezza e altezza (1.986 x 1.208 mm nel gioco, 2.052 x 1.240 sulla pagina del costruttore) e
+  carreggiata (1,70 m) sono da rivedere, alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 

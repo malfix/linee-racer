@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->26<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->30<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->32<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->24<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -63,12 +63,12 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 
 - `byPart`: i materiali dicono solo "vernice" e "nero", e i nomi diventano
   `parte/materiale`.
+  Un pezzo senza un nodo sopra di sé dà il proprio nome (`honda-nsx.ts`).
 - `strip`: toglie, prima di misurare, ciò che il modello ha e l'auto no (i fari da rally, i
   paraspruzzi e l'antenna della Delta), scelto con un riquadro nelle coordinate del modello.
 - `loose`: il modello è una sola mesh di un solo materiale (la Supra): i pezzi staccati diventano
   `piece 0`, `piece 1`… dal più grande al più piccolo. Ciò che è solo dipinto sulla texture si posa
   con `laid`.
-  Un pezzo senza un nodo sopra di sé dà il proprio nome (`honda-nsx.ts`).
 - `split`: dà un nome proprio a un pezzo che il modello non separa (gli
   specchietti, uniti alla porta), scelto con un riquadro.
 - `fromRight`: disegna la metà destra del modello, se la sinistra ha un'apertura che
