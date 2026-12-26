@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `cobra`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -83,6 +83,9 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   Con molti pezzi si rifà una zona intera: `bugatti-veyron-ss.ts` chiude così il cofano e la coda
   della Super Sport, che nel modello (la 16.4 di serie) sono aperti.
   `bmw-m3-e30.ts` rifà così l'alettone e gli specchietti: ridotti a pochi triangoli dal modello perdono gli spigoli.
+- `extra`: superfici e linee fatte a mano (`build.ts`) accanto a quelle del modello. In `shelby-cobra-427.ts`,
+  un'auto aperta: la presa d'aria sul cofano, gli scarichi laterali, il telaio del parabrezza (senza superficie: ci si
+  vede attraverso) e, da un lato solo, il pilota con l'arco di protezione. Il pavimento dell'abitacolo è un `patch`.
 - `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
   (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla

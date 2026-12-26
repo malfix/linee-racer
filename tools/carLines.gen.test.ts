@@ -23,6 +23,7 @@ import { defender90 } from './carLines/land-rover-defender-90';
 import { jaguarEType } from './carLines/jaguar-e-type';
 import { DELTA } from './carLines/lancia-delta-evo';
 import { STRATOS } from './carLines/lancia-stratos';
+import { COBRA } from './carLines/shelby-cobra-427';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { mclarenF1 } from './carLines/mclaren-f1';
@@ -51,6 +52,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
   { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' },
+  { recipe: COBRA, folder: 'cobra' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

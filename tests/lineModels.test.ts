@@ -78,6 +78,9 @@ describe('wheels: a star', () => {
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19 };
 
+/** what an open car has on the driver's side only, above the doors: the box it is in (x from side to side, y and z from–to, m) */
+const ONE_SIDE: Record<string, { y: [number, number]; z: [number, number] }> = { 'shelby-cobra-427': { y: [0.44, 1.22], z: [-1.42, 0.02] } };
+
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
   const vertices = (pos: Float32Array): P3[] => Array.from({ length: pos.length / 3 }, (_, i): P3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
@@ -103,7 +106,11 @@ describe.each(files)('line model of $id', ({ id, text }) => {
   it('the same left and right', () => {
     const key = (p: P3) => p.map((v) => Math.round(v * 500) || 0).join();
     const have = new Set(all.map(key));
-    for (const [x, y, z] of all) expect(have.has(key([-x, y, z])), `${x} ${y} ${z}`).toBe(true);
+    const box = ONE_SIDE[id];
+    const odd = all.filter(([x, y, z]) => !have.has(key([-x, y, z])));
+    for (const [x, y, z] of odd) expect(box && x > 0 && y >= box.y[0] && y <= box.y[1] && z >= box.z[0] && z <= box.z[1], `${x} ${y} ${z}`).toBe(true);
+    // a car in the list has something there: the driver
+    expect(odd.length > 0).toBe(!!box);
   });
   it('within its budget: file (6 kB compressed), lines, triangles', async () => {
     const packed = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();

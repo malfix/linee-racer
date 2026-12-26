@@ -80,6 +80,18 @@ describe('fitting to the real car', () => {
     expect(across(true)).toBeLessThan(-1.99);
     expect(across()).toBeGreaterThan(-1.92);
   });
+  it('what a recipe adds by hand goes with the rest as it is, on one side only when it says so', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
+    const drawn = draw(readGltf(json, bin), {
+      id: 'open', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null }, lines: [],
+      extra: (c) => { c.line([[0.3, 0.5, 0], [0.4, 1.2, 0]], 1, 'chrome', false).plate([[0.1, 1, 0], [0.2, 1, 0], [0.2, 1.2, 0]], 2, 'trim'); },
+    }, []);
+    // the first one runs inside the body and stays there: it is not laid on the surface
+    expect(drawn.lines[0]).toEqual({ rank: 1, tone: 'chrome', mirror: false, points: [[0.3, 0.5, 0], [0.4, 1.2, 0]] });
+    expect(drawn.lines[1].mirror).toBe(true);
+    expect(drawn.shells.map((x) => x.tone)).toEqual(['body', 'trim']);
+  });
 });
 
 describe.each([
