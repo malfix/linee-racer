@@ -1,3 +1,4 @@
+import { isOldPhysics, physicsEraOf } from '../physicsEra';
 import { KEYS, recordPrefix, type StorageKey } from './keys';
 
 /**
@@ -13,6 +14,10 @@ import { KEYS, recordPrefix, type StorageKey } from './keys';
  * made with saveItem does not fit, the least recently written ghosts are
  * deleted until it does: records, statistics and unlocks always win over
  * ghosts. The caller is told whether the value was stored.
+ *
+ * A ghost of an older physics cannot be driven again: another ghost never
+ * takes its place, and progress takes it only when no other is left. Its lap
+ * time stays, in the statistics of the same record.
  */
 export type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 
@@ -55,19 +60,46 @@ function writeIndex(store: Store, index: Record<string, number>): void {
   }
 }
 
-/** delete the least recently written ghost other than `keep`; false if there is none */
-function evictOldestGhost(store: Store, keep: string): boolean {
+/** the statistics beside an old ghost with its lap time in them; null when they have it already (or the ghost has none) */
+function statsWithLapOf(store: Store, ghostKey: string): [key: string, value: string] | null {
+  const read = (key: string): Record<string, unknown> => {
+    try {
+      const o: unknown = JSON.parse(store.getItem(key) ?? '{}');
+      return o && typeof o === 'object' && !Array.isArray(o) ? (o as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const time = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  const { lap } = read(ghostKey);
+  const statsKey = recordPrefix('stats') + ghostKey.slice(GHOST_PREFIX.length);
+  const stats = read(statsKey);
+  if (!time(lap) || (time(stats.bestLap) && stats.bestLap <= lap)) return null;
+  return [statsKey, JSON.stringify({ ...stats, bestLap: lap })];
+}
+
+/**
+ * Delete the least recently written ghost other than `keep`, those of an older
+ * physics last, or not at all (`spareOld`); false if there is none.
+ */
+function evictOldestGhost(store: Store, keep: string, spareOld: boolean): boolean {
   const index = readIndex(store);
   let oldest: string | null = null;
   let oldestAt = Infinity;
+  /** the one found so far is of an older physics: any other goes before it */
+  let last = true;
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i);
     if (!k || !k.startsWith(GHOST_PREFIX) || k === keep) continue;
+    const old = isOldPhysics(physicsEraOf(k));
+    if (old && (spareOld || !last)) continue;
     const at = Number.isFinite(index[k]) ? index[k] : 0; // unknown age: oldest
-    if (at < oldestAt) { oldestAt = at; oldest = k; }
+    if (at < oldestAt || (last && !old)) { oldestAt = at; oldest = k; last = old; }
   }
   if (oldest === null) return false;
+  const lap = last ? statsWithLapOf(store, oldest) : null;
   store.removeItem(oldest);
+  if (lap) store.setItem(...lap); // it fits where the ghost was
   delete index[oldest];
   writeIndex(store, index);
   return true;
@@ -79,6 +111,7 @@ function evictOldestGhost(store: Store, keep: string): boolean {
  */
 export function saveItem(key: StorageKey, value: string, store: Store | null = browserStore(), now = Date.now()): boolean {
   if (!store) return false;
+  const isGhost = key.startsWith(GHOST_PREFIX) || key.startsWith(recordPrefix('rival'));
   for (let guard = 0; guard < 10000; guard++) {
     try {
       store.setItem(key, value);
@@ -90,7 +123,7 @@ export function saveItem(key: StorageKey, value: string, store: Store | null = b
       return true;
     } catch {
       try {
-        if (!evictOldestGhost(store, key)) return false;
+        if (!evictOldestGhost(store, key, isGhost)) return false;
       } catch {
         return false; // the storage cannot even be listed
       }

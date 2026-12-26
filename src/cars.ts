@@ -4,6 +4,7 @@ import type { CarShape } from './render/carShape';
 import { REAL_CARS } from './realCars/data';
 import { buildParams, CATEGORIES, type Category, type RealCarSpec } from './realCars/spec';
 import { realShape } from './realCars/shapes';
+import { PHYSICS_ERA, physicsSuffix } from './physicsEra';
 
 export interface CarEntry {
   id: string;
@@ -96,21 +97,43 @@ export function legacyRecordKey(trackKey: string, carId: string): string {
  *
  * lamilton 2: the rear grip bonus used to be applied again at every tyre
  * change (+15% each time); those laps cannot be repeated with the +15% it is.
+ *
+ * A change that moves the times of every driver raises PHYSICS_ERA instead
+ * (src/physicsEra.ts).
  */
 const RECORD_ERA: Record<string, number> = { lamilton: 2 };
 
 const eraSuffix = (era: number): string => (era > 1 ? `~${era}` : '');
 
-/** storage key for per-track records of a car driven by a driver (bonuses change lap times) */
-export function recordKey(trackKey: string, carId: string, driverId: string): string {
-  return `${legacyRecordKey(trackKey, carId)}#${driverId}${eraSuffix(RECORD_ERA[driverId] ?? 1)}`;
+/**
+ * Storage key for per-track records of a car driven by a driver (bonuses change
+ * lap times): "<track>@<car>#<driver>[~<bonus era>][^<physics era>]".
+ */
+export function recordKey(trackKey: string, carId: string, driverId: string, bonus = RECORD_ERA[driverId] ?? 1, physics = PHYSICS_ERA): string {
+  return `${legacyRecordKey(trackKey, carId)}#${driverId}${eraSuffix(bonus)}${physicsSuffix(physics)}`;
+}
+
+/** a table of times that is no longer the target (see olderTables) */
+export interface OlderTable {
+  key: string;
+  /** driven with an older physics (PHYSICS_ERA) */
+  oldPhysics: boolean;
+  /** driven with a previous bonus of the driver (RECORD_ERA) */
+  oldBonus: boolean;
 }
 
 /**
- * Where the records of this driver made with its previous bonus are (see
- * RECORD_ERA); null for a driver whose bonus never changed.
+ * Every table this track, car and driver had before the current one: older
+ * physics, previous bonuses, or both. Shown, never raced against.
  */
-export function oldRecordKey(trackKey: string, carId: string, driverId: string): string | null {
-  const era = RECORD_ERA[driverId] ?? 1;
-  return era > 1 ? `${legacyRecordKey(trackKey, carId)}#${driverId}${eraSuffix(era - 1)}` : null;
+export function olderTables(trackKey: string, carId: string, driverId: string): OlderTable[] {
+  const now = RECORD_ERA[driverId] ?? 1;
+  const out: OlderTable[] = [];
+  for (let physics = PHYSICS_ERA; physics >= 1; physics--) {
+    for (let bonus = now; bonus >= 1; bonus--) {
+      if (physics === PHYSICS_ERA && bonus === now) continue;
+      out.push({ key: recordKey(trackKey, carId, driverId, bonus, physics), oldPhysics: physics !== PHYSICS_ERA, oldBonus: bonus !== now });
+    }
+  }
+  return out;
 }

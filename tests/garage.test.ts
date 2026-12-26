@@ -141,7 +141,9 @@ describe('garage', () => {
     const tot = trackTotals('monza');
     expect(tot.laps).toBe(3);
     expect(tot.distanceKm).toBeCloseTo(17.4, 5);
-    expect(tot.best).toEqual({ lap: 101.5, carId: GARAGE[9].id });
+    // no physics era in the name: the driving counts, the lap is an old one
+    expect(tot.best).toBeNull();
+    expect(tot.oldBest).toEqual({ lap: 101.5, carId: GARAGE[9].id });
     expect([tot.races, tot.wins, tot.bestFinish]).toEqual([3, 1, 1]);
     expect(trackTotals('monaco').best).toBeNull();
     expect(trackTotals('monaco').bestFinish).toBeNull();

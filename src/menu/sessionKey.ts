@@ -1,4 +1,4 @@
-import { oldRecordKey, recordKey } from '../cars';
+import { olderTables, recordKey, type OlderTable } from '../cars';
 
 /**
  * Storage key of a session's records (ghost, sectors, statistics, rival):
@@ -10,8 +10,7 @@ export function sessionRecordKey(trackKey: string, carId: string, driverId: stri
   return recordKey(trackKey, carId, driverId) + (wet ? '@pioggia' : '');
 }
 
-/** the same session's records made with the driver's previous bonus (null if it never changed): shown, not raced against */
-export function oldSessionRecordKey(trackKey: string, carId: string, driverId: string, wet: boolean): string | null {
-  const key = oldRecordKey(trackKey, carId, driverId);
-  return key === null ? null : key + (wet ? '@pioggia' : '');
+/** the same session's tables from before the physics or the driver's bonus changed: shown, not raced against */
+export function olderSessionTables(trackKey: string, carId: string, driverId: string, wet: boolean): OlderTable[] {
+  return olderTables(trackKey, carId, driverId).map((o) => ({ ...o, key: o.key + (wet ? '@pioggia' : '') }));
 }
