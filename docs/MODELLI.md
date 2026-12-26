@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -68,6 +68,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `loose`: il modello è una sola mesh di un solo materiale (la Supra): i pezzi staccati diventano
   `piece 0`, `piece 1`… dal più grande al più piccolo. Ciò che è solo dipinto sulla texture si posa
   con `laid`.
+  Un pezzo senza un nodo sopra di sé dà il proprio nome (`honda-nsx.ts`).
 - `split`: dà un nome proprio a un pezzo che il modello non separa (gli
   specchietti, uniti alla porta), scelto con un riquadro.
 - `fromRight`: disegna la metà destra del modello, se la sinistra ha un'apertura che

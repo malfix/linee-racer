@@ -20,6 +20,7 @@ import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, stripped, studio, turned, type Recipe } from './carLines/fromModel';
 import { readGltf } from './carLines/gltf';
 import { defender90 } from './carLines/land-rover-defender-90';
+import { NSX } from './carLines/honda-nsx';
 import { jaguarEType } from './carLines/jaguar-e-type';
 import { DELTA } from './carLines/lancia-delta-evo';
 import { STRATOS } from './carLines/lancia-stratos';
@@ -53,7 +54,7 @@ const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
-  { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' }, { recipe: R34, folder: 'r34' }, { recipe: SUPRA, folder: 'supra' }, { recipe: RX7, folder: 'mazda-rx-7-fd' },
+  { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' }, { recipe: R34, folder: 'r34' }, { recipe: SUPRA, folder: 'supra' }, { recipe: RX7, folder: 'mazda-rx-7-fd' }, { recipe: NSX, folder: 'nsx' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
