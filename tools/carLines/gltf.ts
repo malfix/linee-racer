@@ -15,7 +15,7 @@ export interface Soup {
 }
 
 interface Accessor { bufferView?: number; byteOffset?: number; componentType: number; count: number; type: string; sparse?: unknown }
-interface GltfNode { matrix?: number[]; translation?: number[]; rotation?: number[]; scale?: number[]; mesh?: number; children?: number[] }
+interface GltfNode { name?: string; matrix?: number[]; translation?: number[]; rotation?: number[]; scale?: number[]; mesh?: number; children?: number[] }
 interface Gltf {
   scene?: number;
   scenes: { nodes: number[] }[];
@@ -50,8 +50,13 @@ function localMatrix(n: GltfNode): number[] {
   ];
 }
 
-/** read the triangles of a glTF whose buffer 0 is `bin` (materials matching `skip` are left out) */
-export function readGltf(json: string, bin: Uint8Array, skip?: RegExp): Soup {
+/**
+ * Read the triangles of a glTF whose buffer 0 is `bin` (materials matching
+ * `skip` are left out). `byPart`: a triangle is named "part/material", the
+ * part being the node above its mesh, for a model whose materials say only
+ * "paint" and "black".
+ */
+export function readGltf(json: string, bin: Uint8Array, skip?: RegExp, byPart = false): Soup {
   const g = JSON.parse(json) as Gltf;
   const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
   const reader = (index: number, width: number): { count: number; get: (i: number, k: number) => number } => {
@@ -76,14 +81,15 @@ export function readGltf(json: string, bin: Uint8Array, skip?: RegExp): Soup {
 
   const names: string[] = [];
   const pos: number[] = [], mat: number[] = [];
-  const walk = (index: number, parent: number[], depth: number): void => {
+  const walk = (index: number, parent: number[], depth: number, part = ''): void => {
     if (depth > 64) throw new Error('glTF: nodes nested too deep');
     const n = at(g.nodes, index, 'node');
     const m = multiply(parent, localMatrix(n));
     if (n.mesh !== undefined) {
       for (const p of at(g.meshes, n.mesh, 'mesh').primitives) {
         if ((p.mode ?? 4) !== 4) continue;
-        const name = p.material === undefined ? '' : at(g.materials, p.material, 'material').name ?? '';
+        const material = p.material === undefined ? '' : at(g.materials, p.material, 'material').name ?? '';
+        const name = byPart ? `${part}/${material}` : material;
         if (skip?.test(name)) continue;
         let id = names.indexOf(name);
         if (id < 0) id = names.push(name) - 1;
@@ -102,7 +108,7 @@ export function readGltf(json: string, bin: Uint8Array, skip?: RegExp): Soup {
         }
       }
     }
-    for (const c of n.children ?? []) walk(c, m, depth + 1);
+    for (const c of n.children ?? []) walk(c, m, depth + 1, n.name ?? '');
   };
   const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
   for (const root of at(g.scenes, g.scene ?? 0, 'scene').nodes) walk(root, identity, 0);

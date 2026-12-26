@@ -37,7 +37,19 @@ by kowalski_30 (https://sketchfab.com/kowalski_30), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels and textures left out, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
-not endorse this game. The other line models are drawn for this game.
+not endorse this game.
+
+**Car drawing: "Ferrari Testarossa 84 Low Poly" by kekis69.** The line model of
+the Ferrari Testarossa (`src/data/carLines/ferrari-testarossa.json`) is derived
+from the 3D model "Ferrari Testarossa 84 Low Poly"
+(https://sketchfab.com/3d-models/ferrari-testarossa-84-low-poly-1786b089bfbb40ea9ecd9dc4f4e73127)
+by kekis69 (https://sketchfab.com/kekis69), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and lettering left out, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
+The other line models are drawn for this game.
 
 ## Third-party software
 
