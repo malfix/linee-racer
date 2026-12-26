@@ -11,8 +11,8 @@ const shut = (p: P2[]): P2[] => [...p, p[0]];
 const FOG = [0.492, 0.388, 0.1] as const;
 /** the clear headlamp, and where the indicator beside it begins */
 const HEADLAMP: P2[] = [[0.345, 0.592], [0.42, 0.7], [0.6, 0.708], [0.745, 0.69], [0.758, 0.64], [0.745, 0.592]];
-/** the tail lamp from behind; it goes on round the corner */
-const TAIL: P2[] = [[0.358, 0.682], [0.372, 0.832], [0.5, 0.85], [0.65, 0.836]];
+/** the tail lamp from behind; seen from the side it goes on where this ends, at the corner */
+const TAIL: P2[] = [[0.358, 0.682], [0.372, 0.832], [0.5, 0.85], [0.6, 0.848]];
 
 /** a bar between two cross-sections of four corners, listed anticlockwise as seen from +x: its sides, and its ends if asked */
 const bar = (inner: V3[], outer: V3[], ends = false): { as: string; corners: V3[] }[] => [
@@ -119,15 +119,15 @@ export const IMPREZA_22B: Recipe = {
     { kind: 'free', through: [[0, 1.254, -2.079], [0.53, 1.254, -2.079]], rank: 1 },
     { kind: 'free', through: [[0, 1.224, -1.857], [0.53, 1.224, -1.857]], rank: 1 },
     // tail: lid, lamps, bumper, plate
-    { kind: 'laid', view: 'top', through: [[0.56, -1.5], [0.55, -1.7], [0.47, -1.95], [0.4, -2.06]], rank: 2 },
+    { kind: 'laid', view: 'top', through: [[0.56, -1.5], [0.55, -1.7], [0.47, -1.95], [0.4, -2.06], [0.374, -2.096]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.838], [0.2, 0.838], [0.372, 0.832]], rank: 2 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.682], [0.2, 0.682], [0.358, 0.682], [0.55, 0.682], [0.72, 0.682]], rank: 1, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.682], [0.2, 0.682], [0.358, 0.682], [0.55, 0.682], [0.6, 0.682]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: TAIL, rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.03, 0.836], [-1.856, 0.802], [-1.77, 0.76], [-1.746, 0.725], [-1.786, 0.682], [-1.9, 0.678], [-2.06, 0.676]], rank: 1, filled: true },
+    { kind: 'laid', view: 'side', through: [[-2.036, 0.846], [-1.856, 0.802], [-1.77, 0.76], [-1.746, 0.725], [-1.786, 0.682], [-1.9, 0.68], [-2.052, 0.682]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.365, 0.752], [0.5, 0.752], [0.64, 0.75], [0.74, 0.745]], rank: 2, filled: true },
-    { kind: 'laid', view: 'rear', through: [[0, 0.615], [0.3, 0.615], [0.6, 0.615], [0.78, 0.615]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.08, 0.615], [-1.9, 0.62], [-1.56, 0.625]], rank: 2 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.52], [0.26, 0.518], [0.29, 0.49], [0.28, 0.3], [0, 0.3]], rank: 2, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.615], [0.3, 0.615], [0.6, 0.618]], rank: 1, filled: true },
+    { kind: 'laid', view: 'side', through: [[-2.078, 0.618], [-1.9, 0.62], [-1.56, 0.625]], rank: 2 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.52], [0.26, 0.518], [0.29, 0.49], [0.275, 0.372], [0, 0.372]], rank: 2, filled: true },
   ],
   lamps: {
     head: [[[0.375, 0.605], [0.435, 0.688], [0.6, 0.694], [0.582, 0.605]]],
