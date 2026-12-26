@@ -57,7 +57,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'ferrari-testarossa': {
     trait: 'Torque and top speed',
     description: 'The strakes along the sides feed air to the radiators ahead of the rear wheels: that is why it is almost two metres wide. A flat-twelve behind the cabin, torque everywhere and a lot of weight high over the rear axle: in corners it asks for calm.',
-    notes: '1984 European version, Michelin TRX tyres. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Real ratios: 3.139 first, 0.875 fifth, 3.21 final drive. Maximum revs, frontal area, front overhang and centre of gravity height: estimated.',
+    notes: '1984 European version, Michelin TRX tyres; the drawing has the two low mirrors of later cars, not the single high one. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Real ratios: 3.139 first, 0.875 fifth, 3.21 final drive. Maximum revs, frontal area, front overhang and centre of gravity height: estimated.',
   },
   'mclaren-f1': {
     trait: 'Power-to-weight ratio',
