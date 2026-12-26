@@ -141,7 +141,8 @@ export function lit<M extends THREE.Material>(material: M, o: LitOptions): M {
         ${o.night ? BEAMS_GLSL : ''}`)
       .replace('#include <fog_fragment>', /* glsl */ `
         ${o.night ? 'gl_FragColor.rgb *= clamp(max(uNlMat.x, uNlAmbient + nlBeams(vNlPos) * uNlMat.y), 0.0, 1.15);' : ''}
-        ${mirror ? `gl_FragColor.rgb *= uNlMirrorK.x * exp(-vNlDepth / uNlMirrorK.y);` : ''}`);
+        // (at the edge of a line the depth may run below zero, and exp() with it: see src/render/elevation.ts)
+        ${mirror ? `gl_FragColor.rgb *= uNlMirrorK.x * exp(-max(vNlDepth, 0.0) / uNlMirrorK.y);` : ''}`);
   };
   material.customProgramCacheKey = () => `nl-${kind}`;
   material.userData.nl = true;
