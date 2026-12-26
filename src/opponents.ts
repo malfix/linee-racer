@@ -44,6 +44,11 @@ export interface Racer {
   color?: number;
   /** racecraft 0..1 (difficulty) */
   craft: number;
+  /** the furthest point of the road it has got to (m along the lap), and how long ago (s): see RaceField.recover */
+  furthest: number;
+  stranded: number;
+  /** times it had to be put back on the road */
+  resets: number;
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
@@ -75,13 +80,14 @@ export interface Level {
  * the Mini to the F2004 at Monza, Monaco, Spa, Suzuka, Albert Park, Jeddah and
  * Zandvoort, slower than the limit by:
  *
- *   facile      the fastest 23 to 55% (most pairs 35 to 47%), the slowest 33 to 73%
- *   medio       the fastest  7 to 17% (most pairs 11 to 15%), the slowest 11 to 26%
- *   difficile   the fastest  2 to  6% (most pairs  3 to  5%), the slowest  3 to  9%
- *   esperto     the fastest  1 to  5% (most pairs  2 to  3%), the slowest  1 to  6%
+ *   facile      the fastest 24 to 54% (most pairs 32 to 46%), the slowest 34 to 71%
+ *   medio       the fastest  7 to 16% (most pairs  9 to 15%), the slowest 11 to 25%
+ *   difficile   the fastest  2 to 6.5% (most pairs 3 to 5.5%), the slowest  4 to  8%
+ *   esperto     the fastest  1 to 6% (most pairs 2 to 4%), the slowest  1 to  6%
  *
  * (the widest gaps are the cars with wings, whose grip grows with the speed
- * they are not using, and Monaco, where the walls take a margin from everybody.)
+ * they are not using, and Monaco, where the walls take a margin from everybody:
+ * the F2004 there is the furthest off of the fastest, 6.5% on DIFFICILE and 5.7% on ESPERTO.)
  * In player terms: FACILE is won from the back by a tidy lap in no hurry, 20 to
  * 30% off the limit; MEDIO is a race for a player who laps 5 to 9% off it and has
  * to get past them; DIFFICILE for one within 2 to 4%, whose three laps on a clear
@@ -154,6 +160,18 @@ const ONE_AT_A_TIME = 0.5;
 const MUCH_SLOWER = 1.06;
 /** a car right ahead holds us up when our own lap would be this much faster there (m/s) */
 const HELD_UP = 1.5;
+/**
+ * A rival that has got nowhere for this long (s) is put back on the road like the player who presses R. By then it
+ * has tried what a driver can: turning round and backing away from a wall take 5 to 10 seconds, and a car that is
+ * crawling back over the grass is getting somewhere.
+ */
+const STRANDED_AFTER = 12;
+/** getting somewhere: this much further round the lap than before (m) */
+const GETTING_ON = 3;
+/** nobody is put down in front of a car: the road there has to be free this far behind, for this many seconds of the car that comes, and ahead (m) */
+const CLEAR_BEHIND = 15;
+const CLEAR_TIME = 5;
+const CLEAR_AHEAD = 12;
 /** the fastest pace of any level (100% in the results) */
 export const SKILL_MAX = DIFFICULTY.esperto.max;
 /** opponents' line colours: bright and different from each other */
@@ -194,6 +212,7 @@ export class RaceField {
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, drift: 0, lastS: 0, crossedStart: false,
       halfway: false, laps: 0, lapStart: 0, best: null, finished: null, penalty: 0, skill: null, craft: 0,
+      furthest: 0, stranded: 0, resets: 0,
       line: new TimingLine(track, 0),
     });
     // AI cars: all the player's own model, so the race is about the drivers:
@@ -245,6 +264,8 @@ export class RaceField {
       r.lastS = smp.s;
       r.s = smp.s;
       r.line.reset();
+      r.furthest = smp.s;
+      r.stranded = 0;
       // an opponent leaves its grid slot straight ahead, and comes over to the racing line from there
       if (r.ai) r.ai.offset = lat - r.ai.line.offset[i];
     });
@@ -319,7 +340,45 @@ export class RaceField {
       if (q.s > 0.4 * L && q.s < 0.6 * L) r.halfway = true;
       r.lastS = q.s;
     }
-    for (const r of this.racers) if (r.ai) this.decide(r, dt);
+    for (const r of this.racers) if (r.ai) {
+      if (this.started) this.recover(r, dt);
+      this.decide(r, dt);
+    }
+  }
+
+  /**
+   * A rival that cannot get back by itself (off the road beside the Suzuka crossover it can end up in the cutting
+   * under the deck, with its own road above it) does what the player does: back on the road at the same point of the
+   * lap, standing still, facing the right way, the tyres as they were. It has lost the time it was stuck and starts
+   * from nothing; it waits for a gap in the traffic.
+   */
+  private recover(r: Racer, dt: number): void {
+    const L = this.track.length;
+    /** how far along the lap from here a place is (m, - = behind) */
+    const from = (here: number, there: number) => ((((there - here) % L) + 1.5 * L) % L) - L / 2;
+    if (from(r.furthest, r.s) > GETTING_ON) {
+      r.furthest = r.s;
+      r.stranded = 0;
+      return;
+    }
+    r.stranded += dt;
+    if (r.stranded < STRANDED_AFTER) return;
+    const i = r.hint, smp = this.track.samples[i];
+    for (const o of this.racers) {
+      if (o === r) continue;
+      const ahead = from(smp.s, o.s);
+      if (ahead > -CLEAR_BEHIND - CLEAR_TIME * Math.max(0, o.car.vx) && ahead < CLEAR_AHEAD) return;
+    }
+    const temps = r.car.wheels.map((w) => w.temp);
+    r.sim.seedGround(i);
+    r.car.reset(smp.x, smp.z, this.track.headingAt(i));
+    r.car.wheels.forEach((w, k) => { w.temp = temps[k]; });
+    r.ai!.offset = -r.ai!.line.offset[i];
+    r.s = r.lastS = smp.s;
+    r.lateral = r.drift = 0;
+    r.furthest = smp.s;
+    r.stranded = 0;
+    r.resets++;
   }
 
   /**
@@ -438,6 +497,7 @@ export class RaceField {
     else if (offset < atLeast) offset = Math.min(atLeast, Math.max(offset, ai.offset + give));
     else if (offset > atMost) offset = Math.max(atMost, Math.min(offset, ai.offset - give));
     ai.offset = offset;
+    ai.beside = atLeast > -Infinity || atMost < Infinity;
     r.ctl = this.started ? ai.drive(r.car, r.hint, dt) : IDLE;
   }
 
