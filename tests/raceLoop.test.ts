@@ -6,6 +6,7 @@ import { createFrameLoop } from '../src/race/frameLoop';
 import { createHotkeys } from '../src/race/hotkeys';
 import { createOverlay } from '../src/race/overlay';
 import type { RaceState } from '../src/race/state';
+import type { ReplayFrame } from '../src/replay';
 import { fakeAudio, installPage, raceState, sayLog, type Page } from './helpers/racePage';
 
 /**
@@ -37,11 +38,13 @@ function loop(over: Partial<RaceState> = {}) {
     sync() {}, setQuality() {}, setGlow: (on: boolean) => { log.push(`glow:${on}`); },
   };
   const steps: CarInput[] = [];
+  /** what the replay buffer is given, once it asks for it */
+  const recording = { on: false, frames: [] as ReplayFrame[] };
   const car = { x: 0, z: 0, manual: false, gear: 1, assists: { tc: true, abs: true }, p: { diff: 'aperto' }, assistSteer: (s: number) => s, shiftUp: () => true, shiftDown: () => true };
   const sim = { trackIndex: 7, onGrass: false, updateSurface() {}, step: (_dt: number, ctl: CarInput) => { steps.push(ctl); } };
   const world = { track: { closest: () => ({ s: 12 }) }, car, sim, refreshModels() {}, atmosphere: { frame() {} }, driver: {}, looks: null };
   const laps = {
-    startLine: { step() {} }, sectorLines: [], replayBuf: { due: () => false, push() {} },
+    startLine: { step() {} }, sectorLines: [], replayBuf: { due: () => recording.on, push: (f: ReplayFrame) => { recording.frames.push(f); } },
     checkRecovery() {}, countDriving: () => { log.push('countDriving'); }, frame: () => { log.push('laps.frame'); },
     ghostTiming: () => ({ lapT: null, pose: null, rivalPose: null, delta: null, rivalDelta: null }),
   };
@@ -72,7 +75,7 @@ function loop(over: Partial<RaceState> = {}) {
   });
   let now = 1000;
   return {
-    state, log, input, said, audio, ctx, steps, car, sim, aids, replay, control, race, raf,
+    state, log, input, said, audio, ctx, steps, recording, car, sim, aids, replay, control, race, raf,
     /** one animation frame, `ms` after the last */
     frame(ms = 16) { now += ms; log.length = 0; steps.length = 0; tick(now); return [...log]; },
     start() { tick(now); log.length = 0; steps.length = 0; },
@@ -97,6 +100,19 @@ describe('a driving frame', () => {
     l.frame(3000);
     expect(l.steps.length).toBeGreaterThanOrEqual(99);
     expect(l.steps.length).toBeLessThanOrEqual(100);
+  });
+
+  it('records for the replay every car of the race, with its wheels and the road under them', () => {
+    const l = loop();
+    const driven = (steer: number, spin: number, road: number) => ({ x: 0, bodyY: road, z: 0, heading: 0, pitch: 0, roll: 0, steerAngle: steer, wheels: [0, 1, 2, 3].map((k) => ({ angle: spin + k, ground: road + k / 10 })) });
+    Object.assign(l.car, driven(0.1, 10, 1));
+    l.state.rivalCars = [driven(0.2, 20, 2), driven(0.3, 30, 3)].map((car) => ({ r: { car }, m: {} })) as never;
+    l.recording.on = true;
+    l.start();
+    const f = l.recording.frames[0];
+    expect(f).toMatchObject({ steer: 0.1, wheel: 12, othersWheels: [0.2, 22, 0.3, 32] });
+    expect(f.others).toHaveLength(12);
+    expect(f.ground).toEqual([1, 1.1, 1.2, 1.3, 2, 2.1, 2.2, 2.3, 3, 3.1, 3.2, 3.3]);
   });
 
   it('hot keys act once per press', () => {

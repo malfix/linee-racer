@@ -287,4 +287,10 @@ export class SprayVeil {
     this.level.value = this.shown;
     this.object.visible = this.shown > 0.01;
   }
+
+  /** off at once: the view it was over is gone */
+  clear(): void {
+    this.shown = this.level.value = 0;
+    this.object.visible = false;
+  }
 }

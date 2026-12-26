@@ -112,6 +112,44 @@ await step('pause and resume', async () => {
   await page.keyboard.press('Escape');
   await page.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
 });
+await step('driven from the bonnet, the replay shows the car (TV and chase camera); hidden again in the pause and driving on', async () => {
+  await page.goto(`${base}?${RACE}&cam=2`);
+  await page.waitForFunction(() => window.__lineeDebug && !document.body.classList.contains('entering'), null, { timeout: 20000 });
+  const shown = async (want, where) => {
+    // a frame or two later: what is drawn is decided in the loop
+    await page.waitForFunction((w) => window.__lineeDebug.carShown === w, want, { timeout: 10000 }).catch(() => { throw new Error(`the car is ${want ? 'hidden' : 'drawn'} ${where}`); });
+  };
+  await driveOff();
+  // a replay needs thirty recorded instants, at most one a frame: counted in frames, however slowly they come
+  await page.evaluate(() => new Promise((done) => {
+    let left = 40;
+    const next = () => { if (--left < 0) done(); else requestAnimationFrame(next); };
+    next();
+  }));
+  await shown(false, 'in the bonnet view');
+  await page.keyboard.press('Escape');
+  const entry = page.locator('#pause .item', { hasText: 'REPLAY ULTIMI 60 S' });
+  await entry.waitFor({ timeout: 5000 });
+  await human();
+  for (let i = 0; i < 12 && !(await entry.evaluate((e) => e.classList.contains('focus'))); i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.body.classList.contains('replay-mode'), null, { timeout: 5000 });
+  await shown(true, 'in the replay, TV camera');
+  await human();
+  await page.screenshot({ path: `${out}/smoke_replay_tv.png` });
+  await page.keyboard.press('KeyC');
+  await page.waitForFunction(() => document.querySelector('#hud-left').textContent.includes('INSEGUIMENTO'), null, { timeout: 5000 });
+  await shown(true, 'in the replay, chase camera');
+  await page.screenshot({ path: `${out}/smoke_replay_chase.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause .item.focus', { state: 'visible', timeout: 5000 });
+  await shown(false, 'in the pause menu, back from the replay');
+  await human();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#pause', { state: 'hidden', timeout: 5000 });
+  await human();
+  await shown(false, 'driving on');
+});
 await step('race vs AI: countdown, start, position in the HUD, the car moves', async () => {
   await page.goto(`${base}?${RACE}&gara=3`);
   await page.waitForSelector('canvas', { timeout: 15000 });

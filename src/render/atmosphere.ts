@@ -159,7 +159,12 @@ export class Atmosphere {
         setBeam(k, b[0], b[1], b[2], b[3], b[4], b[5]);
       }
     }
-    if (!this.wet || dt <= 0) return;
+    if (!this.wet) return;
+    if (dt <= 0) {
+      // time stands still, but the picture may be of another place (back from a replay, the other camera of a frozen one): the rain is there too
+      if (cam.x !== this.camX || cam.z !== this.camZ) this.rainAt(0, cam);
+      return;
+    }
 
     let veil = 0;
     for (let k = 0; k < this.cars.length; k++) {
@@ -189,12 +194,29 @@ export class Atmosphere {
     // the rain streams past at the viewer's own speed: the camera's, eased (a cut from one TV camera to the next is not a speed)
     let cvx = (cam.x - this.camX) / dt, cvz = (cam.z - this.camZ) / dt;
     if (!(this.camX === this.camX) || Math.hypot(cvx, cvz) > JUMP) { cvx = this.windX; cvz = this.windZ; }
-    this.camX = cam.x; this.camZ = cam.z;
     const ease = Math.min(1, dt * 6);
     this.windX += (cvx - this.windX) * ease;
     this.windZ += (cvz - this.windZ) * ease;
+    this.rainAt(dt, cam);
+  }
+
+  /** the box of rain around the viewer, `dt` seconds later; none under a roof */
+  private rainAt(dt: number, cam: THREE.Vector3): void {
+    this.camX = cam.x; this.camZ = cam.z;
     const rain = this.rain!;
     rain.update(dt, cam, this.windX, this.windZ);
     rain.object.visible = !this.rainCover.at(cam.x, cam.y, cam.z);
+  }
+
+  /**
+   * The picture changes to another time and place (a replay begins or ends):
+   * the spray in the air, the veil over the view and the wind of the viewer's
+   * speed belong to the one that is left.
+   */
+  cut(): void {
+    this.spray?.clear();
+    this.veil?.clear();
+    for (const c of this.cars) c.x = c.z = NaN;
+    this.windX = this.windZ = 0;
   }
 }

@@ -38,7 +38,7 @@ export function installPerfMeter(renderer: THREE.WebGLRenderer) {
 /** window.__lineeDebug: what the browser tests (tools/*.mjs) read and drive */
 export function installDebugHook(deps: { world: World; stage: Stage; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
   const { stage, state, input, timer, audio } = deps;
-  const { car, track, sim, marks } = deps.world;
+  const { car, track, sim, marks, carModel } = deps.world;
   (window as unknown as Record<string, unknown>).__lineeDebug = {
     car, track, sim, input, timer,
     get field() { return state.field; },
@@ -54,6 +54,8 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
       state.testPilot = on === false ? null : new Autopilot(track);
       if (state.testPilot && typeof on === 'number') state.testPilot.aggression = on;
     },
+    /** the player's car is drawn (not from the bonnet, where the camera is inside it) */
+    get carShown() { return carModel.shellVisible; },
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
     set warp(n: number) { state.debugWarp = n; },
     get finish() { return state.finish; },

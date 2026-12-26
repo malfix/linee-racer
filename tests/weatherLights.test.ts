@@ -261,6 +261,16 @@ describe('spray', () => {
     expect(spray.mist.geometry.drawRange.count).toBe(0);
   });
 
+  it('the veil goes at once with the view it was over', () => {
+    const v = new SprayVeil(new THREE.Color(1, 1, 1));
+    v.update(1, 0.1);
+    expect(v.object.visible).toBe(true);
+    v.clear();
+    expect(v.object.visible).toBe(false);
+    v.update(0, 1 / 60);
+    expect(v.object.visible).toBe(false);
+  });
+
   it('the veil over the view eases in and out, and is not drawn at all when there is none', () => {
     const veil = new SprayVeil(new THREE.Color(1, 1, 1));
     expect(veil.object.visible).toBe(false);
@@ -374,6 +384,32 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     expect(w.road.material).toBe(FILL);
     w.air.setQuality(alta);
     expect(w.reflections.every((o) => o.visible)).toBe(true);
+  });
+
+  it('time standing still, the rain follows the picture to another place; a cut clears the air', () => {
+    const w = build(false, true);
+    const rain = w.air.rain!.object.geometry.attributes.position as THREE.BufferAttribute;
+    const middle = () => { let x = 0; for (let i = 0; i < rain.count; i++) x += rain.getX(i); return x / rain.count; };
+    for (let i = 0; i < 30; i++) {
+      w.car.x += 1; // 60 m/s
+      w.model.update(w.car);
+      w.camera.position.set(w.car.x - 7, 2.8, w.car.z);
+      w.model.refresh(w.camera.position);
+      w.air.frame(1 / 60);
+    }
+    const spray = w.scene.children.filter((o) => o.renderOrder === 23 || o.renderOrder === 24) as THREE.LineSegments[];
+    const drawn = () => spray.map((o) => o.geometry.drawRange.count > 0);
+    expect(drawn()).toEqual([true, true]);
+    expect(Math.abs(middle() - w.camera.position.x)).toBeLessThan(4);
+    // a replay is left: the camera is elsewhere and the session paused
+    w.air.cut();
+    expect(drawn()).toEqual([false, false]);
+    w.camera.position.x += 500;
+    w.air.frame(0);
+    expect(Math.abs(middle() - w.camera.position.x)).toBeLessThan(4);
+    const uploaded = rain.version;
+    w.air.frame(0);
+    expect(rain.version).toBe(uploaded); // a still picture costs nothing
   });
 
   it('the steps only ever take away: reflections, spray and the light on the asphalt go in that order and do not come back', () => {

@@ -25,6 +25,28 @@ const pose = { x: 300, y: 0.1, z: -800, h: 2.1, p: 0, r: 0 };
 const eye = new THREE.Vector3(pose.x - Math.sin(pose.h) * 7, 2.8, pose.z - Math.cos(pose.h) * 7);
 const newCar = () => { const c = new Car(entry.params); c.reset(0, 0, 0); return c; };
 
+describe('the car placed from a recording', () => {
+  it.each(['ferrari-f40', 'mercedes-g63-6x6'])('%s: on a slope its wheels stand where the live car has them', (id) => {
+    const e = carById(id);
+    const car = new Car(e.params);
+    car.reset(0, 0, 0);
+    // a road climbing 10% and leaning to one side
+    for (const w of car.wheels) w.ground = 5 + 0.1 * w.x + 0.04 * w.y;
+    car.bodyY = 5; car.pitch = 0.1; car.roll = 0.04;
+    const heights = (m: LoftCarModel) => {
+      const parts = m as unknown as { pivots: THREE.Object3D[]; extra: { pivot: THREE.Object3D }[] };
+      return [...parts.pivots, ...parts.extra.map((x) => x.pivot)].map((o) => o.position.y);
+    };
+    const live = new LoftCarModel(car, e.shape), replayed = new LoftCarModel(car, e.shape);
+    live.update(car);
+    replayed.updatePose({ x: 0, y: car.bodyY, z: 0, h: 0, p: car.pitch, r: car.roll, ground: car.wheels.map((w) => w.ground) });
+    const want = heights(live);
+    expect(want).toHaveLength(id === 'ferrari-f40' ? 4 : 8); // the 6x6 draws two rear axles over the one of its physics
+    expect(Math.max(...want) - Math.min(...want)).toBeGreaterThan(0.2);
+    heights(replayed).forEach((y, i) => { expect(y).toBeCloseTo(want[i], 9); });
+  });
+});
+
 describe('car silhouette', () => {
   it('a ghost draws the same outline as the solid car in the same pose', () => {
     const solid = new LoftCarModel(newCar(), entry.shape);

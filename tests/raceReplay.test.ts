@@ -28,6 +28,8 @@ function recording(seconds: number, from = 0, rivals = 0): ReplayBuffer {
     const f: ReplayFrame = {
       t, x: smp.x, y: 0.3, z: smp.z, h: 0.5, p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000 + t, throttle: 0.5, gear: 3, shifting: false, speed: 40, slip: 0,
       others: rivals ? Array.from({ length: rivals }, (_, k) => [smp.x + 5 * (k + 1), 0.3, smp.z, 0.1 * (k + 1), 0, 0]).flat() : undefined,
+      othersWheels: rivals ? Array.from({ length: rivals }, (_, k) => [0.1 * (k + 1), t * 100]).flat() : undefined,
+      ground: Array.from({ length: 4 * (rivals + 1) }, (_, i) => i + t),
       // the player brakes in the first second, the second rival from then on
       lamps: rivals ? packLamps(t - from < 1, false, [false, t - from >= 1]) : undefined,
     };
@@ -36,7 +38,10 @@ function recording(seconds: number, from = 0, rivals = 0): ReplayBuffer {
   return buf;
 }
 
-function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?: ReplayBuffer; rivals?: number } = {}) {
+/** what a model is told by the replay */
+interface Posed { x: number; h: number; steer?: number; wheel?: number; ground?: number[] }
+
+function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?: ReplayBuffer; rivals?: number; bonnet?: boolean } = {}) {
   const state = opts.state ?? raceState({ paused: true });
   const calls: string[] = [];
   const keys = { pressed: new Set<string>(), down: new Set<string>() };
@@ -50,26 +55,35 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   const said = sayLog();
   const captions: (string | null)[] = [];
   const poses: { x: number }[] = [];
-  const carModel = { lamps: { set: (on: boolean) => { brakeLit[0].push(on); } }, updatePose: (f: { x: number }) => { poses.push(f); }, update: () => { calls.push('carModel.live'); } };
-  const rivalPoses: { x: number; h: number }[][] = Array.from({ length: opts.rivals ?? 0 }, () => []);
+  /** the player's car as it is drawn: in the bonnet view the driving frame has hidden it */
+  const shown = { car: !opts.bonnet };
+  const carModel = {
+    lamps: { set: (on: boolean) => { brakeLit[0].push(on); } }, updatePose: (f: { x: number }) => { poses.push(f); }, update: () => { calls.push('carModel.live'); },
+    setShellVisible: (on: boolean) => { shown.car = on; },
+  };
+  let cuts = 0;
+  const rivalPoses: Posed[][] = Array.from({ length: opts.rivals ?? 0 }, () => []);
   /** the brake lights each model was told to show, frame by frame: the player's, then the rivals' */
   const brakeLit: boolean[][] = [[], ...rivalPoses.map(() => [])];
-  state.rivalCars = rivalPoses.map((seen, k) => ({ r: { car: { id: k } }, m: { lamps: { set: (on: boolean) => { brakeLit[k + 1].push(on); } }, updatePose: (f: { x: number; h: number }) => { seen.push(f); }, update: () => { calls.push(`rival${k}.live`); } } })) as never;
+  state.rivalCars = rivalPoses.map((seen, k) => ({ r: { car: { id: k, gear: 1 } }, m: { lamps: { set: (on: boolean) => { brakeLit[k + 1].push(on); } }, updatePose: (f: Posed) => { seen.push(f); }, update: () => { calls.push(`rival${k}.live`); } } })) as never;
   const ghost = { model: { root: { visible: true } } };
   const rival = { model: { root: { visible: true } } };
+  const chase = { inside: !!opts.bonnet, snap: () => { calls.push('chase.snap'); } };
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
   const laps = { lastLapClip: opts.lap ?? null, replayBuf: opts.recent ?? recording(0) };
   const replay = createReplay({
-    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel, particles: { clear: () => { calls.push('particles.clear'); } } } as never, stage: { camera } as never, state,
+    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel, particles: { clear: () => { calls.push('particles.clear'); } }, atmosphere: { cut: () => { cuts++; } } } as never, stage: { camera } as never, state,
     laps: laps as never, ghosts: { ghostView: ghost, rivalView: rival } as never,
     overlay: { closeMenu: () => { calls.push('closeMenu'); } } as never, audio: audio as never, input: input as never,
     hud: { setReplayInfo: (text: string | null) => { captions.push(text); } } as never,
-    chase: { snap: () => { calls.push('chase.snap'); } } as never, say: said.say,
+    chase: chase as never, say: said.say,
     pause: () => { calls.push('pause'); state.paused = true; },
     showResults: () => { calls.push('showResults'); },
   });
   return {
-    replay, state, calls, keys, audio, said, captions, poses, rivalPoses, brakeLit, ghost, rival, camera,
+    replay, state, calls, keys, audio, said, captions, poses, rivalPoses, brakeLit, ghost, rival, camera, shown, chase,
+    /** how many times the air was cleared */
+    get cuts() { return cuts; },
     press(code: string) { keys.pressed.add(code); },
     /** seconds of replay frames at 60 Hz */
     run(seconds: number) { for (let k = 0; k < Math.round(seconds * 60); k++) replay.frame(1 / 60); },
@@ -159,6 +173,60 @@ describe('a replay playing', () => {
     expect(old.brakeLit[0].every((on) => !on)).toBe(true);
   });
 
+  it('the wheels of the other cars turn and steer as they did, and every wheel stands on its own bit of road', () => {
+    const r = replayOf({ recent: recording(20, 0, 2), rivals: 2 });
+    r.replay.start('recent');
+    r.run(2);
+    const [first, second] = r.rivalPoses.map((seen) => seen[seen.length - 1]);
+    expect(first.steer).toBeCloseTo(0.1, 6);
+    expect(second.steer).toBeCloseTo(0.2, 6);
+    expect(second.wheel).toBeCloseTo(200, 3);
+    const stands = (p: unknown, from: number) => {
+      const { ground } = p as Posed;
+      expect(ground).toHaveLength(4);
+      ground!.forEach((y, i) => { expect(y).toBeCloseTo(from + i + 2, 6); });
+    };
+    stands(r.poses[r.poses.length - 1], 0);
+    stands(first, 4);
+    stands(second, 8);
+  });
+
+  it('the chase view is behind the car from its first frame, and again when the clip starts over', () => {
+    const r = replayOf({ recent: recording(20) });
+    const away = () => {
+      const p = r.poses[r.poses.length - 1] as unknown as { x: number; z: number };
+      return Math.hypot(r.camera.position.x - p.x, r.camera.position.z - p.z);
+    };
+    r.replay.start('recent');
+    r.run(5);
+    r.press('KeyC');
+    r.run(1 / 60);
+    const place = 8 + 40 / 6; // a little further back at speed
+    expect(away()).toBeCloseTo(place, 3); // not on its way from wherever it was last
+    r.run(14);
+    while (r.clock() > 1) r.run(1 / 60);
+    expect(away()).toBeCloseTo(place, 3);
+  });
+
+  it.each([['ArrowLeft', 'back'], ['ArrowRight', 'forwards']])('%s: wound %s, the chase view stays behind the car, as far as when it plays', (key) => {
+    const r = replayOf({ recent: recording(20) });
+    /** how far the car is in front of the camera, along the way the car points (m) */
+    const ahead = () => {
+      const p = r.poses[r.poses.length - 1] as unknown as { x: number; z: number; h: number };
+      return (p.x - r.camera.position.x) * Math.sin(p.h) + (p.z - r.camera.position.z) * Math.cos(p.h);
+    };
+    r.replay.start('recent');
+    r.run(10);
+    r.press('KeyC');
+    r.run(1);
+    const playing = ahead();
+    r.keys.down.add(key);
+    for (let k = 0; k < 90; k++) {
+      r.run(1 / 60);
+      expect(Math.abs(ahead() - playing)).toBeLessThan(0.5);
+    }
+  });
+
   it('C switches between the TV cameras and the chase view', () => {
     const r = replayOf({ recent: recording(20) });
     r.replay.start('recent');
@@ -216,7 +284,72 @@ describe('a replay frozen with Space', () => {
   });
 });
 
+describe('a replay of a race driven from the bonnet', () => {
+  it.each(['lap', 'recent'] as const)('%s: the car, hidden while driving, is shown to the TV and the chase camera, and hidden again on the way out', (what) => {
+    const r = replayOf({ bonnet: true, recent: recording(20), lap: recording(20) });
+    r.replay.start(what);
+    r.run(1);
+    expect(r.shown.car).toBe(true);
+    r.press('KeyC');
+    r.run(1);
+    expect(r.shown.car).toBe(true);
+    r.press('Escape');
+    r.run(1 / 60);
+    // at once: the pause menu is on screen, and no driving frame comes to hide it
+    expect(r.state.paused).toBe(true);
+    expect(r.shown.car).toBe(false);
+  });
+
+  it('from the results of a race the same', () => {
+    const state = raceState({ paused: true, finish: { t: 70, pos: 1, shown: true, refreshAt: 0, settled: true, called: null } });
+    const r = replayOf({ state, bonnet: true, recent: recording(20) });
+    r.replay.start('recent');
+    expect(r.shown.car).toBe(true);
+    r.replay.stop();
+    expect(r.shown.car).toBe(false);
+  });
+
+  it('a camera changed in the pause menu counts: out of the bonnet the car is left on show, into it it is hidden', () => {
+    const out = replayOf({ bonnet: true, recent: recording(20) });
+    out.chase.inside = false;
+    out.replay.start('recent');
+    out.replay.stop();
+    expect(out.shown.car).toBe(true);
+    const into = replayOf({ recent: recording(20) });
+    into.chase.inside = true;
+    into.replay.start('recent');
+    into.replay.stop();
+    expect(into.shown.car).toBe(false);
+  });
+
+  it('a replay with nothing to show leaves the car hidden', () => {
+    const r = replayOf({ bonnet: true, recent: recording(0.5) });
+    r.replay.start('recent');
+    expect(r.shown.car).toBe(false);
+  });
+});
+
 describe('leaving a replay', () => {
+  it('the picture under the menu is the live one again: ghosts, lamps, the air, the camera of the entrance', () => {
+    const steps: number[] = [];
+    // when the pause came the player and the second rival were braking, the first was not
+    const state = raceState({ paused: true, lampBits: packLamps(true, false, [false, true]), intro: (dt) => { steps.push(dt); return true; } });
+    const r = replayOf({ state, recent: recording(20, 0, 2), rivals: 2 });
+    r.rival.model.root.visible = false; // no rival ghost on this lap
+    r.replay.start('recent');
+    expect(r.cuts).toBe(1);
+    r.run(1.5); // here the second rival alone brakes
+    expect(r.brakeLit.map((seen) => seen[seen.length - 1])).toEqual([false, false, true]);
+    r.press('Escape');
+    r.run(1 / 60);
+    expect(r.ghost.model.root.visible).toBe(true);
+    expect(r.rival.model.root.visible).toBe(false);
+    expect(r.brakeLit.map((seen) => seen[seen.length - 1])).toEqual([true, false, true]);
+    expect(r.cuts).toBe(2);
+    expect(steps).toEqual([0]);
+    expect(state.intro).not.toBeNull();
+  });
+
   it('opened from the pause menu: back to the pause menu, with the live cars and camera', () => {
     const r = replayOf({ recent: recording(20), rivals: 1 });
     r.replay.start('recent');
