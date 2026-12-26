@@ -140,7 +140,11 @@ riportato al passo pubblicato di 2875 mm e corretto su due fotografie risolte in
 di 2-5 cm. L'ala posteriore è alta 0,98 m come nelle foto; la scheda dell'auto ha ancora 0,84 di
 altezza (quella pubblicata è 0,94), perché la fisica la legge e cambierebbe i tempi.
 
-`land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
+`lotus-79.ts` è una monoposto a mano senza alcun modello: quote e posizioni da una foto di fianco
+risolta sulle ruote, larghezze giudicate da foto dal davanti e dall'alto. Era nera con filetti oro
+lungo gli spigoli: il disegno sono quei filetti.
+
+`land-rover-defender-90.ts` fa come la MP4/4 per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
