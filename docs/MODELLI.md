@@ -192,6 +192,10 @@ scala; lo scarto è di 2-3 cm.
 sono molto tondi in pianta. L'auto è aperta: del parabrezza c'è solo la cornice, e attraverso si vedono sedili e
 roll-bar. Le posizioni vengono da sei fotografie risolte insieme, con uno scarto di 2-3 cm.
 
+`corvette-c8-z06.ts` usa la stessa griglia, con un gradino dietro la porta che è la presa d'aria. Le posizioni
+vengono da sei fotografie risolte insieme, con uno scarto di circa 3 cm; il centro del muso e quello della coda,
+che di fianco non si vedono, seguono la lunghezza pubblicata.
+
 `porsche-917k.ts` usa la stessa griglia: la coda è quella del 1970 (due piani che salgono ai lati di un
 canale aperto), non quella con le pinne verticali del 1971.
 
