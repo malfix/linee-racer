@@ -3,7 +3,7 @@
 *[Read in English](README.md)*
 
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
-<!--n:cars-->54<!--/--> auto reali leggendarie e 23 circuiti reali.
+<!--n:cars-->56<!--/--> auto reali leggendarie e 23 circuiti reali.
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
@@ -78,7 +78,7 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     In una gara portata alla bandiera i km contano ancora secondo il risultato: ×2
     per la vittoria a FACILE; ×3 e ×2 per i primi due a MEDIO; ×4, ×3 e ×2 per il
     podio a DIFFICILE; ×5, ×4, ×3 e ×2 per i quattro posti a ESPERTO. Il garage
-    intero vale <!--n:total-->660<!--/--> punti: circa <!--n:laps-->128<!--/--> giri puliti da soli, o <!--n:wins-->15<!--/--> vittorie in gare da
+    intero vale <!--n:total-->690<!--/--> punti: circa <!--n:laps-->134<!--/--> giri puliti da soli, o <!--n:wins-->15<!--/--> vittorie in gare da
     tre giri a MEDIO. Le auto bloccate si vedono, con i punti che mancano.
     Sinistra e destra cambiano auto, su e giù la categoria (o solo le auto aperte),
     PagSu / PagGiù e LB / RB vanno di dieci in dieci; con il dito fa lo stesso la
@@ -108,7 +108,7 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
     finisce sulla sua gara più dura e l'ultima a Monaco.
   - Per iscriverti a un campionato ti serve **un'auto aperta della sua
-    classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->30, 195, 345, 510<!--/-->
+    classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->30, 195, 375, 540<!--/-->
     punti per la prima auto delle classi dalla seconda alla quinta).
   - Le gare sono **monomarca**: i tre avversari guidano la tua stessa auto, e
     sono gli stessi tre piloti per tutta la serie. Ognuno ha la sua forza e la
@@ -254,7 +254,7 @@ l'aderenza è la stessa con o senza.
 
 ## Auto
 
-<!--n:cars-->54<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
+<!--n:cars-->56<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
 sportive, muscle car, rally, classiche). Ognuna ha una scheda tecnica dai dati
 pubblicati (un file per auto, `src/realCars/cars/`) che `src/realCars/spec.ts` traduce in parametri
 fisici; niente è ritoccato per il gameplay: prestazioni, punteggi e tempi escono

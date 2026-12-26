@@ -5,7 +5,7 @@ export default {
     id: 'audi-rs6-c5', name: 'Audi RS6 (C5)', year: 2002, category: 'sport',
     trait: 'Berlina biturbo a trazione integrale',
     description: 'Una berlina a quattro porte con un V8 biturbo da 450 CV, trazione quattro e cambio automatico tiptronic. La coppia è piena da 1.950 giri e trova sempre aderenza; i 1.840 kg, più di metà davanti, si sentono in frenata e in ingresso curva.',
-    engine: { desc: 'V8 4,2 biturbo (BCY)', liters: 4.2, kind: 'turbo', position: 'anteriore', cv: 450, cvRpm: 5700, nm: 560, nmRpm: 1950, nmRpmEnd: 5500, redline: 6700 },
+    engine: { desc: 'V8 4,2 biturbo (BCY)', liters: 4.2, kind: 'turbo', position: 'anteriore', cv: 450, cvRpm: 5700, nm: 560, nmRpm: 1950, nmRpmEnd: 5500, redline: 6700, flatPlane: false },
     massKg: 1840, frontPct: 58,
     dims: { length: 4.858, width: 1.85, height: 1.425, wheelbase: 2.759, track: 1.583, frontOverhang: 1.02, cgHeight: 0.54 },
     tyres: { front: '255/40 ZR18', rear: '255/40 ZR18', cls: 'sport90' },

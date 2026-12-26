@@ -108,10 +108,10 @@ export interface RealCarSpec {
     gross?: boolean;
     /** power figure shown when the declared one is not the real one (e.g. 280 CV "gentlemen's agreement") */
     declaredCv?: number;
-    /** V8 with a flat-plane crank when its size would suggest a cross-plane one (see engineFromSpec) */
+    /** crank of a V8 when it is not the one its size suggests: true flat-plane, false cross-plane (see engineFromSpec) */
     flatPlane?: boolean;
   };
-  /** declared mass (kg) as usually quoted */
+  /** declared mass (kg) as usually quoted, without the driver: an EEC kerb weight has 75 kg of him in it, to be taken off */
   massKg: number;
   /** mass used in the sim if the declared one is dry (no fluids) or dubious */
   massRunKg?: number;

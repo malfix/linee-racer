@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../src/tracks';
-import { FREE_CARS, GARAGE } from '../src/garage';
+import { FREE_CARS, GARAGE, garageProgress } from '../src/garage';
 import { carRecord } from '../src/carData';
 import { carById } from '../src/realCars/catalogue';
-import { RACE_LAPS, raceMinutes } from '../src/race/formats';
+import { lapsForMinutes, RACE_LAPS, raceMinutes, ROUND_MINUTES } from '../src/race/formats';
 import { parseRaceConfig } from '../src/race/config';
 
 describe('race formats', () => {
@@ -28,8 +28,8 @@ describe('race formats', () => {
   it('with the cars open from the start the short race takes 3 to 5 minutes on every circuit, where the shortest took 9 or more', () => {
     const short: number[] = [], three: number[] = [];
     for (const t of TRACKS) {
-      for (const car of GARAGE.slice(0, FREE_CARS)) {
-        const ref = carRecord(carById(car.id)).laps[t.key]?.lap;
+      for (const id of garageProgress().open) {
+        const ref = carRecord(carById(id)).laps[t.key]?.lap;
         if (ref == null) continue; // the autopilot did not complete that lap (2 pairs)
         short.push(raceMinutes(1, ref)!);
         three.push(raceMinutes(3, ref)!);
@@ -39,5 +39,16 @@ describe('race formats', () => {
     expect(Math.min(...short)).toBeGreaterThanOrEqual(3);
     expect(Math.max(...short)).toBeLessThanOrEqual(5);
     expect(Math.min(...three)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('no race is endless, not even with a locked car slower than the free ones (the Defender)', () => {
+    const slowest = carRecord(carById(GARAGE[0].id)).laps;
+    for (const t of TRACKS) {
+      const ref = slowest[t.key].lap!;
+      expect(raceMinutes(1, ref), t.key).toBeLessThanOrEqual(6);
+      expect(raceMinutes(RACE_LAPS[RACE_LAPS.length - 1], ref), t.key).toBeLessThanOrEqual(30);
+      // a round of a championship keeps its length: fewer laps, not more minutes
+      expect(raceMinutes(lapsForMinutes(ROUND_MINUTES, ref), ref), t.key).toBeLessThanOrEqual(8);
+    }
   });
 });

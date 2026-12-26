@@ -12,7 +12,7 @@ import {
 } from '../src/championship/save';
 import { FORM_SWING, pickRivals, PLAYER, playerPlace, roundForm, roundGrid, seeded, standings, STRENGTH } from '../src/championship/standings';
 import { DRIVERS } from '../src/drivers';
-import { CAR_COST, FREE_CARS, GARAGE, raceMultiplier } from '../src/garage';
+import { CAR_COST, FREE_CARS, GARAGE, garageProgress, raceMultiplier } from '../src/garage';
 import { roundQuery, sessionQuery } from '../src/menu/launch';
 import { DIFFICULTY, RaceField } from '../src/opponents';
 import { Car } from '../src/physics/car';
@@ -37,6 +37,8 @@ const FACTS: TrackFacts[] = TRACKS.map((t) => {
   return { key: t.key, length: track.length, corners: geo.corners, avgWidth: geo.avgWidth, walls: geo.walls };
 });
 const CALENDARS = buildCalendars(FACTS);
+/** the cars open from the start: not the first of the order, which has a slower one that is not free */
+const FREE = garageProgress().open;
 const IDS = DRIVERS.map((d) => d.id);
 
 /** the reference laps of a car, as the lap table gives them */
@@ -60,7 +62,7 @@ describe('the series', () => {
   it('the classes are the garage order in equal parts: every car is in one, the first holds the free cars', () => {
     const all = CHAMPIONSHIPS.flatMap((_, i) => classCars(i, GARAGE));
     expect(all).toEqual(GARAGE);
-    expect(classCars(0, GARAGE).slice(0, FREE_CARS)).toEqual(GARAGE.slice(0, FREE_CARS));
+    for (const id of FREE) expect(classCars(0, GARAGE).map((c) => c.id), id).toContain(id);
     // balanced with any number of cars: one more or less, none left out, none twice
     for (let n = 5; n <= 200; n++) {
       const cars = Array.from({ length: n }, (_, i) => i);
@@ -78,7 +80,8 @@ describe('the series', () => {
   });
 
   it('a championship needs an open car of its class, and nothing else', () => {
-    const free = new Set(GARAGE.slice(0, FREE_CARS).map((c) => c.id));
+    const free = FREE;
+    expect(free.size).toBe(FREE_CARS);
     expect(eligibleCars(0, GARAGE, free)).toHaveLength(FREE_CARS);
     expect(eligibleCars(1, GARAGE, free)).toEqual([]);
     const first = classCars(1, GARAGE)[0].id;

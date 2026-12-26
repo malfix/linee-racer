@@ -1,6 +1,6 @@
 # Le auto
 
-Ci sono **<!--n:cars-->54<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->56<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
 10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->15<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
@@ -50,7 +50,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Dato reale | Come entra nella simulazione |
 |---|---|
 | Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze SAE lorde di cinque auto d'epoca, lasciate in hp); potenze SAE lorde × 0,85 (stima) |
-| Peso, ripartizione | massa in ordine di marcia + 75 kg di pilota; carichi statici per asse |
+| Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
@@ -186,6 +186,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.5 (4.5) | 244 (250) | 51 | 34 | 48 | 37 | 35 | 1:56.77 | 2:11.90 |
+| Audi RS6 (C5) | 2002 | 450 (450) | 1915 (1840) | 4.8 (4.9) | 245 (250) | 49 | 35 | 30 | 34 | 29 | 2:01.04 | 2:14.96 |
 | BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.84 | 2:25.46 |
 | Chevrolet Corvette C8 Z06 | 2023 | 679 (679) | 1735 (1560) | 3.5 (2.9) | 316 (312) | 70 | 57 | 43 | 41 | 36 | 1:52.22 | 2:01.54 |
 | Dodge Viper GTS | 1996 | 456 (456) | 1635 (1560) | 4.7 (4.1) | 298 (298) | 55 | 51 | 35 | 31 | 29 | 1:58.62 | 2:09.47 |
@@ -213,6 +214,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Lancia Stratos HF | 1974 | 190 (190) | 1055 (980) | 6.3 (6.8) | 231 (232) | 31 | 30 | 43 | 23 | 23 | 2:08.34 | 2:24.48 |
+| Land Rover Defender 90 300Tdi | 1994 | 113 (113) | 1793 (1718) | 16.7 (18.6) | 137 (137) | 1 | 1 | 19 | 14 | 6 | 2:39.58 | 3:14.96 |
 | Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3925 (3850) | 7.3 (7.9) | 156 (160) | 16 | 6 | 10 | 16 | 4 | 2:26.74 | 2:46.85 |
 | Mitsubishi Lancer Evolution VI T.M.E. | 2000 | 280 (280) | 1435 (1360) | 5.1 (4.4) | 247 (245) | 43 | 35 | 39 | 35 | 28 | 2:03.54 | 2:17.98 |
 | Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.2 (4.9) | 213 (210) | 48 | 24 | 20 | 15 | 11 | 2:18.29 | 2:26.54 |

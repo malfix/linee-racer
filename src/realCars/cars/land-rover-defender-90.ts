@@ -31,7 +31,7 @@ export default {
   },
   en: {
     trait: 'Pure off-roader',
-    description: 'Flat panels, exposed hinges, the spare wheel on the door: a design that stayed almost the same for decades. A 113 hp turbodiesel, permanent four-wheel drive and rigid axles. On track it is slow and tall: speed lost in a corner never comes back.',
+    description: 'Flat panels, exposed hinges, the spare wheel on the door: a design that stayed almost the same for decades. A 113 PS turbodiesel, permanent four-wheel drive and rigid axles. On track it is slow and tall: speed lost in a corner never comes back.',
     notes: '1,718 kg with a full tank, without the driver: the workshop manual gives 1,793 with 75 kg of driver (Station Wagon). Real ratios, with the transfer box in high range (1.41) and 3.54 axles. 4,600 rpm: maximum speed with no load. Centre differential simulated without its lock. Drag coefficient, frontal area, weight distribution, centre of gravity height, front overhang and suspension frequency: estimated.',
   },
 } satisfies CarSource;

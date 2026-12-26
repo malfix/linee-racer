@@ -171,6 +171,7 @@ describe('legendary cars', () => {
   it('V8 voice: flat-plane where the spec says so, cross-plane on the big American ones', () => {
     const crank = (id: string) => CARS.find((c) => c.id === id)!.engine.crossplane;
     expect(crank('corvette-c8-z06')).toBe(false); // LT6: 5.5 l, flat-plane
+    expect(crank('audi-rs6-c5')).toBe(true); // 4.2 l, cross-plane: small, and not American
     expect(crank('ferrari-f40')).toBe(false);
     expect(crank('camaro-zl1-1le')).toBe(true);
     expect(crank('shelby-cobra-427')).toBe(true);

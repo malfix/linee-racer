@@ -35,7 +35,8 @@ const LAYOUT_DRIVE = { RWD: 'trazione posteriore', FWD: 'trazione anteriore', AW
  * Engine sound spec from the published engine (desc like "V8 5,5 biturbo",
  * "6 cilindri boxer 4,0 aspirato"). V8 crank: crossplane on American and big
  * V8s, flat-plane on the small racing/supercar ones (F40, DFV, 918, Agera)
- * and where the spec says so (engine.flatPlane: the 5.5 l LT6 of the C8 Z06).
+ * and where the spec says so (engine.flatPlane: true for the 5.5 l LT6 of the
+ * C8 Z06, false for the 4.2 l Audi of the RS6).
  * Exhaust: open on the cars built for racing, whatever category lists them.
  * Wankel 2-rotor fires like an inline-4; electric cars have no engine sound
  * model yet and get a near-silent small turbo.
@@ -50,7 +51,7 @@ function engineFromSpec(s: RealCarSpec): EngineSpec {
   const cylinders = v ? Number(v[1]) : Number(/(\d+) cilindri/.exec(d)?.[1] ?? 4);
   const layout = v ? 'V' : /boxer/.test(d) ? 'boxer' : 'linea';
   const aspiration = e.kind === 'compressore' ? 'compressore' : e.kind === 'turbo' || /turbo/.test(d) ? 'turbo' : 'aspirato';
-  const crossplane = cylinders === 8 && layout === 'V' ? !e.flatPlane && (s.category === 'muscle' || e.liters >= 5.4) : undefined;
+  const crossplane = cylinders === 8 && layout === 'V' ? !(e.flatPlane ?? !(s.category === 'muscle' || e.liters >= 5.4)) : undefined;
   return { cylinders, layout, crossplane, aspiration, displacement: e.liters, exhaust };
 }
 

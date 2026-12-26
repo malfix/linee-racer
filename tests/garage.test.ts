@@ -76,6 +76,15 @@ describe('garage', () => {
     expect(nextCarLine(g)).toBe(`PROSSIMA AUTO: ${ORDER[10].name.toUpperCase()} · 0 / ${CAR_COST} PUNTI`);
   });
 
+  it('the Defender is slower than the free cars and not one of them: it is the first to open, and closes nothing', () => {
+    expect(GARAGE[0].id).toBe('land-rover-defender-90');
+    expect(garageProgress().next?.id).toBe('land-rover-defender-90');
+    // the quick race and the car list start on a free car, not on the first of the order
+    expect(isUnlocked(GARAGE[carStart()].id)).toBe(true);
+    expect(awardPoints(CAR_COST)?.map((c) => c.id)).toEqual(['land-rover-defender-90']);
+    expect(unlockedCount()).toBe(FREE_CARS + 1);
+  });
+
   it('a valid lap is worth its kilometres, and every CAR_COST points open the next car', () => {
     expect(lapPoints(5793)).toBeCloseTo(5.793, 6);
     expect(lapPoints(NaN)).toBe(0);

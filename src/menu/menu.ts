@@ -4,7 +4,7 @@ import { DRIVERS } from '../drivers';
 import type { SetupGroup } from '../setup';
 import { initGarageSeen } from './garageNews';
 import { createMenuContext } from './context';
-import { lastTrackIndex } from './lastChoice';
+import { carStart, lastTrackIndex } from './lastChoice';
 import { startMenuMusic } from './menuAudio';
 import { openCarSelect } from './screens/carSelect';
 import { openChampionship, openChampionshipList } from './screens/championship';
@@ -71,11 +71,11 @@ export function showMenu(root: HTMLElement): void {
   const directGroup: SetupGroup = (['auto', 'guida', 'grafica', 'audio'] as const).find((g) => g === askedGroup) ?? 'auto';
   const open = (): void => {
     if (direct === 'auto') carSelect(0, directIdx);
-    else if (direct === 'piloti') withCar(GARAGE[0], (car) => driverSelect(0, car, directIdx), title);
+    else if (direct === 'piloti') withCar(GARAGE[carStart()], (car) => driverSelect(0, car, directIdx), title);
     else if (direct === 'piste') trackSelect(directIdx);
     else if (direct === 'assetto') setupScreen(directGroup);
     else if (direct === 'impostazioni') settingsMenu();
-    else if (direct === 'modo') withCar(GARAGE[0], (car) => modeSelect(lastTrackIndex(ctx), car, DRIVERS[0]), title);
+    else if (direct === 'modo') withCar(GARAGE[carStart()], (car) => modeSelect(lastTrackIndex(ctx), car, DRIVERS[0]), title);
     else if (direct === 'classifiche') rankingScreen(directIdx);
     else if (direct === 'campionato') { if (new URLSearchParams(location.search).has('i')) championshipDetail(directIdx); else championship(); }
     else if (direct === 'comandi') controlsScreen();
