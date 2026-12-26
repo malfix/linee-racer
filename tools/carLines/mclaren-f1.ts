@@ -12,8 +12,9 @@ import type { V3 } from './views';
  * were marked in seven of them (sides, nose, tail, three-quarters) and their
  * places solved together with the seven cameras, the wheels giving the scale.
  * They agree to about 5 pixels in 1280, some 2-3 cm on the car. The nose is
- * 1.04 m in front of the axle, the tail 0.50 m behind the other. Left out:
- * badges, number plate, wiper, inside, the smaller pane that opens in the door.
+ * 1.04 m in front of the axle, the tail 0.57 m behind the other, as the
+ * photographs say: McLaren's own table gives 0.97 and 0.60. Left out: badges,
+ * number plate, wiper, inside, the smaller pane that opens in the door.
  *
  * The body is a grid as in ferrari-f40.ts: across it six points from the
  * middle of the car to the sill, along it a row for each place in BODY.

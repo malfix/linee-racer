@@ -143,6 +143,8 @@ su quella pista.
   equivalente (3,67 m).
 - **Mercedes 300 SL**: 221 km/h contro 235. Con il ponte 3,64 di serie, 6.400 giri in quarta sono
   225 km/h: la velocità dichiarata è di un'auto con un ponte più lungo.
+- **McLaren F1**: nel disegno il muso è 1,04 m davanti all'asse e la coda 0,57 m dietro, come nelle fotografie; McLaren
+  dà 0,97 e 0,60 (la scheda e la fisica usano questi).
 - **Porsche 956**: l'auto vera correva con l'asse posteriore bloccato, qui ha l'autobloccante. Il pilota
   automatico non sa guidare un asse bloccato (perde dal 4 al 22% sul giro con le quattro auto provate), e i tempi di riferimento e
   gli avversari sarebbero falsi. Da rivedere anche lunghezza (4,77 m), coppia (630 Nm) e massa (840 kg).
