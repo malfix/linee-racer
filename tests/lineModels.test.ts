@@ -63,7 +63,9 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     expect(Math.abs(most(2) - least(2) - spec.dims.length), 'length').toBeLessThan(0.06);
     expect(Math.abs(most(1) - spec.dims.height), 'height').toBeLessThan(0.05);
     // a single-seater is as wide as its wheels, which are not in the model
-    const width = most(0) - least(0);
+    // the published width is without the mirrors, which are in the upper part of the car
+    const width = 2 * all.reduce((a, p) => (p[1] < spec.dims.height * 0.6 ? Math.max(a, p[0]) : a), 0);
+    expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + 0.2);
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
     if (id !== 'ferrari-f2004') expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);

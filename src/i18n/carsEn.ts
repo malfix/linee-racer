@@ -128,6 +128,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
     trait: 'Agility and predictable handling',
     description: 'Born to homologate the touring car: a racing four-cylinder, limited-slip differential, dog-leg first gear. Little power, but you can use all of it.',
   },
+  'ferrari-550-maranello': {
+    trait: 'Front-engined grand tourer',
+    description: 'The return of the front-engined twelve-cylinder Ferrari berlinetta after the Daytona. A 485 hp V12, a manual gearbox at the rear axle and the weight split in half: fast and stable, but with almost 1,700 kg to stop.',
+    notes: '1,690 kg DIN, already ready to drive. Real ratios: 3.15 first, 0.76 sixth, 3.91 final drive. Traction control can be switched off. Frontal area, downforce, front overhang and centre of gravity height: estimated.',
+  },
   'dodge-viper-gts': {
     trait: 'Brutal torque and power',
     description: '8-litre V10 with 664 Nm, no traction control, no ABS. The torque comes low in the revs: out of slow corners the rear needs a careful right foot.',
