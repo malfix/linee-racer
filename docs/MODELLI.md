@@ -194,6 +194,10 @@ posizioni vengono da una vista di fianco messa in scala sul passo, con uno scart
 segnati su sei fotografie e risolti insieme alle fotocamere, con le ruote e la lunghezza a dare la scala; lo scarto è di
 2-3 cm. Muso, fianchi e coda sono una sola superficie: una giunta si vedrebbe come uno spigolo, o aprirebbe il contorno.
 
+`lamborghini-miura-sv.ts` usa la griglia di `mclaren-f1.ts`: quaranta punti segnati su sei fotografie e
+risolti insieme alle posizioni delle fotocamere, con uno scarto di 1-4 cm. Il disegno è stato poi sovrapposto alle
+stesse fotografie. Le stecche nere sul motore sono sei strisce con una superficie propria.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

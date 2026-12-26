@@ -24,6 +24,7 @@ import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, s
 import { GT40 } from './carLines/ford-gt40-mk2';
 import { readGltf } from './carLines/gltf';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
+import { miuraSV } from './carLines/lamborghini-miura-sv';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
 import { jaguarEType } from './carLines/jaguar-e-type';
@@ -77,7 +78,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
-  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
+  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110, miuraSV,
 ];
 
 const write = (c: CarDrawing): void => {
