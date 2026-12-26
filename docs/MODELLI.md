@@ -182,6 +182,10 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`porsche-911-gt3-rs.ts` (la 992 del 2022) usa la stessa griglia, con muso e coda come superfici a parte. Le posizioni
+vengono da quattro fotografie risolte insieme, due da davanti e due da dietro, con uno scarto di 3-6 cm. L'ala è
+tenuta da sopra da due colli di cigno; la scritta e la striscia sulle porte non ci sono.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
