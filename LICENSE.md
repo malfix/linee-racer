@@ -65,7 +65,7 @@ DMC-12 (`src/data/carLines/delorean-dmc-12.json`) is derived from the 3D model
 by JandroS (https://sketchfab.com/JandroS), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badge
 and number plate left out, exhausts and the slats behind the doors drawn anew
-from photographs, reduced to a low-poly surface and a few lines, and scaled to
+and the face of the front bumper made upright from photographs, reduced to a low-poly surface and a few lines, and scaled to
 the published size of the car (tools/carLines). The author does not endorse
 this game.
 

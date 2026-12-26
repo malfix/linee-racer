@@ -26,12 +26,17 @@ export const DELOREAN: Recipe = {
   strip: [{ of: /^Tubos/, lo: [0, -9, -9], hi: [9, 9, 9] }],
   // the hollow under the slats of the rear window, closed: their edges are lines
   patch: [{ as: 'slats', corners: [[0, 1.1, -0.85], [0.524, 1.094, -0.856], [0.572, 0.864, -1.962], [0, 0.864, -1.966]] }],
+  // the face of the bumper leans back under its edge by 5 cm in the model, and few triangles make a beak of it: on the car it stands almost upright
+  shape: ([x, y, z]) => {
+    if (z < 1.88 || y > 0.515 || y < 0.33) return [x, y, z];
+    return [x, y, z + 0.045 * Math.min(1, (z - 1.88) / 0.1) * Math.min(1, (0.515 - y) / 0.12)];
+  },
   // left out: the wheels, the badge and the number plate
   discard: /Wheel|^Tire |^DMCLogo|Plate_4\/Material.008/,
   widthOf: /^(Back Body|Body Front|Doors|Top T)/,
   tyres: /^Tire /,
   shells: [{ of: /^Retrovisores/, tone: 'trim', triangles: 36 }],
-  bodyTriangles: 360,
+  bodyTriangles: 400,
   fill: { side: 0.05, front: 0.06, rear: 0.06, top: 0.05 },
   wheel: { rim: 0.7, spokes: 20, grooves: 0 },
   lines: [
