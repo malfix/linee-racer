@@ -64,8 +64,19 @@ function row(z: number, low: number): V3[] {
   const [, bow, c, ax, ay, kx, ky, mx, my, sx, sy, tx, ty, rx, ry] = place(z);
   // the end of the tail leans forward from the lip down
   const lean = z < -1.86 ? 0.55 * ((-1.86 - z) / 0.125) : 0;
-  return ([[0, c], [ax, ay], [kx, ky], [mx, my], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? 0.012 : 0), low]] as P2[])
+  return ([[0, c], [ax, ay], [kx, ky], [mx, my], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - Math.min(0.012, Math.max(0, 0.08 * (ry - low))), low]] as P2[])
     .map(([x, y], j): V3 => [x, y, z - bow * (x / 0.87) ** 4 + (j > 4 ? lean * (0.97 - y) : 0)]);
+}
+
+/** a rounder line through the same points (Catmull-Rom): each stretch cut in `n` */
+function smooth<P extends P2 | V3>(p: P[], n: number, closed = false): P[] {
+  const at = (i: number): P => (closed ? p[(i + p.length) % p.length] : p[Math.min(p.length - 1, Math.max(0, i))]);
+  const out: P[] = [];
+  for (let i = 0; i < (closed ? p.length : p.length - 1); i++) for (let k = 0; k < n; k++) {
+    const t = k / n, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    out.push(b.map((v, j) => v + (t * (c[j] - a[j] + t * (2 * a[j] - 5 * v + 4 * c[j] - d[j] + t * (3 * (v - c[j]) + d[j] - a[j])))) / 2) as P);
+  }
+  return closed ? out : [...out, p[p.length - 1]];
 }
 
 export function porsche917K(): CarDrawing {
@@ -91,7 +102,14 @@ export function porsche917K(): CarDrawing {
     if (z === open) return [row(z, low), row(z, tail!)];
     return [row(z, arch ?? tail ?? low)];
   });
-  const body = joined(rows);
+  // each stretch between two steps on its own: a step is flat, and the outline of a wall there showed as a stub over the arch
+  const body: Mesh = { v: [], t: [] };
+  for (let i = 0, from = 0; i < rows.length; i++) if (i === rows.length - 1 || rows[i][0][2] === rows[i + 1][0][2]) {
+    const o = body.v.length, part = joined(rows.slice(from, i + 1));
+    body.v.push(...part.v);
+    body.t.push(...part.t.map(([p, q, r]): [number, number, number] => [p + o, q + o, r + o]));
+    from = i + 1;
+  }
   c.shell(body, 'body');
   const flank = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 0, p.map(([z, y]): P2 => [y, z]), rank, tone, closed);
   const top = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 1, p, rank, tone, closed);
@@ -107,44 +125,44 @@ export function porsche917K(): CarDrawing {
   front([[0.42, 0.225], [0.47, 0.24], [0.56, 0.24], [0.61, 0.225], [0.61, 0.185], [0.56, 0.155], [0.47, 0.15], [0.42, 0.165]], 1, true);
 
   // lower edges and openings
-  const lower = rows.map((r): V3 => [r[7][0] + 0.003, r[7][1], r[7][2]]);
+  const lower = rows.map((r): V3 => [r[7][0] + 0.01, r[7][1], r[7][2]]);
   const within = (from: number, to: number): V3[] => lower.filter((p) => p[2] <= from + 1e-6 && p[2] >= to - 1e-6);
   draw(within(fore, back - 0.01), 1);
   draw(within(back, open).slice(1, -1), 1);
   draw(within(open, -2), 1);
 
   // ---- bonnet: lamp covers, radiator outlet, panel, small ducts; louvres over the wheels
-  top([[0.6, 1.995], [0.555, 1.93], [0.54, 1.83], [0.55, 1.72], [0.595, 1.635], [0.66, 1.59], [0.74, 1.585], [0.81, 1.62], [0.855, 1.7], [0.875, 1.8], [0.865, 1.9], [0.82, 1.965], [0.74, 2.005], [0.66, 2.015]], 1, 'glass', true);
+  top(smooth<P2>([[0.6, 1.995], [0.545, 1.88], [0.55, 1.72], [0.6, 1.63], [0.69, 1.58], [0.79, 1.605], [0.855, 1.7], [0.875, 1.81], [0.85, 1.93], [0.74, 2.005]], 2, true), 1, 'glass', true);
   top([[0, 1.67], [0.37, 1.67], [0.37, 1.72], [0, 1.72]], 1);
   top([[0, 1.94], [0.4, 1.94], [0.43, 1.45], [0, 1.45]], 2);
   top([[0.44, 1.79], [0.52, 1.79], [0.49, 1.88]], 2, 'body', true);
   for (let i = 0; i < 4; i++) top([[0.62, 0.98 + i * 0.055], [0.86, 0.98 + i * 0.055]], 3);
 
   // ---- cabin: a bubble far forward, its screen bent right round
-  const screen: V3[][] = [
+  const screen = ([
     [[0, 0.925, 0.62], [0.1, 0.92, 0.605], [0.2, 0.907, 0.56], [0.27, 0.89, 0.49], [0.3, 0.875, 0.42]],
     [[0, 0.775, 1.03], [0.16, 0.765, 0.99], [0.31, 0.76, 0.85], [0.405, 0.77, 0.64], [0.435, 0.775, 0.43]],
     [[0, 0.545, 1.36], [0.22, 0.56, 1.3], [0.42, 0.61, 1.05], [0.505, 0.65, 0.74], [0.54, 0.68, 0.45]],
-  ];
+  ] as V3[][]).map((r) => smooth(r, 2));
   c.shell(joined(screen), 'glass');
-  const roof = joined([screen[0], [[0, 0.94, 0.25], [0.1, 0.938, 0.25], [0.2, 0.925, 0.25], [0.27, 0.903, 0.25], [0.302, 0.885, 0.25]], [[0, 0.938, 0], [0.1, 0.934, 0], [0.2, 0.925, 0], [0.27, 0.9, 0], [0.302, 0.885, 0]]]);
+  const roof = joined([screen[0].filter((_, i) => i % 2 === 0), [[0, 0.94, 0.25], [0.1, 0.938, 0.25], [0.2, 0.925, 0.25], [0.27, 0.903, 0.25], [0.302, 0.885, 0.25]], [[0, 0.938, 0], [0.1, 0.934, 0], [0.2, 0.925, 0], [0.27, 0.9, 0], [0.302, 0.885, 0]]]);
   c.shell(roof, 'body');
-  const side = joined([screen.map((r) => r[4]), [[0.302, 0.885, 0], [0.445, 0.79, 0], [0.552, 0.69, 0]]]);
+  const side = joined([screen.map((r) => r[8]), [[0.302, 0.885, 0.25], [0.441, 0.785, 0.25], [0.547, 0.685, 0.25]], [[0.302, 0.885, 0], [0.445, 0.79, 0], [0.552, 0.69, 0]]]);
   c.shell(side, 'body');
-  draw([...screen[0], screen[1][4], ...[...screen[2]].reverse()].map(([x, y, z]): V3 => [x, y + 0.004, z]), 1, 'glass');
+  draw([...screen[0], screen[1][8], ...[...screen[2]].reverse()].map(([x, y, z]): V3 => [x, y + 0.004, z]), 1, 'glass');
   lay(side, 0, ([[0.4, 0.86], [0.08, 0.865], [0.06, 0.85], [0.06, 0.72], [0.08, 0.705], [0.4, 0.705]] as P2[]).map(([z, y]): P2 => [y, z]), 1, 'glass', true);
   // the door, cut into the roof
   lay(roof, 1, [[0.16, 0.6], [0.16, 0.02], [0.3, 0.02]], 2);
   lay(side, 0, [[0.88, 0.015], [0.695, 0.015]], 2);
-  flank([[0.62, 0.66], [0.64, 0.5], [0.58, 0.3], [0.56, 0.2], [0.015, 0.2], [0.015, 0.68]], 1);
+  flank([...smooth<P2>([[0.6, 0.66], [0.635, 0.52], [0.61, 0.36], [0.56, 0.2]], 3), [0.015, 0.2], [0.015, 0.431], [0.015, 0.626], [0.015, 0.68]], 1);
 
   // ---- tail: the two decks, the channel, the engine under its opening with the fan
   const edge = (j: number, from: number): V3[] => rows.map((r): V3 => [r[j][0], r[j][1] + 0.004, r[j][2]]).filter((p) => p[2] <= from);
   draw(edge(2, 0), 1);
-  draw([...([[0.74, 0], [0.8, -0.2], [0.87, -0.36]] as P2[]).map(([x, z]) => touch(body, 1, x, z)!), ...edge(5, -0.45)], 1);
+  draw(edge(5, -0.45), 1);
   draw([[0, 0.739, -1.988], [0.28, 0.734, -1.988], ...rows[rows.length - 1].slice(2).map(([x, y, z]): V3 => [x, y, z - 0.003])], 1);
   // under the lip each deck is closed down to the level of the channel
-  const lip = rows[rows.length - 1].slice(2), foot = lip.map(([x], j): V3 => (j > 4 ? lip[5] : [x, 0.75, -1.93]));
+  const lip = rows[rows.length - 1].slice(2), foot = lip.map(([x], j): V3 => (j > 4 ? lip[5] : [x, 0.75, j > 3 ? lip[5][2] - 0.01 : -1.93]));
   c.shell(joined([lip, foot]), 'body');
   draw([[0.28, 0.734, -1.985], ...foot.slice(1).map(([x, y, z]): V3 => [x, y, z - 0.004])], 2);
   draw([[0.28, 0.735, -1.9], [0.28, 0.79, -AXLE], [0.28, 0.82, -0.92]], 2);
@@ -188,7 +206,7 @@ export function porsche917K(): CarDrawing {
     shells: c.shells, lines: c.lines,
     lamps: {
       head: [spot(0.735, 1.72, 0.075), spot(0.68, 1.885, 0.06)],
-      tail: [[[0.38, 0.6, -1.93], [0.52, 0.6, -1.93], [0.52, 0.67, -1.93], [0.38, 0.67, -1.93]]],
+      tail: [[[0.36, 0.6, -1.93], [0.49, 0.6, -1.93], [0.49, 0.67, -1.93], [0.36, 0.67, -1.93]]],
       reverse: [],
       beam: [0.45, 1.8],
     },
