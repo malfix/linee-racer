@@ -171,19 +171,19 @@ describe('opponents', () => {
   });
 
   it('what it takes to win: a tidy, unhurried driver wins on FACILE from the back of the grid, and not on MEDIO', () => {
-    // the stand-in: the autopilot at 55% of the limit, braking early (a lap about a quarter off the limit),
+    // the stand-in: the autopilot at 62% of the limit, braking early (a lap a good quarter off the limit: 28%),
     // entered as a driver of the field so that it sees the traffic like the others
     const race = (level: Difficulty) => {
       const field = newField(1, level, LINE_UP, F40);
       const me = field.player;
       me.ai = new Autopilot(field.track);
-      me.ai.aggression = 0.55;
+      me.ai.aggression = 0.62;
       me.ai.braking = 0.6;
       runRace(field, {});
       return { pos: field.standings().indexOf(me) + 1, t: me.finished!, field };
     };
     const easy = race('facile'), medium = race('medio'), hard = race('difficile'), expert = race('esperto');
-    console.log(`stand-in at 0.55: easy P${easy.pos} (${easy.t.toFixed(1)} s) · medium P${medium.pos} · hard P${hard.pos}`);
+    console.log(`stand-in at 0.62: easy P${easy.pos} (${easy.t.toFixed(1)} s) · medium P${medium.pos} · hard P${hard.pos}`);
     expect(easy.pos).toBe(1);
     // on MEDIO that pace is slower than everybody's: it takes better laps than these
     expect(medium.pos).toBe(4);

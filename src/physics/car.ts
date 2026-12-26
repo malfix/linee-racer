@@ -91,9 +91,9 @@ export interface CarParams {
   engineBrake: number;
 
   diff: DiffType;
-  /** LSD: locking torque always available (Nm) */
+  /** LSD: locking torque always available, the difference |ML - MR| between the two wheels (Nm) */
   lsdPreload: number;
-  /** LSD: extra locking torque per Nm of drive torque */
+  /** LSD: locking value S = |ML - MR| / (ML + MR), added to the preload: 0.35 = 35% (road units are 25-50%) */
   lsdRamp: number;
   /** driven wheels */
   drive: 'RWD' | 'FWD' | 'AWD';
@@ -114,6 +114,33 @@ export interface CarParams {
   offroadGrip: number;
   /** grip multiplier while braking (late-braking skill); 1 = none */
   brakeGrip: number;
+}
+
+/**
+ * Most torque a limited-slip differential can move from one wheel to the other (Nm).
+ * Its data are the DIFFERENCE between the two wheels, as locking values are published:
+ * moving x takes x from one side and gives x to the other, a difference of 2x.
+ */
+export function lsdTransfer(p: Pick<CarParams, 'lsdPreload' | 'lsdRamp'>, axleTorque: number): number {
+  return 0.5 * (p.lsdPreload + p.lsdRamp * Math.abs(axleTorque));
+}
+
+/**
+ * Torque of the left and right wheel of a driven axle from the torque of the axle and the
+ * speeds of the two wheels (rad/s). `kMax`: stiffest coupling the time step can hold (Nm per rad/s).
+ */
+export function splitAxleTorque(
+  p: Pick<CarParams, 'diff' | 'lsdPreload' | 'lsdRamp'>, t: number, omegaL: number, omegaR: number, kMax = Infinity,
+): [number, number] {
+  if (p.diff === 'aperto') return [t / 2, t / 2];
+  // torque flows from the faster to the slower wheel
+  const locked = p.diff === 'bloccato';
+  let moved = Math.min(locked ? 800 : 400, kMax) * (omegaR - omegaL);
+  if (!locked) {
+    const cap = lsdTransfer(p, t);
+    moved = Math.max(-cap, Math.min(cap, moved));
+  }
+  return [t / 2 + moved, t / 2 - moved];
 }
 
 export const DEFAULT_CAR: CarParams = {
@@ -742,22 +769,9 @@ export class Car {
     // wheels it joins. Light wheels (Mini: 0.52 kg m2) with the old fixed 800 Nm s/rad
     // diverged to NaN in two seconds; half the limit removes the speed difference in one step
     const kMax = (0.5 * (clutchIn ? drivenInertia : p.wheelInertia)) / dt;
-    const axleDiff = (t: number, wl: Wheel, wr: Wheel): [number, number] => {
-      let l = t / 2, r = t / 2;
-      // only a driven axle has a differential to limit or lock
-      if (p.diff !== 'aperto' && wl.driven) {
-        // torque flows from the faster to the slower wheel
-        const locked = p.diff === 'bloccato';
-        const k = Math.min(locked ? 800 : 400, kMax); // Nm per rad/s
-        let bias = k * (wr.omega - wl.omega);
-        if (!locked) {
-          const cap = p.lsdPreload + p.lsdRamp * Math.abs(t);
-          bias = Math.max(-cap, Math.min(cap, bias));
-        }
-        l += bias; r -= bias;
-      }
-      return [l, r];
-    };
+    // only a driven axle has a differential to limit or lock
+    const axleDiff = (t: number, wl: Wheel, wr: Wheel): [number, number] =>
+      wl.driven ? splitAxleTorque(p, t, wl.omega, wr.omega, kMax) : [t / 2, t / 2];
     const driveTorque = [...axleDiff(tFront, FLw, FRw), ...axleDiff(tRear, RL, RR)];
 
     // ---------- suspension: wheel loads come from springs, dampers, anti-roll bars ----------

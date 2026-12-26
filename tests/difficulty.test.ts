@@ -81,7 +81,7 @@ describe('difficulty levels', () => {
     ['spa', 'porsche-956'],
     ['suzuka', 'shelby-cobra-427'],
     ['monaco', 'ferrari-f2004'],
-  ])('the car to beat at %s with the %s: hard within 6.5% of the limit, expert within 5.7%, both clean', (trackKey, carId) => {
+  ])('the car to beat at %s with the %s: hard within 6.7% of the limit, expert within 5.9%, both clean', (trackKey, carId) => {
     const track = new Track(TRACKS.find((t) => t.key === trackKey)!.data);
     const car = CARS.find((c) => c.id === carId)!;
     const limit = limitLap(car.params, track);
@@ -91,8 +91,10 @@ describe('difficulty levels', () => {
     expect(hard.clean).toBe(true);
     expect(expert.clean).toBe(true);
     expect(hard.lap).toBeGreaterThan(expert.lap);
-    expect(hard.lap / limit).toBeLessThan(1.065);
+    // measured 6.2% and 5.6% with a limited-slip differential that locked twice what it should; the limit gains a little
+    // more than the driver from the right one (F2004 at Monaco: limit 80.1 -> 79.0 s, hard 85.1 -> 84.2 s)
+    expect(hard.lap / limit).toBeLessThan(1.067);
     expect(expert.lap / limit).toBeGreaterThan(1);
-    expect(expert.lap / limit).toBeLessThan(1.057);
+    expect(expert.lap / limit).toBeLessThan(1.059);
   });
 });
