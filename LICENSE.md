@@ -59,6 +59,16 @@ wheels, badges and lettering left out, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "[FREE] BMW M3 E30" by Martin Trafas.** The line model of the
+BMW M3 E30 (`src/data/carLines/bmw-m3-e30.json`) is derived from the 3D model
+"[FREE] BMW M3 E30"
+(https://sketchfab.com/3d-models/free-bmw-m3-e30-ac3c7013434e403e8faff87948caf422)
+by Martin Trafas (https://sketchfab.com/Bexxie), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badges,
+lettering, exhaust and the lip of the rear wing left out, wing and mirrors drawn
+again, sills straightened, reduced to a low-poly surface and a few lines, and scaled to the
+published size of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Ferrari 250 GTO 1962" by Jayakrishnan Marath.** The line model
 of the Ferrari 250 GTO (`src/data/carLines/ferrari-250-gto.json`) is derived
 from the 3D model "Ferrari 250 GTO 1962"
