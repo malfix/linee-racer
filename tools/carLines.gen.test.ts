@@ -19,6 +19,7 @@ import { draw, fitToCar, mirrored, patched, reshaped, splitParts, studio, turned
 import { readGltf } from './carLines/gltf';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { MINI } from './carLines/mini-cooper-s';
+import { porsche956 } from './carLines/porsche-956';
 import { viewSheet } from './carLines/png';
 
 /**
@@ -37,7 +38,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
   { recipe: RS6, folder: 'rs6' },
 ];
-const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90, ferrariF40];
+const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90, ferrariF40, porsche956];
 
 const write = (c: CarDrawing): void => {
   const file = encode(c), text = JSON.stringify(file) + '\n';
