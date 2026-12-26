@@ -39,6 +39,16 @@ wheels and textures left out, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "Fiat 500 - 1970 Model" by Parsa Farvadian.** The line model of
+the Fiat 500 F (`src/data/carLines/fiat-500.json`) is derived from the 3D model
+"Fiat 500 - 1970 Model"
+(https://sketchfab.com/3d-models/fiat-500-1970-model-213cd126fcd744809fb7996eb88366f5)
+by Parsa Farvadian (https://sketchfab.com/parsafarvadian), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badge, number plate and door handles left out, folding roof added,
+reduced to a low-poly surface and a few lines, and scaled to the published size
+of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Ferrari Testarossa 84 Low Poly" by kekis69.** The line model of
 the Ferrari Testarossa (`src/data/carLines/ferrari-testarossa.json`) is derived
 from the 3D model "Ferrari Testarossa 84 Low Poly"

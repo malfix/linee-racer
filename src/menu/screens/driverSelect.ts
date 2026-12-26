@@ -7,12 +7,13 @@ import { esc } from '../../util/html';
 import { KEYS } from '../../storage/keys';
 import { putItem } from '../../storage/store';
 import { lastDriver } from '../lastChoice';
+import { seconds } from './shared';
 import type { MenuContext } from '../context';
 
 // ---------------- driver selection ----------------
 const METRICS: Partial<Record<keyof CarPerformance, { label: string; fmt: (v: number) => string }>> = {
   lateralG: { label: 'TENUTA LATERALE', fmt: (v) => `${v.toFixed(2)} G` },
-  zeroTo100: { label: '0-100 KM/H', fmt: (v) => `${v.toFixed(2)} S` },
+  zeroTo100: { label: '0-100 KM/H', fmt: (v) => seconds(v, 2) },
   topSpeed: { label: 'VELOCITÀ MAX', fmt: (v) => `${v.toFixed(0)} KM/H` },
   brake100: { label: 'FRENATA 100-0', fmt: (v) => `${v.toFixed(1)} M` },
   massKg: { label: 'PESO', fmt: (v) => `${v.toFixed(0)} KG` },

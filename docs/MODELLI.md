@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -122,6 +122,10 @@ base di fotografie; la targa rientra con `shape`, specchietti e alettone sono ri
 `lamborghini-countach.ts`: è la LP 400 del 1974. Il modello ha i fari alzati (qui chiusi da un coperchio piano), gli archi
 bassi sulle gomme e il tetto 2 cm sotto le prese d'aria (alzati con `shape`) e specchietti grandi: questi, e le due prese d'aria ai lati del motore, sono rifatti con `extra`.
 Di notte la luce parte dalle lenti fisse nel muso, perché i fari a scomparsa restano chiusi.
+
+`fiat-500.ts`: è la 500 F del 1968-1972. Gli archi del modello sono più larghi della parete che lo strumento mette
+dietro le ruote: due `patch` la allargano, o la superficie si buca da un lato all'altro. Il tetto apribile, che nel
+modello non c'è, è una linea `laid` presa dalle fotografie.
 
 ## A mano (`tools/carLines/build.ts`)
 

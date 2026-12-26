@@ -10,7 +10,7 @@ export interface CarPerformance {
   massKg: number;
   /** % of weight on the front axle */
   frontWeight: number;
-  /** s */
+  /** s, NaN when the car never gets there */
   zeroTo100: number;
   /** s (NaN if the car can't reach 200) */
   zeroTo200: number;

@@ -198,7 +198,7 @@ function showInfo() {
     s && ['Gomme', `${esc(s.tyres)} <small>(${esc(s.tyreClass)})</small>`],
     s && ['Freni · aiuti', `${esc(s.brakes)} · ${esc(s.aids)}`],
     s && ['Aerodinamica', esc(s.aero)],
-    ['0-100 km/h', decl(`${m.zeroTo100.toFixed(1)} s`, s && `${s.real0100} s`)],
+    ['0-100 km/h', decl(m.zeroTo100 == null ? '—' : `${m.zeroTo100.toFixed(1)} s`, s && (s.real0100 == null ? '—' : `${s.real0100} s`))],
     ['0-200 km/h', m.zeroTo200 == null ? '—' : `${m.zeroTo200.toFixed(1)} s`],
     ['Velocità max', decl(`${m.vmax} km/h`, s && `${s.realVmax}`)],
     ['Frenata 100-0', `${m.brake100.toFixed(1)} m`],

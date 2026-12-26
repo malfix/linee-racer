@@ -26,7 +26,9 @@ describe('docs/AUTO.md', () => {
     expect(rows.length).toBe(CARS.length);
     for (const c of CARS) expect(rows.some((r) => r.startsWith(`| ${c.name} |`)), c.name).toBe(true);
     // every car has a measured lap on the two garage tracks
-    for (const r of rows) expect(r).not.toContain('—');
+    for (const r of rows) expect(r.split(' | ').slice(-2).join(), r).not.toContain('—');
+    // the 0-100 the makers never gave is a dash, not a figure
+    expect(rows.find((r) => r.startsWith('| Fiat 500 F |'))).toMatch(/\| [\d.]+ \(—\) \|/);
     const before = 'intro\n\n';
     expect(withCarsSection(`${before}${CARS_HEADING}\nold table\n`)).toBe(before + carsSection());
     expect(() => withCarsSection('no heading here')).toThrow();

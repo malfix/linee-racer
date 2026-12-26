@@ -41,12 +41,13 @@ describe('race formats', () => {
     expect(Math.min(...three)).toBeGreaterThanOrEqual(9);
   });
 
-  it('no race is endless, not even with a locked car slower than the free ones (the Defender)', () => {
+  it('no race is endless, not even with a locked car slower than the free ones (the Fiat 500)', () => {
     const slowest = carRecord(carById(GARAGE[0].id)).laps;
     for (const t of TRACKS) {
       const ref = slowest[t.key].lap!;
-      expect(raceMinutes(1, ref), t.key).toBeLessThanOrEqual(6);
-      expect(raceMinutes(RACE_LAPS[RACE_LAPS.length - 1], ref), t.key).toBeLessThanOrEqual(30);
+      // a lap of Spa is 5:21 in the Fiat 500: one lap, the shortest race there is, takes 7 minutes, and the longest 36
+      expect(raceMinutes(1, ref), t.key).toBeLessThanOrEqual(7);
+      expect(raceMinutes(RACE_LAPS[RACE_LAPS.length - 1], ref), t.key).toBeLessThanOrEqual(36);
       // a round of a championship keeps its length: fewer laps, not more minutes
       expect(raceMinutes(lapsForMinutes(ROUND_MINUTES, ref), ref), t.key).toBeLessThanOrEqual(8);
     }
