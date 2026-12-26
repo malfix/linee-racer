@@ -18,6 +18,7 @@ import { GTO } from './carLines/ferrari-250-gto';
 import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, stripped, studio, turned, type Recipe } from './carLines/fromModel';
+import { GT40 } from './carLines/ford-gt40-mk2';
 import { readGltf } from './carLines/gltf';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
@@ -59,6 +60,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' },
   { recipe: R34, folder: 'r34' }, { recipe: SUPRA, folder: 'supra' }, { recipe: RX7, folder: 'mazda-rx-7-fd' },
   { recipe: NSX, folder: 'nsx' }, { recipe: AMG_ONE, folder: 'amg-one' }, { recipe: NEVERA, folder: 'rimac-nevera' },
+  { recipe: GT40, folder: 'gt40' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
