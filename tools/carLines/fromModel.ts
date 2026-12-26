@@ -18,12 +18,16 @@ export interface Recipe {
   byPart?: boolean;
   /** pieces the model does not name: the triangles of `of` whose middle is in this box of the car's frame (m, x on either side) get the name `as` */
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
+  /** flat pieces added to the model, on both sides, to close an opening too wide to `fill`: corners in the car's frame, in order round the edge */
+  patch?: { as: string; corners: V3[] }[];
   /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
   fromRight?: boolean;
   /** materials that are not drawn at all: the interior, the wheels (the game has its own) */
   discard: RegExp;
   /** materials measured for the length (all by default) and the width of the car (without mirrors and arch trims) */
   widthOf: RegExp;
+  /** materials measured for the height, when those of the width do not reach the roof */
+  heightOf?: RegExp;
   /** materials of the tyres: they say where the axles and the ground are */
   tyres: RegExp;
   /** parts with a surface of their own instead of being melted into the body: bumpers, mirrors */
@@ -56,9 +60,10 @@ export interface Dims { length: number; width: number; height: number; wheelbase
 export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
 
 /** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
-export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'heightOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
   const tyres = bounds(pick(s, r.tyres).pos);
   const all = bounds(s.pos), body = bounds(pick(s, r.widthOf).pos);
+  const roof = r.heightOf ? bounds(pick(s, r.heightOf).pos).hi[1] : body.hi[1];
   // axles: the tyres of the front half and of the back half
   const tp = pick(s, r.tyres).pos;
   const mid = (tyres.lo[2] + tyres.hi[2]) / 2;
@@ -69,7 +74,7 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard
   };
   const zF = zs(true), zR = zs(false), ground = tyres.lo[1];
   // the wheelbase decides the scale along the car: the wheels must sit in their arches
-  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (body.hi[1] - ground), d.length / (all.hi[2] - all.lo[2])];
+  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (roof - ground), d.length / (all.hi[2] - all.lo[2])];
   const uniform = (scale[1] + scale[2]) / 2;
   const x0 = (body.lo[0] + body.hi[0]) / 2, z0 = (zF + zR) / 2;
   const wb = (zF - zR) * scale[2];
@@ -106,6 +111,20 @@ export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
     }
   }
   return { pos: s.pos, mat, names };
+}
+
+/** add the recipe's flat pieces, one on each side */
+export function patched(s: Soup, pieces: NonNullable<Recipe['patch']>): Soup {
+  const pos = [...s.pos], mat = [...s.mat], names = [...s.names];
+  for (const { as, corners } of pieces) {
+    let id = names.indexOf(as);
+    if (id < 0) id = names.push(as) - 1;
+    for (const side of [1, -1]) for (let i = 2; i < corners.length; i++) {
+      for (const p of [corners[0], corners[i - 1], corners[i]]) pos.push(p[0] * side, p[1], p[2]);
+      mat.push(id);
+    }
+  }
+  return { pos: Float32Array.from(pos), mat: Uint16Array.from(mat), names };
 }
 
 /** the car seen in a mirror: left and right change places, the triangles keep facing outwards */

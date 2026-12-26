@@ -124,6 +124,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
     trait: 'Balance and mid engine',
     description: 'The supercar for every day, with Senna among its testers. Mid-mounted VTEC V6, aluminium monocoque: balanced and predictable at the limit.',
   },
+  'ferrari-348-tb': {
+    trait: 'Mid engine and quick reactions',
+    description: 'A V8 set lengthways with a transverse gearbox, mounted low behind the cabin: the centre of gravity is lower than in the 328. The strakes along the sides feed air to the radiators, and the engine sings up to 7,500 rpm. Short wheelbase: lift off in a corner and the rear moves.',
+    notes: '1989 European version. 1,393 kg dry: 1,500 kg ready to drive in the simulation. Real ratios: 3.21 first, 0.86 fifth, 3.56 final drive. Some sources give 255/50 for the rear tyres. Drag coefficient, weight distribution, frontal area, front overhang and centre of gravity height: estimated.',
+  },
   'bmw-m3-e30': {
     trait: 'Agility and predictable handling',
     description: 'Born to homologate the touring car: a racing four-cylinder, limited-slip differential, dog-leg first gear. Little power, but you can use all of it.',
