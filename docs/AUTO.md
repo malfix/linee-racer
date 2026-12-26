@@ -17,7 +17,7 @@ punteggi e tempi sul giro escono dalla simulazione.
    dicono che cosa manca.
 2. `CARS=<id> npm run cars:data` scrive le sue misure in `src/data/carData/<id>.json`.
 3. `npm run cars:docs` aggiorna la tabella qui sotto e i numeri nei documenti.
-4. Se ha un disegno a linee: [MODELLI.md](MODELLI.md).
+4. Il disegno a linee, che tutte le auto hanno: [MODELLI.md](MODELLI.md). Finché manca, il gioco usa la sagoma della scheda.
 
 Non ci sono elenchi da aggiornare: il posto nel garage, il costo delle auto, le classi dei
 campionati e le classifiche si ricavano dai file. Due rami che aggiungono auto diverse
@@ -31,7 +31,7 @@ La build (`tools/carPlugin.ts`, con `src/realCars/pack.ts`) trasforma quei file 
 |---|---|---|
 | **indice**: id, nome, anno, categoria, giri a Monaco e Monza (`src/carIndex.ts`) | con il codice iniziale | circa 50 byte per auto |
 | **un file per auto**: scheda, sagoma, colore, testi, misure (`src/carFiles.ts`) | quando si mostra o si guida | circa 1,5 kB |
-| **disegno a linee**, per chi ce l'ha (`src/render/lineModels.ts`) | con l'auto | 4-6 kB |
+| **disegno a linee**, uno per auto (`src/render/lineModels.ts`) | con l'auto | 4-6 kB |
 | **tabella dei giri** di tutte le auto su tutte le piste | classifiche e iscrizione a un campionato | circa 0,1 kB per auto |
 | **crediti** dei modelli 3D | schermata CREDITI | meno di 1 kB |
 
@@ -178,6 +178,11 @@ su quella pista.
 - **Audi Sport quattro S1 E2**: carreggiata (1,51 m, contro 1,465 davanti e 1,502 dietro) e sbalzo anteriore (1,15 m) sono da rivedere, alla stessa revisione.
 - **Mitsubishi Lancer Evolution VI T.M.E.**: lo sbalzo anteriore (0,93 m) è da rivedere, alla stessa revisione.
 - **Lotus Elise S1**: l'altezza (1,202 m, contro 1,148 in un'altra fonte) è da rivedere, alla stessa revisione.
+- **Chevrolet Corvette C8 Z06**: l'altezza (1,226 m, contro 1,234 pubblicati) è da rivedere, alla stessa revisione.
+- **Dodge Challenger Hellcat Redeye**: lunghezza (5,027 m), passo (2,946 m), carreggiata (1,64 m), sbalzo anteriore (1,06 m, contro circa 0,98 sulle fotografie) e massa (2.030 kg) sono da rivedere, alla stessa revisione.
+- **Peugeot 905 Evo 1 Bis**: larghezza e altezza (1,98 x 1,03 m, contro 1,96 x 1,04 pubblicati), carreggiata (1,60 m) e sbalzo anteriore (1,10 m) sono da rivedere, alla stessa revisione.
+- **Tesla Model S Plaid**: sbalzo anteriore (0,98 m, contro 0,961 pubblicati) e carreggiata (1,68 m) sono da rivedere, alla stessa revisione.
+- **Koenigsegg Agera RS**: lo sbalzo anteriore (0,98 m, contro circa 0,885 misurati sulle fotografie) è da rivedere, alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 

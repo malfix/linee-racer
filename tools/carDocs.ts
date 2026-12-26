@@ -15,7 +15,6 @@ import { catalogueByCategory } from '../src/realCars/catalogue';
 import { carRecord } from '../src/carData';
 import { CHAMPIONSHIPS, classCars } from '../src/championship/series';
 import { CAR_COST, FREE_CARS, GARAGE, raceMultiplier } from '../src/garage';
-import { hasLineModel } from '../src/render/lineModels';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 
@@ -38,11 +37,8 @@ export const COUNTED_DOCS = ['README.md', 'README.it.md', 'docs/AUTO.md', 'docs/
 export function docCounts(): Record<string, string> {
   const locked = GARAGE.length - FREE_CARS, total = locked * CAR_COST;
   const avgKm = TRACKS.reduce((sum, t) => sum + new Track(t.data).length / 1000, 0) / TRACKS.length;
-  const drawn = GARAGE.filter((c) => hasLineModel(c.id)).length;
   return {
     cars: String(GARAGE.length),
-    drawn: String(drawn),
-    plain: String(GARAGE.length - drawn),
     cost: String(CAR_COST),
     total: String(total),
     // one lap at a time on the average circuit, and races of three laps won on MEDIO

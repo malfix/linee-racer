@@ -1,9 +1,10 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->48<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->8<!--/-->) hanno la
-forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
-disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
+Tutte le <!--n:cars-->56<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
+(`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
+un'auto nuova che non ha ancora il disegno. Lo stesso file del disegno
+mostra l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
 
 ## Il formato
