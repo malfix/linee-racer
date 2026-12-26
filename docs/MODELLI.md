@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->10<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->46<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->14<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->42<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -119,6 +119,15 @@ perché la lunghezza entra negli urti e cambierebbe i tempi.
 trasversali con il bordo inferiore che segue i passaruota, abitacolo e portellone come
 seconda superficie. Le quote vengono dalle fotografie: dalle ruote, di cui si sanno passo,
 carreggiata e diametro, si ricava la posizione della fotocamera, e da quella i punti.
+
+`mercedes-300sl.ts` è curva e fatta a mano allo stesso modo: misure pubblicate, larghezze
+giudicate dalle fotografie e, per la posizione delle parti lungo l'auto, una vista di lato
+di pubblico dominio letta a occhio.
+
+`mercedes-g63-6x6.ts` è fatta di piani come il Defender, senza modello: misure pubblicate, e il resto
+letto sulle fotografie. È l'unica a sei ruote: il file del disegno non le contiene, la forma
+dell'auto dice dove sono i due assi posteriori (`extraAxles`), e quello unico della fisica,
+a metà tra i due, non si disegna.
 
 ## Aggiungere un disegno
 

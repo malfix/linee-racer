@@ -141,6 +141,10 @@ su quella pista.
   vectoring non è simulato.
 - **Mercedes G 63 6x6**: il terzo asse è disegnato, ma la fisica usa 2 assi con un passo
   equivalente (3,67 m).
+- **Volkswagen Golf GTI Mk1**: la scheda dice 3,705 m di lunghezza contro i 3,725 pubblicati da
+  Volkswagen (il disegno a linee usa questi ultimi), e anche la carreggiata (1,37 m) è da rivedere.
+  Lasciati così apposta fino alla prossima revisione dei dati: la fisica li legge, e i tempi sul giro
+  cambierebbero.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 

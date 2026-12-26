@@ -5,6 +5,7 @@ import perf from '../tools/perf.mjs?raw';
 import { CARS, carById, REAL_CARS } from '../src/realCars/catalogue';
 import { translateText } from '../src/i18n';
 import { lineModelSvg } from '../src/menu/carDrawing';
+import { drawCar } from '../src/render/lineDrawing';
 import { Car } from '../src/physics/car';
 import { packCars } from '../src/realCars/pack';
 import { LoftCarModel } from '../src/render/carLoft';
@@ -179,6 +180,43 @@ describe('line models in the race', () => {
       return { id: c.id, segments: cost(m).segments };
     }).sort((x, y) => y.segments - x.segments);
     expect(/monaco-heavy.*\?\? '([^']+)'/.exec(perf)?.[1], near.slice(0, 4).map((c) => `${c.id} ${c.segments}`).join(', ')).toBe(near[0].id);
+  });
+  describe('six wheels (mercedes-g63-6x6)', () => {
+    const id = 'mercedes-g63-6x6', c = carById(id);
+    /** centre (world), turn and lines of the wheels that are seen */
+    const wheels = (m: LoftCarModel) => {
+      m.root.updateMatrixWorld(true);
+      return m.root.children.filter((o) => o.visible && o.children[0]?.type === 'Group' && o.children[0].children[0]?.type === 'Group')
+        .map((o) => ({ at: o.position, angle: o.children[0].rotation.x }));
+    };
+    it.each([['drawn from its model', true], ['before its model arrives', false]])('%s: three axles where the real ones are, on the ground, all turning', (_, drawn) => {
+      const car = new Car(c.params);
+      car.reset(0, 0, 0);
+      const m = new LoftCarModel(car, c.shape, { lines: drawn ? model(id) : null });
+      const w = wheels(m).filter((x) => Math.abs(x.at.x) > 0.5);
+      expect(w).toHaveLength(6);
+      const z = [...new Set(w.map((x) => +x.at.z.toFixed(3)))].sort((a, b) => b - a);
+      expect(z).toHaveLength(3);
+      expect(z[0] - z[1]).toBeCloseTo(3.12, 2);
+      expect(z[1] - z[2]).toBeCloseTo(1.1, 2);
+      // a road that climbs forward and to the left, wheels half a turn on
+      car.wheels.forEach((q) => { q.ground = 0.1 * q.x + 0.05 * q.y; q.angle = 1.3; });
+      m.update(car);
+      for (const q of wheels(m).filter((x) => Math.abs(x.at.x) > 0.5)) {
+        expect(q.angle).toBe(1.3);
+        expect(q.at.y).toBeCloseTo(0.1 * q.at.z + 0.05 * q.at.x + c.shape.wheels!.rR, 5);
+      }
+      m.updatePose({ x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, wheel: 2.1 });
+      for (const q of wheels(m)) expect(q.angle).toBe(2.1);
+    });
+    it('the menu draws the two rear axles, not the one of the physics', () => {
+      const m = model(id), s = { zF: 1.8, zR: -1.8, half: 0.9, rF: 0.47, rR: 0.47, wF: 0.3, wR: 0.3 };
+      const bare = { ...m, shells: [], lines: [], lamps: { ...m.lamps, head: [], tail: [] } };
+      const spans = (rears?: number[]) => { const x = drawCar(bare, { ...s, rears }, 0, 0).flatMap((l) => l.points.map((p) => p[0])); return [Math.min(...x), Math.max(...x.filter((v) => v < 0))]; };
+      expect(spans()[0]).toBeCloseTo(-1.8 - 0.47, 1);
+      expect(spans([-1.3, -2.4])[0]).toBeCloseTo(-2.4 - 0.47, 1);
+      expect(spans([-1.3, -2.4])[1]).toBeCloseTo(-1.3 + 0.47, 1);
+    });
   });
   it('a car whose model did not arrive is drawn as before', () => {
     const m = make('mini-cooper-s', null);
