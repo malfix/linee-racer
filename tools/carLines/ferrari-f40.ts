@@ -10,8 +10,9 @@ import type { V3 } from './views';
  * 335/35 ZR17) and from photographs: a camera was fitted to five of them (by
  * the wheels and the ends of the car) and the drawing laid over each, to move
  * what was out of place. The fits are off by about 10 pixels in 960, some
- * 3-5 cm on the car: that is how far the parts can be trusted. Left out: badges, number plate, inside, the
- * indicators beside the lamps, the mesh of the grilles.
+ * 3-5 cm on the car: that is how far the parts can be trusted. Left out:
+ * badges, number plate, inside, the indicators beside the lamps, the mesh of
+ * the grilles.
  *
  * The body is a grid: across it six points from the middle of the car to the
  * sill, along it one row of them for each place in BODY; round the wheels its
@@ -85,7 +86,7 @@ function touch(m: Mesh, axis: 0 | 1 | 2, a: number, b: number): V3 | null {
   }
   if (best === -Infinity) return null;
   const out: V3 = [0, 0, 0];
-  out[u] = a; out[v] = b; out[axis] = best + 0.004;
+  out[u] = a; out[v] = b; out[axis] = best + 0.005;
   return out;
 }
 
@@ -99,7 +100,7 @@ export function ferrariF40(): CarDrawing {
   const lay = (m: Mesh, axis: 0 | 1 | 2, p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => {
     const q = closed ? [...p, p[0]] : p, out: V3[] = [];
     q.forEach((b, i) => {
-      const a = q[Math.max(0, i - 1)], n = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.09)) : 1;
+      const a = q[Math.max(0, i - 1)], n = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.03)) : 1; // close steps: a longer one would cut under a ridge
       for (let k = 1; k <= n; k++) { const v = touch(m, axis, mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)); if (v) out.push(v); }
     });
     c.line(out, rank, tone);
@@ -184,14 +185,14 @@ export function ferrariF40(): CarDrawing {
   };
   const pillar = (k: number): V3 => [mix(eave[0][0], cowl[2][0], k) + 0.004, mix(eave[0][1], cowl[2][1], k), mix(eave[0][2], cowl[2][2], k) - 0.06];
   draw([pillar(0.94), pillar(0.1), pane(-0.02, 0.1), pane(-0.4, 0.12), pane(-0.4, 0.94), pane(-0.02, 0.96), pane(0.24, 0.96)], 1, 'glass', true);
-  draw([pane(-0.43, 0.12), pane(-0.56, 0.16), pane(-0.86, 0.86), pane(-0.43, 0.94)], 1, 'glass', true);
+  draw([pane(-0.43, 0.12), pane(-0.56, 0.16), pane(-0.86, 0.86), pane(-0.72, 0.89), pane(-0.43, 0.94)], 1, 'glass', true);
   // the cover: clear, with its two ranks of louvres
   const lid = (p: P2[], rank: Rank, closed = false): void => lay(cabin, 1, p, rank, 'glass', closed);
   lid([[0, -0.76], [0.5, -0.77], [0.555, -0.86], [0.575, -1.36], [0.5, -1.47], [0, -1.51]], 1);
-  [-0.86, -0.97, -1.08, -1.19, -1.3].forEach((z, i) => lid([[0.07, z], [0.45, z], [0.45, z - 0.045], [0.07, z - 0.045]], i % 2 ? 2 : 1, true));
+  for (const z of [-0.86, -0.97, -1.08, -1.19, -1.3]) lid([[0.07, z], [0.45, z], [0.45, z - 0.045], [0.07, z - 0.045]], 2, true);
 
   // ---- flank: door, ducts, slots
-  flank([[0.76, 0.745], [0.76, 0.225], [-0.2, 0.225], [-0.33, 0.33], [-0.395, 0.5], [-0.41, 0.745]], 1);
+  flank([[0.76, 0.745], [0.76, 0.225], [-0.2, 0.225], [-0.33, 0.33], [-0.395, 0.5], [-0.41, 0.735]], 1);
   flank([[-0.41, 0.735], [-0.565, 0.735], [-0.575, 0.6], [-0.4, 0.585]], 1);
   flank([[-0.4, 0.37], [-0.7, 0.395], [-0.67, 0.265]], 1, 'body', true);
   flank([[0.83, 0.74], [0.8, 0.45], [0.82, 0.2]], 2, 'trim');
@@ -213,19 +214,23 @@ export function ferrariF40(): CarDrawing {
     c.line([...p, p[0]], 1, 'chrome', x > 0);
   }
 
+  // the red reflectors in the bumper
+  draw([[0.62, 0.39, -2.088], [0.78, 0.39, -2.088], [0.78, 0.325, -2.08], [0.62, 0.325, -2.08]], 2, 'body', true);
+
   // the slots in the deck behind the cover
   for (const z of [-1.68, -1.76]) top([[0.24, z], [0.62, z]], 2);
 
   // ---- the wing: a blade across two uprights that are the flanks going on upwards
   const lean = (y: number): number => mix(0.862, 0.83, (y - 0.8) / 0.29);
-  const fin: P2[] = [[-1.5, 0.835], [-1.66, 0.88], [-1.75, 0.98], [-1.8, 1.095]];
+  const fin: P2[] = [[-1.5, 0.842], [-1.66, 0.88], [-1.75, 0.98], [-1.8, 1.095]];
   const outer = fin.map(([z, y]): V3 => [lean(y), y, z]), rear = fin.map(([, y]): V3 => [lean(y), y, -2.066]);
-  const inwards = (p: V3[]): V3[] => p.map(([x, y, z]): V3 => [x - 0.055, y, z]);
-  c.shell(joined([inwards(rear), inwards(outer), outer, rear, inwards(rear)]), 'body');
-  draw([...outer, rear[3], [0.86, 0.8, -2.066], [0.935, 0.7, -2.066], [0.955, 0.468, TAIL]], 1);
-  draw(inwards(outer), 2);
-  draw([inwards(rear)[3], inwards(rear)[0]], 1);
-  c.foil([0, 0.79].map((x) => ({ x, le: [-1.8, 1.08] as P2, te: [-2.07, 1.095] as P2, thick: 0.03 })), 1, 'body');
+  const moved = (p: V3[], by: number): V3[] => p.map(([x, y, z]): V3 => [x + by, y, z]), WIDE = -0.055;
+  c.shell(joined([moved(rear, WIDE), moved(outer, WIDE), outer, rear, moved(rear, WIDE)]), 'body');
+  // the lines stand a hair off the faces, or they would break up seen along them
+  draw([...moved([...outer, rear[3], [0.86, 0.8, -2.066], [0.935, 0.7, -2.066]], 0.004), [0.957, 0.468, TAIL]], 1);
+  draw(moved(outer, WIDE - 0.004), 2);
+  draw(moved([rear[3], rear[0]], WIDE - 0.004), 1);
+  c.foil([0, 0.83].map((x) => ({ x, le: [-1.8, 1.095] as P2, te: [-2.07, 1.095] as P2, thick: 0.03 })), 1, 'body');
 
   // ---- mirrors
   const glass: V3[] = [[0.835, 0.8, 0.52], [0.985, 0.805, 0.5], [0.99, 0.905, 0.5], [0.85, 0.91, 0.52]];
