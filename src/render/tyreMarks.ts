@@ -170,7 +170,8 @@ export class TyreMarks {
           float soft = 1.0 - smoothstep(0.7, 1.0, abs(vSide));
           float fine = 1.0 - smoothstep(0.12, 0.35, fwidth(vSide));
           float ribs = mix(0.5, 0.5 + 0.5 * cos(vSide * 9.42478), fine);
-          float a = vInk * soft * (${BODY.toFixed(2)} + ${RIBS.toFixed(2)} * ribs);
+          // (the ink held to 0..1: at the edge of a sliver it may run past what the corners carry, see src/render/elevation.ts)
+          float a = clamp(vInk, 0.0, 1.0) * soft * (${BODY.toFixed(2)} + ${RIBS.toFixed(2)} * ribs);
           vec4 k = mix(uRubber, uRut, step(0.5, vGrass));
           ${night ? 'k.rgb *= (1.0 - exp(-nlBeams(vNlPos))) * vec3(1.0, 0.95, 0.86); // lit as the road is (nightLight.roadMaterial)' : ''}
           // premultiplied: its own light, and the share of the road it hides

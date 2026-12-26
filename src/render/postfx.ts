@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
-import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 
 /**
  * Post-processing set-up shared by whoever draws the game through a composer
@@ -17,6 +16,36 @@ import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 
 /** samples of the scene target: 4 is smooth, and the most a phone GPU is sure to have */
 const MSAA_SAMPLES = 4;
+
+/**
+ * The brightest a pixel of the scene may be when it reaches the glow (linear,
+ * white paint = 1). The glow spreads what it is given over a wide disc: one
+ * broken pixel (infinite, or not a number) is a white flash over a good part
+ * of the picture, and a sudden flash can harm a photosensitive player. The
+ * shaders must not produce one (src/render/elevation.ts); this is the second
+ * barrier. Nothing the game draws is meant to be this bright: a brake lamp is
+ * 2.6, and the most seen where the lamps and the reflections of a far car pile
+ * up on one pixel of a wet road is about 15.
+ */
+export const SCENE_MAX = 16;
+
+/** the resolved scene on its way to the glow: as it is, but for broken pixels (not a number = black, infinite = SCENE_MAX) */
+export const SCENE_COPY = {
+  uniforms: { tDiffuse: { value: null as THREE.Texture | null } },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      gl_FragColor = vec4(mix(min(c.rgb, ${SCENE_MAX.toFixed(1)}), vec3(0.0), isnan(c.rgb)), c.a);
+    }`,
+};
 
 /**
  * Pixel ratio to render at. Multisampling a full retina target costs more
@@ -51,9 +80,9 @@ export class MsaaRenderPass extends Pass {
     this.target = new THREE.WebGLRenderTarget(Math.max(1, width), Math.max(1, height), { type: THREE.HalfFloatType, samples });
     this.target.texture.name = 'scene.msaa';
     this.copy = new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms),
-      vertexShader: CopyShader.vertexShader,
-      fragmentShader: CopyShader.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(SCENE_COPY.uniforms),
+      vertexShader: SCENE_COPY.vertexShader,
+      fragmentShader: SCENE_COPY.fragmentShader,
       depthTest: false,
       depthWrite: false,
     });

@@ -71,7 +71,12 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
         return 1.0 - min(d, 1.0);
       }
       void main() {
-        float fade = exp(-vDist / 900.0);
+        // With multisampling a pixel that a triangle only grazes is shaded at its centre, which may lie outside
+        // the triangle: on one seen edge-on far away, what the vertices carry then runs far past their own values.
+        // A distance far below zero made exp() overflow: one infinite pixel, which the glow spread into a white
+        // disc for a frame. So what comes in is held to what it can be on the ground.
+        float fade = exp(-max(vDist, 0.0) / 900.0);
+        float sea = clamp(vSea, 0.0, 1.0);
         vec3 c = vec3(0.0);
         if (uBase == 1) {
           c = uFill * (0.75 + 0.5 * fade);
@@ -98,8 +103,8 @@ export function groundMaterial(styleOrLook: ElevationStyle | ElevationLook, minH
           line *= smoothstep(0.002, 0.02, 1.0 - abs(n.y));
         }
         // the sea: dark blue, no lines on the water (black stays black)
-        if (uBase == 1) c = mix(c, uSea * (0.75 + 0.5 * fade), vSea);
-        line *= 1.0 - vSea;
+        if (uBase == 1) c = mix(c, uSea * (0.75 + 0.5 * fade), sea);
+        line *= 1.0 - sea;
         c = mix(c, uLine, line * (0.3 + 0.7 * fade));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
