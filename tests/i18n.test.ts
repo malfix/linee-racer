@@ -4,6 +4,7 @@ import { UI_EN } from '../src/i18n/uiEn';
 import { CARS, CARS_EN, carById } from '../src/realCars/catalogue';
 import { CIRCUITS } from '../src/track/circuits';
 import { DRIVERS } from '../src/drivers';
+import { SECTIONS } from '../src/menu/screens/settings';
 import { TRACKS } from '../src/tracks';
 
 const NUM = /\d+(?:[.,:]\d+)*/g;
@@ -108,6 +109,11 @@ describe('English interface', () => {
       ['MIGLIOR ARRIVO', 'BEST FINISH'],
     ];
     for (const [itx, en] of cases) expect(translateText(itx), itx).toBe(en);
+  });
+
+  it('every section of the settings has its English name and line', () => {
+    const known = new Map(UI_EN);
+    for (const { name, sub } of SECTIONS) for (const text of [name, sub]) expect(known.has(text), text).toBe(true);
   });
 
   it('spec lines read as English, not word by word', () => {

@@ -45,7 +45,7 @@ describe('a garage of any size', () => {
   beforeEach(() => { (globalThis as { localStorage?: Storage }).localStorage = memoryStore() as unknown as Storage; });
 
   it('the price of a car follows the number of cars: the whole garage asks for 1 to 1.5 times the 660 points of 54 cars', () => {
-    expect(carCost(54)).toBe(15);
+    expect([54, 70, 80, 90, 100, 124].map(carCost)).toEqual([15, 15, 13, 11, 10, 8]);
     for (let n = 54; n <= 250; n++) {
       const total = (n - FREE_CARS) * carCost(n);
       expect(total, `${n} cars`).toBeGreaterThanOrEqual(660);

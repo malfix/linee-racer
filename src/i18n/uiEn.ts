@@ -26,7 +26,7 @@ export const UI_EN: [string, string][] = [
   ['Fotografa una pista disegnata su carta', 'Photograph a track drawn on paper'],
   ['Gomme, freni, sospensioni, differenziale', 'Tyres, brakes, suspension, differential'],
   ['Cambio, controllo trazione, ABS, sterzo, joypad', 'Gearbox, traction control, ABS, steering, gamepad'],
-  ['Camera, rilievo, cielo, colori', 'Camera, terrain, sky, colours'],
+  ['Qualità, camera, rilievo, cielo, colori', 'Quality, camera, terrain, sky, colours'],
   ['Effetti e musica', 'Effects and music'],
   ['Tastiera e joypad', 'Keyboard and gamepad'],
   ['CLASSIFICHE', 'RANKINGS'],
