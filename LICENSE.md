@@ -83,6 +83,16 @@ with two NACA ducts in the roof, rear wing lowered, front intakes, tail bumper,
 diffuser and exhaust redrawn, mirrors remade (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "2002 Audi RS6 Sedan" by o1o6o.** The line model of the Audi RS6
+(`src/data/carLines/audi-rs6-c5.json`) is derived from the 3D model
+"2002 Audi RS6 Sedan"
+(https://sketchfab.com/3d-models/2002-audi-rs6-sedan-c39facb76c7e45b1b82a3bb4052bfc4a)
+by o1o6o (https://sketchfab.com/o1o6o), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, brakes,
+badges, number plates and textures left out, reduced to a low-poly surface and a
+few lines, scaled to the published size of the car, and the sills straightened
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "1989 Ferrari 348 TB" by o1o6o.** The line model of the Ferrari
 348 TB (`src/data/carLines/ferrari-348-tb.json`) is derived from the 3D model
 "1989 Ferrari 348 TB"
@@ -91,6 +101,7 @@ by o1o6o (https://sketchfab.com/o1o6o), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badges
 and textures left out, headlamps closed, reduced to a low-poly surface and a
 few lines, and scaled to the published size of the car (tools/carLines). The
+author does not endorse this game.
 
 **Car drawing: "F1-75" by edwardtsai8230.** The line model of the Ferrari F1-75
 (`src/data/carLines/ferrari-f1-75.json`) is derived from the 3D model "F1-75"

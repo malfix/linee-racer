@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->54<!--/--> auto del gioco, <!--n:drawn-->8<!--/--> hanno un **modello a linee**: un disegno tecnico in
+Delle <!--n:cars-->55<!--/--> auto del gioco, <!--n:drawn-->9<!--/--> hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->47<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.

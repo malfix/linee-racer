@@ -62,7 +62,7 @@ describe('wheels', () => {
 });
 
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
-const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17 };
+const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16 };
 
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
