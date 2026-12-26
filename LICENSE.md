@@ -49,6 +49,16 @@ wheels, badges and lettering left out, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "1996 Ferrari 550 Maranello" by IsaacOldton.** The line model of
+the Ferrari 550 Maranello (`src/data/carLines/ferrari-550-maranello.json`) is
+derived from the 3D model "1996 Ferrari 550 Maranello"
+(https://sketchfab.com/3d-models/1996-ferrari-550-maranello-6933508ef0124e638b01bd93ab0fbb15)
+by IsaacOldton (https://sketchfab.com/IsaacOldton), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and lettering left out, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

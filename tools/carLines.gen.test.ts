@@ -7,8 +7,9 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
+import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
-import { draw, fitToCar, mirrored, splitParts, studio, type Recipe } from './carLines/fromModel';
+import { draw, fitToCar, mirrored, splitParts, studio, turned, type Recipe } from './carLines/fromModel';
 import { readGltf } from './carLines/gltf';
 import { MINI } from './carLines/mini-cooper-s';
 import { viewSheet } from './carLines/png';
@@ -24,7 +25,7 @@ import { viewSheet } from './carLines/png';
  */
 const env = process.env;
 const only = env.CAR ? env.CAR.split(',') : null;
-const MODELS: { recipe: Recipe; folder: string }[] = [{ recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }];
+const MODELS: { recipe: Recipe; folder: string }[] = [{ recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F550, folder: '550' }];
 const BY_HAND: (() => CarDrawing)[] = [ferrariF2004];
 
 const write = (c: CarDrawing): void => {
@@ -42,7 +43,7 @@ it.runIf(env.GEN_CAR_LINES)('writes the line models of the cars', () => {
     const dir = join(env.CAR_MODELS, folder);
     const spec = REAL_CARS.find((c) => c.id === recipe.id)!;
     const all = readGltf(readFileSync(join(dir, 'scene.gltf'), 'utf8'), readFileSync(join(dir, 'scene.bin')), undefined, recipe.byPart);
-    const { soup: fitted, fit } = fitToCar(all, recipe, spec.dims);
+    const { soup: fitted, fit } = fitToCar(recipe.turned ? turned(all) : all, recipe, spec.dims);
     const soup = splitParts(recipe.fromRight ? mirrored(fitted) : fitted, recipe.split ?? []);
     const pct = (v: number): string => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)}%`;
     console.log(`${recipe.id}: fitted to ${spec.dims.length} x ${spec.dims.width} x ${spec.dims.height} m; against the model's own proportions: width ${pct(fit.distortion[0])}, height ${pct(fit.distortion[1])}, length ${pct(fit.distortion[2])}; wheelbase off by ${pct(fit.wheelbaseError)} before it is corrected`);
