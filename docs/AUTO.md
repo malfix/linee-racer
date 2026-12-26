@@ -159,6 +159,10 @@ su quella pista.
   alla stessa revisione.
 - **Porsche 917K**: misure (4,138 x 2,033 x 0,94 m), carreggiata (1,57 m) e gomme sono da rivedere.
   Rimandato apposta alla stessa revisione.
+- **Renault 5 Turbo 2**: carreggiata (1,42 m per i due assi, contro 1,346 e 1,474 di listino) e lettera di
+  velocità della gomma anteriore (190/55 HR340) sono da rivedere. Rimandato apposta alla stessa revisione.
+- **Lancia Delta Evoluzione**: le gomme (205/45 ZR16, oppure 205/50 ZR15 secondo l'anno) sono da rivedere.
+  Rimandato apposta alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 
