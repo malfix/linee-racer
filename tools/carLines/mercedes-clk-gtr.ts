@@ -136,7 +136,8 @@ export function mercedesClkGtr(): CarDrawing {
   nose([[0, 0.402], [0, 0.522]], 2, 'chrome');
   nose([[0, 0.33], [0.46, 0.318], [0.485, 0.29], [0.44, 0.215], [0.36, 0.19], [0, 0.185]], 1, 'body', false, bumper);
   nose(circle(0.64, 0.235, 0, 0.034, 8).map(([x, y]): P2 => [x, y]), 2, 'body', true, bumper);
-  draw(([[0.948, 0.34, 1.8], [0.84, 0.35, 2.08], [0.84, 0.195, 2.09], [0.95, 0.185, 1.79]] as V3[]).map(([x, y, z]): V3 => [x + 0.006, y, z + 0.012]), 1, 'trim', true);
+  // laid on the bumper, which is round here: straight sides would cut under it
+  draw(laid(bumper, 0, [[0.34, 1.8], [0.35, 2.06], [0.195, 2.06], [0.185, 1.8]], true).map(([x, y, z]): V3 => [x + 0.008, y, z + 0.008]), 1);
   const lens = (x: number, y: number, r: number, h: number): V3[] => circle(x, y, 0, r, 12).map((p) => touch(body, 2, p[0], y + ((p[1] - y) * h) / r)!);
   const lamps = [lens(0.7, 0.485, 0.088, 0.084), lens(0.51, 0.468, 0.06, 0.06)];
 
@@ -233,7 +234,7 @@ export function mercedesClkGtr(): CarDrawing {
   // ---- flank: the fold over the hollow of the sill, the outlet behind the front wheel, the door
   flank([[1.0, 0.4], [0.5, 0.405], [-0.4, 0.42], [-0.93, 0.43]], 1);
   flank([[0.69, 0.305], [0, 0.325], [-0.88, 0.34]], 2);
-  flank([[0.97, 0.35], [0.69, 0.325], [0.57, 0.115], [0.96, 0.115]], 1, 'trim', true);
+  flank([[0.97, 0.35], [0.69, 0.325], [0.57, 0.115], [0.96, 0.115]], 1, 'body', true);
   flank([[-0.16, 0.695], [-0.17, 0.66], [-0.21, 0.56], [-0.13, 0.42]], 2);
   flank([[0.52, 0.68], [0.5, 0.645], [0.45, 0.42]], 2);
   flank([[-0.53, 0.68], [-0.58, 0.42]], 3);
