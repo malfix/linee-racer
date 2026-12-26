@@ -56,7 +56,7 @@ export const R34: Recipe = {
     { kind: 'laid', view: 'top', through: [[0, 2.19], [0.272, 2.184], [0.364, 2.156], [0.692, 1.934], [0.716, 1.7], [0.72, 1.12], [0.712, 0.744], [0.592, 0.844], [0.352, 0.914], [0, 0.944]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0.36, 2.1], [0.47, 1.5], [0.61, 0.87]], rank: 2 },
     // nose: glass of the headlamps, grille, mouth, ducts, indicators, spoiler
-    { kind: 'laid', view: 'front', through: shut<P2>([[0.384, 0.586], [0.39, 0.67], [0.502, 0.688], [0.7, 0.728], [0.756, 0.706], [0.782, 0.662], [0.776, 0.586]]), rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'front', through: shut<P2>([[0.384, 0.586], [0.39, 0.67], [0.502, 0.688], [0.7, 0.728], [0.756, 0.706], [0.782, 0.662], [0.776, 0.586]]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.652], [0.326, 0.652], [0.33, 0.562], [0.32, 0.552], [0, 0.552]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.462], [0.318, 0.462], [0.328, 0.45], [0.328, 0.27], [0.318, 0.258], [0, 0.258]], rank: 1, filled: true },
     ...[0.325, 0.393].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0, y], [0.322, y]], rank: 2, tone: 'trim', filled: true })),
@@ -64,6 +64,8 @@ export const R34: Recipe = {
     { kind: 'laid', view: 'front', through: shut<P2>([[0.572, 0.49], [0.684, 0.49], [0.684, 0.416], [0.572, 0.416]]), rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0, 0.226], [0.4, 0.226], [0.72, 0.226], [0.83, 0.226]], rank: 2, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.126], [0.33, 0.126], [0.55, 0.126], [0.73, 0.126], [0.83, 0.126]], rank: 1, filled: true },
+    // the spoiler goes back to the wheel
+    { kind: 'laid', view: 'side', through: [[1.83, 0.126], [1.746, 0.128], [1.74, 0.24]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[2.18, 0.58], [1.9, 0.58], [1.61, 0.58]], rank: 2 },
     // tail: edge of the boot, lid, lamps, bumper, plate
     { kind: 'laid', view: 'rear', through: [[0, 0.994], [0.3, 0.994], [0.53, 0.99], [0.66, 0.98]], rank: 1 },
