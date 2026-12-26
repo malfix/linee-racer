@@ -18,6 +18,7 @@ export const CAR_COLORS: Record<string, number> = {
   'porsche-956': 0xf2f2f2, // Rothmans white
   // supercars and hypercars
   'ferrari-f40': 0xff3b30,
+  'ferrari-testarossa': 0xff3b30,
   'mclaren-f1': 0xff9a3c, // papaya
   'bugatti-veyron-ss': 0xff9d3a, // orange and black
   'koenigsegg-agera-rs': 0x8fd3ff,
