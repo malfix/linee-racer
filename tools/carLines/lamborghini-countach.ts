@@ -11,6 +11,11 @@ const lift = (y: number, z: number): number => {
   const up = y < 0.32 || y > 0.7 ? 0 : y < 0.61 ? (y - 0.32) / 0.29 : (0.7 - y) / 0.09;
   return y + 0.055 * near * up;
 };
+/** the roof is 2 cm low in the model, under the air boxes that in photographs are level with it: the cabin is stretched up, fading out behind it */
+const tall = (y: number, z: number): number => y + 0.062 * Math.max(0, y - 0.75) * Math.max(0, Math.min(1, (z + 0.65) / 0.19));
+/** the lines of the cabin, given as in the model, moved with it */
+const raised = (l: LineRule): LineRule => (l.kind === 'laid' && (l.view === 'side' || l.view === 'front')
+  ? { ...l, through: l.through.map(([h, u]): [number, number] => [h, tall(u, l.view === 'side' ? h : 0)]) } : l);
 /** a smooth line through the points of an arch of the model (side view), many more of them, moved up with it */
 const arch = (p: [number, number][]): [number, number][] => p.slice(1).flatMap((b, i) => {
   const a = p[i], o = p[Math.max(0, i - 1)], e = p[Math.min(p.length - 1, i + 2)];
@@ -50,7 +55,7 @@ function mirrors(c: HandMade): void {
 /**
  * Lamborghini Countach LP 400, the first series, from the model by daelus.
  * Its headlamps are up: they are left out, and a flat lid closes each opening.
- * From photographs: the arches higher over the tyres, the mirrors.
+ * From photographs: the arches higher over the tyres, the roof level with the air boxes, the mirrors.
  */
 export const COUNTACH: Recipe = {
   id: 'lamborghini-countach',
@@ -62,7 +67,7 @@ export const COUNTACH: Recipe = {
   byPart: true,
   patch: [{ as: 'lids', corners: [[0.52, 0.518, 1.785], [0.862, 0.534, 1.785], [0.89, 0.604, 1.61], [0.52, 0.59, 1.61]] }],
   split: [{ of: /Headlight_reflector$/, lo: [0, 0.2, -2.1], hi: [0.6, 0.46, -1.5], as: 'pipes' }],
-  shape: ([x, y, z]) => [x, Math.abs(x) > 0.6 ? lift(y, z) : y, z],
+  shape: ([x, y, z]) => [x, tall(Math.abs(x) > 0.6 ? lift(y, z) : y, z), z],
   // left out besides the wheels: raised headlamps, badges, mirrors ("Engine" is their material), the ends of the exhausts (drawn as lines)
   discard: /^(Wheel|Rims|Headlight\.001)|Logo|Body\/(Cotton|Leather_texture|Metal|Engine|Mirror|black)$|^pipes$/,
   widthOf: /Body\/Car_paint$/,
@@ -77,7 +82,7 @@ export const COUNTACH: Recipe = {
     { view: 'rear', lo: [0, 0.2], hi: [0.5, 0.45], width: 1.1 },
   ],
   wheel: { rim: 0.6, spokes: 10, grooves: 0 },
-  lines: [
+  lines: ([
     // glass
     { kind: 'laid', view: 'front', through: [[0, 1.027], [0.49, 1.022], [0.805, 0.735], [0.5, 0.716], [0, 0.71]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.234, 0.8], [-0.234, 1.04], [0.306, 1.03], [0.42, 1.005], [0.99, 0.73], [0.626, 0.732], [-0.234, 0.8]], rank: 1, tone: 'glass' },
@@ -117,7 +122,7 @@ export const COUNTACH: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.542], [0.426, 0.542]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0.93, 0.29], [0.5, 0.272], [0.43, 0.4], [0, 0.42]], rank: 1 },
     ...[0.27, 0.368].map((x): LineRule => ({ kind: 'free', through: circle(x, 0.35, -1.95, 0.04), rank: 2, tone: 'chrome' })),
-  ],
+  ] satisfies LineRule[]).map(raised),
   extra: (c) => { airBox(c); mirrors(c); },
   // in front the white lenses in the nose, always in sight; the headlamps under the lids stay closed
   lamps: {

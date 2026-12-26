@@ -120,7 +120,7 @@ chiude con `fill` e si ridisegna com'era nel 1992 (lente sottile, bocca larga e 
 base di fotografie; la targa rientra con `shape`, specchietti e alettone sono rifatti a facce piane con `patch`.
 
 `lamborghini-countach.ts`: è la LP 400 del 1974. Il modello ha i fari alzati (qui chiusi da un coperchio piano), gli archi
-bassi sulle gomme (alzati con `shape`) e specchietti grandi: questi, e le due prese d'aria ai lati del motore, sono rifatti con `extra`.
+bassi sulle gomme e il tetto 2 cm sotto le prese d'aria (alzati con `shape`) e specchietti grandi: questi, e le due prese d'aria ai lati del motore, sono rifatti con `extra`.
 Di notte la luce parte dalle lenti fisse nel muso, perché i fari a scomparsa restano chiusi.
 
 ## A mano (`tools/carLines/build.ts`)
