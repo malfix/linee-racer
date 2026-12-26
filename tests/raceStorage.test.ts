@@ -4,6 +4,10 @@ import { Ghost, GhostRecorder, loadGhost, saveGhost } from '../src/ghost';
 import { bestLapOf, formatLap, isNewBest } from '../src/race/records';
 import { parseStats, recordRace } from '../src/stats';
 import { parseSectors } from '../src/sectors';
+import { PHYSICS_ERA, physicsSuffix } from '../src/physicsEra';
+
+/** what the key of a table of today ends with */
+const TODAY = physicsSuffix(PHYSICS_ERA);
 
 /** a storage with a quota in characters (keys + values), like the browser's */
 function quotaStore(quota: number): Store & { used(): number; keys(): string[] } {
@@ -55,9 +59,9 @@ describe('storage that can fill up', () => {
   it('a new ghost makes room by dropping older ghosts, and says so when it cannot fit at all', () => {
     const store = quotaStore(2500);
     saveItem('linee-racer:stats:x', '{"laps":3}', store);
-    saveItem(`${GHOST_PREFIX}old^2`, 'x'.repeat(1500), store, 1);
+    saveItem(`${GHOST_PREFIX}old${TODAY}`, 'x'.repeat(1500), store, 1);
     expect(saveItem(`${GHOST_PREFIX}new`, 'x'.repeat(1500), store, 2)).toBe(true);
-    expect(store.getItem(`${GHOST_PREFIX}old^2`)).toBeNull();
+    expect(store.getItem(`${GHOST_PREFIX}old${TODAY}`)).toBeNull();
     // bigger than the whole storage: reported, and nothing else was lost for it
     expect(saveItem(`${GHOST_PREFIX}huge`, 'x'.repeat(5000), store, 3)).toBe(false);
     expect(store.getItem('linee-racer:stats:x')).toBe('{"laps":3}');
@@ -74,10 +78,10 @@ describe('storage that can fill up', () => {
     const g = lap(90);
     const size = g.serialize().length;
     const store = quotaStore(Math.round(size * 2.5));
-    expect(saveGhost('one^2', g, store)).toBe(true);
-    expect(saveGhost('two^2', g, store)).toBe(true);
-    expect(saveGhost('three^2', g, store)).toBe(true); // evicts the oldest
-    expect(loadGhost('three^2', store)?.lapTime).toBe(90);
+    expect(saveGhost(`one${TODAY}`, g, store)).toBe(true);
+    expect(saveGhost(`two${TODAY}`, g, store)).toBe(true);
+    expect(saveGhost(`three${TODAY}`, g, store)).toBe(true); // evicts the oldest
+    expect(loadGhost(`three${TODAY}`, store)?.lapTime).toBe(90);
     expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toHaveLength(2);
     expect(saveGhost('four', g, quotaStore(100))).toBe(false);
   });
@@ -86,16 +90,16 @@ describe('storage that can fill up', () => {
     const g = lap(90), size = g.serialize().length;
     const store = quotaStore(Math.round(size * 2.5));
     saveItem(`${GHOST_PREFIX}m@c#d`, g.serialize(), store, 1); // the oldest of the two
-    saveItem(`${GHOST_PREFIX}m@c#d^2`, g.serialize(), store, 2);
+    saveItem(`${GHOST_PREFIX}m@c#d${TODAY}`, g.serialize(), store, 2);
     // a new ghost takes the place of the ghost of today, then has none
-    expect(saveGhost('n@c#d^2', g, store)).toBe(true);
-    expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toEqual([`${GHOST_PREFIX}m@c#d`, `${GHOST_PREFIX}n@c#d^2`]);
+    expect(saveGhost(`n@c#d${TODAY}`, g, store)).toBe(true);
+    expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toEqual([`${GHOST_PREFIX}m@c#d`, `${GHOST_PREFIX}n@c#d${TODAY}`]);
     // progress that needs the room of one ghost, then of both
     expect(saveItem('linee-racer:garage', 'y'.repeat(size), store)).toBe(true);
     expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toEqual([`${GHOST_PREFIX}m@c#d`]);
     const small = quotaStore(size + 200);
     saveItem(`${GHOST_PREFIX}m@c#d@pioggia`, g.serialize(), small, 1);
-    expect(saveGhost('n@c#d^2', g, small)).toBe(false);
+    expect(saveGhost(`n@c#d${TODAY}`, g, small)).toBe(false);
     expect(loadGhost('m@c#d@pioggia', small)).not.toBeNull();
     expect(saveItem('linee-racer:garage', 'y'.repeat(400), small)).toBe(true);
     // the ghost is gone, its time is not

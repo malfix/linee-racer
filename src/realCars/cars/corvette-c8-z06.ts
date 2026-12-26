@@ -9,11 +9,11 @@ export default {
     massKg: 1560, massRunKg: 1660, frontPct: 40,
     dims: { length: 4.685, width: 2.025, height: 1.226, wheelbase: 2.722, track: 1.69, frontOverhang: 1.02, cgHeight: 0.44 },
     tyres: { front: '275/30 ZR20', rear: '345/25 ZR21', cls: 'sport' },
-    aero: { cd: 0.42, area: 2.1, cla: 0.6 },
+    aero: { cd: 0.42, area: 2.1, cla: 0.38 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 8, type: 'doppia frizione', ratios: [2.91, 1.76, 1.22, 0.88, 0.65, 0.51, 0.4, 0.33], finalDrive: 5.56 },
     brakes: 'dischi', aids: { abs: true, tc: true },
-    real: { zeroTo100: 2.9, vmax: 312 },
+    real: { zeroTo100: 2.9, vmax: 314 },
     notes: '1.560 kg a secco: in simulazione 1.660 kg.',
   },
   color: 0xffd23f, // accelerate yellow

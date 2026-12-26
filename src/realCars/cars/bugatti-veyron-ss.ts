@@ -9,9 +9,10 @@ export default {
     massKg: 1838, frontPct: 45,
     dims: { length: 4.462, width: 1.998, height: 1.19, wheelbase: 2.71, track: 1.68, frontOverhang: 1.0, cgHeight: 0.45 },
     tyres: { front: '265/680 ZR500A', rear: '365/710 ZR540A', cls: 'sport' },
-    aero: { cd: 0.36, area: 2.07, cla: 0.3, aeroFront: 0.45 },
+    aero: { cd: 0.348, area: 2.07, cla: 0.3, aeroFront: 0.45 },
     drive: 'AWD', awdFront: 0.35, diff: 'autobloccante',
-    gearbox: { gears: 7, type: 'doppia frizione', topKmh: 441, spread: 4.0 },
+    // speed at the redline from Bugatti's own speeds in each gear at 6,500 rpm (377 km/h in sixth)
+    gearbox: { gears: 7, type: 'doppia frizione', ratios: [3.18, 2.24, 1.68, 1.29, 1.06, 0.88, 0.78], topKmh: 438 },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 2.5, vmax: 431 },
     notes: 'Aerodinamica in configurazione velocità massima.',

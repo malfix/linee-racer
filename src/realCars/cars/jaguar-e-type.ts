@@ -4,7 +4,7 @@ export default {
   spec: {
     id: 'jaguar-e-type', name: 'Jaguar E-Type Series 1', year: 1961, category: 'classic',
     trait: 'Eleganza e velocità',
-    description: 'Per Enzo Ferrari “l’auto più bella del mondo”. Sei cilindri XK, freni a disco e sospensioni indipendenti dietro: modernissima nel 1961, su gomme del 1961.',
+    description: 'Si racconta che per Enzo Ferrari fosse “l’auto più bella del mondo”. Sei cilindri XK, freni a disco e sospensioni indipendenti dietro: modernissima nel 1961, su gomme del 1961.',
     engine: { desc: '6 cilindri in linea 3,8 aspirato XK', liters: 3.8, kind: 'aspirato', position: 'anteriore', cv: 265, cvRpm: 5500, nm: 353, nmRpm: 4000, redline: 6000, gross: true },
     massKg: 1230, frontPct: 50,
     // front overhang measured on five photographs, from the wheels: the tail is the long end
@@ -25,7 +25,7 @@ export default {
   },
   en: {
     trait: 'Elegance and speed',
-    description: 'For Enzo Ferrari “the most beautiful car in the world”. XK six-cylinder, disc brakes and independent rear suspension: very modern in 1961, on 1961 tyres.',
+    description: 'Enzo Ferrari is said to have called it “the most beautiful car in the world”. XK six-cylinder, disc brakes and independent rear suspension: very modern in 1961, on 1961 tyres.',
     notes: 'Gross SAE power. Standard 3.31 axle: 6,000 rpm in fourth is about 225 km/h.',
   },
 } satisfies CarSource;

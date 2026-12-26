@@ -3,6 +3,7 @@ import { CAR_COST, GARAGE, SAVE_VERSION, garageProgress } from '../src/garage';
 import { DRIVERS } from '../src/drivers';
 import { Ghost, loadGhost } from '../src/ghost';
 import { sessionRecordKey } from '../src/menu/sessionKey';
+import { PHYSICS_ERA } from '../src/physicsEra';
 import { parseStats } from '../src/stats';
 import { KEYS, recordStorageKey } from '../src/storage/keys';
 import { Track, TRACK_ANELLO } from '../src/track/track';
@@ -350,7 +351,7 @@ describe('a session on a save of the older physics (tests/fixtures/savePhysics1.
     s.toLine(40); // slower than the old record, and still the first of its table
     expect(s.laps.session.record).toBe(s.laps.bestLap);
     expect(s.laps.bestLap).toBeGreaterThan(JSON.parse(old.save['linee-racer:stats:anello@mini-cooper-s#nauda']).bestLap);
-    expect(loadGhost(NOW)!.physics).toBe(2);
+    expect(loadGhost(NOW)!.physics).toBe(PHYSICS_ERA);
     // nothing about it is said during the drive
     expect(s.said.texts.filter((t) => /fisica|azzerato/.test(t))).toEqual([]);
     for (const k of TIMES) expect(page.store.getItem(k), k).toBe(old.save[k]);

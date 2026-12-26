@@ -7,7 +7,7 @@ export default {
     description: 'Berlina familiare con tre motori elettrici e 1.034 CV: da 0 a 100 come una F1. Oltre due tonnellate: in curva e in frenata la massa si fa sentire.',
     engine: { desc: '3 motori elettrici', liters: 0, kind: 'elettrico', position: 'centrale', cv: 1034, cvRpm: 20000, nm: 1420, nmRpm: 0, redline: 20000 },
     massKg: 2160, frontPct: 48,
-    dims: { length: 5.021, width: 1.987, height: 1.431, wheelbase: 2.96, track: 1.68, frontOverhang: 0.98, cgHeight: 0.46 },
+    dims: { length: 5.021, width: 1.987, height: 1.431, wheelbase: 2.96, track: 1.695, frontOverhang: 0.98, cgHeight: 0.46 },
     tyres: { front: '265/35 ZR21', rear: '295/30 ZR21', cls: 'sport' },
     aero: { cd: 0.208, area: 2.34 },
     drive: 'AWD', awdFront: 0.35, diff: 'aperto',

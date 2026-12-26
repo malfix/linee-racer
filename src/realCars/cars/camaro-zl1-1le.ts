@@ -13,8 +13,8 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', ratios: [2.29, 1.61, 1.21, 1, 0.82, 0.68], finalDrive: 3.73 },
     brakes: 'dischi', aids: { abs: true, tc: true },
-    real: { zeroTo100: 4.0, vmax: 290 },
-    notes: 'Velocità massima: stima.',
+    real: { zeroTo100: 4.0, vmax: 306 },
+    notes: 'Velocità massima dichiarata: 190 mph (306 km/h); 287 km/h misurati su una pista di 2,7 miglia.',
   },
   color: 0xffd23f,
   shape: {
@@ -25,6 +25,6 @@ export default {
   en: {
     trait: 'Aerodynamics and grip',
     description: 'The muscle car made for the track: supercharger, racing dampers, wing and semi-slick tyres. Heavy, but quick around a lap.',
-    notes: 'Top speed: estimated.',
+    notes: 'Listed top speed: 190 mph (306 km/h); 287 km/h measured on a 2.7-mile runway.',
   },
 } satisfies CarSource;

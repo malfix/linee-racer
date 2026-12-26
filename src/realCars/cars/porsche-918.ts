@@ -9,7 +9,7 @@ export default {
     massKg: 1674, frontPct: 43,
     dims: { length: 4.643, width: 1.94, height: 1.167, wheelbase: 2.73, track: 1.64, frontOverhang: 1.03, cgHeight: 0.4 },
     tyres: { front: '265/35 ZR20', rear: '325/30 ZR21', cls: 'pista' },
-    aero: { cd: 0.35, area: 2.0, cla: 0.6, aeroFront: 0.45 },
+    aero: { cd: 0.36, area: 2.0, cla: 0.6, aeroFront: 0.45 },
     drive: 'AWD', awdFront: 0.3, diff: 'autobloccante',
     // 3.09 on spec sheets leaves out a constant gear (37:27): 4.24 in all, 75 km/h in first as the magazines measured
     gearbox: { gears: 7, type: 'doppia frizione', ratios: [3.91, 2.29, 1.58, 1.19, 0.97, 0.83, 0.67], finalDrive: 4.24 },

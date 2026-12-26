@@ -154,9 +154,9 @@ describe('legendary cars', () => {
       if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(25); expect(first, c.id).toBeLessThan(180); }
     }
     // the ratios without an axle: the final drive is the one that gives the speed at the redline
-    const sl = REAL_CARS.find((c) => c.id === 'mercedes-300sl')!, g = gearing(sl);
-    expect(g.gears).toEqual([3.34, 1.97, 1.39, 1]);
-    expect(((sl.engine.redline * 2 * Math.PI) / 60 / g.finalDrive) * buildParams(sl).wheelRadius * 3.6).toBeCloseTo(sl.gearbox.topKmh!, 6);
+    const f40 = REAL_CARS.find((c) => c.id === 'ferrari-f40')!, g = gearing(f40);
+    expect(g.gears).toEqual([2.77, 1.71, 1.23, 0.96, 0.77]);
+    expect(((f40.engine.redline * 2 * Math.PI) / 60 / (0.77 * g.finalDrive)) * buildParams(f40).wheelRadius * 3.6).toBeCloseTo(f40.gearbox.topKmh!, 6);
   });
 
   it('a rear grip factor of its own only with a physical reason: the swing axles of the 300 SL', () => {

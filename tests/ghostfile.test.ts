@@ -84,26 +84,31 @@ describe('record keys', () => {
   it('records are per track, car and driver; legacy keys unchanged', () => {
     expect(legacyRecordKey('monaco', 'linea-gt')).toBe('monaco');
     expect(legacyRecordKey('monaco', 'linea-500')).toBe('monaco@linea-500');
-    expect(recordKey('monaco', 'linea-gt', 'nauda')).toBe('monaco#nauda^2');
+    expect(recordKey('monaco', 'linea-gt', 'nauda')).toBe('monaco#nauda^3');
     expect(recordKey('monaco', 'linea-gt', 'nauda', 1, 1)).toBe('monaco#nauda'); // where it was before the physics changed
     expect(recordKey('monaco', 'linea-500', 'nauda')).not.toBe(recordKey('monaco', 'linea-500', 'aenna'));
   });
 
   it('the records of a driver whose bonus was made weaker start again; the old ones stay where they were', () => {
     // Lamilton's rear grip used to be applied again at every tyre change
-    expect(recordKey('monza', 'ferrari-f40', 'lamilton')).toBe('monza@ferrari-f40#lamilton~2^2');
-    expect(sessionRecordKey('monza', 'ferrari-f40', 'lamilton', true)).toBe('monza@ferrari-f40#lamilton~2^2@pioggia');
+    expect(recordKey('monza', 'ferrari-f40', 'lamilton')).toBe('monza@ferrari-f40#lamilton~2^3');
+    expect(sessionRecordKey('monza', 'ferrari-f40', 'lamilton', true)).toBe('monza@ferrari-f40#lamilton~2^3@pioggia');
     // and so do everybody's when the physics changes: each older table says what is old in it
     expect(olderSessionTables('monza', 'ferrari-f40', 'lamilton', true)).toEqual([
-      { key: 'monza@ferrari-f40#lamilton^2@pioggia', oldPhysics: false, oldBonus: true },
+      { key: 'monza@ferrari-f40#lamilton^3@pioggia', oldPhysics: false, oldBonus: true },
+      { key: 'monza@ferrari-f40#lamilton~2^2@pioggia', oldPhysics: true, oldBonus: false },
+      { key: 'monza@ferrari-f40#lamilton^2@pioggia', oldPhysics: true, oldBonus: true },
       { key: 'monza@ferrari-f40#lamilton~2@pioggia', oldPhysics: true, oldBonus: false },
       { key: 'monza@ferrari-f40#lamilton@pioggia', oldPhysics: true, oldBonus: true },
     ]);
-    // every other driver has only the older physics behind
+    // every other driver has only the older physics behind, the last one first
     for (const d of DRIVERS) {
       if (d.id === 'lamilton') continue;
-      expect(recordKey('monza', 'ferrari-f40', d.id)).toBe(`monza@ferrari-f40#${d.id}^2`);
-      expect(olderTables('monza', 'ferrari-f40', d.id)).toEqual([{ key: `monza@ferrari-f40#${d.id}`, oldPhysics: true, oldBonus: false }]);
+      expect(recordKey('monza', 'ferrari-f40', d.id)).toBe(`monza@ferrari-f40#${d.id}^3`);
+      expect(olderTables('monza', 'ferrari-f40', d.id)).toEqual([
+        { key: `monza@ferrari-f40#${d.id}^2`, oldPhysics: true, oldBonus: false },
+        { key: `monza@ferrari-f40#${d.id}`, oldPhysics: true, oldBonus: false },
+      ]);
     }
     // the garage still finds track and car in the new key (kilometres and unlocks)
     expect(parseStatsKey('linee-racer:stats:monza@ferrari-f40#lamilton~2@pioggia')).toEqual({ track: 'monza', car: 'ferrari-f40' });

@@ -4,10 +4,12 @@ export default {
   spec: {
     id: 'mclaren-mp4-4', name: 'McLaren MP4/4', year: 1988, category: 'formula',
     trait: 'Efficienza e agilità',
-    description: 'Vinse 15 gare su 16 con Senna e Prost. V6 turbo Honda limitato a 2,5 bar: lag ai bassi, spinta violenta sopra i 9.000 giri. Bassissima, cambio manuale ad H.',
-    engine: { desc: 'V6 1,5 turbo Honda RA168E', liters: 1.5, kind: 'turbo', position: 'centrale', cv: 685, cvRpm: 12500, nm: 420, nmRpm: 9500, nmRpmEnd: 11000, redline: 13500, idle: 3500 },
+    description: 'Vinse 15 gare su 16 con Senna e Prost. V6 turbo Honda limitato a 2,5 bar: lag ai bassi, spinta violenta sopra gli 8.000 giri. Bassissima, cambio manuale ad H.',
+    // published: 424 Nm at 10,000 rpm and over 400 from 8,000 to 12,000. The curve wants the start and the end of the
+    // plateau: 8,500-10,000 passes through all three points
+    engine: { desc: 'V6 1,5 turbo Honda RA168E', liters: 1.5, kind: 'turbo', position: 'centrale', cv: 685, cvRpm: 12500, nm: 424, nmRpm: 8500, nmRpmEnd: 10000, redline: 13500, idle: 3500 },
     massKg: 540, frontPct: 42,
-    dims: { length: 4.394, width: 2.14, height: 0.84, wheelbase: 2.875, track: 1.75, frontOverhang: 0.95, cgHeight: 0.27 },
+    dims: { length: 4.394, width: 2.14, height: 0.94, wheelbase: 2.875, track: 1.75, frontOverhang: 0.95, cgHeight: 0.27 },
     tyres: { front: 'Goodyear 25.0/10.0-13', rear: 'Goodyear 26.0/15.0-13', cls: 'slickF1', rFront: 0.317, rRear: 0.33, wFront: 0.27, wRear: 0.4 },
     aero: { cd: 0.8, area: 1.3, cla: 2.5, aeroFront: 0.4 },
     drive: 'RWD', diff: 'autobloccante',
@@ -15,7 +17,7 @@ export default {
     brakes: 'carbonio', aids: { abs: false, tc: false },
     real: { zeroTo100: 2.8, vmax: 320 },
     openWheel: true, race: true, ride: 3.8,
-    notes: 'Coppia e aerodinamica: stima.',
+    notes: 'Aerodinamica: stima. Coppia pubblicata: 424 Nm a 10.000 giri, oltre 400 da 8.000 a 12.000.',
   },
   color: 0xff5a4a, // Marlboro red and white
   shape: {
@@ -29,7 +31,7 @@ export default {
   },
   en: {
     trait: 'Efficiency and agility',
-    description: 'Won 15 races out of 16 with Senna and Prost. Honda turbo V6 limited to 2.5 bar: lag low down, a violent push above 9,000 rpm. Very low, manual H-pattern gearbox.',
-    notes: 'Torque and aerodynamics: estimated.',
+    description: 'Won 15 races out of 16 with Senna and Prost. Honda turbo V6 limited to 2.5 bar: lag low down, a violent push above 8,000 rpm. Very low, manual H-pattern gearbox.',
+    notes: 'Aerodynamics: estimated. Torque as published: 424 Nm at 10,000 rpm, over 400 from 8,000 to 12,000.',
   },
 } satisfies CarSource;

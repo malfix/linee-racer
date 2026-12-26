@@ -7,15 +7,16 @@ export default {
     description: 'Gran turismo da corsa: V12 Colombo con sei carburatori, 950 kg, coda tronca. Bilanciata e comunicativa, su gomme da corsa del 1962.',
     engine: { desc: 'V12 3,0 aspirato Colombo', liters: 3.0, kind: 'aspirato', position: 'anteriore', cv: 300, cvRpm: 7500, nm: 294, nmRpm: 5500, redline: 8000 },
     massKg: 950, frontPct: 49,
-    dims: { length: 4.325, width: 1.6, height: 1.21, wheelbase: 2.4, track: 1.37, frontOverhang: 1.05, cgHeight: 0.45 },
+    dims: { length: 4.325, width: 1.6, height: 1.21, wheelbase: 2.4, track: 1.352, frontOverhang: 1.05, cgHeight: 0.45 },
     tyres: { front: 'Dunlop 6.00-15', rear: 'Dunlop 7.00-15', cls: 'slick58', rFront: 0.325, rRear: 0.335, wFront: 0.16, wRear: 0.18 },
     aero: { cd: 0.36, area: 1.6 },
     drive: 'RWD', diff: 'autobloccante',
-    gearbox: { gears: 5, type: 'manuale', topKmh: 289, spread: 2.6 },
+    // the axle was chosen race by race (4.85 to 3.55): it comes from the speed at the redline
+    gearbox: { gears: 5, type: 'manuale', ratios: [2.935, 1.975, 1.45, 1.17, 1], topKmh: 289 },
     brakes: 'dischi60', aids: { abs: false, tc: false },
     real: { zeroTo100: 6.1, vmax: 280 },
     race: true, ride: 1.9,
-    notes: 'Peso a secco 880 kg; in ordine di marcia incerto, 950-1.100 kg. Aderenza delle gomme del 1962: stima.',
+    notes: 'Peso a secco 880 kg; in ordine di marcia incerto, 950-1.100 kg. Aderenza delle gomme del 1962: stima. I 6,1 s sono pubblicati per 0-60 mph (97 km/h), non per 0-100 km/h.',
   },
   color: 0xff3b30,
   shape: {
@@ -25,6 +26,6 @@ export default {
   en: {
     trait: 'Balance and racing tradition',
     description: 'A racing grand tourer: Colombo V12 with six carburettors, 950 kg, Kamm tail. Balanced and communicative, on 1962 racing tyres.',
-    notes: 'Dry weight 880 kg; ready to drive uncertain, 950-1,100 kg. Grip of the 1962 tyres: estimated.',
+    notes: 'Dry weight 880 kg; ready to drive uncertain, 950-1,100 kg. Grip of the 1962 tyres: estimated. The 6.1 s time is published for 0-60 mph (97 km/h), not for 0-100 km/h.',
   },
 } satisfies CarSource;

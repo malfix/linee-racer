@@ -7,7 +7,7 @@ export default {
     description: 'Birotore Wankel biturbo sequenziale, 50/50 di distribuzione e baricentro basso. Leggera e reattiva: entra in curva come poche.',
     engine: { desc: 'Wankel birotore 1,3 biturbo 13B-REW', liters: 1.3, kind: 'turbo', position: 'anteriore', cv: 255, cvRpm: 6500, nm: 294, nmRpm: 5000, nmRpmEnd: 5500, redline: 8000 },
     massKg: 1260, frontPct: 50,
-    dims: { length: 4.295, width: 1.76, height: 1.23, wheelbase: 2.425, track: 1.45, frontOverhang: 0.96, cgHeight: 0.45 },
+    dims: { length: 4.295, width: 1.76, height: 1.23, wheelbase: 2.425, track: 1.46, frontOverhang: 0.96, cgHeight: 0.45 },
     tyres: { front: '225/50 ZR16', rear: '225/50 ZR16', cls: 'sport90' },
     aero: { cd: 0.33, area: 1.85 },
     drive: 'RWD', diff: 'autobloccante',

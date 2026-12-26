@@ -7,7 +7,7 @@ export default {
     description: 'La supercar da usare ogni giorno, messa a punto anche da Senna. V6 VTEC centrale, scocca in alluminio: equilibrata e prevedibile al limite.',
     engine: { desc: 'V6 3,0 aspirato VTEC', liters: 3.0, kind: 'aspirato', position: 'centrale', cv: 280, cvRpm: 7300, nm: 294, nmRpm: 5400, redline: 8000 },
     massKg: 1350, frontPct: 42,
-    dims: { length: 4.405, width: 1.81, height: 1.17, wheelbase: 2.53, track: 1.52, frontOverhang: 1.06, cgHeight: 0.45 },
+    dims: { length: 4.43, width: 1.81, height: 1.17, wheelbase: 2.53, track: 1.52, frontOverhang: 1.06, cgHeight: 0.45 },
     tyres: { front: '205/50 ZR15', rear: '225/50 ZR16', cls: 'sport90' },
     aero: { cd: 0.32, area: 1.78, cla: -0.09 },
     drive: 'RWD', diff: 'autobloccante',

@@ -7,7 +7,7 @@ export default {
     description: 'Nata per omologare l’auto da turismo: quattro cilindri da corsa, autobloccante, cambio con la prima in basso a sinistra. Poca potenza, ma tutta da usare.',
     engine: { desc: '4 cilindri 2,3 aspirato S14', liters: 2.3, kind: 'aspirato', position: 'anteriore', cv: 200, cvRpm: 6750, nm: 240, nmRpm: 4750, redline: 7250 },
     massKg: 1200, frontPct: 51,
-    dims: { length: 4.346, width: 1.68, height: 1.37, wheelbase: 2.562, track: 1.42, frontOverhang: 0.88, cgHeight: 0.5 },
+    dims: { length: 4.346, width: 1.68, height: 1.37, wheelbase: 2.562, track: 1.42, frontOverhang: 0.79, cgHeight: 0.5 },
     tyres: { front: '205/55 VR15', rear: '205/55 VR15', cls: 'radiale70' },
     aero: { cd: 0.33, area: 1.9 },
     drive: 'RWD', diff: 'autobloccante',

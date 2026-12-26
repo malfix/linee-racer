@@ -11,7 +11,7 @@ export default {
     tyres: { front: '5.20-10', rear: '5.20-10', cls: 'tele', rFront: 0.249, rRear: 0.249, wFront: 0.132, wRear: 0.132 },
     aero: { cd: 0.5, area: 1.6 },
     drive: 'FWD', diff: 'aperto',
-    gearbox: { gears: 4, type: 'manuale', topKmh: 160, spread: 3.3, shiftTime: 0.3 },
+    gearbox: { gears: 4, type: 'manuale', ratios: [3.2, 1.916, 1.357, 1], finalDrive: 3.444, shiftTime: 0.3 },
     brakes: 'dischi60', aids: { abs: false, tc: false },
     real: { zeroTo100: 11.5, vmax: 157 },
     maxSteer: 0.6, ride: 1.5,

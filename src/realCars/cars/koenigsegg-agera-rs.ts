@@ -7,7 +7,7 @@ export default {
     description: 'Record di velocità per auto di serie nel 2017: 447 km/h di media, con il motore opzionale da 1 MW. V8 biturbo, trazione posteriore, carbonio ovunque: tantissima potenza su due sole ruote.',
     engine: { desc: 'V8 5,0 biturbo', liters: 5.0, kind: 'turbo', position: 'centrale', cv: 1176, cvRpm: 7800, nm: 1280, nmRpm: 4100, redline: 8250 },
     massKg: 1395, frontPct: 44,
-    dims: { length: 4.293, width: 2.05, height: 1.12, wheelbase: 2.662, track: 1.68, frontOverhang: 0.98, cgHeight: 0.42 },
+    dims: { length: 4.293, width: 2.05, height: 1.12, wheelbase: 2.662, track: 1.68, frontOverhang: 0.885, cgHeight: 0.42 },
     tyres: { front: '265/35 ZR19', rear: '345/30 ZR20', cls: 'pista' },
     aero: { cd: 0.37, area: 1.87, cla: 1.61, aeroFront: 0.42 },
     drive: 'RWD', diff: 'autobloccante',

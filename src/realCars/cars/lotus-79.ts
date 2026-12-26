@@ -4,10 +4,10 @@ export default {
   spec: {
     id: 'lotus-79', name: 'Lotus 79', year: 1978, category: 'formula',
     trait: 'Effetto suolo',
-    description: 'La prima F1 a effetto suolo vincente: le pance sono ali rovesciate sigillate da minigonne. Cosworth DFV, poca potenza ma deportanza enorme per il 1978.',
-    engine: { desc: 'V8 3,0 aspirato Cosworth DFV', liters: 3.0, kind: 'aspirato', position: 'centrale', cv: 500, cvRpm: 11000, nm: 330, nmRpm: 9000, redline: 11200, idle: 3000 },
+    description: 'La prima F1 a effetto suolo campione del mondo: le pance sono ali rovesciate sigillate da minigonne. Cosworth DFV, poca potenza ma deportanza enorme per il 1978.',
+    engine: { desc: 'V8 3,0 aspirato Cosworth DFV', liters: 3.0, kind: 'aspirato', position: 'centrale', cv: 487, cvRpm: 10600, nm: 353, nmRpm: 8500, redline: 11200, idle: 3000 },
     massKg: 580, frontPct: 40,
-    dims: { length: 4.4, width: 2.14, height: 0.95, wheelbase: 2.75, track: 1.65, frontOverhang: 0.95, cgHeight: 0.3 },
+    dims: { length: 4.4, width: 2.14, height: 0.95, wheelbase: 2.75, track: 1.68, frontOverhang: 0.95, cgHeight: 0.3 },
     tyres: { front: 'Goodyear 24.0/10.0-13', rear: 'Goodyear 26.0/16.0-13', cls: 'slick80', rFront: 0.305, rRear: 0.33, wFront: 0.27, wRear: 0.42 },
     aero: { cd: 0.8, area: 1.35, cla: 2.6, aeroFront: 0.42 },
     drive: 'RWD', diff: 'autobloccante',
@@ -29,7 +29,7 @@ export default {
   },
   en: {
     trait: 'Ground effect',
-    description: 'The first winning ground-effect F1: the sidepods are upside-down wings sealed by skirts. Cosworth DFV, little power but huge downforce for 1978.',
+    description: 'The first ground-effect F1 to win the world championship: the sidepods are upside-down wings sealed by skirts. Cosworth DFV, little power but huge downforce for 1978.',
     notes: '1978 tyres: less grip than modern slicks (estimated). Aerodynamics: estimated.',
   },
 } satisfies CarSource;

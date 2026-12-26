@@ -23,8 +23,10 @@
  * 1: until December 2026.
  * 2: limited-slip differentials lock what their data say (it was twice as
  *    much); the spec sheets of the cars checked against their sources.
+ * 3: the data of 47 cars corrected on a second check of their sources: published
+ *    gear ratios, sizes, tracks, masses, torque and aerodynamics.
  */
-export const PHYSICS_ERA = 2;
+export const PHYSICS_ERA = 3;
 
 /** what an era adds to a record key: nothing for the first one, "^2", "^3"… after */
 export const physicsSuffix = (era: number): string => (era > 1 ? `^${era}` : '');

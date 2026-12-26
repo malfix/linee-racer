@@ -15,7 +15,7 @@ export default {
     gearbox: { gears: 5, type: 'manuale', ratios: [3.139, 2.104, 1.526, 1.167, 0.875], finalDrive: 3.21 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.8, vmax: 290 },
-    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xff3b30,
   shape: {
@@ -25,6 +25,6 @@ export default {
   en: {
     trait: 'Torque and top speed',
     description: 'The strakes along the sides feed air to the radiators ahead of the rear wheels: that is why it is almost two metres wide. A flat-twelve behind the cabin, torque everywhere and a lot of weight high over the rear axle: in corners it asks for calm.',
-    notes: '1984 European version, Michelin TRX tyres; the drawing has the two low mirrors of later cars, not the single high one. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Maximum revs, frontal area, front overhang and centre of gravity height: estimated.',
+    notes: '1984 European version, Michelin TRX tyres; the drawing has the two low mirrors of later cars, not the single high one. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Frontal area, front overhang and centre of gravity height: estimated.',
   },
 } satisfies CarSource;

@@ -70,11 +70,13 @@ function suite(name: string, track: Track): void {
     it('a car driven straight at the parapet stops against it, on the deck', () => {
       const { car, sim } = put(track, c.upper, 0, Math.PI / 2);
       car.setSpeed(15);
-      for (let t = 0; t < 3000; t++) sim.step(DT, idle);
+      // the hardest contact: a car left in gear can roll back and touch again, gently
+      let hardest = 0;
+      for (let t = 0; t < 3000; t++) { sim.step(DT, idle); hardest = Math.max(hardest, sim.lastImpact); }
       const q = track.closest(car.x, car.z, c.upper, 8);
       expect(Math.abs(q.lateral)).toBeLessThan(track.pavedOffset(q.index));
       for (const w of car.wheels) expect(Math.abs(w.ground - S[q.index].y)).toBeLessThan(0.4);
-      expect(sim.lastImpact).toBeGreaterThan(8);
+      expect(hardest).toBeGreaterThan(8);
     });
 
     it('a car that spins on the way to the bridge stays on the road: the rails start before the deck', () => {

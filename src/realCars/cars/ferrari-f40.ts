@@ -11,7 +11,8 @@ export default {
     tyres: { front: '245/40 ZR17', rear: '335/35 ZR17', cls: 'sport90' },
     aero: { cd: 0.34, area: 1.83, cla: 0.2, aeroFront: 0.4 },
     drive: 'RWD', diff: 'autobloccante',
-    gearbox: { gears: 5, type: 'manuale', topKmh: 340, spread: 3.0 },
+    // the 2.90 axle listed with these ratios leaves out a constant gear (it alone would give 427 km/h)
+    gearbox: { gears: 5, type: 'manuale', ratios: [2.77, 1.71, 1.23, 0.96, 0.77], topKmh: 340 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 4.1, vmax: 324 },
     notes: '1.100 kg a secco: in simulazione 1.250 kg in ordine di marcia.',

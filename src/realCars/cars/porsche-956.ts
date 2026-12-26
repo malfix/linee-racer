@@ -5,7 +5,7 @@ export default {
     id: 'porsche-956', name: 'Porsche 956', year: 1982, category: 'formula',
     trait: 'Effetto suolo e velocità in curva',
     description: 'Il primo prototipo Porsche a effetto suolo: sei cilindri boxer biturbo, telaio in alluminio. Dominò Le Mans per anni; il turbo arriva tutto insieme.',
-    engine: { desc: '6 cilindri boxer 2,65 biturbo', liters: 2.65, kind: 'turbo', position: 'centrale', cv: 620, cvRpm: 8200, nm: 630, nmRpm: 5400, nmRpmEnd: 6800, redline: 8400, idle: 1500 },
+    engine: { desc: '6 cilindri boxer 2,65 biturbo', liters: 2.65, kind: 'turbo', position: 'centrale', cv: 620, cvRpm: 8200, nm: 630, nmRpm: 5400, nmRpmEnd: 6800, redline: 8500, idle: 1500 },
     massKg: 840, frontPct: 40,
     dims: { length: 4.77, width: 2.0, height: 1.03, wheelbase: 2.65, track: 1.6, frontOverhang: 1.0, cgHeight: 0.32 },
     tyres: { front: 'Dunlop 16" slick', rear: 'Dunlop 16" slick', cls: 'slick80', rFront: 0.3, rRear: 0.32, wFront: 0.28, wRear: 0.35 },

@@ -13,6 +13,7 @@ import { loadStats, saveStats, withOlderDriving } from '../src/stats';
 import { KEYS } from '../src/storage/keys';
 import type { Store } from '../src/storage/store';
 import old from './fixtures/savePhysics1.json';
+import second from './fixtures/savePhysics2.json';
 import { installPage, memoryStore, type Page } from './helpers/racePage';
 
 /**
@@ -32,6 +33,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
+/** the older table of a physics era, among all those the menu looks at */
+const tableOf = (era: number, wet: boolean) => olderSessionTables('anello', CAR, 'nauda', wet).find((o) => physicsEraOf(o.key) === era)!;
+
 const untouched = () => { for (const k of NAMES) expect(page.store.getItem(k), k).toBe(old.save[k]); };
 
 describe('the era of a record', () => {
@@ -41,7 +45,7 @@ describe('the era of a record', () => {
     expect(physicsEraOf('linee-racer:ghost:monza@x#lamilton~2^2@pioggia')).toBe(2);
     expect(physicsEraOf('monza@x#nauda^12')).toBe(12);
     for (const wet of [false, true]) expect(isOldPhysics(physicsEraOf(sessionRecordKey('monza', 'x', 'nauda', wet)))).toBe(false);
-    expect([physicsSuffix(1), physicsSuffix(2)]).toEqual(['', '^2']);
+    expect([physicsSuffix(1), physicsSuffix(2), physicsSuffix(3)]).toEqual(['', '^2', '^3']);
   });
 });
 
@@ -56,8 +60,8 @@ describe('a save of the older physics', () => {
   });
 
   it('keeps every old time where the menu finds it', () => {
-    const [dry] = olderSessionTables('anello', CAR, 'nauda', false);
-    const [wet] = olderSessionTables('anello', CAR, 'nauda', true);
+    const dry = tableOf(1, false);
+    const wet = tableOf(1, true);
     expect(loadGhost(dry.key)!.lapTime).toBeCloseTo(30.617, 3);
     expect(loadGhost(dry.key)!.physics).toBe(1);
     expect(loadRival(dry.key)!.lapTime).toBeCloseTo(30.617, 3);
@@ -80,9 +84,59 @@ describe('a save of the older physics', () => {
     expect(trackTotals('anello')).toMatchObject({ laps: 6, races: 2, wins: 1, bestFinish: 1 });
     saveStats(NOW, { laps: 3, distanceKm: 5, minutes: 2, topSpeed: 150, bestLap: 35, wallHits: 1, races: 1, wins: 0, bestFinish: 3 });
     expect(trackTotals('anello')).toMatchObject({ laps: 9, races: 3, wins: 1, bestFinish: 1, best: { lap: 35 } });
-    const [dry] = olderSessionTables('anello', CAR, 'nauda', false);
+    const dry = tableOf(1, false);
     expect(withOlderDriving(loadStats(NOW), loadStats(dry.key))).toMatchObject({ laps: 5, topSpeed: 216, bestLap: 35, races: 3, bestFinish: 1 });
     untouched();
+  });
+});
+
+/**
+ * The same save driven on by the game at commit 9b71b0e, the last one with the
+ * second physics: the fixture has what that game wrote over the first save.
+ */
+describe('a save with times of both the older physics', () => {
+  const both: Record<string, string> = { ...old.save, ...second.save };
+  beforeEach(() => { for (const [k, v] of Object.entries(both)) page.store.map.set(k, v); });
+  const allThere = () => { for (const [k, v] of Object.entries(both)) expect(page.store.getItem(k), k).toBe(v); };
+
+  it('starts from an empty table, and each older time is where it was, marked as old', () => {
+    expect(loadGhost(NOW)).toBeNull();
+    expect(loadRival(NOW)).toBeNull();
+    expect(SectorTimer.load(NOW)).toBeNull();
+    expect(loadStats(NOW).bestLap).toBeNull();
+    expect(trackTotals('anello').best).toBeNull();
+    for (const [era, wet, lap] of [[1, false, 30.617], [2, false, 31.633], [1, true, 45.85], [2, true, 43.7]] as const) {
+      const t = tableOf(era, wet), ghost = loadGhost(t.key)!;
+      expect(t).toMatchObject({ oldPhysics: true, oldBonus: false });
+      expect(ghost.lapTime, t.key).toBeCloseTo(lap, 3);
+      expect(ghost.physics, t.key).toBe(era);
+      expect(isOldPhysics(ghost.physics)).toBe(true);
+      expect(loadStats(t.key).bestLap).toBeCloseTo(lap, 3);
+    }
+    expect(loadRival(tableOf(2, false).key)!.physics).toBe(2);
+    expect(trackTotals('anello').oldBest!.lap).toBeCloseTo(26.267, 3);
+    allThere();
+  });
+
+  it('points, cars, championship and the driving of both stay', () => {
+    const g = garageProgress();
+    expect(g.points).toBe(58.35);
+    for (const id of JSON.parse(old.save['linee-racer:garage']).auto) expect(g.open.has(id), id).toBe(true);
+    expect(loadChampionship()).toMatchObject({ kind: 'running', save: { id: 'primi-passi', car: CAR, results: [{ length: 4 }] } });
+    expect(loadRecord()).toMatchObject({ completed: 2, won: 1, prizes: ['primi-passi@facile'] });
+    expect(trackTotals('anello')).toMatchObject({ laps: 10, races: 2, wins: 1, bestFinish: 1 });
+    allThere();
+  });
+
+  it('who had read the news of the second physics is told of this one, once', () => {
+    expect(page.store.getItem(KEYS.physicsSeen)).toBe('2');
+    expect(takePhysicsNews()).toBe(true);
+    expect(page.store.getItem(KEYS.physicsSeen)).toBe(String(PHYSICS_ERA));
+    expect(takePhysicsNews()).toBe(false);
+  });
+
+  it('a ghost file of the second physics loads, and says it is old', () => {
+    expect(parseGhostFile(second.ghostFile, 'anello', CAR, 'nauda')).toMatchObject({ ok: true, ghost: { physics: 2 } });
   });
 });
 
