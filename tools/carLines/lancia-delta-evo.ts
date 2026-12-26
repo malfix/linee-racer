@@ -63,7 +63,8 @@ export const DELTA: Recipe = {
   // brings the grille and the lamps level with the edge of the bonnet: in the model they are deep in the space behind the rally lamps
   plugs: [{ view: 'front', lo: [0, 0.575], hi: [0.72, 0.785], width: 0.26 }],
   fill: { side: 0.05, front: 0.06, rear: 0.06, top: 0.05 },
-  wheel: { rim: 0.69, spokes: 15, grooves: 0 },
+  // 15 inch rims, the ones of 1992
+  wheel: { rim: 0.66, spokes: 15, grooves: 0 },
   lines: [
     // glass
     { kind: 'outline', view: 'front', of: /^Glass\//, rank: 1, tone: 'glass', tol: 0.012 },

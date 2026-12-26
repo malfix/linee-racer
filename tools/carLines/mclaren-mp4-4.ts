@@ -23,8 +23,8 @@ import { HandMade, type P2, type Section } from './build';
  * sidepods with a square mouth and a cooling exit in the side, a spine that
  * falls to the gearbox, big plain end plates.
  *
- * The rear wing is as high as the photographs say (0.98 m); the height of the
- * car's data, 0.84, is wrong (published 0.94) but the physics reads it.
+ * The rear wing is as high as the photographs say (0.98 m); the published height
+ * is 0.94.
  *
  * z: front axle 1.4375, rear axle -1.4375. y from the ground.
  */

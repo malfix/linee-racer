@@ -1,5 +1,5 @@
 import type { Rank, Tone } from '../../src/render/lineModel';
-import { HandMade, type P2 } from './build';
+import { HandMade, resized, type P2 } from './build';
 import type { CarDrawing } from './encode';
 import { circle, joined, mix, touch } from './ferrari-f40';
 import type { Mesh } from './hull';
@@ -7,18 +7,19 @@ import type { V3 } from './views';
 
 /**
  * Porsche 917K as raced in 1970, drawn by hand: no 3D model with a clear
- * licence exists. From the size in the game's file (4138 x 2033 x 940 mm,
+ * licence exists. From the published size (4120 x 1980 x 940 mm,
  * wheelbase 2300, tyres on 15 inch rims) and from photographs: places along
  * the car and heights were read off a side view scaled by its two axles,
- * widths off a view from above; the parts can be trusted to 3-6 cm. The tail
- * is the one of 1970, two decks that sweep up to a lip on either side of a
- * low open channel; the upright fins are of 1971. Left out: livery (a plain
- * two-line stripe stays), badges, wiper, the wing some cars had across the
- * channel, the mirror (it had one, on one side: a drawing is symmetrical).
+ * widths off a view from above (taken in by 1%, to the published one); the parts
+ * can be trusted to 3-6 cm. The tail is the one of 1970, two decks that sweep up
+ * to a lip on either side of a low open channel; the upright fins are of 1971.
+ * Left out: livery (a plain two-line stripe stays), badges, wiper, the wing some
+ * cars had across the channel, the mirror (it had one, on one side: a drawing is
+ * symmetrical).
  *
- * The body is a grid: across it eight points from the middle of the car to
- * the lower edge, along it one row for each place in BODY. The cabin stands
- * on it. The rear wheels are open at the back, as on the car.
+ * The body is a grid: across it eight points from the middle of the car to the
+ * lower edge, along it one row for each place in BODY. The cabin stands on it.
+ * The rear wheels are open at the back, as on the car.
  *
  * x to the left, y from the ground, z forward, axles at ±1.15.
  */
@@ -200,7 +201,7 @@ export function porsche917K(): CarDrawing {
   draw([[0, 0.6, -1.86], [0.55, 0.6, -1.77]], 2, 'trim');
 
   const spot = (x: number, z: number, r: number): V3[] => circle(x, 0, 0, r, 10).map(([a, b]) => touch(body, 1, a, z + b)!);
-  return {
+  return resized({
     id: 'porsche-917k',
     wheel: { rim: 0.62, spokes: 5, grooves: 3, star: true },
     shells: c.shells, lines: c.lines,
@@ -210,5 +211,5 @@ export function porsche917K(): CarDrawing {
       reverse: [],
       beam: [0.45, 1.8],
     },
-  };
+  }, ([x, y, z]) => [x * 0.99, y, z]);
 }

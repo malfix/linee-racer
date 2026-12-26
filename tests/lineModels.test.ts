@@ -78,11 +78,8 @@ describe('wheels: a star', () => {
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12, 'lamborghini-aventador-svj': 0.19, 'camaro-zl1-1le': 0.07, 'alpine-a110': 0.18, 'dodge-viper-gts': 0.1, 'mitsubishi-evo6-tme': 0.07, 'lotus-elise-s1': 0.13, 'corvette-c8-z06': 0.16, 'dodge-challenger-redeye': 0.25, 'tesla-model-s-plaid': 0.2, 'koenigsegg-agera-rs': 0.28, 'porsche-911-gt3-rs': 0.13, 'porsche-918': 0.12 };
 
-/** the real height (m), where the car's data has a wrong one that the physics reads and so cannot be put right alone: MP4/4 published 0.94, data 0.84 */
-const HEIGHT: Record<string, number> = { 'mclaren-mp4-4': 0.94 };
-
 /** what an open car has on the driver's side only, above the doors: the box it is in (x from side to side, y and z from–to, m) */
-const ONE_SIDE: Record<string, { y: [number, number]; z: [number, number] }> = { 'shelby-cobra-427': { y: [0.44, 1.22], z: [-1.42, 0.02] } };
+const ONE_SIDE: Record<string, { y: [number, number]; z: [number, number] }> = { 'shelby-cobra-427': { y: [0.44, 1.25], z: [-1.42, 0.02] } };
 
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
@@ -97,7 +94,7 @@ describe.each(files)('line model of $id', ({ id, text }) => {
   });
   it('has the size of the real car', () => {
     expect(Math.abs(most(2) - least(2) - spec.dims.length), 'length').toBeLessThan(0.06);
-    expect(Math.abs(most(1) - (HEIGHT[id] ?? spec.dims.height)), 'height').toBeLessThan(0.05);
+    expect(Math.abs(most(1) - spec.dims.height), 'height').toBeLessThan(0.05);
     // a single-seater is as wide as its wheels, which are not in the model
     // the published width is without the mirrors, which are in the upper part of the car
     const width = 2 * all.reduce((a, p) => (p[1] < spec.dims.height * 0.6 ? Math.max(a, p[0]) : a), 0);

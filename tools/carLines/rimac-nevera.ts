@@ -1,20 +1,18 @@
 import type { LineRule, Recipe } from './fromModel';
+import { taller } from './build';
 import type { V3 } from './views';
 
 type P2 = [number, number];
 const shut = (p: P2[]): P2[] => [...p, p[0]];
 
-/**
- * The body in the data of the game (1.986 m; the maker says 2.052) is narrower than the tyres on the track of the car:
- * over the wheels the arches are drawn out as far as the tyres. The dark panels of the flank, which stand 20 mm proud in the model, lie flush.
- */
+/** the dark panels of the flank, which stand 20 mm proud in the model, lie flush */
 const shape = ([x, y, z]: V3): V3 => {
   const a = Math.abs(x);
-  const bump = (at: number, by: number): number => by * Math.max(0, 1 - ((z - at) / 0.42) ** 2);
-  const flush = a > 0.99 ? 0.99 + (a - 0.99) * 0.3 : a;
-  const out = flush + Math.min(1, Math.max(0, (a - 0.7) / 0.2)) * Math.max(bump(-1.3725, 0.03), bump(1.3725, 0.01));
-  return [Math.sign(x) * out, y, z];
+  return [Math.sign(x) * (a > 0.99 ? 0.99 + (a - 0.99) * 0.3 : a), y, z];
 };
+/** the points below were read at the size of the 2021 presentation; the maker's table of the production car says 2.052 x 1.24 m */
+const FIRST = { width: 1.986, height: 1.208 }, HUB = 0.34;
+const higher = taller(HUB, (1.24 - HUB) / (FIRST.height - HUB));
 
 /** the lamp of each side of the tail, an L lying on its back: outer edge, then inner */
 const LAMP: P2[] = [[0.365, 0.7], [0.43, 0.664], [0.5, 0.647], [0.62, 0.644], [0.755, 0.65], [0.788, 0.668], [0.812, 0.8], [0.768, 0.8], [0.742, 0.71], [0.72, 0.685], [0.62, 0.672], [0.5, 0.672]];
@@ -65,6 +63,8 @@ export const NEVERA: Recipe = {
   },
   byPart: true,
   shape,
+  size: FIRST,
+  after: ([x, y, z]) => higher([(x * 2.052) / FIRST.width, y, z]),
   patch: [...MIRROR, ...DIFFUSER, ...WING, ...LID, ...SILL],
   // wheels, and the brakes, which are by someone else; the mirrors and the wing, made of flat pieces; the name on the flank and the badge
   discard: /^Wheel|^Circle|^Cube\.008|\/(nevera|image_5)$/,

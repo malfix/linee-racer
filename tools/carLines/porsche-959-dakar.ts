@@ -18,9 +18,9 @@ import type { V3 } from './views';
  * roof, a cooler in the hollow under the wing. Left out: the livery, sponsors,
  * number plates, wipers, the inside.
  *
- * x to the left, y from the ground, z forward, axles at ±1.15.
+ * x to the left, y from the ground, z forward, axles at ±1.136.
  */
-const AXLE = 1.15, NOSE = 2.09, TAIL = -2.17;
+const AXLE = 1.136, NOSE = 2.09, TAIL = -2.17;
 
 /** a value along the car, straight between the given places (front to back) */
 type Along = [z: number, v: number][];

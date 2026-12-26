@@ -22,7 +22,7 @@ const eased = (p: P2[]): P2[] => [p[0], ...p.slice(1).flatMap((b, i) => {
 })];
 
 /** the opening of each arch: a circle round the axle, a hand wider than the slick */
-const ARCH = [{ z: 1.28, y: 0.31, r: 0.362 }, { z: -1.28, y: 0.325, r: 0.374 }];
+const ARCH = [{ z: 1.28, y: 0.2925, r: 0.362 }, { z: -1.28, y: 0.311, r: 0.374 }];
 /** where a point of the edge of an arch is: from the foot in front (0) to the foot behind (1), `x` out; the feet turn in, most of all those at the two ends of the car, where the tyre stands clear of the bodywork */
 const lip = (a: (typeof ARCH)[number], t: number, x: number): V3 => {
   const from = -0.36, w = from + (Math.PI - 2 * from) * t, y = a.y + a.r * Math.sin(w);

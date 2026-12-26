@@ -7,13 +7,13 @@ import type { V3 } from './views';
 
 /**
  * Lotus Elise S1 (1996), without its soft top, drawn by hand: no 3D model with
- * a clear licence exists. From the published size (3726 x 1701 x 1202 mm,
+ * a clear licence exists. From the published size (3726 x 1701 x 1148 mm,
  * wheelbase 2300, tyres 185/55 R15 and 205/50 R16) and from photographs: 25
  * points of the car were marked in six of them (side, three noses, two tails)
  * and their places solved together with the six cameras, the wheels giving the
  * scale; they agree to 5-8 pixels in 960, some 2-3 cm on the car. Left out:
  * badges, number plate, aerial, wiper, dashboard. The hoop is drawn 1.15 m high:
- * the photographs give 1.13-1.15, and the published heights are two, 1148 and 1202 mm.
+ * the photographs give 1.13-1.15.
  *
  * The body is a grid as in ferrari-f40.ts: across it six points from the
  * middle of the car to the sill, along it a row for each place in BODY. Nose

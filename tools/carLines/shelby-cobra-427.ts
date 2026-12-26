@@ -1,4 +1,4 @@
-import type { HandMade, Section } from './build';
+import { taller, type HandMade, type Section } from './build';
 import type { LineRule, Recipe } from './fromModel';
 import type { V3 } from './views';
 
@@ -101,7 +101,9 @@ export const COBRA: Recipe = {
   widthOf: /[^\d]2\//,
   heightOf: /003_16\//,
   tyres: /^Circle\.00[357]_/,
-  // the car's file says 1.17 m, the published height is 48 to 49 inches: as near to it as the drawing may go
+  // the points were read on a car 1.21 m high to the top of the windscreen: it is 1.24 (published, 48 to 49 inches)
+  size: { height: 1.17 },
+  after: taller(0.34, (1.24 - 0.34) / (1.212 - 0.34)),
   shape: ([x, y, z]) => {
     // the front wings come out as far as the wheels
     const wing = Math.exp(-(((z - AXLE) / 0.34) ** 4)) * Math.min(1, Math.max(0, (Math.abs(x) - 0.45) / 0.3));

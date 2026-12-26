@@ -1,6 +1,6 @@
 import type { Credit, Rank, Tone, WheelLook } from '../../src/render/lineModel';
 import type { CarDrawing } from './encode';
-import { HandMade } from './build';
+import { HandMade, resized } from './build';
 import { bounds, pick, type Soup } from './gltf';
 import { decimate, distance, leftOf, polish, surfaceOf, weld, type Mesh } from './hull';
 import { follow, leftHalf, lift, loops, simplify, simplifyLoop, smoothPath, snap } from './trace';
@@ -49,6 +49,8 @@ export interface Recipe {
   areas?: { of: RegExp; view: ViewName; tone: Tone }[];
   /** the model is another version of the car (the road car of a racing one): it is fitted to the published size of that one, and the recipe adds the difference */
   size?: Partial<Dims>;
+  /** where a point of the finished drawing goes (car's frame, m): the points of the recipe were read at the `size` it gives, and the published one is another */
+  after?: (p: V3) => V3;
   /** triangles of half the body */
   bodyTriangles: number;
   /** narrower grooves than this are filled before the surface is made (m, 0.02 by default), in every view or in the ones given */
@@ -464,5 +466,6 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   const head = lens(r.lamps.head, 'front'), tail = lens(r.lamps.tail, 'rear'), reverse = lens(r.lamps.reverse, 'rear');
   const at = head.flat();
   const y = at.reduce((n, p) => n + p[1], 0) / Math.max(1, at.length), z = Math.max(...at.map((p) => p[2]));
-  return { id: r.id, credit: r.credit, wheel: r.wheel, shells, lines, lamps: { head, tail, reverse, beam: [y, z] } };
+  const drawing: CarDrawing = { id: r.id, credit: r.credit, wheel: r.wheel, shells, lines, lamps: { head, tail, reverse, beam: [y, z] } };
+  return r.after ? resized(drawing, r.after) : drawing;
 }

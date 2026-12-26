@@ -32,6 +32,19 @@ export function fair(s: Section[], between = 1): Section[] {
   return [...out, s[s.length - 1]];
 }
 
+/** a finished drawing with every point of it somewhere else: for a car whose published size turned out to be another */
+export function resized(d: CarDrawing, to: (p: V3) => V3): CarDrawing {
+  const all = (p: V3[][]): V3[][] => p.map((l) => l.map(to)), { lamps } = d;
+  return {
+    ...d,
+    shells: d.shells.map((s) => ({ ...s, mesh: { ...s.mesh, v: s.mesh.v.map(to) } })),
+    lines: d.lines.map((l) => ({ ...l, points: l.points.map(to) })),
+    lamps: { head: all(lamps.head), tail: all(lamps.tail), reverse: all(lamps.reverse), beam: to([0, ...lamps.beam]).slice(1) as P2 },
+  };
+}
+/** heights over `from` (the middle of the wheels, which stay where they are) made `k` times as large */
+export const taller = (from: number, k: number) => ([x, y, z]: V3): V3 => [x, y > from ? from + (y - from) * k : y, z];
+
 export class HandMade {
   readonly shells: CarDrawing['shells'] = [];
   readonly lines: CarDrawing['lines'] = [];

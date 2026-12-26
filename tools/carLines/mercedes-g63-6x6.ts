@@ -1,5 +1,5 @@
 import type { Rank, Tone } from '../../src/render/lineModel';
-import { HandMade } from './build';
+import { HandMade, resized, taller } from './build';
 import type { CarDrawing } from './encode';
 import { circle, minus, Panels } from './land-rover-defender-90';
 import type { V3 } from './views';
@@ -11,8 +11,9 @@ import type { V3 } from './views';
  * off press photographs (a side view with the axles as its scale, the front,
  * the tail), so it is good to a few centimetres.
  *
- * The front overhang is 0.87 m, as in the photographs, not the 0.95 m of the
- * car's file: the whole body sits 8 cm further back than its old shape.
+ * The front overhang is 0.87 m, as in the photographs, where the flares are
+ * round the wheels: the maker's table says 0.82. The photographs gave a car
+ * 2.21 m high: the maker says 2.28, and what is over the axles is drawn 4% taller.
  * Left out: badges, number plates, wipers, exhausts, the light bars of the
  * visor, the tyre pressure lines over the rear axles, the emblem in the ring of
  * the grille. The flares are black on most cars: here they take the paint,
@@ -243,7 +244,7 @@ export function mercedesG636x6(): CarDrawing {
   draw(behind, 1, 'body', true);
 
   const eye = 1.165;
-  return {
+  return resized({
     id: 'mercedes-g63-6x6',
     wheel: { rim: 0.54, spokes: 0, grooves: 1 },
     shells: c.shells, lines: c.lines,
@@ -253,5 +254,5 @@ export function mercedesG636x6(): CarDrawing {
       reverse: [[[0.51, 0.945, TAIL - 0.007], [0.62, 0.945, TAIL - 0.007], [0.62, 1.08, TAIL - 0.007], [0.51, 1.08, TAIL - 0.007]]],
       beam: [eye, NOSE],
     },
-  };
+  }, taller(0.47, (2.28 - 0.47) / (2.212 - 0.47)));
 }

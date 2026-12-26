@@ -7,9 +7,8 @@ import type { V3 } from './views';
 /**
  * Volkswagen Golf GTI of 1976, three doors, drawn by hand: no 3D model.
  * Published by Volkswagen: 3.725 x 1.63 x 1.395 m, wheelbase 2.4 m; tyres
- * 175/70 R13. The car's data say 3.705, which the physics uses: not changed. The
- * rest was measured on photographs of Golfs of the first series, brought to
- * scale on the wheelbase: side (a five-door, for what the two have in common),
+ * 175/70 R13. The rest was measured on photographs of Golfs of the first
+ * series, brought to scale on the wheelbase: side (a five-door, for what the two have in common),
  * front, rear and three-quarter views, and one of the 1976 GTI.
  *
  * The car of the first years: short bumpers, small tail lamps, two round
