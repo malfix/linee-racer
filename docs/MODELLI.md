@@ -110,6 +110,10 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`renault-5-turbo-2.ts` è un'altra auto a mano sulle misure di un modello (e il suo `credit`):
+le sfaccettature della carrozzeria allargata restano nette. Dalle fotografie vengono gli archi
+tondi, le ruote di due misure, i fanali e il cofano con le feritoie.
+
 `vw-golf-gti-mk1.ts` è fatta di piani come il Defender, ma senza alcun modello: misure
 pubblicate, e il resto preso da fotografie messe in scala sul passo. Lunghezza 3,725 m,
 quella che dà Volkswagen per la GTI 1976-1978; la scheda dell'auto ha ancora 3,705,
