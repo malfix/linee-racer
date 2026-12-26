@@ -39,6 +39,14 @@ describe('reading a 3D model', () => {
     expect(bounds(s.pos)).toEqual({ lo: [-2, 0, -4], hi: [2, 2, 4] });
     expect(readGltf(json, bin, /Seat/).mat).toHaveLength(12);
   });
+  it('by part: a mesh takes the name of the node above it, or its own when there is none', () => {
+    const { json, bin } = boxes([{ name: 'Paint', lo: [-1, 0, -2], hi: [1, 1, 2] }]);
+    const g = JSON.parse(json) as { nodes: { name?: string }[]; scenes: { nodes: number[] }[] };
+    [g.nodes[0].name, g.nodes[1].name] = ['Car', 'Door'];
+    expect(readGltf(JSON.stringify(g), bin, undefined, true).names).toEqual(['Car/Paint']);
+    g.scenes[0].nodes = [1];
+    expect(readGltf(JSON.stringify(g), bin, undefined, true).names).toEqual(['Door/Paint']);
+  });
   it('a file that points outside itself, or in circles, is refused', () => {
     const { json, bin } = boxes([{ name: 'Body', lo: [-1, 0, -2], hi: [1, 1, 2] }]);
     expect(() => readGltf(json, bin.slice(0, 60))).toThrow(/outside/);

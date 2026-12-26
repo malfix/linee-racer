@@ -18,6 +18,7 @@ import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, mirrored, patched, reshaped, splitParts, studio, turned, type Recipe } from './carLines/fromModel';
 import { readGltf } from './carLines/gltf';
 import { defender90 } from './carLines/land-rover-defender-90';
+import { NSX } from './carLines/honda-nsx';
 import { jaguarEType } from './carLines/jaguar-e-type';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
@@ -42,7 +43,7 @@ const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
-  { recipe: RS6, folder: 'rs6' },
+  { recipe: RS6, folder: 'rs6' }, { recipe: NSX, folder: 'nsx' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

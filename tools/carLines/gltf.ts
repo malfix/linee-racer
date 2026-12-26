@@ -53,8 +53,8 @@ function localMatrix(n: GltfNode): number[] {
 /**
  * Read the triangles of a glTF whose buffer 0 is `bin` (materials matching
  * `skip` are left out). `byPart`: a triangle is named "part/material", the
- * part being the node above its mesh, for a model whose materials say only
- * "paint" and "black".
+ * part being the node above its mesh (a mesh with none above it is its own
+ * part), for a model whose materials say only "paint" and "black".
  */
 export function readGltf(json: string, bin: Uint8Array, skip?: RegExp, byPart = false): Soup {
   const g = JSON.parse(json) as Gltf;
@@ -111,7 +111,7 @@ export function readGltf(json: string, bin: Uint8Array, skip?: RegExp, byPart = 
     for (const c of n.children ?? []) walk(c, m, depth + 1, n.name ?? '');
   };
   const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
-  for (const root of at(g.scenes, g.scene ?? 0, 'scene').nodes) walk(root, identity, 0);
+  for (const root of at(g.scenes, g.scene ?? 0, 'scene').nodes) walk(root, identity, 0, g.nodes?.[root]?.name);
   return { pos: Float32Array.from(pos), mat: Uint16Array.from(mat), names };
 }
 

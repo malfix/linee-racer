@@ -59,6 +59,17 @@ wheels, badges and lettering left out, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "1990 Honda NSX" by gaelgiraudo10.** The line model of the Honda
+NSX (`src/data/carLines/honda-nsx.json`) is derived from the 3D model
+"1990 Honda NSX"
+(https://sketchfab.com/3d-models/1990-honda-nsx-b9c541ef47004870868bb3a2f767b85d)
+by gaelgiraudo10 (https://sketchfab.com/gaelgiraudo10), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+engine, wheels and badges left out, reduced to a low-poly surface and a few
+lines, scaled to the published size of the car, the rear bumper closed, and the
+wing, the band of rear lamps and the seams of the bumpers drawn from photographs
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Ferrari 250 GTO 1962" by Jayakrishnan Marath.** The line model
 of the Ferrari 250 GTO (`src/data/carLines/ferrari-250-gto.json`) is derived
 from the 3D model "Ferrari 250 GTO 1962"
