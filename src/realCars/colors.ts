@@ -35,6 +35,7 @@ export const CAR_COLORS: Record<string, number> = {
   'mazda-rx7-fd': 0xff5a4a,
   'honda-nsx': 0xff5a4a, // Formula red
   'bmw-m3-e30': 0xf2f2f2, // alpine white
+  'ferrari-550-maranello': 0xff3b30, // rosso corsa
   'dodge-viper-gts': 0x7fa0ff, // blue with white stripes
   'corvette-c8-z06': 0xffd23f, // accelerate yellow
   'lotus-elise-s1': 0xffd23f,

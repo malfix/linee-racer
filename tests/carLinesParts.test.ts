@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mirrored, splitParts, toRim } from '../tools/carLines/fromModel';
+import { mirrored, splitParts, toRim, turned } from '../tools/carLines/fromModel';
 import { readGltf } from '../tools/carLines/gltf';
 import type { V3 } from '../tools/carLines/views';
 
@@ -35,6 +35,11 @@ describe('car lines tool: names of the parts', () => {
     const s = readGltf(scene, bin), m = mirrored(s);
     expect([...m.pos].map((v) => v + 0)).toEqual([-1, 0, 0, -1, 0, 1, -1, 1, 0]);
     expect([...mirrored(m).pos].map((v) => v + 0)).toEqual([...s.pos]);
+  });
+  it('a model that looks backwards is turned, not mirrored: left stays left of its nose', () => {
+    const s = readGltf(scene, bin), t = turned(s);
+    expect([...t.pos].map((v) => v + 0)).toEqual([-1, 0, 0, -1, 1, 0, -1, 0, -1]);
+    expect([...t.mat]).toEqual([...s.mat]);
   });
 });
 

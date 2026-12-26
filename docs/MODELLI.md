@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tre auto (Mini Cooper S, Ferrari Testarossa e Ferrari F2004) hanno un **modello a linee**: un
+Quattro auto (Mini Cooper S, Ferrari Testarossa, Ferrari 550 Maranello e Ferrari F2004) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
 Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `550`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -58,7 +58,7 @@ si leggono le coordinate per la ricetta.
    dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
 
-Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):
+Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-maranello.ts`):
 
 - `byPart`: i materiali dicono solo "vernice" e "nero", e i nomi diventano
   `parte/materiale`.
@@ -73,6 +73,11 @@ Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
   superficie (gli scarichi).
+- `turned`: gira il modello, se guarda all'indietro.
+- `widthBelow`: misura la larghezza solo sotto questa quota (parte dell'altezza),
+  se gli specchietti sono un pezzo solo con la carrozzeria.
+- `filled`, su una linea `laid`: la posa sulla superficie con gli incavi chiusi da
+  `fill`, per ciò che attraversa una presa d'aria o ne fa il bordo.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 ## A mano (`tools/carLines/build.ts`)
