@@ -279,6 +279,17 @@ published size of the car, rear wing redrawn, wheel arches made round, exhausts
 enlarged, splitter drawn out, and mirrors moved in (tools/carLines). The author does not endorse
 this game.
 
+**Car drawing: "Lamborghini Countach LP400" by daelus.** The line model of the
+Lamborghini Countach LP 400 (`src/data/carLines/lamborghini-countach.json`) is
+derived from the 3D model "Lamborghini Countach LP400"
+(https://sketchfab.com/3d-models/lamborghini-countach-lp400-cef185a8cd654827b5831f8cbff04ae2)
+by daelus (https://sketchfab.com/chryssdaleheartallasgo), licensed under CC BY
+4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and lettering left out, headlamps closed, wheel arches raised,
+air boxes and mirrors redrawn, reduced to a low-poly surface and a few lines,
+and scaled to the published size of the car (tools/carLines). The author does
+not endorse this game.
+
 **Car drawing: "Subaru Impreza 22B_v2" by Lukas Scheermann.** The line model of
 the Subaru Impreza 22B STI (`src/data/carLines/subaru-impreza-22b.json`) is
 derived from the 3D model "Subaru Impreza 22B_v2"
