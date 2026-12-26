@@ -81,7 +81,7 @@ export function mitsubishiEvo6Tme(): CarDrawing {
 
   // ---- the flank, from its lower edge with the two arches up to the shoulder
   const front = ring(AXLE, ARCH, 0, Math.PI, 12), rear = ring(-AXLE, ARCH, 0, Math.PI, 12);
-  const foot: P2[] = [[NOSE, 0.16], [AXLE + ARCH + 0.004, 0.16], ...front, [AXLE - ARCH - 0.004, SILL], [0.82, SILL], [0.768, SILL], [0.056, SILL], [-0.8, SILL], [-0.845, SILL], [-AXLE + ARCH + 0.004, SILL], ...rear, [-AXLE - ARCH - 0.004, 0.25], [-1.655, 0.25], [-1.665, 0.25], [-1.8, 0.272], [STERN, 0.3]];
+  const foot: P2[] = [[NOSE, 0.16], [AXLE + ARCH + 0.004, 0.16], ...front, [AXLE - ARCH - 0.004, SILL], [0.82, SILL], [0.768, SILL], [0.056, SILL], [-0.8, SILL], [-0.845, SILL], [-AXLE + ARCH + 0.004, SILL], ...rear, [-AXLE - ARCH - 0.004, 0.25], [-1.655, 0.25], [-1.665, 0.25], [-1.8, 0.29], [STERN, 0.32]];
   for (const z of [1.55, 1.38, 1.1]) foot.push([z, HUB + Math.sqrt(ARCH ** 2 - (z - AXLE) ** 2)]);
   foot.sort((a, b) => b[0] - a[0]);
   const flank = net(foot.map(([z, y]): V3[] => {
@@ -143,7 +143,7 @@ export function mitsubishiEvo6Tme(): CarDrawing {
   const TX = [0, 0.4, 0.58, 0.68];
   const TAIL: [number, number[]][] = [
     [0.7, [-2.125, -2.105, -2.06, -2.02]], [0.676, [-2.21, -2.195, -2.14, -2.09]], [0.55, [-2.23, -2.215, -2.16, -2.11]],
-    [0.41, [-2.215, -2.2, -2.145, -2.095]], [0.31, [-2.185, -2.165, -2.1, -2.05]],
+    [0.41, [-2.215, -2.2, -2.145, -2.095]], [0.322, [-2.185, -2.165, -2.1, -2.05]],
   ];
   const tail = net([
     [[0, 0.995, -2.09], [0.4, 0.99, -2.075], [0.56, 0.984, -2.04], [0.66, 0.975, -2.0], shoulder(STERN)],
@@ -186,7 +186,7 @@ export function mitsubishiEvo6Tme(): CarDrawing {
   onSide([[AXLE - ARCH, SILL], [-AXLE + ARCH, SILL], ...rear, [-AXLE - ARCH, 0.255]], 1, 9);
   onSide([[0.85, 0.3], [-0.84, 0.3]], 2, 9);
   // the blister over the rear wheel, where the door ends
-  onFlank(ring(-AXLE, 0.475, 0.1, 2.75, 14), 1, 1);
+  onFlank(ring(-AXLE, 0.475, 0.1, 2.3, 12), 1, 1);
   onFlank([[0.8, 0.845], [0.825, 0.7], [0.825, 0.5], [0.8, 0.3]], 1);
   onFlank([[-0.33, 0.88], [-0.33, 0.3]], 1, 0.2);
   draw([[touch(cabin, 0, 1, -1.0, 0.953) + 0.004, 0.953, -1.0], ...([[-1.0, 0.905], [-0.98, 0.76], [-0.912, 0.64]] as P2[]).map(([z, y]) => out(z, y))], 1);
@@ -201,9 +201,10 @@ export function mitsubishiEvo6Tme(): CarDrawing {
 
   // ---- lines of the tail
   draw([[0, 0.999, -2.095], [0.4, 0.994, -2.08], [0.56, 0.988, -2.045], [0.66, 0.979, -2.004]], 1);
-  draw([...TX.map((x, i): V3 => [x, 0.679, TAIL[1][1][i] - 0.004]), out(STERN, 0.675), out(-1.8, 0.675), out(-1.665, 0.665), out(-1.625, 0.58)], 1);
-  onTail([[0, 0.41], [0.36, 0.41], [0.41, 0.435], [0.68, 0.435]], 2);
-  draw([...TX.map((x, i): V3 => [x, 0.312, TAIL[4][1][i] - 0.004]), out(STERN, 0.302), out(-1.8, 0.275), out(-1.67, 0.254), out(-1.62, 0.254)], 1);
+  draw([...TX.map((x, i): V3 => [x, 0.679, TAIL[1][1][i] - 0.004]), out(STERN, 0.675), out(-1.8, 0.675), out(-1.665, 0.668), out(-1.573, 0.665)], 1);
+  // the lower part of the bumper, with its step up behind the wheel
+  draw([...dense([[0, 0.41], [0.36, 0.41], [0.41, 0.43], [0.68, 0.408]], 0.17).map(([x, y]) => B(x, y)), out(STERN, 0.4), out(-1.88, 0.44), out(-1.66, 0.435)], 2);
+  draw([...TX.map((x, i): V3 => [x, 0.324, TAIL[4][1][i] - 0.004]), out(STERN, 0.322), out(-1.8, 0.293), out(-1.67, 0.254), out(-1.62, 0.254)], 1);
   // the lid ends inside the lamps; the recess of the plate
   onTail([[0.21, 0.86], [0.24, 0.735], [0, 0.735]], 2);
   onTail([[0.21, 0.86], [0, 0.86]], 2);
@@ -222,15 +223,14 @@ export function mitsubishiEvo6Tme(): CarDrawing {
   c.plate([[0.05, 0.995, -2.0], [0.05, 1.08, -2.0], [0.05, 1.09, -2.09], [0.05, 0.99, -2.085]], 3, 'body');
 
   const lamp = (p: P2[]): V3[] => p.map(([x, y]) => F(x, y, 0.01));
-  const wrap = (z: number, y: number): V3 => [side(z, y) + 0.01, y, z];
   return {
     id: 'mitsubishi-evo6-tme',
     wheel: { rim: 0.7, spokes: 10, grooves: 2 },
     shells: c.shells, lines: c.lines,
     lamps: {
       head: [lamp([[0.335, 0.648], [0.5, 0.65], [0.63, 0.65], [0.63, 0.55], [0.5, 0.547], [0.345, 0.547]]), lamp([[0.645, 0.65], [0.763, 0.65], [0.785, 0.62], [0.79, 0.565], [0.763, 0.552], [0.645, 0.55]])],
-      tail: [[B(0.388, 0.73, 0.01), B(0.525, 0.955, 0.01), B(0.6, 0.955, 0.01), B(0.69, 0.88, 0.01), wrap(-1.95, 0.8), wrap(-1.95, 0.735), B(0.66, 0.735, 0.01), B(0.56, 0.735, 0.01)]],
-      reverse: [[B(0.435, 0.8, 0.014), B(0.485, 0.872, 0.014), B(0.56, 0.872, 0.014), B(0.56, 0.8, 0.014)]],
+      tail: [[B(0.388, 0.73, 0.01), B(0.525, 0.955, 0.01), B(0.635, 0.95, 0.01), B(0.695, 0.89, 0.01), B(0.745, 0.8, 0.01), B(0.745, 0.76, 0.01), B(0.7, 0.735, 0.01), B(0.56, 0.735, 0.01)]],
+      reverse: [[B(0.435, 0.8, 0.014), B(0.485, 0.872, 0.014), B(0.6, 0.872, 0.014), B(0.63, 0.8, 0.014)]],
       beam: [0.6, 1.95],
     },
   };
