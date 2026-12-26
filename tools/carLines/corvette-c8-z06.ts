@@ -56,6 +56,13 @@ const BODY: Place[] = [
   { z: -1.9, bow: -0.14, c: 0.97, p: [[0.4, 0.97], [0.66, 0.975], [0.855, 0.995], [0.94, 0.875], [1, 0.68], [1.008, 0.5], [0.985, 0.245]] },
   { z: -2.16, bow: -0.2, c: 0.955, p: [[0.4, 0.955], [0.66, 0.955], [0.84, 0.955], [0.91, 0.83], [0.955, 0.7], [0.965, 0.55], [0.955, 0.27]] },
 ];
+/** a place between two others: the arches are steep at their ends and need one more there */
+const between = (i: number, t: number): Place => {
+  const a = BODY[i], b = BODY[i + 1];
+  return { ...a, z: mix(a.z, b.z, t), bow: mix(a.bow, b.bow, t), c: mix(a.c, b.c, t), p: a.p.map((q, j) => [0, 1, 2].map((k) => mix(q[k] ?? 0, b.p[j][k] ?? 0, t)) as [number, number, number]) };
+};
+const ENDS: Record<number, number> = { 3: 0.35, 8: 0.7, 18: 0.35, 23: 0.7 };
+const PLACES = BODY.flatMap((b, i) => (i in ENDS ? [b, between(i, ENDS[i])] : [b]));
 
 const REACH = 0.95;
 /** height of the opening round a wheel */
@@ -90,14 +97,14 @@ export function corvetteC8Z06(): CarDrawing {
   const off = (p: V3[], x: number, y = 0, z = 0): V3[] => p.map((v): V3 => [v[0] ? v[0] + x : 0, v[1] + y, v[2] + z]);
 
   // ---- the body
-  const rows = BODY.map(row), body = joined(rows);
+  const rows = PLACES.map(row), body = joined(rows);
   c.shell(body, 'body');
   const top = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 1, p, rank, tone, closed);
   const flank = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 0, p.map(([z, y]): P2 => [y, z]), rank, tone, closed);
   const along = (j: number, from: number, to: number): V3[] => rows.filter((r) => r[j][2] <= from && r[j][2] >= to).map((r) => r[j]);
   for (const s of [0, 1]) { // arches, each closed down to the sill
-    const a = rows.filter((r, i) => BODY[i].on && (s ? r[7][2] < 0 : r[7][2] > 0)).map((r) => r[7]);
-    const down = rows.filter((r, i) => !BODY[i].on && [a[0], a[a.length - 1]].some((e) => Math.abs(e[2] - r[7][2]) < 1e-6)).map((r) => r[7]);
+    const a = rows.filter((r, i) => PLACES[i].on && (s ? r[7][2] < 0 : r[7][2] > 0)).map((r) => r[7]);
+    const down = rows.filter((r, i) => !PLACES[i].on && [a[0], a[a.length - 1]].some((e) => Math.abs(e[2] - r[7][2]) < 1e-6)).map((r) => r[7]);
     draw(off([down[0], ...a, down[1]], 0.004), 1);
   }
   draw(off(along(7, 1, -0.97).filter((v) => v[1] < 0.2), 0.004), 1); // the sill
@@ -135,8 +142,9 @@ export function corvetteC8Z06(): CarDrawing {
   const blade: V3[] = [[0.845, 0.812, 0.062], [0.925, 0.785, -0.33], [0.965, 0.79, -0.6], [0.985, 0.8, -0.89], [1.012, 0.7, -0.5], [0.945, 0.735, -0.32]];
   c.shell({ v: blade, t: [[0, 1, 5], [1, 4, 5], [1, 2, 4], [2, 3, 4]] }, 'body');
   draw(off(blade, 0.008), 1, 'body', true);
-  draw(off([rows[15][5], [0.97, 0.53, -0.4], rows[15][6]], 0.006), 1);
-  draw(off([rows[14][5], [0.885, 0.53, -0.375], rows[14][6], rows[15][6]], 0.006), 1, 'trim');
+  const [inner, outer] = [BODY[14], BODY[15]].map(row); // the two sides of the step
+  draw(off([outer[5], [0.97, 0.53, -0.4], outer[6]], 0.006), 1);
+  draw(off([inner[5], [0.885, 0.53, -0.375], inner[6], outer[6]], 0.006), 1, 'trim');
   flank([[-0.25, 0.35], [0.05, 0.27], [0.9, 0.21], [0.83, 0.45], [0.865, 0.79]], 2); // the door
   flank([[0.72, 0.42], [0.3, 0.36], [-0.15, 0.33]], 3);
   draw(off(along(3, -0.24, -2), 0.002, 0.004), 1);
@@ -226,7 +234,7 @@ export function corvetteC8Z06(): CarDrawing {
     { x: 0, le: [-1.93, 1.005], te: [-2.13, 1.02] }, { x: 0.3, le: [-1.93, 1.01], te: [-2.12, 1.025] },
     { x: 0.5, le: [-1.88, 1.085], te: [-2.1, 1.105] }, { x: 0.9, le: [-1.8, 1.115], te: [-2.05, 1.14] },
   ];
-  c.foil(wing, 1, 'trim');
+  c.foil(wing, 1, 'chrome'); // dark on the real car: the brighter grey keeps it in sight from afar
   c.plate([[0.9, 1.115, -1.8], [0.945, 1.15, -1.76], [0.92, 1.175, -2.06], [0.9, 1.14, -2.05], [0.93, 1.06, -1.95]], 1, 'trim');
   c.plate([[0.3, 1.01, -1.96], [0.3, 1.02, -2.1], [0.34, 0.955, -2.12], [0.34, 0.965, -1.98]], 1, 'trim');
 
