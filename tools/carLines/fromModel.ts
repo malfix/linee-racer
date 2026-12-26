@@ -16,6 +16,8 @@ export interface Recipe {
   credit: Credit;
   /** the materials alone do not tell the parts apart: names are "part/material" (gltf.ts) */
   byPart?: boolean;
+  /** the model is one mesh of one material: its loose pieces get the names "piece 0" (the most triangles), "piece 1" and so on */
+  loose?: boolean;
   /** pieces the model does not name: the triangles of `of` whose middle is in this box of the car's frame (m, x on either side) get the name `as` */
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
   /** flat pieces added to the model, on both sides, to close an opening too wide to `fill`: corners in the car's frame, in order round the edge */
@@ -108,6 +110,28 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'he
     soup: { ...s, pos },
     fit: { scale, uniform, distortion: scale.map((v) => v / uniform - 1) as V3, wheelbaseError: wb / d.wheelbase - 1 },
   };
+}
+
+/** name every group of triangles that share corners: "piece 0" is the one with the most, then in order of size, and of the file where they are equal */
+export function loosePieces(s: Soup, tol = 0.0001): Soup {
+  const ids = new Map<string, number>(), up: number[] = [];
+  const root = (a: number): number => { while (up[a] !== a) { up[a] = up[up[a]]; a = up[a]; } return a; };
+  const corner = (o: number): number => {
+    const key = [0, 1, 2].map((k) => Math.round(s.pos[o + k] / tol)).join();
+    let id = ids.get(key);
+    if (id === undefined) { id = up.push(up.length) - 1; ids.set(key, id); }
+    return id;
+  };
+  const first = Array.from(s.mat, (_, t) => {
+    const [a, b, c] = [0, 3, 6].map((k) => corner(t * 9 + k));
+    up[root(a)] = root(b);
+    up[root(b)] = root(c);
+    return a;
+  });
+  const size = new Map<number, number>();
+  for (const a of first) size.set(root(a), (size.get(root(a)) ?? 0) + 1);
+  const order = new Map([...size].sort((a, b) => b[1] - a[1]).map(([r], i) => [r, i]));
+  return { pos: s.pos, mat: Uint16Array.from(first, (a) => order.get(root(a))!), names: [...order.values()].map((i) => `piece ${i}`) };
 }
 
 /** give their own name to the pieces the recipe singles out by where they are */
