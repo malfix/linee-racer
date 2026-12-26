@@ -50,6 +50,14 @@ describe('antialiased composer', () => {
     for (const s of sizes()) expect(s).toEqual({ width: 600, height: 450 });
   });
 
+  it('no pixel reaches the glow brighter than a lit line can be: one far too bright was a flash over the whole picture', () => {
+    const { scenePass } = build();
+    const { copy } = scenePass as unknown as { copy: THREE.ShaderMaterial };
+    const [, most] = copy.fragmentShader.match(/clamp\(texture2D\(tDiffuse, vUv\), 0\.0, ([\d.]+)\)/)!;
+    expect(Number(most)).toBeGreaterThan(1.15); // what the headlights make of a white line (src/render/nightLight.ts)
+    expect(Number(most)).toBeLessThanOrEqual(2);
+  });
+
   it('the samples of the scene can change (quality steps), and a window of no size does not break it', () => {
     const { composer, scenePass } = build();
     scenePass.setSamples(2);

@@ -19,6 +19,14 @@ import { CopyShader } from 'three/addons/shaders/CopyShader.js';
 const MSAA_SAMPLES = 4;
 
 /**
+ * The brightest a pixel of the scene may be (a full white line is 1, one lit by the headlights 1.15). Without a
+ * limit, seen from low down, one far pixel came out many times too bright every few seconds (most likely a line
+ * seen end on, its colour worked out beyond its ends), and the glow opened it for one frame into a white ball
+ * on the horizon.
+ */
+const BRIGHTEST = 2;
+
+/**
  * Pixel ratio to render at. Multisampling a full retina target costs more
  * than it shows, so the ratio is capped: 1.5 with a mouse, 1 on touch devices
  * (measured on a 3024 x 1964 canvas: 4 samples at ratio 2 cost 17 ms a frame,
@@ -53,7 +61,10 @@ export class MsaaRenderPass extends Pass {
     this.copy = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.clone(CopyShader.uniforms),
       vertexShader: CopyShader.vertexShader,
-      fragmentShader: CopyShader.fragmentShader,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        varying vec2 vUv;
+        void main() { gl_FragColor = clamp(texture2D(tDiffuse, vUv), 0.0, ${BRIGHTEST.toFixed(1)}); }`,
       depthTest: false,
       depthWrite: false,
     });
