@@ -206,7 +206,7 @@ export function paganiZondaCinque(): CarDrawing {
   c.shell(joined([[at(0, 0.75), ...fold.slice(0, 5), last[7]], [at(0, 0.4), at(0.5, 0.4), at(0.7, 0.4), at(0.76, 0.4), at(0.79, 0.4), at(0.8, 0.4), last[8]], [at(0, 0.28), at(0.5, 0.28), at(0.7, 0.28), at(0.74, 0.28), at(0.76, 0.28), at(0.78, 0.28), last[8]]]), 'trim');
   const behind = (p: V3[], by = 0.005): V3[] => p.map(([x, y, z]): V3 => [x, y, z - by]);
   draw(behind([at(0, 0.75), ...fold]), 1);
-  draw(behind([last[2], last[3], last[4], last[5], last[6], last[7], last[8], at(0.76, 0.28)]), 1);
+  draw(behind([last[2], last[3], last[4], last[5], last[6], last[7], last[8], at(0.78, 0.28), at(0.655, 0.28)]), 1);
   draw(behind([at(0.57, 0.735), at(0.6, 0.55), at(0.655, 0.29)]), 2, 'trim');
   // the two grilles, the exhaust between them: four pipes in one ring
   draw(behind([at(0.135, 0.672), at(0.525, 0.652), at(0.575, 0.515), at(0.115, 0.476)]), 1, 'trim');
@@ -221,10 +221,10 @@ export function paganiZondaCinque(): CarDrawing {
   draw(behind([at(0.24, 0.42), at(0.62, 0.42), at(0.635, 0.345), at(0.24, 0.335)]), 2, 'trim', true);
 
   // ---- diffuser: a wide blade with turned-down ends, and its fences
-  const blade: V3[] = [[0.115, 0.283, -2.06], [0.7, 0.28, -2.06], [0.78, 0.2, -2.05], [0.9, 0.15, -2.03]];
-  c.shell(joined([blade, [[0.09, 0.165, -2.055], [0.6, 0.155, -2.055], [0.74, 0.155, -2.045], [0.88, 0.14, -2.03]], [[0.09, 0.13, -1.75], [0.6, 0.13, -1.75], [0.74, 0.13, -1.8], [0.9, 0.14, -1.8]]]), 'trim');
-  draw([[0.09, 0.165, -2.06], ...blade, [0.72, 0.155, -2.05], [0.09, 0.165, -2.06]], 1);
-  for (const x of [0.32, 0.54]) draw([[x, 0.28, -2.064], [x, 0.158, -2.06]], 2, 'trim');
+  const blade: V3[] = [[0.115, 0.274, -2.085], [0.7, 0.271, -2.085], [0.78, 0.2, -2.075], [0.9, 0.15, -2.045]]; // clear of the panel, which ends at -2.071
+  c.shell(joined([blade, [[0.09, 0.165, -2.08], [0.6, 0.155, -2.08], [0.74, 0.155, -2.07], [0.88, 0.14, -2.045]], [[0.09, 0.13, -1.75], [0.6, 0.13, -1.75], [0.74, 0.13, -1.8], [0.9, 0.14, -1.8]]]), 'trim');
+  draw(behind([[0.09, 0.165, -2.08], ...blade, [0.72, 0.155, -2.072], [0.09, 0.165, -2.08]]), 1);
+  for (const x of [0.32, 0.54]) draw([[x, 0.271, -2.09], [x, 0.158, -2.086]], 2, 'trim');
 
   // ---- wing on two pairs of legs
   c.foil([{ x: 0, le: [-1.82, 0.965], te: [-2.06, 0.988] }, { x: 0.8, le: [-1.81, 0.96], te: [-2.055, 0.984] }].map((s) => ({ x: s.x, le: s.le as P2, te: s.te as P2, thick: 0.03 })), 1, 'body');
