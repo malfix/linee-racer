@@ -1,5 +1,6 @@
 import { CARS, type CarEntry } from './cars';
 import { carRecord } from './carData';
+import { isOldPhysics, physicsEraOf } from './physicsEra';
 import type { Difficulty } from './opponents';
 import { KEYS, recordPrefix } from './storage/keys';
 import { browserStore, loadItem, loadJson, saveItem, storedKeys, type Store } from './storage/store';
@@ -98,7 +99,7 @@ function loadIds(ls: Store, key: typeof KEY | typeof UNLOCKED_KEY): Record<strin
 }
 
 /**
- * Split a statistics key "<track>", "<track>@<car>" or "<track>@<car>#<driver>"
+ * Split a statistics key "<track>", "<track>@<car>" or "<track>@<car>#<driver>…"
  * (the formats of legacyRecordKey / recordKey) into track and car.
  */
 export function parseStatsKey(storageKey: string): { track: string; car: string | null } | null {
@@ -107,15 +108,18 @@ export function parseStatsKey(storageKey: string): { track: string; car: string 
   return m ? { track: m[1], car: m[2] ?? null } : null;
 }
 
+/** a statistics entry; `old`: its best lap was driven with an older physics */
+interface StatsEntry { track: string; car: string | null; old: boolean; s: Record<string, unknown> }
+
 /** every statistics entry saved, with its track and car */
-function allStats(ls: Store | null = storage()): { track: string; car: string | null; s: Record<string, unknown> }[] {
-  const out: { track: string; car: string | null; s: Record<string, unknown> }[] = [];
+function allStats(ls: Store | null = storage()): StatsEntry[] {
+  const out: StatsEntry[] = [];
   if (!ls) return out;
   for (const k of storedKeys(ls)) {
     const p = parseStatsKey(k);
     if (!p) continue;
     const s = loadJson(k, ls); // an unreadable entry is left out
-    if (s && typeof s === 'object') out.push({ ...p, s: s as Record<string, unknown> });
+    if (s && typeof s === 'object') out.push({ ...p, old: isOldPhysics(physicsEraOf(k)), s: s as Record<string, unknown> });
   }
   return out;
 }
@@ -356,6 +360,8 @@ export interface TrackTotals {
   minutes: number;
   /** best clean lap (s) and the car it was made with */
   best: { lap: number; carId: string | null } | null;
+  /** the best one driven with an older physics: shown apart, never compared with `best` */
+  oldBest: { lap: number; carId: string | null } | null;
   /** races against the AI taken to the flag, and those won */
   races: number;
   wins: number;
@@ -364,8 +370,8 @@ export interface TrackTotals {
 }
 
 export function trackTotals(track: string): TrackTotals {
-  const t: TrackTotals = { laps: 0, distanceKm: 0, minutes: 0, best: null, races: 0, wins: 0, bestFinish: null };
-  for (const { car, s } of statsOf(track)) {
+  const t: TrackTotals = { laps: 0, distanceKm: 0, minutes: 0, best: null, oldBest: null, races: 0, wins: 0, bestFinish: null };
+  for (const { car, old, s } of statsOf(track)) {
     t.laps += Number(s.laps) || 0;
     t.distanceKm += Number(s.distanceKm) || 0;
     t.minutes += Number(s.minutes) || 0;
@@ -374,7 +380,9 @@ export function trackTotals(track: string): TrackTotals {
     const f = s.bestFinish;
     if (typeof f === 'number' && f >= 1 && (t.bestFinish === null || f < t.bestFinish)) t.bestFinish = f;
     const b = s.bestLap;
-    if (typeof b === 'number' && b > 0 && (!t.best || b < t.best.lap)) t.best = { lap: b, carId: car };
+    const which = old ? 'oldBest' : 'best';
+    const than = t[which];
+    if (typeof b === 'number' && b > 0 && (!than || b < than.lap)) t[which] = { lap: b, carId: car };
   }
   return t;
 }

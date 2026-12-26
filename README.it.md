@@ -289,6 +289,20 @@ trasparente, salvato nel browser per pista, auto e pilota. L'HUD mostra il
 **delta** rispetto al ghost nello stesso punto del giro. Un reset (R) durante il
 giro lo invalida.
 
+**Vecchia fisica.** Quando la fisica o le auto cambiano tanto da spostare i tempi
+sul giro, i tempi fatti prima non si possono confrontare con quelli nuovi.
+Restano, a parte: record, settori, ghost e rivali ripartono da una tabella nuova
+e quelli di prima sono elencati alla voce **VECCHIA FISICA** nelle schede delle
+piste e nei dati accanto a MODALITÀ. Non sono mai un obiettivo, un delta o un
+record da battere. Chilometri, giri, gare, punti e auto sbloccate continuano come
+prima. Un file di ghost esportato con la vecchia fisica si carica ancora come
+rivale: gira in pista, segnato come vecchia fisica, senza distacco. ESPORTA GHOST
+dà il ghost vecchio finché non ce n'è uno nuovo. L'era è un numero solo,
+`PHYSICS_ERA` in `src/physicsEra.ts`, dove è scritto quando alzarlo; fa parte del
+nome sotto cui i record sono salvati, quindi non c'è niente da migrare. Quando la
+memoria del browser è piena i vecchi ghost sono gli ultimi a fare posto, solo ai
+progressi, e il loro tempo resta.
+
 ## Piste
 
 Sono i 23 circuiti reali del calendario di Formula 1 2026 (manca Madrid: in
@@ -405,6 +419,7 @@ src/
   music.ts            musica composta mentre suona
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
   setup.ts            impostazioni e assetto salvati
+  physicsEra.ts       quali tempi sul giro si possono confrontare: il numero da alzare quando cambia la fisica
   storage/            l'unico accesso alla memoria del browser, e ogni nome sotto cui sono salvati i dati
   i18n/               inglese sopra i testi italiani (una parte scaricata solo quando il gioco è in inglese)
   analytics.ts        conteggio delle visite (senza cookie)

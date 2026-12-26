@@ -1,3 +1,4 @@
+import { PHYSICS_ERA } from './physicsEra';
 import { recordStorageKey } from './storage/keys';
 import { browserStore, loadItem, saveItem, type Store } from './storage/store';
 
@@ -139,7 +140,8 @@ function plausible(frames: GhostFrame[], lap: unknown): lap is number {
 }
 
 export class Ghost {
-  constructor(readonly frames: GhostFrame[], readonly lapTime: number) {}
+  /** `physics`: the era of the physics it was driven with (src/physicsEra.ts) */
+  constructor(readonly frames: GhostFrame[], readonly lapTime: number, readonly physics = PHYSICS_ERA) {}
 
   /** pose at lap time t (null after the end of the lap) */
   poseAt(t: number): Pose | null {
@@ -179,7 +181,7 @@ export class Ghost {
   // ---- persistence ----
   /** compact (v2): see encodeFrames */
   serialize(): string {
-    return JSON.stringify({ v: 2, lap: this.lapTime, n: this.frames.length, d: encodeFrames(this.frames) });
+    return JSON.stringify({ v: 2, phys: this.physics, lap: this.lapTime, n: this.frames.length, d: encodeFrames(this.frames) });
   }
 
   /** the first format: a list of rounded numbers per frame (still read, no longer written) */
@@ -205,7 +207,8 @@ export class Ghost {
         frames = decodeFrames(o.d, o.n);
       }
       if (!frames || !plausible(frames, o.lap)) return null;
-      return new Ghost(frames, o.lap);
+      // a ghost that does not say its physics is from before eras existed
+      return new Ghost(frames, o.lap, Number.isInteger(o.phys) && o.phys > 0 ? o.phys : 1);
     } catch {
       return null;
     }

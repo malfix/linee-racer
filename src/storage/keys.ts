@@ -60,6 +60,9 @@ export const KEYS = {
   /** set at the player's first completed lap: the card and the touch hints stop coming up by themselves */
   firstLap: 'linee-racer:primo-giro',
 
+  /** the physics era whose new table of times was announced in the menu (src/menu/physicsNews.ts) */
+  physicsSeen: 'linee-racer:fisica',
+
   // ---------- session storage (one tab) ----------
   /** { key, name } of the track being loaded, for the loading mark of the race page */
   loading: 'linee-racer:caricamento',
@@ -68,7 +71,7 @@ export const KEYS = {
 } as const satisfies Record<string, StorageKey>;
 
 /**
- * Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>][@pioggia]"
+ * Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>[~<bonus era>][^<physics era>]][@pioggia]"
  * (the part after the kind is the record key of src/cars.ts and src/menu/sessionKey.ts).
  */
 export const RECORD_KINDS = ['ghost', 'rival', 'sectors', 'stats'] as const;
