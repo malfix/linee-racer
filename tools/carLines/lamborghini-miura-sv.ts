@@ -65,9 +65,13 @@ function edge(z: number, sill: number): number {
 /** the plan of the car is round at the nose, squarer at the tail */
 const back = (z: number, bow: number, x: number): number => z - bow * (x / 0.87) ** (bow > 0 ? 2 : 4);
 
+/** how far out the flank is at a height below its widest point: it goes in by 35 mm down to the sill */
+const flat = (z: number, y: number): number => { const p = place(z); return p[9] - 0.035 * Math.max(0, (p[10] - y) / (p[10] - p[11])); };
+
 function row(z: number, low: number): V3[] {
   const [, bow, c, kx, ky, sx, sy, tx, ty, rx, ry] = place(z);
-  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? 0.035 : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, bow, i === 5 ? rx : x)]);
+  // at the tail the lower corner lies further in than the lamps
+  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [flat(z, low) - (z === -2.05 ? 0.012 : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, bow, i === 5 ? rx : x) + (i === 5 && z < -2 ? 0.09 : 0)]);
 }
 
 export function miuraSV(): CarDrawing {
@@ -94,14 +98,16 @@ export function miuraSV(): CarDrawing {
     return [row(z, edge(z, sill))];
   });
   const body = joined(rows);
+  // between those two rows the surface has no area, and its outline would stand up as a spike beside the arch
+  body.t = body.t.filter((t) => { const at = t.map((i) => rows[Math.floor(i / 6)][0][2]); return Math.max(...at) - Math.min(...at) > 1e-6; });
   c.shell(body, 'body');
   const flank = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 0, p.map(([z, y]): P2 => [y, z]), rank, tone, closed);
   const top = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 1, p, rank, tone, closed);
 
   // arches; the sill below the door is a piece of its own, with a duct for the brakes at its end
   for (const w of WHEELS) {
-    const a = arch(w).map(([z, y]): V3 => [place(z)[9] + 0.003, y, z]), s = (i: number): V3 => [a[i][0] - 0.035, place(a[i][2])[11], a[i][2]];
-    draw([s(0), ...a.slice(1, -1), s(10)], 1);
+    const f = w.z + w.r, b = w.z - w.r;
+    draw(([[b, place(b)[11]], [b, w.y], ...arch(w).slice(1, -1), [f, w.y], [f, place(f)[11]]] as P2[]).map(([z, y]): V3 => [flat(z, y) + 0.003, y, z]), 1);
   }
   draw([[0.837, LIP, AXLE - 0.365], [0.831, LIP, 0.2], [0.834, LIP, -AXLE + 0.385]], 1);
   flank([[0.885, 0.325], [-0.865, 0.325]], 1);
@@ -114,20 +120,21 @@ export function miuraSV(): CarDrawing {
   face([IN, FLOOR, 1.75], [IN, 0.5, 1.75], [IN, 0.68, 1.2], [IN, 0.7, -1.7], [IN, FLOOR, -1.7]);
   for (const w of WHEELS) {
     const a = arch(w).slice(1, -1), n = a.length - 1;
-    for (let i = 1; i <= n; i++) face([0.86, a[i - 1][1], a[i - 1][0]], [0.86, a[i][1], a[i][0]], [IN, a[i][1], a[i][0]], [IN, a[i - 1][1], a[i - 1][0]]);
-    for (const e of [a[0], a[n]]) face([IN, 0.22, e[0]], [0.83, 0.22, e[0]], [0.86, e[1], e[0]], [IN, e[1], e[0]]);
+    for (let i = 1; i <= n; i++) face([0.85, a[i - 1][1], a[i - 1][0]], [0.85, a[i][1], a[i][0]], [IN, a[i][1], a[i][0]], [IN, a[i - 1][1], a[i - 1][0]]);
+    for (const e of [a[0], a[n]]) face([IN, 0.22, e[0]], [0.83, 0.22, e[0]], [0.85, e[1], e[0]], [IN, e[1], e[0]]);
   }
   c.shell(dark, 'trim');
 
   // ---- nose: a thin mouth all across, the indicators at its ends, a slot in the chin
-  const brow = rows[0].slice(0, 5), chin = brow.map(([x, , z], i): V3 => [x * [1, 1, 0.99, 0.98, 0.965][i], [0.265, 0.265, 0.27, 0.28, 0.3][i], z - 0.07]);
-  const bumper = joined([brow, chin]);
-  c.shell(bumper, 'body');
   /** the lower edge of the flank at one of the places of BODY, a little outside of it */
   const hem = (z: number): V3 => { const p = rows.find((q) => Math.abs(q[0][2] - z) < 1e-6)![5]; return [p[0] + 0.004, p[1] - 0.004, p[2]]; };
-  draw([...chin, ...[2.262, 2.2, 2.09, 1.9, 1.73].map(hem), [0.835, 0.182, AXLE + 0.365]], 1);
+  const brow = rows[0].slice(0, 5), chin = [...brow.slice(0, 4).map(([x, , z], i): V3 => [x * [1, 1, 0.99, 0.97][i], [0.265, 0.265, 0.27, 0.28][i], z - [0.07, 0.07, 0.06, 0.035][i]]), hem(2.262)];
+  const bumper = joined([brow, chin]);
+  c.shell(bumper, 'body');
+  draw(brow.map(([x, y, z]): V3 => [x, y - 0.002, z + 0.003]), 1);
+  draw([...chin, ...[2.2, 2.09, 1.9, 1.73].map(hem), [0.835, 0.182, AXLE + 0.365]], 1);
   const front = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(bumper, 2, p, rank, tone, closed);
-  front([[0, 0.424], [0.6, 0.413], [0.745, 0.395], [0.785, 0.37], [0.77, 0.335], [0.7, 0.318], [0, 0.318]], 1);
+  front([[0.8, 0.378], [0.785, 0.342], [0.7, 0.318], [0, 0.318]], 1);
   front([[0.45, 0.4], [0.475, 0.332], [0.7, 0.332], [0.73, 0.362], [0.7, 0.378], [0.45, 0.383]], 2, 'chrome');
   front([[0, 0.365], [0.44, 0.365]], 2, 'trim');
   front([[0, 0.294], [0.42, 0.294]], 3);
@@ -184,7 +191,7 @@ export function miuraSV(): CarDrawing {
   }
 
   // ---- flank: door, the line where the tail lifts off, the edge of the shoulder
-  flank([[0.4, 0.755], [0.565, 0.715], [0.585, 0.6], [0.575, 0.325]], 1);
+  flank([[0.4, 0.755], [0.51, 0.737], [0.568, 0.695], [0.587, 0.61], [0.575, 0.325]], 1);
   flank([[-0.535, 0.755], [-0.37, 0.325]], 1);
   flank([[-0.77, 0.79], [-0.79, 0.6], [-0.8, 0.325]], 2);
   wall([[-0.72, 0.98], [-0.765, 0.8]], 2);
@@ -196,14 +203,16 @@ export function miuraSV(): CarDrawing {
   draw([[0.575, 0.812, -1.565], [0.565, 0.739, -1.85], [0.555, 0.69, -2.045]], 1);
   draw([[0.555, 0.69, -2.045], [0, 0.69, -2.048]], 2);
   const TOP = rows[rows.length - 1];
+  /** the side of the tail panel runs down the edge of the flank */
+  const edgeAt = (t: number): V3 => { const a = TOP[4], b = TOP[5]; return [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)]; };
   const level = (xs: number[], y: number[], z: number): V3[] => xs.map((x, i): V3 => [x, y[i], back(z, -0.06, x)]);
-  const LOW = level([0, 0.55, 0.68, 0.755, 0.8], [0.255, 0.26, 0.285, 0.33, 0.39], -2.03);
-  const stern = joined([TOP.slice(0, 5), level([0, 0.55, 0.69, 0.79, 0.845], [0.5, 0.5, 0.5, 0.5, 0.5], -2.1), level([0, 0.55, 0.68, 0.77, 0.825], [0.34, 0.345, 0.36, 0.39, 0.43], -2.08), LOW]);
+  const LOW = [...level([0, 0.55, 0.68, 0.755], [0.255, 0.26, 0.285, 0.33], -2.03), TOP[5]];
+  const stern = joined([TOP.slice(0, 5), [...level([0, 0.55, 0.69, 0.79], [0.5, 0.5, 0.5, 0.5], -2.1), edgeAt(0.28)], [...level([0, 0.55, 0.68, 0.77], [0.34, 0.345, 0.36, 0.39], -2.08), edgeAt(0.75)], LOW]);
   c.shell(stern, 'body');
   const tail = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(stern, 2, p, rank, tone, closed, -1);
   draw(TOP.slice(0, 5).map(([x, y, z]): V3 => [x, y + 0.004, z - 0.004]), 1);
-  draw([[0.835, 0.54, -2.072], [0.845, 0.5, -2.05], [0.825, 0.43, -2.035], ...[...LOW].reverse().map(([x, y, z]): V3 => [x, y, z - 0.004])], 1);
-  draw([LOW[4], ...[-2.128, -2.05, -1.85].map(hem), [0.844, 0.2, -AXLE - 0.385]], 1);
+  draw([TOP[4], ...[...LOW].reverse()].map(([x, y, z]): V3 => [x + 0.002, y, z - 0.004]), 1);
+  draw([-2.128, -2.05, -1.85].map(hem).concat([[0.844, 0.2, -AXLE - 0.385]]), 1);
   tail([[0, 0.484], [0.8, 0.484], [0.795, 0.44], [0.755, 0.39], [0.68, 0.365], [0, 0.358]], 1, 'trim', false);
   // one frame round the three pieces of each lamp
   tail([[0.398, 0.624], [0.788, 0.616], [0.788, 0.507], [0.398, 0.502]], 1, 'chrome', true);
