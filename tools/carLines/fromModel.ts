@@ -44,10 +44,12 @@ interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
 export type LineRule = LineLook & (
   /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
-  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m) */
-  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean }
   /** straight from point to point, laid on the surface of the view (or of the given parts) */
   | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean }
+  /** exactly where the points say, in the car's frame: for what stands clear of the surface */
+  | { kind: 'free'; through: V3[]; mirror?: boolean }
 );
 
 export interface Dims { length: number; width: number; height: number; wheelbase: number }
@@ -175,19 +177,55 @@ function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[]
   return decimate(polish(m, 14), triangles);
 }
 
+/** the triangle a b c with a corner `m` on the side a b, and perhaps on the others, cut into triangles */
+function halves(a: number, b: number, c: number, m: number, n?: number, o?: number): Mesh['t'] {
+  if (n !== undefined && o !== undefined) return [[a, m, o], [m, b, n], [o, n, c], [m, n, o]];
+  if (n !== undefined) return [[a, m, n], [m, b, n], [a, n, c]];
+  if (o !== undefined) return [[a, m, o], [m, b, c], [m, c, o]];
+  return [[a, m, c], [m, b, c]];
+}
+
 /**
  * The edge of the wheel wells as the line of the arches says, not as few
  * triangles leave it: every corner of the surface near that line is moved on
  * to it, so that the roof of a well has no steps to show as stray outlines.
  */
-function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[]): void {
-  hull.v.forEach((p) => {
+export function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[], round = false): void {
+  const moved = new Set<number>();
+  hull.v.forEach((p, i) => {
     const w = wheels.find((x) => Math.abs(p[2] - x.z) < x.r * 1.5);
     if (!w || p[0] < w.inner - 0.03 || p[1] < w.r * 0.9) return;
     let best = 0.045, to: V3 | null = null;
     for (const q of line) { const d = Math.hypot(q[1] - p[1], q[2] - p[2]); if (d < best) { best = d; to = q; } }
-    if (to) { p[1] = to[1]; p[2] = to[2]; }
+    if (to) { p[1] = to[1]; p[2] = to[2]; moved.add(i); }
   });
+  if (!round) return;
+  // an edge that cuts across the curve is split where it is furthest, until it follows it
+  for (let pass = 0; pass < 4; pass++) {
+    const cuts = new Map<string, number>();
+    const cut = (a: number, b: number): number | undefined => {
+      if (!moved.has(a) || !moved.has(b)) return undefined;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (cuts.has(key)) { const id = cuts.get(key)!; return id < 0 ? undefined : id; }
+      const [, y, z] = hull.v[a].map((v, k) => (v + hull.v[b][k]) / 2);
+      let best = 0.06, to: V3 | null = null;
+      for (const q of line) { const d = Math.hypot(q[1] - y, q[2] - z); if (d < best) { best = d; to = q; } }
+      const id = to && best > 0.007 ? hull.v.push([(hull.v[a][0] + hull.v[b][0]) / 2, to[1], to[2]]) - 1 : -1;
+      cuts.set(key, id);
+      if (id >= 0) moved.add(id);
+      return id < 0 ? undefined : id;
+    };
+    let split = false;
+    hull.t = hull.t.flatMap((t) => {
+      for (let k = 0; k < 3; k++) {
+        const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+        const m = cut(a, b);
+        if (m !== undefined) { split = true; return halves(a, b, c, m, cut(b, c), cut(c, a)); }
+      }
+      return [t];
+    });
+    if (!split) break;
+  }
 }
 
 /** the drawing of a car: `soup` in the car's frame, without what the recipe discards */
@@ -226,7 +264,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     return 'body';
   };
   const rim = r.lines.find((l) => l.kind === 'trace' && l.rim);
-  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)));
+  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {
@@ -274,7 +312,8 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   for (const rule of r.lines) {
     const tone = rule.tone ?? 'body', tol = rule.tol ?? 0.005;
     const add = (p: V3[], mirror = true): void => { if (p.length > 1) lines.push({ rank: rule.rank, tone, mirror, points: lay(p) }); };
-    if (rule.kind === 'outline') {
+    if (rule.kind === 'free') lines.push({ rank: rule.rank, tone, mirror: rule.mirror ?? true, points: rule.through });
+    else if (rule.kind === 'outline') {
       const parts = outlines(rule.view, rule.of, rule.grow, rule.alone)
         .map((l) => smoothPath(l, rule.smooth ?? 6, true))
         .flatMap((l) => (l.every((p) => p[0] > 0) ? [simplifyLoop(l, tol)] : l.every((p) => p[0] < 0) ? [] : leftHalf([...l, l[0]]).map((h) => simplify(h, tol))))

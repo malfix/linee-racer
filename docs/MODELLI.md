@@ -69,6 +69,10 @@ Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):
 - `fill`: quanto è largo un incavo da chiudere nella superficie, vista per vista.
   Un incavo aperto lascia contorni spezzati: meglio chiuderlo e disegnarne il bordo.
 - `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
+- `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
+  tondo come la linea e non se ne vede un secondo, spezzato, accanto.
+- `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
+  superficie (gli scarichi).
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 ## A mano (`tools/carLines/build.ts`)

@@ -186,7 +186,7 @@ export const REAL_CARS: RealCarSpec[] = [
   {
     id: 'ferrari-testarossa', name: 'Ferrari Testarossa', year: 1984, category: 'hyper',
     trait: 'Coppia e velocità di punta',
-    description: 'Le lamelle sulle fiancate portano aria ai radiatori davanti alle ruote posteriori: per questo è larga quasi due metri. Il dodici cilindri piatto sta dietro l’abitacolo: coppia ovunque e tanto peso alto sul retrotreno: in curva chiede calma.',
+    description: 'Le lamelle sulle fiancate portano aria ai radiatori davanti alle ruote posteriori: per questo è larga quasi due metri. Il dodici cilindri piatto sta dietro l’abitacolo, con coppia ovunque e tanto peso in alto sul retrotreno: in curva chiede calma.',
     engine: { desc: '12 cilindri boxer 4,9 aspirato (F113)', liters: 4.94, kind: 'aspirato', position: 'centrale', cv: 390, cvRpm: 6300, nm: 490, nmRpm: 4500, redline: 6800 },
     massKg: 1506, massRunKg: 1700, frontPct: 40,
     dims: { length: 4.485, width: 1.976, height: 1.13, wheelbase: 2.55, track: 1.589, frontOverhang: 1.09, cgHeight: 0.48 },
@@ -196,7 +196,7 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 5, type: 'manuale', topKmh: 304, spread: 3.59 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.8, vmax: 290 },
-    notes: 'Versione europea del 1984, gomme Michelin TRX. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Rapporti reali: 3,139 in prima, 0,875 in quinta, finale 3,21. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Rapporti reali: 3,139 in prima, 0,875 in quinta, finale 3,21. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'mclaren-f1', name: 'McLaren F1', year: 1992, category: 'hyper',

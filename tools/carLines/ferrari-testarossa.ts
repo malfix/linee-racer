@@ -4,8 +4,8 @@ import type { LineRule, Recipe } from './fromModel';
 const STRAKES = [[0.57, -0.612, 0.464], [0.512, -0.602, 0.422], [0.456, -0.588, 0.378], [0.402, -0.574, 0.342], [0.342, -0.538, 0.292]] as const;
 const TIP = 0.594;
 
-const circle = (x: number, y: number, r: number): [number, number][] =>
-  Array.from({ length: 9 }, (_, i) => [x + r * Math.cos((i / 8) * 2 * Math.PI), y + r * Math.sin((i / 8) * 2 * Math.PI)]);
+const circle = (x: number, y: number, z: number, r: number): [number, number, number][] =>
+  Array.from({ length: 9 }, (_, i) => [x + r * Math.cos((i / 8) * 2 * Math.PI), y + r * Math.sin((i / 8) * 2 * Math.PI), z]);
 
 /**
  * Ferrari Testarossa, from the model by kekis69. The model has the two low
@@ -21,12 +21,15 @@ export const TESTAROSSA: Recipe = {
   },
   byPart: true,
   fromRight: true, // the left half has a small intake in the spoiler that the other has not
-  split: [{ of: /_door_/, lo: [0.75, 0.73, 0.44], hi: [1.1, 0.93, 0.72], as: 'mirrors' }],
-  discard: /^(interior.*|wheel_.*|whipers.*|chassis.*|left_tire.*|right_tire.*|left_wheel.*|right_wheel.*)\/|\/(White_interior|mirror|Yellow|metal)$/,
+  split: [{ of: /_door_/, lo: [0.75, 0.73, 0.44], hi: [1.1, 0.93, 0.72], as: 'mirrors' },
+    { of: /^bottom_1\//, lo: [0.36, 0.25, -2.2], hi: [0.6, 0.45, -1.8], as: 'exhausts' },
+    { of: /^rear_hood_20\//, lo: [0, 0.8, -1.58], hi: [0.15, 0.95, -1.44], as: 'third_lamp' }],
+  discard: /^(interior.*|wheel_.*|whipers.*|chassis.*|left_tire.*|right_tire.*|left_wheel.*|right_wheel.*)\/|\/(White_interior|mirror|Yellow|metal)$|^license_plate|^exhausts$|^third_lamp$/,
   widthOf: /^body_0\/material$/,
   tyres: /_tire_.*\/Tires$/,
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 44 }],
   bodyTriangles: 540,
+  // left out: the third brake lamp, which the European car has not, and the pipes and the plate, drawn as lines
   // wide enough to close the side intakes and the recess of the number plate: their edges are lines
   fill: { side: 0.06, rear: 0.072 },
   wheel: { rim: 0.64, spokes: 5, grooves: 0 },
@@ -38,7 +41,11 @@ export const TESTAROSSA: Recipe = {
     { kind: 'laid', view: 'top', through: [[0, -0.85], [0.3, -0.85], [0.45, -0.85], [0.5, -0.87]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'rear', through: [[0.503, 1.0], [0.508, 0.92], [0.508, 0.845]], rank: 1, tone: 'glass' },
     // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', through: [[2.35, 0.138], [1.616, 0.142], [1.606, 0.362], [1.494, 0.552], [1.27, 0.638], [1.054, 0.552], [0.926, 0.322], [0.926, 0.146], [-0.902, 0.144], [-0.902, 0.282], [-1.106, 0.626], [-1.29, 0.66], [-1.486, 0.626], [-1.622, 0.472], [-1.674, 0.214], [-1.746, 0.194]], rank: 1, rim: true, clear: 0.03 },
+    // the edge of the front arch is double in the model: many points, to stay on the inner one
+    { kind: 'trace', view: 'side', snap: 0.005, through: [[1.614, 0.142], [1.608, 0.385], [1.594, 0.455], [1.566, 0.505], [1.493, 0.571], [1.443, 0.603], [1.403, 0.619], [1.343, 0.633], [1.273, 0.64], [1.188, 0.633], [1.093, 0.598], [1.038, 0.563], [0.998, 0.52], [0.98, 0.49], [0.945, 0.385], [0.932, 0.315], [0.926, 0.146], [-0.902, 0.144], [-0.902, 0.282], [-1.106, 0.626], [-1.29, 0.66], [-1.486, 0.626], [-1.622, 0.472], [-1.674, 0.214]], rank: 1, rim: true, clear: 0.03, round: true, tol: 0.003 },
+    // the foot of the sill and of the spoiler, where the surface is too rough to leave it to the silhouette
+    { kind: 'laid', view: 'side', through: [[0.9, 0.146], [0, 0.146], [-0.88, 0.146]], rank: 1 },
+    { kind: 'laid', view: 'front', through: [[0, 0.146], [0.4, 0.146]], rank: 1 },
     // the crease that comes down from the rear wing to the front wheel
     { kind: 'laid', view: 'side', through: [[-2.02, 0.79], [-1.266, 0.79], [-0.896, 0.764], [-0.57, 0.72], [-0.246, 0.674], [0.354, 0.596], [0.928, 0.522]], rank: 1 },
     // the intake and its strakes
@@ -70,7 +77,7 @@ export const TESTAROSSA: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.726], [0.5, 0.726], [0.86, 0.726], [0.905, 0.726], [0.905, 0.63], [0.905, 0.538], [0.86, 0.538], [0.5, 0.538], [0, 0.538]], rank: 1 },
     ...[0.692, 0.658, 0.624, 0.59].map((y): LineRule => ({ kind: 'laid', view: 'rear', through: [[0, y], [0.5, y], [0.86, y], [0.905, y]], rank: 1, tone: 'trim' })),
     { kind: 'laid', view: 'rear', through: [[0, 0.516], [0.586, 0.516], [0.586, 0.402], [0, 0.402]], rank: 3, tone: 'trim' },
-    ...[0.436, 0.504].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: circle(x, 0.354, 0.03), rank: 2, tone: 'chrome' })),
+    ...[0.436, 0.504].map((x): LineRule => ({ kind: 'free', through: circle(x, 0.336, -2.05, 0.031), rank: 2, tone: 'chrome' })),
   ],
   // the lamps are behind the slats, out to the corners
   lamps: { head: /^bottom_light.*\/Lights$/, tail: [[[0.5, 0.574], [0.86, 0.574], [0.9, 0.574], [0.9, 0.708], [0.86, 0.708], [0.5, 0.708]]], reverse: null },
