@@ -30,6 +30,7 @@ import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { mclarenF1 } from './carLines/mclaren-f1';
 import { RX7 } from './carLines/mazda-rx7-fd';
 import { MINI } from './carLines/mini-cooper-s';
+import { NEVERA } from './carLines/rimac-nevera';
 import { mustangBoss302 } from './carLines/mustang-boss-302';
 import { R34 } from './carLines/nissan-skyline-r34';
 import { shelbyGt500 } from './carLines/shelby-gt500-1967';
@@ -55,7 +56,7 @@ const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
-  { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' }, { recipe: R34, folder: 'r34' }, { recipe: SUPRA, folder: 'supra' }, { recipe: RX7, folder: 'mazda-rx-7-fd' }, { recipe: NSX, folder: 'nsx' }, { recipe: AMG_ONE, folder: 'amg-one' },
+  { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' }, { recipe: R34, folder: 'r34' }, { recipe: SUPRA, folder: 'supra' }, { recipe: RX7, folder: 'mazda-rx-7-fd' }, { recipe: NSX, folder: 'nsx' }, { recipe: AMG_ONE, folder: 'amg-one' }, { recipe: NEVERA, folder: 'rimac-nevera' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
