@@ -131,9 +131,9 @@ export function ferrariLaFerrari(): CarDrawing {
 
   // ---- bonnet: the V from the badge to the windscreen, the outlet across it, the shut line
   top([[0.045, 2.42], [0.15, 2.11], [0.3, 1.13]], 1);
-  top([[0, 2.16], [0.128, 2.15], [0.15, 2.09], [0, 2.095]], 1, 'trim');
+  top([[0, 2.16], [0.128, 2.15], [0.15, 2.09], [0, 2.095]], 1);
   top([[0, 1.88], [0.18, 1.89]], 1);
-  top([[0.45, 1.12], [0.5, 1.32], [0.51, 1.5], [0.3, 2.13]], 2);
+  top([[0.45, 1.12], [0.5, 1.32], [0.51, 1.5], [0.3, 2.13], [0.16, 2.27], [0, 2.3]], 2);
   // headlamps: a wide foot by the nose, a thin finger up the wing
   const lamp: P2[] = [[0.612, 2.03], [0.612, 2.07], [0.755, 1.93], [0.8, 1.8], [0.858, 1.55], [0.83, 1.545], [0.77, 1.72], [0.715, 1.84]];
   top(lamp, 1, 'glass', true);
@@ -148,7 +148,7 @@ export function ferrariLaFerrari(): CarDrawing {
   draw(out([rows[9][8], ...along(8, 0.9, -0.95).slice(0, 7)]), 1);
   flank([[-0.045, 0.135], [-0.05, 0.32]], 2);
   flank([[-0.17, 0.63], [-0.14, 0.72], [-0.215, 0.85]], 2);
-  flank([[-1.72, 0.62], [-1.86, 0.675]], 1);
+  flank([[-1.612, 0.62], [-1.794, 0.66]], 1); // the bumper seam, from the arch to the lamp
   // the crest of the haunch, from the door to the lamp, and the dark channel beside the cabin
   draw([[0.79, 0.735, -0.3], [0.845, 0.8, -0.6], [0.86, 0.86, -0.942], [0.85, 0.885, -1.3], [0.83, 0.87, -1.6], [0.8, 0.838, -1.88]], 2);
   top([[0.73, -1], [0.61, -0.97], [0.45, -1.45], [0.35, -1.8], [0.5, -1.45], [0.64, -1.18]], 2, 'trim', true);
@@ -212,6 +212,7 @@ export function ferrariLaFerrari(): CarDrawing {
   const ring = (r: number, by: number): V3[] => circle(0.758, 0.724, 0, r, 14).map(([x, y]): V3 => [x, y, -1.955 + (x - 0.66) * 0.42 - by]);
   c.plate(ring(0.1, 0.008), 1, 'body');
   draw(ring(0.045, 0.012), 2, 'body', true);
+  draw([[0.944, 0.66, -1.797], [0.842, 0.665, -1.868]], 1); // the bumper seam, round the corner
   // the red pillar in the middle, down to the rain light
   const post: V3[][] = [[[0, 0.75, -2.1], [0.066, 0.735, -2.09]], [[0, 0.55, -2.195], [0.056, 0.55, -2.17]], [[0, 0.44, -2.17], [0.042, 0.44, -2.15]], [[0, 0.235, -2.19], [0.042, 0.235, -2.17]]];
   c.shell(joined(post), 'body');
