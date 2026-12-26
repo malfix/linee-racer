@@ -190,6 +190,16 @@ surface and a few lines, scaled to the published size of the car, and the
 intakes at the foot of the doors added (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Mazda RX-7" by wallon.** The line model of the Mazda RX-7 FD
+(`src/data/carLines/mazda-rx7-fd.json`) is derived from the 3D model "Mazda RX-7"
+(https://sketchfab.com/3d-models/mazda-rx-7-45cb02e634ed477a9a04bb19813443f2)
+by wallon (https://sketchfab.com/realwallon), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, textures and number plate left out, reduced to a low-poly surface and a
+few lines, scaled to the published size of the car, the mirrors and the rear
+wing redrawn with few faces, the nose redrawn as it was in 1992 (tools/carLines).
+The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
