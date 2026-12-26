@@ -68,7 +68,7 @@ export const RS6: Recipe = {
     ...mesh(0, 0.36, 0.572, 0.729, 5),
     { kind: 'laid', view: 'front', through: shut(HEADLAMP), rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: shut(oval(...XENON, XENON[2], 10)), rank: 2, tone: 'chrome', filled: true },
-    { kind: 'laid', view: 'side', through: [[2.36, 0.565], [2.2, 0.585], [1.98, 0.6], [2.0, 0.55], [1.995, 0.4], [1.945, 0.342], [1.77, 0.33]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[2.27, 0.577], [2.2, 0.585], [1.98, 0.6], [2.0, 0.55], [1.995, 0.4], [1.945, 0.342], [1.77, 0.33]], rank: 2 },
     // the three openings of the bumper: the middle one in a bright frame, the large ones at the sides with the fog lamps
     { kind: 'laid', view: 'front', through: [[0, 0.374], [0.2, 0.374], [0.322, 0.374], [0.308, 0.3], [0.262, 0.269], [0.13, 0.267], [0, 0.267]], rank: 1, tone: 'chrome', filled: true },
     ...mesh(0, 0.3, 0.276, 0.366, 5),
@@ -87,7 +87,7 @@ export const RS6: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.876], [0.316, 0.876], [0.305, 0.66]], rank: 2, filled: true },
     // rear bumper: where it meets the wing, the dark panel under it, the two oval pipes
     { kind: 'laid', view: 'side', through: [[-2.07, 0.756], [-2.058, 0.552], [-2.016, 0.462], [-1.95, 0.426], [-1.76, 0.402]], rank: 2 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.426], [0.3, 0.426], [0.575, 0.426], [0.628, 0.4], [0.64, 0.305]], rank: 1, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.426], [0.2, 0.426], [0.385, 0.426]], rank: 1, filled: true },
     { kind: 'free', through: shut(oval(...EXHAUST)).map(([x, y]) => [x, y, -2.375 + 0.35 * (y - EXHAUST[1])]), rank: 1, tone: 'chrome' },
   ],
   lamps: {

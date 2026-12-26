@@ -77,8 +77,8 @@ sides redrawn (tools/carLines). The author does not endorse this game.
 by o1o6o (https://sketchfab.com/o1o6o), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, brakes,
 badges, number plates and textures left out, reduced to a low-poly surface and a
-few lines, and scaled to the published size of the car (tools/carLines). The
-author does not endorse this game.
+few lines, scaled to the published size of the car, and the sills straightened
+(tools/carLines). The author does not endorse this game.
 
 **Car drawing: "1989 Ferrari 348 TB" by o1o6o.** The line model of the Ferrari
 348 TB (`src/data/carLines/ferrari-348-tb.json`) is derived from the 3D model
