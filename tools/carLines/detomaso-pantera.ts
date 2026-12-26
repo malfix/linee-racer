@@ -64,9 +64,10 @@ function edge(z: number, sill: number): number {
 /** the flank leans in from its widest point down to the sill */
 const under = (r: Place, y: number): number => r[9] - 0.085 * Math.max(0, (r[10] - y) / 0.24) ** 1.5;
 
+/** the nose falls back to its lower edge */
 function row(z: number, low: number): V3[] {
   const r = place(z), [, bow, c, kx, ky, sx, sy, tx, ty, rx, ry] = r;
-  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [under(r, low), low]] as P2[]).map(([x, y]): V3 => [x, y, z - bow * (x / 0.7) ** 2.5]);
+  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [under(r, low), low]] as P2[]).map(([x, y], j): V3 => [x, y, z - bow * (x / 0.7) ** 2.5 - (j === 5 ? 0.75 * bow : 0)]);
 }
 
 export function detomasoPantera(): CarDrawing {
@@ -96,19 +97,24 @@ export function detomasoPantera(): CarDrawing {
 
   // the nose under its sharp edge: it falls back to a narrow chin
   const brow = rows[0].slice(0, 5);
-  const jaw: V3[] = [[0, 0.275, 2.09], [0.36, 0.275, 2.075], [0.52, 0.28, 2.015], [0.62, 0.285, 1.95], [0.69, 0.3, 1.86]];
+  const jaw: V3[] = [[0, 0.275, 2.09], [0.36, 0.275, 2.075], [0.52, 0.28, 2.015], [0.6, 0.285, 1.96], rows[0][5]];
   const chin: V3[] = [[0, 0.18, 2.02], [0.36, 0.18, 2.005], [0.49, 0.18, 1.96], [0.5, 0.185, 1.85], [0.55, 0.2, 1.7]];
-  const front = joined([brow, jaw, chin]);
+  const front = joined([chin, jaw, brow]);
   c.shell(front, 'body');
   draw(brow.slice(0, 2), 1);
   draw(chin.slice(0, 4), 1);
-  draw([chin[2], jaw[2], [0.472, 0.37, 2.13] as V3].map(([x, y, z]): V3 => [x, y, z + 0.005]), 1);
+  // its corner, up to the lamp: the edge of the nose from the side
+  const corner = ([[0.505, 0.23], [0.52, 0.28], [0.505, 0.33], [0.485, 0.38], [0.46, 0.436]] as P2[]).map(([x, y]) => touch(front, 2, x, y)).filter((p) => p !== null);
+  draw([chin[2], ...corner].map(([x, y, z]): V3 => [x + 0.004, y, z + 0.008]), 1);
   // the edge of the flank from the chin to the front wheel
-  const fore = rows.filter((r) => r[5][2] > 1.6 && r[5][1] < 0.31).map((r) => r[5]);
-  draw([chin[3], ...fore.slice(1)], 1);
+  draw([...jaw.slice(2, 4), ...rows.filter((r) => r[5][2] > 1.6 && r[5][1] < 0.31).map((r) => r[5])].map(([x, y, z]): V3 => [x + 0.003, y, z + 0.003]), 1);
 
   // arches and sill
-  for (const w of WHEELS) draw(arch(w).map(([z, y]): V3 => { const r = place(z); return [Math.max(under(r, y), y > r[10] ? r[9] : 0) + 0.004, y, z]; }), 1);
+  for (const w of WHEELS) {
+    const a = arch(w), foot = (z: number): P2 => [z, place(z)[11]];
+    // down to the sill at both ends, where the opening is cut straight
+    draw([foot(a[0][0]), ...a, foot(a[8][0])].map(([z, y]): V3 => { const r = place(z); return [Math.max(under(r, y), y > r[10] ? r[9] : 0) + 0.004, y, z]; }), 1);
+  }
   const sill = [0.888, 0.65, -0.44, -0.868].map((z): V3 => [under(place(z), 0.24) + 0.004, 0.24, z]);
   draw(sill, 1);
 
