@@ -14,10 +14,28 @@ import { closed, dilate, edgeMap, EMPTY, View, type V3, type ViewName } from './
 export interface Recipe {
   id: string;
   credit: Credit;
+  /** the materials alone do not tell the parts apart: names are "part/material" (gltf.ts) */
+  byPart?: boolean;
+  /** pieces the model does not name: the triangles of `of` whose middle is in this box of the car's frame (m, x on either side) get the name `as` */
+  split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
+  /** flat pieces added to the model, on both sides, to close an opening too wide to `fill`: corners in the car's frame, in order round the edge */
+  patch?: { as: string; corners: V3[] }[];
+  /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
+  fromRight?: boolean;
+  /** the model looks towards -z: turn it round before anything else */
+  turned?: boolean;
+  /** corrections of the shape where the model is not like the real car: where a point of it (car's frame, m) should be */
+  shape?: (p: V3) => V3;
+  /** deep openings (a grille, a vent) closed in the picture of a view, inside a box of it (m) on both sides of the car: no wider than `width` one way or the other. Their edges are drawn with lines laid on the lid */
+  plugs?: { view: ViewName; lo: [number, number]; hi: [number, number]; width: number }[];
   /** materials that are not drawn at all: the interior, the wheels (the game has its own) */
   discard: RegExp;
   /** materials measured for the length (all by default) and the width of the car (without mirrors and arch trims) */
   widthOf: RegExp;
+  /** measure the width only below this share of the height: for mirrors that are one mesh with the body */
+  widthBelow?: number;
+  /** materials measured for the height, when those of the width do not reach the roof */
+  heightOf?: RegExp;
   /** materials of the tyres: they say where the axles and the ground are */
   tyres: RegExp;
   /** parts with a surface of their own instead of being melted into the body: bumpers, mirrors */
@@ -26,30 +44,39 @@ export interface Recipe {
   areas?: { of: RegExp; view: ViewName; tone: Tone }[];
   /** triangles of half the body */
   bodyTriangles: number;
-  /** narrower grooves than this are filled before the surface is made (m) */
-  fill?: number;
+  /** narrower grooves than this are filled before the surface is made (m, 0.02 by default), in every view or in the ones given */
+  fill?: number | Partial<Record<ViewName, number>>;
   wheel: WheelLook;
   lines: LineRule[];
-  lamps: { head: RegExp | null; tail: RegExp | null; reverse: RegExp | null };
+  /** parts to outline, or, for lenses behind a grille, the corners of each as seen from the front (head) or the rear, laid on the surface */
+  lamps: Record<'head' | 'tail' | 'reverse', RegExp | [number, number][][] | null>;
 }
 
 interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
 export type LineRule = LineLook & (
   /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
-  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view) */
-  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean }
-  /** straight from point to point, laid on the surface of the view (or of the given parts) */
-  | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean }
+  /** straight from point to point, laid on the surface of the view (or of the given parts); `filled`: on the surface with its recesses closed as `fill` says, for a line across or round one of them */
+  | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean; filled?: boolean }
+  /** exactly where the points say, in the car's frame: for what stands clear of the surface */
+  | { kind: 'free'; through: V3[]; mirror?: boolean }
 );
 
 export interface Dims { length: number; width: number; height: number; wheelbase: number }
 export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
 
 /** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
-export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'heightOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
   const tyres = bounds(pick(s, r.tyres).pos);
-  const all = bounds(s.pos), body = bounds(pick(s, r.widthOf).pos);
+  const paint = pick(s, r.widthOf).pos, all = bounds(s.pos), body = bounds(paint);
+  const roof = r.heightOf ? bounds(pick(s, r.heightOf).pos).hi[1] : body.hi[1];
+  if (r.widthBelow !== undefined) {
+    const top = tyres.lo[1] + (roof - tyres.lo[1]) * r.widthBelow;
+    const low = paint.filter((_, i) => paint[i - (i % 3) + 1] < top);
+    [body.lo[0], body.hi[0]] = [bounds(low).lo[0], bounds(low).hi[0]];
+  }
   // axles: the tyres of the front half and of the back half
   const tp = pick(s, r.tyres).pos;
   const mid = (tyres.lo[2] + tyres.hi[2]) / 2;
@@ -60,7 +87,7 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard
   };
   const zF = zs(true), zR = zs(false), ground = tyres.lo[1];
   // the wheelbase decides the scale along the car: the wheels must sit in their arches
-  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (body.hi[1] - ground), d.length / (all.hi[2] - all.lo[2])];
+  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (roof - ground), d.length / (all.hi[2] - all.lo[2])];
   const uniform = (scale[1] + scale[2]) / 2;
   const x0 = (body.lo[0] + body.hi[0]) / 2, z0 = (zF + zR) / 2;
   const wb = (zF - zR) * scale[2];
@@ -83,16 +110,81 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard
   };
 }
 
+/** give their own name to the pieces the recipe singles out by where they are */
+export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
+  const names = [...s.names], mat = Uint16Array.from(s.mat);
+  for (const r of rules) {
+    let id = names.indexOf(r.as);
+    if (id < 0) id = names.push(r.as) - 1;
+    for (let t = 0; t < mat.length; t++) {
+      if (!r.of.test(s.names[s.mat[t]])) continue;
+      const c = [0, 1, 2].map((k) => (s.pos[t * 9 + k] + s.pos[t * 9 + 3 + k] + s.pos[t * 9 + 6 + k]) / 3);
+      c[0] = Math.abs(c[0]);
+      if (c.every((v, k) => v >= r.lo[k] && v <= r.hi[k])) mat[t] = id;
+    }
+  }
+  return { pos: s.pos, mat, names };
+}
+
+/** half a turn on the spot: a model that looks backwards looks towards +z, as the tool expects */
+export function turned(s: Soup): Soup {
+  return { ...s, pos: s.pos.map((v, i) => (i % 3 === 1 ? v : -v)) };
+}
+
+/** add the recipe's flat pieces, one on each side */
+export function patched(s: Soup, pieces: NonNullable<Recipe['patch']>): Soup {
+  const pos = [...s.pos], mat = [...s.mat], names = [...s.names];
+  for (const { as, corners } of pieces) {
+    let id = names.indexOf(as);
+    if (id < 0) id = names.push(as) - 1;
+    for (const side of [1, -1]) for (let i = 2; i < corners.length; i++) {
+      for (const p of [corners[0], corners[i - 1], corners[i]]) pos.push(p[0] * side, p[1], p[2]);
+      mat.push(id);
+    }
+  }
+  return { pos: Float32Array.from(pos), mat: Uint16Array.from(mat), names };
+}
+
+/** the car seen in a mirror: left and right change places, the triangles keep facing outwards */
+export function mirrored(s: Soup): Soup {
+  const pos = new Float32Array(s.pos.length);
+  for (let i = 0; i < pos.length; i += 9) for (const [to, from] of [[0, 0], [3, 6], [6, 3]]) {
+    pos[i + to] = -s.pos[i + from]; pos[i + to + 1] = s.pos[i + from + 1]; pos[i + to + 2] = s.pos[i + from + 2];
+  }
+  return { ...s, pos };
+}
+
+/** the model with its shape corrected by the recipe */
+export function reshaped(s: Soup, shape: (p: V3) => V3): Soup {
+  const pos = new Float32Array(s.pos.length);
+  for (let i = 0; i < pos.length; i += 3) pos.set(shape([s.pos[i], s.pos[i + 1], s.pos[i + 2]]), i);
+  return { ...s, pos };
+}
+
+/** close the deep openings of a picture that a recipe names */
+export function plug(v: View, plugs: NonNullable<Recipe['plugs']>): void {
+  for (const p of plugs) {
+    if (p.view !== v.name) continue;
+    const lid = closed(v, p.width / 2);
+    for (let j = 0; j < v.height; j++) for (let i = 0; i < v.w; i++) {
+      const h = v.h0 + i * v.res, u = v.v0 + j * v.res, across = v.name === 'side' ? h : Math.abs(h), k = j * v.w + i;
+      if (across >= p.lo[0] && across <= p.hi[0] && u >= p.lo[1] && u <= p.hi[1]) v.depth[k] = lid[k];
+    }
+  }
+}
+
 const RES = 0.002;
 
 export interface Studio { soup: Soup; views: Record<ViewName, View>; smooth: Record<ViewName, Float32Array>; edges: Record<ViewName, Float32Array> }
 
 /** the pictures of the car */
-export function studio(soup: Soup): Studio {
+export function studio(soup: Soup, plugs: NonNullable<Recipe['plugs']> = []): Studio {
   const b = bounds(soup.pos), m = 0.03;
   const make = (name: ViewName): View => {
     const [h, v] = name === 'side' ? [2, 1] : name === 'top' ? [0, 2] : [0, 1];
-    return new View(name, RES, b.lo[h] - m, b.lo[v] - m, b.hi[h] + m, b.hi[v] + m).draw(soup);
+    const view = new View(name, RES, b.lo[h] - m, b.lo[v] - m, b.hi[h] + m, b.hi[v] + m).draw(soup);
+    plug(view, plugs);
+    return view;
   };
   const views = { side: make('side'), front: make('front'), rear: make('rear'), top: make('top') };
   const each = <T>(f: (v: View) => T): Record<ViewName, T> => ({ side: f(views.side), front: f(views.front), rear: f(views.rear), top: f(views.top) });
@@ -100,15 +192,18 @@ export function studio(soup: Soup): Studio {
   return { soup, views, smooth, edges: each((v) => edgeMap(v, smooth[v.name])) };
 }
 
+/** what a view sees, with the grooves and recesses closed as the recipe says */
+const filledOf = (v: View, fill: Recipe['fill']): Float32Array => closed(v, (typeof fill === 'number' ? fill : fill?.[v.name]) ?? 0.02);
+
 /**
  * The body as one closed surface: a point is inside when it is behind what is
  * seen from every side. Shut lines are filled, the interior and the far sides
  * of the panels disappear, and the wheels get their wells.
  */
-function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[], fill: number, triangles: number): Mesh {
+function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[], fill: Recipe['fill'], triangles: number): Mesh {
   const names: ViewName[] = ['side', 'front', 'rear', 'top'];
   const maps = names.map((n) => {
-    const v = s.views[n], d = closed(v, fill);
+    const v = s.views[n], d = filledOf(v, fill);
     // where a well is open to the road the side view sees through it: the wall behind the wheel stops it
     if (n === 'side') {
       for (let j = 0; j < v.height; j++) for (let i = 0; i < v.w; i++) {
@@ -143,19 +238,55 @@ function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[]
   return decimate(polish(m, 14), triangles);
 }
 
+/** the triangle a b c with a corner `m` on the side a b, and perhaps on the others, cut into triangles */
+function halves(a: number, b: number, c: number, m: number, n?: number, o?: number): Mesh['t'] {
+  if (n !== undefined && o !== undefined) return [[a, m, o], [m, b, n], [o, n, c], [m, n, o]];
+  if (n !== undefined) return [[a, m, n], [m, b, n], [a, n, c]];
+  if (o !== undefined) return [[a, m, o], [m, b, c], [m, c, o]];
+  return [[a, m, c], [m, b, c]];
+}
+
 /**
  * The edge of the wheel wells as the line of the arches says, not as few
  * triangles leave it: every corner of the surface near that line is moved on
  * to it, so that the roof of a well has no steps to show as stray outlines.
  */
-function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[]): void {
-  hull.v.forEach((p) => {
+export function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[], round = false): void {
+  const moved = new Set<number>();
+  hull.v.forEach((p, i) => {
     const w = wheels.find((x) => Math.abs(p[2] - x.z) < x.r * 1.5);
     if (!w || p[0] < w.inner - 0.03 || p[1] < w.r * 0.9) return;
     let best = 0.045, to: V3 | null = null;
     for (const q of line) { const d = Math.hypot(q[1] - p[1], q[2] - p[2]); if (d < best) { best = d; to = q; } }
-    if (to) { p[1] = to[1]; p[2] = to[2]; }
+    if (to) { p[1] = to[1]; p[2] = to[2]; moved.add(i); }
   });
+  if (!round) return;
+  // an edge that cuts across the curve is split where it is furthest, until it follows it
+  for (let pass = 0; pass < 4; pass++) {
+    const cuts = new Map<string, number>();
+    const cut = (a: number, b: number): number | undefined => {
+      if (!moved.has(a) || !moved.has(b)) return undefined;
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (cuts.has(key)) { const id = cuts.get(key)!; return id < 0 ? undefined : id; }
+      const [, y, z] = hull.v[a].map((v, k) => (v + hull.v[b][k]) / 2);
+      let best = 0.06, to: V3 | null = null;
+      for (const q of line) { const d = Math.hypot(q[1] - y, q[2] - z); if (d < best) { best = d; to = q; } }
+      const id = to && best > 0.007 ? hull.v.push([(hull.v[a][0] + hull.v[b][0]) / 2, to[1], to[2]]) - 1 : -1;
+      cuts.set(key, id);
+      if (id >= 0) moved.add(id);
+      return id < 0 ? undefined : id;
+    };
+    let split = false;
+    hull.t = hull.t.flatMap((t) => {
+      for (let k = 0; k < 3; k++) {
+        const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+        const m = cut(a, b);
+        if (m !== undefined) { split = true; return halves(a, b, c, m, cut(b, c), cut(c, a)); }
+      }
+      return [t];
+    });
+    if (!split) break;
+  }
 }
 
 /** the drawing of a car: `soup` in the car's frame, without what the recipe discards */
@@ -163,10 +294,10 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   const loose = r.shells.map((x) => x.of);
   const names = soup.names.map((n) => (loose.some((re) => re.test(n)) ? '' : n));
   const body = pick({ ...soup, names }, /./);
-  const s = studio({ ...body, names: soup.names });
-  const whole = r.shells.length ? studio(soup) : s;
+  const s = studio({ ...body, names: soup.names }, r.plugs);
+  const whole = r.shells.length ? studio(soup, r.plugs) : s;
 
-  const hull = bodySurface(s, wheels, r.fill ?? 0.02, r.bodyTriangles);
+  const hull = bodySurface(s, wheels, r.fill, r.bodyTriangles);
   log(`body: ${hull.t.length} triangles a side`);
   /** the pixels a line runs through */
   const traced = (rule: Extract<LineRule, { kind: 'trace' }>): [number, number][] => {
@@ -175,7 +306,14 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     if (rule.loop) pins.push(pins[0]);
     const path: [number, number][] = [];
     for (let i = 1; i < pins.length; i++) path.push(...follow(e, v.w, v.height, pins[i - 1], pins[i]).slice(i > 1 ? 1 : 0));
-    return smoothPath(path, rule.smooth ?? 20, rule.loop);
+    const line = smoothPath(path, rule.smooth ?? 20, rule.loop);
+    // a model with small tyres has low arches: stretched upwards from the axle, their feet stay where they are
+    if (rule.clear !== undefined) for (const w of wheels) {
+      const [cx, cy] = v.px(w.z, w.r), near = line.filter((p) => Math.abs(p[0] - cx) * RES < w.r * 1.3);
+      const k = ((w.r + rule.clear) / RES) / (Math.max(...near.map((p) => p[1])) - cy);
+      if (k > 1) for (const p of near) if (p[1] > cy) p[1] = cy + (p[1] - cy) * k;
+    }
+    return line;
   };
   const areaOf = (t: Mesh['t'][number]): Tone => {
     const c = [0, 1, 2].map((k) => t.reduce((n, i) => n + hull.v[i][k], 0) / 3);
@@ -186,8 +324,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     }
     return 'body';
   };
-  const rim = r.lines.find((l) => l.kind === 'trace' && l.rim);
-  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)));
+  for (const rim of r.lines) if (rim.kind === 'trace' && rim.rim) toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {
@@ -235,7 +372,8 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   for (const rule of r.lines) {
     const tone = rule.tone ?? 'body', tol = rule.tol ?? 0.005;
     const add = (p: V3[], mirror = true): void => { if (p.length > 1) lines.push({ rank: rule.rank, tone, mirror, points: lay(p) }); };
-    if (rule.kind === 'outline') {
+    if (rule.kind === 'free') lines.push({ rank: rule.rank, tone, mirror: rule.mirror ?? true, points: rule.through });
+    else if (rule.kind === 'outline') {
       const parts = outlines(rule.view, rule.of, rule.grow, rule.alone)
         .map((l) => smoothPath(l, rule.smooth ?? 6, true))
         .flatMap((l) => (l.every((p) => p[0] > 0) ? [simplifyLoop(l, tol)] : l.every((p) => p[0] < 0) ? [] : leftHalf([...l, l[0]]).map((h) => simplify(h, tol))))
@@ -259,15 +397,17 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
       } else {
         const st = rule.of ? whole : s;
         const vv = st.views[rule.view];
-        const path = rule.through.map(([h, u]) => lift(vv, st.smooth[rule.view], vv.px(h, u)));
+        const surface = rule.filled ? filledOf(vv, r.fill) : st.smooth[rule.view];
+        const path = rule.through.map(([h, u]) => lift(vv, surface, vv.px(h, u)));
         add(path, rule.mirror ?? true);
       }
     }
   }
 
-  const lens = (re: RegExp | null, view: ViewName): V3[][] => (re ? outlines(view, re, 0.004)
+  const outside = (p: V3): V3 => { const { d, n } = distance(hull, p); return d < 0.004 ? p.map((x, k) => x + n[k] * (0.004 - d)) as V3 : p; };
+  const lens = (re: Recipe['lamps']['head'], view: ViewName): V3[][] => (Array.isArray(re) ? re.map((l) => l.map(([h, u]) => outside(lift(s.views[view], s.smooth[view], s.views[view].px(h, u))))) : re ? outlines(view, re, 0.004)
     .filter((l) => l.every((p) => p[0] > 0) && l.length > 12)
-    .map((l) => simplifyLoop(smoothPath(l, 6, true), 0.003).slice(0, -1).map((p) => { const { d, n } = distance(hull, p); return d < 0.004 ? p.map((x, k) => x + n[k] * (0.004 - d)) as V3 : p; })) : []);
+    .map((l) => simplifyLoop(smoothPath(l, 6, true), 0.003).slice(0, -1).map(outside)) : []);
   const head = lens(r.lamps.head, 'front'), tail = lens(r.lamps.tail, 'rear'), reverse = lens(r.lamps.reverse, 'rear');
   const at = head.flat();
   const y = at.reduce((n, p) => n + p[1], 0) / Math.max(1, at.length), z = Math.max(...at.map((p) => p[2]));

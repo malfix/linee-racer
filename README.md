@@ -3,7 +3,7 @@
 *[Leggi in italiano](README.it.md)*
 
 A driving game in the browser: white vector lines on black, realistic physics,
-50 legendary real cars and 23 real circuits.
+54 legendary real cars and 23 real circuits.
 
 **▶ Play it: <https://malfix.github.io/linee-racer/>**
 
@@ -74,7 +74,7 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     flag the km count again for the result: ×2 for a win on FACILE; ×3 and ×2
     for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE;
     ×5, ×4, ×3 and ×2 for the four places on ESPERTO.
-    The whole garage is 600 points: about 116 clean laps alone, or 13 three-lap
+    The whole garage is 660 points: about 128 clean laps alone, or 15 three-lap
     wins on MEDIO. The title, the car and mode screens, the pause and the
     results show the next car and how far it is; locked cars are shown, with
     the points they still need.
@@ -96,7 +96,8 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
   Cordoli**, **Caccia ai Trecento** and **Corona delle Linee** (5 rounds).
   - Nothing is written by hand but the names. The **classes** are the garage
-    order cut in tens (the 10 free cars, then 10 at a time); the **calendars**
+    order cut in tens (the 10 free cars, then 10 at a time; the last
+    class has the 14 that are left); the **calendars**
     are the 23 tracks sorted by how much they ask of a driver (corners per km,
     width, walls, laps the autopilot cannot keep clean) and dealt out in that
     order: every track is raced once, each series ends on its hardest round and
@@ -248,7 +249,7 @@ The marks are a picture only: the grip is the same with or without them.
 
 ## Cars
 
-50 legendary real cars in 6 categories (Formula and racing, hypercars, sports,
+54 legendary real cars in 6 categories (Formula and racing, hypercars, sports,
 muscle, rally, classics). Each has a spec sheet from published data
 (`src/realCars/data.ts`) that `src/realCars/spec.ts` turns into physics
 parameters; nothing is tuned for gameplay: performance, scores and lap times come
@@ -290,6 +291,19 @@ VOLUME slider and the mute, and never overlap: one cue at a time.
 The best lap is recorded (20 Hz) and replayed as a dashed, transparent car,
 saved in the browser per track, car and driver. The HUD shows the **delta** to
 the ghost at the same point of the lap. A reset (R) during the lap voids it.
+
+**Old physics.** When the physics or the cars change enough to move the lap
+times, the times made before cannot be compared with the new ones. They are
+kept, apart: records, sectors, ghosts and rivals start again in a new table, and
+the old ones are listed under **VECCHIA FISICA** (old physics) on the track cards
+and in the data beside MODALITÀ. They are never a target, a delta or a record to
+beat. Kilometres, laps, races, points and open cars go on as before. A ghost file
+exported with the old physics still loads as a rival: it drives on track, marked
+as old physics, with no gap to it. ESPORTA GHOST gives the old ghost while there
+is no new one. The era is one number, `PHYSICS_ERA` in `src/physicsEra.ts`, which
+says when to raise it; it is part of the name records are stored under, so there
+is nothing to migrate. When the browser's storage is full, old ghosts are the
+last to make room, only for progress, and their lap time stays.
 
 ## Tracks
 
@@ -402,6 +416,7 @@ src/
   music.ts            music composed as it plays
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
   setup.ts            saved settings and car setup
+  physicsEra.ts       which lap times can be compared: the number to raise when the physics changes
   storage/            the one way to the browser storage, and every name saved data lives under
   i18n/               English on top of the Italian texts (a chunk downloaded only when the game is in English)
   analytics.ts        visit counting (no cookies)

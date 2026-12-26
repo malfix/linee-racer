@@ -6,11 +6,15 @@ import { esc } from '../../util/html';
 import { titleLine } from '../championshipView';
 import { carDrawing } from '../carDrawing';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
+import { physicsNews } from '../physicsNews';
 import { drawSpan, garageNews } from './shared';
 import { loadSetup } from '../../setup';
 import { startSession } from '../launch';
 import { sanitizeSetup } from '../safe';
 import type { MenuContext } from '../context';
+
+/** shown once to a player who has times of an older physics */
+const PHYSICS_NEWS = 'FISICA AGGIORNATA: RECORD DA ZERO. I VECCHI TEMPI RESTANO NEI TUOI DATI, ALLA VOCE «VECCHIA FISICA».';
 
 /** laps of a quick race: the shortest one */
 const QUICK_LAPS = 1;
@@ -37,6 +41,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carDrawing(quickCar, drawSpan)}<div class="speedlines"></div></div>
+      ${physicsNews() ? `<div class="note news physics-news" role="status">${PHYSICS_NEWS}</div>` : ''}
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>

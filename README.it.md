@@ -3,7 +3,7 @@
 *[Read in English](README.md)*
 
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
-50 auto reali leggendarie e 23 circuiti reali.
+54 auto reali leggendarie e 23 circuiti reali.
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
@@ -67,12 +67,16 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - **Pista**: i 23 circuiti in ordine di calendario, più quelli tuoi. Ogni scheda
     mostra mappa, profilo altimetrico, lunghezza, dislivello, pendenze, larghezza,
     curve, rettilineo, un **mappamondo** con la posizione del circuito e cosa hai
-    fatto lì (auto sbloccate, giro migliore e con quale auto, giri, km, tempo).
+    fatto lì (giro migliore e con quale auto, giri, km, tempo).
   - **Auto**: il garage, **dalla più lenta alla più veloce** (giro IA a Monaco +
-    Monza). Gli sblocchi sono **per pista**: su ogni pista le 10 auto più lente sono
-    libere, e ogni auto successiva si sblocca completando un giro valido *di quella
-    pista* con l'auto precedente. Un giro a Monaco non sblocca nulla a Monza. Le
-    auto bloccate si vedono, con cosa serve per aprirle.
+    Monza). Un garage solo per tutte le piste: le 10 auto più lente sono libere da
+    subito e le altre si aprono una alla volta, dalla più lenta, **ogni 15 punti**.
+    Un punto è un km di giro valido, su qualsiasi pista e con qualsiasi auto aperta.
+    In una gara portata alla bandiera i km contano ancora secondo il risultato: ×2
+    per la vittoria a FACILE; ×3 e ×2 per i primi due a MEDIO; ×4, ×3 e ×2 per il
+    podio a DIFFICILE; ×5, ×4, ×3 e ×2 per i quattro posti a ESPERTO. Il garage
+    intero vale 660 punti: circa 128 giri puliti da soli, o 15 vittorie in gare da
+    tre giri a MEDIO. Le auto bloccate si vedono, con i punti che mancano.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
   - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
@@ -92,7 +96,8 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
   **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
   - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
-    del garage a decine (le 10 auto libere, poi 10 alla volta); i **calendari**
+    del garage a decine (le 10 auto libere, poi 10 alla volta; l'ultima classe ha le 14 che
+    restano); i **calendari**
     sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
     larghezza, muri, giri che il pilota automatico non tiene puliti) e
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
@@ -244,7 +249,7 @@ l'aderenza è la stessa con o senza.
 
 ## Auto
 
-50 auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
+54 auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
 sportive, muscle car, rally, classiche). Ognuna ha una scheda tecnica dai dati
 pubblicati (`src/realCars/data.ts`) che `src/realCars/spec.ts` traduce in parametri
 fisici; niente è ritoccato per il gameplay: prestazioni, punteggi e tempi escono
@@ -288,6 +293,20 @@ Il giro migliore viene registrato (20 Hz) e rigiocato come auto tratteggiata e
 trasparente, salvato nel browser per pista, auto e pilota. L'HUD mostra il
 **delta** rispetto al ghost nello stesso punto del giro. Un reset (R) durante il
 giro lo invalida.
+
+**Vecchia fisica.** Quando la fisica o le auto cambiano tanto da spostare i tempi
+sul giro, i tempi fatti prima non si possono confrontare con quelli nuovi.
+Restano, a parte: record, settori, ghost e rivali ripartono da una tabella nuova
+e quelli di prima sono elencati alla voce **VECCHIA FISICA** nelle schede delle
+piste e nei dati accanto a MODALITÀ. Non sono mai un obiettivo, un delta o un
+record da battere. Chilometri, giri, gare, punti e auto sbloccate continuano come
+prima. Un file di ghost esportato con la vecchia fisica si carica ancora come
+rivale: gira in pista, segnato come vecchia fisica, senza distacco. ESPORTA GHOST
+dà il ghost vecchio finché non ce n'è uno nuovo. L'era è un numero solo,
+`PHYSICS_ERA` in `src/physicsEra.ts`, dove è scritto quando alzarlo; fa parte del
+nome sotto cui i record sono salvati, quindi non c'è niente da migrare. Quando la
+memoria del browser è piena i vecchi ghost sono gli ultimi a fare posto, solo ai
+progressi, e il loro tempo resta.
 
 ## Piste
 
@@ -391,7 +410,7 @@ src/
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
   ai/                 pilota automatico (demo, avversari, classifiche): traiettoria, inviluppo di grip dell'auto, profilo di velocità del giro, guida
   realCars/           schede reali → parametri fisici, sagome laterali
-  cars.ts garage.ts   catalogo auto, ordine del garage e sblocchi per pista
+  cars.ts garage.ts   catalogo auto, ordine del garage, punti e sblocchi
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
@@ -405,6 +424,7 @@ src/
   music.ts            musica composta mentre suona
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   ghost del giro migliore, rivali, replay, record
   setup.ts            impostazioni e assetto salvati
+  physicsEra.ts       quali tempi sul giro si possono confrontare: il numero da alzare quando cambia la fisica
   storage/            l'unico accesso alla memoria del browser, e ogni nome sotto cui sono salvati i dati
   i18n/               inglese sopra i testi italiani (una parte scaricata solo quando il gioco è in inglese)
   analytics.ts        conteggio delle visite (senza cookie)

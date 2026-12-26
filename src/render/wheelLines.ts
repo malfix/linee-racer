@@ -3,7 +3,8 @@ import type { P3, WheelLook } from './lineModel';
 /**
  * A wheel as lines, for the race and the menu alike: centre at the origin,
  * axle along x. The tyre has rounded shoulders; the rim is the car's own
- * (a pressed steel disc with a hub cap, or spokes).
+ * (a pressed steel disc with a hub cap, spokes, or the crossed ones of a wire
+ * wheel).
  */
 const SIDES = 24;
 
@@ -35,7 +36,14 @@ export function wheelLines(look: WheelLook, r: number, width: number): { tyre: P
     tyre.push(ring(x * 0.95, r * 0.955));
     const face = x * 0.99;
     rim.push(ring(face, r * look.rim));
-    if (look.spokes) {
+    if (look.wire) {
+      // deep in the rim, each spoke leaves the hub on a slant and crosses its neighbours
+      rim.push(ring(face * 0.86, r * look.rim * 0.86, 20), ring(face * 0.9, r * 0.11, 8));
+      for (let k = 0; k < look.spokes; k++) {
+        const a = (k / look.spokes) * 2 * Math.PI, lean = k % 2 ? 0.55 : -0.55;
+        rim.push([at(face * 0.9, 0.11, a), at(face * 0.86, look.rim * 0.86, a + lean)]);
+      }
+    } else if (look.spokes) {
       rim.push(ring(face * 0.96, r * 0.13, 10));
       for (let k = 0; k < look.spokes; k++) {
         const a = (k / look.spokes) * 2 * Math.PI;

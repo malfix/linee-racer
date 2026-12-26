@@ -167,7 +167,7 @@ describe('controls between frames', () => {
 });
 
 describe('every car', () => {
-  // one pass over the 50 cars: a few short renders each, shared by the checks below
+  // one pass over every car: a few short renders each, shared by the checks below
   const rows = CARS.map((car) => {
     const red = car.params.redlineRpm, idle = car.params.idleRpm;
     const cfg = engineDspConfig(car.engine, idle, red);

@@ -7,6 +7,7 @@
 export const CAR_COLORS: Record<string, number> = {
   // formula and racing
   'ferrari-f2004': 0xff3b30, // rosso corsa
+  'ferrari-f1-75': 0xff3b30,
   'mclaren-mp4-4': 0xff5a4a, // Marlboro red and white
   'lotus-79': 0xe8c35a, // JPS black and gold: the gold
   'audi-s1-e2': 0xf2f2f2, // white with stripes
@@ -18,6 +19,7 @@ export const CAR_COLORS: Record<string, number> = {
   'porsche-956': 0xf2f2f2, // Rothmans white
   // supercars and hypercars
   'ferrari-f40': 0xff3b30,
+  'ferrari-testarossa': 0xff3b30,
   'mclaren-f1': 0xff9a3c, // papaya
   'bugatti-veyron-ss': 0xff9d3a, // orange and black
   'koenigsegg-agera-rs': 0x8fd3ff,
@@ -33,7 +35,9 @@ export const CAR_COLORS: Record<string, number> = {
   'toyota-supra-mk4': 0xff9a3c, // orange
   'mazda-rx7-fd': 0xff5a4a,
   'honda-nsx': 0xff5a4a, // Formula red
+  'ferrari-348-tb': 0xff3b30,
   'bmw-m3-e30': 0xf2f2f2, // alpine white
+  'ferrari-550-maranello': 0xff3b30, // rosso corsa
   'dodge-viper-gts': 0x7fa0ff, // blue with white stripes
   'corvette-c8-z06': 0xffd23f, // accelerate yellow
   'lotus-elise-s1': 0xffd23f,

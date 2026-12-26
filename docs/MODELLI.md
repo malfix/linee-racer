@@ -1,8 +1,9 @@
 # Le linee delle auto
 
-Due auto (Mini Cooper S e Ferrari F2004) hanno un **modello a linee**: un
+Sette auto (Mini Cooper S, Ferrari Testarossa, Ferrari 348 TB, Ferrari 550
+Maranello, Ferrari 250 GTO, Ferrari F2004 e Ferrari F1-75) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
-Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
+Le altre 47 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
 
@@ -38,7 +39,8 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene `mini/scene.gltf` e `mini/scene.bin`. I modelli di partenza
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`) con
+`scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
 
@@ -54,14 +56,53 @@ si leggono le coordinate per la ricetta.
 4. Le linee vengono dalla **ricetta** dell'auto (`mini-cooper-s.ts`): `outline` è
    il contorno di un materiale in una vista, `trace` segue uno spigolo passando
    per i punti dati, `laid` posa una linea sulla superficie; `rim`
-   dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
+   dice che la linea è il bordo dei passaruota (una sola linea, o una per arco), e la
+   superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
+
+Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-maranello.ts`, `ferrari-250-gto.ts`):
+
+- `byPart`: i materiali dicono solo "vernice" e "nero", e i nomi diventano
+  `parte/materiale`.
+- `split`: dà un nome proprio a un pezzo che il modello non separa (gli
+  specchietti, uniti alla porta), scelto con un riquadro.
+- `fromRight`: disegna la metà destra del modello, se la sinistra ha un'apertura che
+  l'altra non ha.
+- `fill`: quanto è largo un incavo da chiudere nella superficie, vista per vista.
+  Un incavo aperto lascia contorni spezzati: meglio chiuderlo e disegnarne il bordo.
+- `plugs`: chiude con un coperchio un'apertura profonda (griglia, prese, sfoghi),
+  solo dentro un riquadro di una vista. Il bordo si disegna poi con `laid`.
+- `shape`: sposta i punti del modello dove non somiglia all'auto vera (lo spoiler
+  della 250 GTO). Solo sulla base di fotografie, e va scritto nei crediti.
+- `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
+- `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
+  tondo come la linea e non se ne vede un secondo, spezzato, accanto.
+- `patch`: pezzi piani aggiunti su entrambi i lati, per chiudere un'apertura troppo larga
+  per `fill` (i vani dei fari a scomparsa, che nel modello della 348 sono alzati).
+- `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
+  (carrozzeria e specchietti in un pezzo solo).
+- `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
+  superficie (gli scarichi).
+- `turned`: gira il modello, se guarda all'indietro.
+- `widthBelow`: misura la larghezza solo sotto questa quota (parte dell'altezza),
+  se gli specchietti sono un pezzo solo con la carrozzeria.
+- `filled`, su una linea `laid`: la posa sulla superficie con gli incavi chiusi da
+  `fill`, per ciò che attraversa una presa d'aria o ne fa il bordo.
+- `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 ## A mano (`tools/carLines/build.ts`)
 
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri
 (`ferrari-f2004.ts`). Lunghezza, larghezza, passo e gomme sono quelli pubblicati;
 le forme dei singoli pezzi sono a occhio.
+
+`ferrari-f1-75.ts` sta a metà: disegnata a mano, ma sulle sezioni trasversali di
+un modello altrui (perciò ha il suo `credit`). Le monoposto hanno ali sottili,
+bracci e fondo che le quattro viste di `fromModel.ts` chiuderebbero in un blocco
+unico. Il modello non serve per rifare il file. Le misure sono state controllate
+sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzioni
+sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
+5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
 
 ## Aggiungere un'auto
 

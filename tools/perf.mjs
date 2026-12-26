@@ -33,9 +33,15 @@ const BUDGET = new URL('./perf-budget.json', import.meta.url);
 // its passes on a machine that renders slowly (CI does, in software), and the counts with it
 const SCENES = [
   { key: 'monaco', url: 'pista=monaco&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
+  // the car with the most lines of all, inside the budget of the circuit: a drawing must not eat the room of the
+  // scenery unseen (tests/lineModels.test.ts checks that this is still the heaviest one)
+  { key: 'monaco-heavy', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta` },
   { key: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
   { key: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3&qualita=alta' },
 ];
+
+/** the entry of the budget a scene is held to: its own, or the one it shares */
+const budgetKey = (key) => SCENES.find((s) => s.key === key)?.budget ?? key;
 
 /** driving measured in each scene, in the game's own time (ms) */
 const DRIVE_MS = 5000;
@@ -95,6 +101,7 @@ measured.bundle = { jsGzipKb: gzipKb(js), menuJsGzipKb: pageKb('menu', pages.men
 if (write) {
   const budget = {};
   for (const [k, m] of Object.entries(measured)) {
+    if (budgetKey(k) !== k) continue; // no budget of its own
     budget[k] = Object.fromEntries(Object.entries(m).map(([n, v]) => [n,
       n === 'logicMsPerSec' ? Math.max(80, +(v * 4).toFixed(0)) : n.endsWith('GzipKb') ? +(v * 1.15).toFixed(0) : Math.ceil(v * 1.25)]));
   }
@@ -107,17 +114,17 @@ for (const s of SCENES) if (!(measured[s.key].calls > 0 && measured[s.key].lines
 
 const budget = JSON.parse(readFileSync(BUDGET, 'utf8'));
 const over = [];
-console.log('scene      metric            measured     budget');
+console.log('scene        metric            measured     budget');
 for (const [k, m] of Object.entries(measured)) {
   for (const [n, v] of Object.entries(m)) {
-    const b = budget[k]?.[n];
+    const b = budget[budgetKey(k)]?.[n];
     const bad = b !== undefined && v > b;
     if (bad) over.push(`${k}.${n}: ${v} > ${b}`);
-    console.log(`${k.padEnd(10)} ${n.padEnd(17)} ${String(v).padStart(10)} ${String(b ?? '—').padStart(10)}${bad ? '  OVER' : ''}`);
+    console.log(`${k.padEnd(12)} ${n.padEnd(17)} ${String(v).padStart(10)} ${String(b ?? '—').padStart(10)}${bad ? '  OVER' : ''}`);
   }
 }
-for (const [k, m] of Object.entries(info)) console.log(`${k.padEnd(10)} (info) render call ${m.renderMedianMs} ms median, ${m.fps} fps`);
-for (const [k, m] of Object.entries(info)) if (m.entrance?.calls) console.log(`${k.padEnd(10)} (info) entrance, the whole circuit from above: ${m.entrance.calls} calls, ${m.entrance.triangles} triangles, ${m.entrance.lines} lines at most`);
+for (const [k, m] of Object.entries(info)) console.log(`${k.padEnd(12)} (info) render call ${m.renderMedianMs} ms median, ${m.fps} fps`);
+for (const [k, m] of Object.entries(info)) if (m.entrance?.calls) console.log(`${k.padEnd(12)} (info) entrance, the whole circuit from above: ${m.entrance.calls} calls, ${m.entrance.triangles} triangles, ${m.entrance.lines} lines at most`);
 const menuThree = [...pages.menu].filter((f) => f.startsWith('three-'));
 console.log(`menu page  (info) ${pages.menu.size} JS files${menuThree.length ? `, among them ${menuThree.join(', ')}: the title screen still downloads three.js` : ', three.js not among them'}`);
 if (errors.length) console.log(`page errors:\n${errors.join('\n')}`);
