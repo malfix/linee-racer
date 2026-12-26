@@ -198,6 +198,11 @@ segnati su sei fotografie e risolti insieme alle fotocamere, con le ruote e la l
 risolti insieme alle posizioni delle fotocamere, con uno scarto di 1-4 cm. Il disegno è stato poi sovrapposto alle
 stesse fotografie. Le stecche nere sul motore sono sei strisce con una superficie propria.
 
+`audi-s1-e2.ts` è a mano, senza alcun modello: piani e pieghe, con misure pubblicate e il resto letto
+su fotografie (quella di fianco messa in scala sul passo, scarto di circa 3 cm). È l'auto senza
+i fari tondi da notte, i paraspruzzi e la livrea. Le piastre dell'alettone sono piane: una piastra piegata,
+o con due facce, mostra i suoi triangoli.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
