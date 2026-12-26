@@ -151,7 +151,7 @@ export function shelbyGt500(): CarDrawing {
 
   // ---- the front: a lip over a mouth, the lamps set back under the ends of the wings
   const lip: V3[] = [[0, 0.758, 2.2], [0.25, 0.757, 2.192], [0.5, 0.752, 2.17], [0.735, 0.735, 2.1], prow(0.715)];
-  const face = net([lip, [[0, 0.72, 2.18], [0.25, 0.719, 2.17], [0.5, 0.714, 2.15], [0.72, 0.7, 2.07], prow(0.69)], [[0, 0.51, 2.17], [0.25, 0.51, 2.16], [0.5, 0.51, 2.13], [0.72, 0.51, 2.05], prow(0.51)], [[0, 0.4, 2.15], [0.25, 0.4, 2.145], [0.5, 0.4, 2.12], [0.7, 0.4, 2.06], prow(0.42)], [[0, 0.29, 2.09], [0.25, 0.29, 2.085], [0.5, 0.29, 2.07], [0.68, 0.3, 2.03], prow(0.3)]]);
+  const face = net([lip, [[0, 0.72, 2.18], [0.25, 0.719, 2.17], [0.5, 0.714, 2.15], [0.72, 0.7, 2.095], prow(0.69)], [[0, 0.51, 2.17], [0.25, 0.51, 2.16], [0.5, 0.51, 2.13], [0.72, 0.51, 2.075], prow(0.51)], [[0, 0.4, 2.15], [0.25, 0.4, 2.145], [0.5, 0.4, 2.12], [0.7, 0.4, 2.06], prow(0.42)], [[0, 0.29, 2.09], [0.25, 0.29, 2.085], [0.5, 0.29, 2.07], [0.68, 0.3, 2.03], prow(0.3)]]);
   c.shell(flipped(face), 'body');
   const onFace = (x: number, y: number, by = 0.004): V3 => [x, y, touch(face, 2, 1, x, y)! + by];
 
@@ -187,8 +187,10 @@ export function shelbyGt500(): CarDrawing {
   draw(dense(mouth).map(([x, y]) => onFace(x, y)), 1);
   for (const y of [0.655, 0.59]) draw([onFace(0.235, y), onFace(y > 0.6 ? 0.53 : 0.49, y)], 3, 'trim');
   draw([[0, 0.375], [0.4, 0.375], [0.44, 0.3], [0, 0.295]].map(([x, y]) => onFace(x, y)), 2, 'trim');
-  const LAMP: P = [0.672, 0.618];
-  const round = (r: number, by: number): V3[] => circle(LAMP[0], LAMP[1], 0, r, 12).map(([x, y]) => onFace(Math.min(x, 0.77), y, by));
+  // the lower edge goes on round the corner to the wheel
+  draw([onFace(0.44, 0.3), onFace(0.67, 0.305), prow(0.3), [flankX(1.98, 0.265) + 0.004, 0.265, 1.98], [flankX(...FRONT[0]) + 0.004, FRONT[0][1], FRONT[0][0]]], 2);
+  const LAMP: P = [0.668, 0.618];
+  const round = (r: number, by: number): V3[] => circle(LAMP[0], LAMP[1], 0, r, 12).map(([x, y]) => onFace(x, y, by));
   draw(round(0.1, 0.008), 2, 'chrome', true);
 
   // ---- bonnet: its cut, the scoop with two nostrils
@@ -222,8 +224,8 @@ export function shelbyGt500(): CarDrawing {
   onSide(flank, [[1.98, CREASE - 0.01], [1.2, CREASE], [0.4, CREASE], [-0.62, CREASE]], 2);
   for (const a of [FRONT, REAR]) draw(a.map(([z, y]): V3 => [flankX(z, y) + 0.004, y, z]), 1);
   draw([FRONT[12], REAR[0]].map(([z, y]): V3 => [flankX(z, y) + 0.004, y, z]), 1);
-  onSide(flank, [[2.08, 0.3], [1.98, 0.265], FRONT[0]], 2);
-  onSide(flank, [REAR[12], [-1.95, 0.27], [-2.2, 0.31], [-2.33, 0.36]], 1);
+  onSide(flank, [REAR[12], [-1.95, 0.27], [-2.2, 0.31]], 1);
+  draw([[flankX(-2.2, 0.31) + 0.004, 0.31, -2.2], stern(0.36)], 1);
   onSide(flank, [[0.99, 0.31], [-0.99, 0.31]], 2, 'second');
   onSide(flank, [[0.46, 0.87], [0.47, 0.7], [0.42, 0.33]], 2);
   onSide(flank, [[-0.6, 0.88], [-0.62, 0.7], [-0.6, 0.45], [-0.53, 0.33]], 2);
@@ -249,7 +251,7 @@ export function shelbyGt500(): CarDrawing {
   // ---- lines of the tail: its corners, the filler cap, what is under the bumper
   draw([0.975, 0.85, 0.735, 0.58].map((y): V3 => { const q = stern(y); return [q[0] + 0.003, q[1], q[2] - 0.004]; }), 1);
   draw(circle(0, 0.68, -2.405, 0.066, 12).filter((p) => p[0] > -1e-9).sort((a, b) => a[1] - b[1]).map(([x, y, z]): V3 => [Math.abs(x) < 1e-6 ? 0 : x, y, z]), 1, 'chrome');
-  draw(([[0, 0.362], [0.5, 0.362], [0.68, 0.365]] as P[]).map(onTail), 1);
+  draw([...([[0, 0.362], [0.5, 0.362], [0.68, 0.365]] as P[]).map(onTail), stern(0.36)], 1);
   const pipe = (z: number): V3[] => circle(0.5, 0.285, z, 0.036, 8);
   c.shell(flipped(net([-2.2, -2.44].map((z): V3[] => { const p = pipe(z); return [...p, p[0]]; }))), 'trim');
   draw(pipe(-2.44), 1, 'chrome', true);
