@@ -72,9 +72,9 @@ export function lotus79(): CarDrawing {
     { z: -0.72, p: [[0.3, 0.1], [0.7, 0.1], [0.72, 0.12], [0.708, 0.42], [0.375, 0.452]] },
     { z: -1.03, p: [[0.3, 0.1], [0.69, 0.1], [0.71, 0.12], [0.61, 0.58], [0.335, 0.59]] },
   ], 'body', true).along(3, 1).along(1, 1).across(0.94, 1, 0, 4, true).across(-1.03, 1, 1, 4);
-  // the gold line round the side panel
-  const side = (y: number, z: number): V3 => [z > 0.68 ? 0.758 - (z - 0.68) * 0.06 : 0.758 - (0.68 - z) * 0.02, y, z];
-  c.line([side(0.358, 0.84), side(0.358, -0.62), side(0.155, -0.62), side(0.155, 0.69), side(0.21, 0.76), side(0.33, 0.86), side(0.358, 0.84)], 2);
+  // the gold line round the side panel, 15 mm off it: closer, the panel hides pieces of the line
+  const side = (y: number, z: number): V3 => [z > 0.68 ? 0.765 - (z - 0.68) * 0.06 : 0.765 - (0.68 - z) * 0.02, y, z];
+  c.line([side(0.345, 0.835), side(0.345, -0.62), side(0.165, -0.62), side(0.165, 0.69), side(0.215, 0.75), side(0.32, 0.845), side(0.345, 0.835)], 2);
   // where the air of the radiators leaves: an opening in the top with two blades across
   const top = (x: number, z: number): V3 => [x, 0.446 - (x - 0.38) * 0.14, z];
   c.line([top(0.44, 0.42), top(0.69, 0.42), top(0.67, -0.42), top(0.43, -0.42), top(0.44, 0.42)], 1);
