@@ -109,6 +109,10 @@ sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
 state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
+`mclaren-f1.ts` usa la stessa griglia. Le posizioni vengono da sette fotografie: una quarantina di
+punti segnati su ognuna e risolti insieme alle posizioni delle fotocamere, con le ruote a dare la
+scala; lo scarto è di 2-3 cm.
+
 `land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
