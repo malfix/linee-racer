@@ -151,13 +151,31 @@ export function mercedes300SL(): CarDrawing {
 
   /** a line laid on the skin, [z, y] as seen from the side or [x, z] from above */
   const lay = (from: 'side' | 'top', p: P2[], rank: Rank, tone: Tone = 'body', how: { round?: boolean; closed?: boolean } = {}): void => {
-    const pts = along(how.closed && !how.round ? [...p, p[0]] : p, !!how.round), LIFT = 0.004;
-    const out: V3[] = [];
-    for (const [a, b] of pts) {
-      const h = farthest(skin, from === 'side' ? 0 : 1, 1, a, b);
-      if (h !== null) out.push(from === 'side' ? [h + LIFT, b, a] : [a, h + LIFT, b]);
+    const pts = along(how.closed && !how.round ? [...p, p[0]] : p, !!how.round), LIFT = 0.005, SIDE = from === 'side';
+    const height = (a: number, b: number): number | null => farthest(skin, SIDE ? 0 : 1, 1, a, b);
+    const put = (h: number, a: number, b: number): V3 => (SIDE ? [h, b, a] : [a, h, b]);
+    /** the way out of the skin at a point */
+    const normal = (a: number, b: number, h: number): V3 => {
+      const E = 0.012, da = ((height(a + E, b) ?? h) - (height(a - E, b) ?? h)) / (2 * E), db = ((height(a, b + E) ?? h) - (height(a, b - E) ?? h)) / (2 * E);
+      const k = 1 / Math.hypot(1, da, db);
+      return put(k, -da * k, -db * k);
+    };
+    const on = simplify(pts.flatMap(([a, b]): V3[] => { const h = height(a, b); return h === null ? [] : [put(h, a, b)]; }), 0.008);
+    const out = on.map((q) => (SIDE ? normal(q[2], q[1], q[0]) : normal(q[0], q[2], q[1])));
+    // a straight piece cuts under a skin that bulges between its ends: both ends go up by what it would sink
+    const up = on.map(() => LIFT);
+    for (let i = 0; i + 1 < on.length; i++) {
+      for (let s = 1; s < 10; s++) {
+        const [x, y, z] = [0, 1, 2].map((k) => on[i][k] + (on[i + 1][k] - on[i][k]) * (s / 10));
+        const [a, b, h] = SIDE ? [z, y, x] : [x, z, y], skinAt = height(a, b);
+        if (skinAt === null) continue;
+        const sunk = Math.min(0.01, (skinAt - h) * Math.abs(normal(a, b, skinAt)[SIDE ? 0 : 1])) + LIFT;
+        up[i] = Math.max(up[i], sunk);
+        up[i + 1] = Math.max(up[i + 1], sunk);
+      }
     }
-    c.line(simplify(out, 0.008), rank, tone);
+    // a point on the centre line stays there
+    c.line(on.map((q, i): V3 => [q[0] === 0 ? 0 : q[0] + out[i][0] * up[i], q[1] + out[i][1] * up[i], q[2] + out[i][2] * up[i]]), rank, tone);
   };
 
   // ---- flank: arches, sill, the chrome strip above it
@@ -195,7 +213,7 @@ export function mercedes300SL(): CarDrawing {
 
   // ---- the vents behind the front wheel
   lay('side', [[0.61, 0.63], [0.29, 0.63], [0.225, 0.41], [0.53, 0.41]], 1, 'body', { closed: true });
-  for (const y of [0.575, 0.49]) lay('side', [[0.62 - (0.63 - y) * 0.36, y], [0.25 - (0.63 - y) * 0.15, y]], 2, 'chrome');
+  for (const y of [0.575, 0.49]) lay('side', [[0.61 - (0.63 - y) * 0.36, y], [0.29 - (0.63 - y) * 0.3, y]], 2, 'chrome');
 
   // ---- windscreen, rear window, the two slots over it
   lay('top', [[0, 0.215], [0.25, 0.2], [0.44, 0.15], [0.545, 0.06], [0.565, -0.02], [0.53, -0.085], [0.44, -0.1], [0.24, -0.085], [0, -0.08]], 1, 'glass', { round: true });
