@@ -1,8 +1,8 @@
 # Le linee delle auto
 
-Quattro auto (Mini Cooper S, Ferrari Testarossa, Ferrari 550 Maranello e Ferrari F2004) hanno un **modello a linee**: un
+Cinque auto (Mini Cooper S, Ferrari Testarossa, Ferrari 550 Maranello, Ferrari 250 GTO e Ferrari F2004) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
-Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
+Le altre 49 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
 
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `550`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `550`, `250gto`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -58,7 +58,7 @@ si leggono le coordinate per la ricetta.
    dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
 
-Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-maranello.ts`):
+Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-maranello.ts`, `ferrari-250-gto.ts`):
 
 - `byPart`: i materiali dicono solo "vernice" e "nero", e i nomi diventano
   `parte/materiale`.
@@ -68,6 +68,10 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   l'altra non ha.
 - `fill`: quanto è largo un incavo da chiudere nella superficie, vista per vista.
   Un incavo aperto lascia contorni spezzati: meglio chiuderlo e disegnarne il bordo.
+- `plugs`: chiude con un coperchio un'apertura profonda (griglia, prese, sfoghi),
+  solo dentro un riquadro di una vista. Il bordo si disegna poi con `laid`.
+- `shape`: sposta i punti del modello dove non somiglia all'auto vera (lo spoiler
+  della 250 GTO). Solo sulla base di fotografie, e va scritto nei crediti.
 - `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
 - `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
