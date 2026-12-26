@@ -256,6 +256,10 @@ freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
 vengono da quattro fotografie risolte insieme, due da davanti e due da dietro, con uno scarto di 3-6 cm. L'ala è
 tenuta da sopra da due colli di cigno; la scritta e la striscia sulle porte non ci sono.
 
+`porsche-918.ts` usa la stessa griglia, senza alcun modello: otto fotografie risolte insieme (una quarantina
+di punti, scarto di 1-3 cm). I pannelli del tetto sono montati, come nelle foto, e l'ala posteriore è alzata,
+come in velocità: sotto si vedono i fanali.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
