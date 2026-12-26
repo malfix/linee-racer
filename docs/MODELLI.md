@@ -247,6 +247,11 @@ con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bord
 insieme (una quarantina di punti, le ruote a dare la scala), con uno scarto di 1-3 cm. Le fotografie danno
 uno sbalzo anteriore di 0,88 m; la scheda dell'auto ha ancora 0,98, che serve solo alla forma di prima.
 
+`pagani-zonda-cinque.ts` usa la stessa griglia, con la giunta tra carbonio e vernice come linea che va dal muso alla
+coda. Le posizioni vengono da sei fotografie risolte insieme, con le gomme a dare la scala: lo scarto è di
+1-3 cm, di più agli angoli dello splitter e all'ala. Dei tre fanali tondi di coda il più alto è in realtà la
+freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
