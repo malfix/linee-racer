@@ -226,10 +226,10 @@ author does not endorse this game.
 Nevera (`src/data/carLines/rimac-nevera.json`) is derived from the 3D model
 "Rimac Nevera"
 (https://sketchfab.com/3d-models/rimac-nevera-a56cbbb94174426c8011031ca6ca24ac)
-by 3dblender_1 (https://sketchfab.com/3dblenderlol), licensed under CC BY 4.0
+by 3dblender_1 (https://sketchfab.com/3dblender_1), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels, brakes, textures, badges and lettering left out, reduced to a low-poly
-surface and a few lines, scaled to the published size of the car, the arches
+surface and a few lines, scaled to the size of the car in the game, the arches
 widened over the tyres, and the mirrors, the wing and the diffuser redrawn
 (tools/carLines). The author does not endorse this game.
 

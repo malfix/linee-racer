@@ -5,8 +5,8 @@ type P2 = [number, number];
 const shut = (p: P2[]): P2[] => [...p, p[0]];
 
 /**
- * The published body (1.986 m) is narrower than the published tyres on the track of the car: over the wheels the arches
- * are drawn out as far as the tyres. The dark panels of the flank, which stand 20 mm proud in the model, lie flush.
+ * The body in the data of the game (1.986 m; the maker says 2.052) is narrower than the tyres on the track of the car:
+ * over the wheels the arches are drawn out as far as the tyres. The dark panels of the flank, which stand 20 mm proud in the model, lie flush.
  */
 const shape = ([x, y, z]: V3): V3 => {
   const a = Math.abs(x);
