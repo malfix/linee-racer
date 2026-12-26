@@ -20,7 +20,8 @@ function tighter([x0, y0, z]: V3): V3 {
   const y = z > 1.8 && y0 < 0.215 && Math.abs(x0) < BODY_SIDE && y0 !== SPLIT.top && y0 !== SPLIT.foot ? 0.185 : y0;
   if (Math.abs(x0) < 0.6 || Math.abs(x0) > BODY_SIDE) return [x0, y, z];
   // the flares end in a step towards the door: as few triangles it is a stray edge over the arch, so the door comes out to meet them
-  const out = 0.033 * ramp(y, 0.85, 0.6) * (z < 0 ? ramp(z, -0.6, -0.97) * (z > -1.02 ? 1 : 0) : ramp(z, 0.65, 0.99) * (z < 1.03 ? 1 : 0));
+  // behind the rear arch the same step was a stray edge up to the haunch
+  const out = 0.033 * ramp(y, 0.85, 0.6) * (z < -1.62 ? 0.5 * ramp(z, -2.2, -1.7) : z < 0 ? ramp(z, -0.6, -0.97) * (z > -1.02 ? 1 : 0) : ramp(z, 0.65, 0.99) * (z < 1.03 ? 1 : 0));
   const x = Math.abs(x0) > 0.85 ? Math.sign(x0) * Math.max(Math.abs(x0), Math.min(0.947, Math.abs(x0) + out)) : x0;
   const w = ARCHES[z > 0 ? 0 : 1], dy = Math.max(0, y - w.y), e = Math.hypot((z - w.z) / w.a, dy / w.b);
   if (e > 1.35 || e < 0.5) return [x, y, z];
@@ -46,6 +47,8 @@ const SPLIT = { top: 0.19, foot: 0.155, back: 0.25 };
 const FIN: V3[] = [[0.962, SPLIT.foot, 2.025], [0.965, 0.215, 1.95], [0.965, 0.25, 1.88], [0.965, 0.25, 1.81], [0.965, SPLIT.foot, 1.81]];
 /** the dive plane: from under the side intake to the corner, then up to the arch. TIP, OUTER, TOP are its edge; IN_* are on the bumper */
 const TIP: V3 = [0.51, 0.236, 2.236], OUTER: V3 = [0.962, 0.305, 1.955], TOP: V3 = [0.966, 0.515, 1.795], IN_LOW: V3 = [0.825, 0.32, 2.03], IN_HIGH: V3 = [0.951, 0.44, 1.86];
+/** the corner of the bumper from the dive plane down to the splitter: without it the lower edge of the body shows there as dashes */
+const CORNER: V3[] = [[TIP[0], TIP[1] - 0.004, TIP[2]], [0.945, OUTER[1] - 0.008, OUTER[2]], [0.945, SPLIT.top, OUTER[2]], [TIP[0], SPLIT.top, TIP[2]]];
 
 /** lids over the openings that would leave broken edges in the surface: the mouth (across; depth at its top and at its foot), a side intake, the pipes, the floor */
 const MOUTH = [[0, 2.315, 2.3], [0.2, 2.3, 2.285], [0.4, 2.245, 2.25], [0.475, 2.212, 2.235]];
@@ -90,7 +93,7 @@ export const CAMARO_ZL1: Recipe = {
       ];
     }),
     { as: 'splitter', corners: FIN },
-    { as: 'dive', corners: [TIP, OUTER, IN_LOW] }, { as: 'dive', corners: [IN_LOW, OUTER, IN_HIGH] }, { as: 'dive', corners: [OUTER, TOP, IN_HIGH] },
+    { as: 'dive', corners: [TIP, OUTER, IN_LOW] }, { as: 'dive', corners: [IN_LOW, OUTER, IN_HIGH] }, { as: 'dive', corners: [OUTER, TOP, IN_HIGH] }, { as: 'dive', corners: CORNER },
   ],
   shape: tighter,
   // kept: body, glass, mirrors and the pieces added; the rest is interior, wheels, aerial, the model's own wing and splitter
@@ -99,9 +102,9 @@ export const CAMARO_ZL1: Recipe = {
   tyres: /_tire\w*\//,
   shells: [
     { of: /^Mirror/, tone: 'trim', triangles: 26 }, { of: /^wing$/, tone: 'trim', triangles: 12 }, { of: /^plate$/, tone: 'trim', triangles: 9 },
-    { of: /^splitter$/, tone: 'trim', triangles: 24 }, { of: /^dive$/, tone: 'trim', triangles: 3 },
+    { of: /^splitter$/, tone: 'trim', triangles: 24 }, { of: /^dive$/, tone: 'trim', triangles: 5 },
   ],
-  bodyTriangles: 260,
+  bodyTriangles: 262,
   fill: { side: 0.05, front: 0.06, rear: 0.06, top: 0.04 },
   wheel: { rim: 0.74, spokes: 5, grooves: 0, twin: true },
   lines: [
@@ -129,7 +132,8 @@ export const CAMARO_ZL1: Recipe = {
     { kind: 'laid', view: 'front', through: shut<P2>([[0.43, 0.728], [0.6, 0.745], [0.815, 0.757], [0.8, 0.71], [0.76, 0.66], [0.7, 0.632], [0.57, 0.612], [0.5, 0.635], [0.43, 0.66]]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.543], [0.4, 0.543], [0.46, 0.53], [0.485, 0.48], [0.475, 0.41], [0.44, 0.3], [0.42, 0.25], [0, 0.25]], rank: 1 },
     ...[0.46, 0.373, 0.286].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0, y], [0.065, y], [0.1, y + 0.044], [0.275, y + 0.044], [0.31, y], [0.42 + (y - 0.26) * 0.28, y]], rank: 2, tone: 'trim' })),
-    { kind: 'laid', view: 'front', through: shut(INTAKE), rank: 1 },
+    // the foot of a side intake is the edge of the dive plane
+    { kind: 'laid', view: 'front', through: INTAKE, rank: 1 },
     // splitter and dive plane
     { kind: 'free', through: [...EDGE.map(([x, z]): V3 => [x, SPLIT.top + 0.003, z + 0.003]), ...FIN.slice(1), FIN[0], ...EDGE.slice(0, -1).reverse().map(([x, z]): V3 => [x, SPLIT.foot, z + 0.003])], rank: 1, tone: 'trim' },
     { kind: 'free', through: shut([TIP, OUTER, TOP, IN_HIGH, IN_LOW]), rank: 1, tone: 'trim' },
