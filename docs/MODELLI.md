@@ -184,7 +184,7 @@ posizioni vengono da una vista di fianco messa in scala sul passo, con uno scart
 
 `dodge-viper-gts.ts` usa la stessa griglia, con il bordo della coda come ultima riga: labbro, pannello incavato e
 paraurti sono superfici a parte. Le posizioni vengono da sei fotografie risolte insieme (40 punti), con uno
-scarto di circa 2 cm. Le facce vanno girate tutte dallo stesso lato e senza triangoli vuoti: dove non è così il
+scarto stimato in circa 2 cm (la coda è la parte meno certa). Le facce vanno girate tutte dallo stesso lato e senza triangoli vuoti: dove non è così il
 contorno mostra una giuntura.
 
 ## Aggiungere un disegno

@@ -65,8 +65,10 @@ function edge(z: number, low: number): number {
 }
 function row(z: number, low: number): V3[] {
   const [, bow, c, kx, ky, mx, my, sx, sy, tx, ty, rx, ry] = place(z);
+  // the flank leans in below the fold, but not where it meets the edge of the nose
+  const tuck = 0.02 * Math.min(1, (NOSE - z) / 0.25);
   const at = (x: number): number => z + bow * (1 - Math.min(1, x / 0.9) ** 3);
-  return ([[0, c], [kx, ky], [mx, my], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? 0.02 : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, i > 4 ? z : at(x)]);
+  return ([[0, c], [kx, ky], [mx, my], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? tuck : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, i > 4 ? z : at(x)]);
 }
 
 export function dodgeViperGts(): CarDrawing {
@@ -124,7 +126,9 @@ export function dodgeViperGts(): CarDrawing {
   c.shell(nose, 'body');
   const front = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(nose, 2, p, rank, tone, closed);
   draw([brow[0], brow[1], [0.42, 0.588, 1.852]].map(([x, y, z]): V3 => [x, y + 0.004, z]), 1);
-  draw([[0.872, 0.632, 1.555], [0.893, 0.632, 1.51], [0.914, 0.632, 1.475]], 1);
+  // its end, from the lamp to the arch
+  const outer = (y: number, z: number): V3 => { const [x] = touch(body, 0, y, z)!; return [x + 0.006, y, z]; };
+  draw([outer(0.632, 1.56), outer(0.632, 1.48), outer(0.635, 1.375)], 1);
   draw(crease, 1);
   draw([...blade.slice(1, 5).reverse(), blade[0]], 2);
   draw([...under, crease[5]], 1);
@@ -133,13 +137,13 @@ export function dodgeViperGts(): CarDrawing {
   front([[0.03, 0.335], [0.47, 0.328]], 2);
   front([[0.03, 0.312], [0.47, 0.31]], 2);
   front([[0.035, 0.395], [0.025, 0.32], [0.035, 0.25]], 2);
-  front(circle(0.733, 0.374, 0, 0.066, 12).map((p): P2 => [p[0], p[1]]), 1, 'body', true);
+  front(circle(0.733, 0.374, 0, 0.066, 10).map((p): P2 => [p[0], p[1]]), 1, 'body', true);
   draw([[0.862, 0.475, 1.685], [0.893, 0.475, 1.625], [0.893, 0.44, 1.625], [0.862, 0.44, 1.685]], 2, 'body', true);
 
   // ---- arches and sill
   for (const w of WHEELS) {
-    const a = arch(w).filter(([, y], i, l) => i > 0 && i < l.length - 1 && y > 0).map(([z, y]): V3 => [place(z)[11] + 0.003, y, z]), f = w.z > 0;
-    draw([[f ? 0.89 : 0.93, f ? 0.09 : 0.205, w.z + w.r], ...a, [f ? 0.905 : 0.94, LOW, w.z - w.r]], 1);
+    const a = arch(w).filter(([, y], i, l) => i > 0 && i < l.length - 1 && y > 0).map(([z, y]): V3 => [place(z)[11] + (z > 1.4 ? 0.009 : 0.003), y, z]), f = w.z > 0;
+    draw([[f ? 0.897 : 0.93, f ? 0.09 : 0.205, w.z + w.r + (f ? 0.006 : 0)], ...a, [f ? 0.905 : 0.94, LOW, w.z - w.r]], 1);
   }
   draw([0.83, 0.35, -0.1, -0.6, -0.815].map((z): V3 => [place(z)[11] - 0.014, LOW, z]), 1);
   flank([[0.83, 0.3], [0, 0.31], [-0.815, 0.315]], 1);
@@ -159,7 +163,7 @@ export function dodgeViperGts(): CarDrawing {
   // ---- hood: headlamp lenses, scoop, louvres
   const lens = ([[0.53, 1.775], [0.62, 1.715], [0.71, 1.64], [0.78, 1.59], [0.83, 1.558]] as P2[]).map(([x, z]) => touch(body, 1, x, z)!);
   const lensLow = ([[0.852, 0.6], [0.81, 0.583], [0.72, 0.568], [0.6, 0.56], [0.5, 0.567]] as P2[]).map(([x, y]) => touch(nose, 2, x, y)!);
-  const lamp: V3[] = [[0.415, 0.594, 1.858], ...lens.map(([x, y, z]): V3 => [x, y + 0.004, z]), [0.866, 0.632, 1.552], ...lensLow];
+  const lamp: V3[] = [[0.415, 0.594, 1.858], ...lens.map(([x, y, z]): V3 => [x, y + 0.004, z]), outer(0.655, 1.56), outer(0.632, 1.56), [0.874, 0.617, 1.632], ...lensLow.map(([x, y, z]): V3 => [x, y, z + 0.005])];
   top([[0, 1.655], [0.1, 1.655], [0.055, 1.705], [0, 1.705]], 1);
   top([[0, 1.625], [0.14, 1.63], [0.045, 1.77], [0.04, 1.845], [0, 1.85]], 2);
   top([[0.497, 1.02], [0.5, 1.33], [0.808, 1.4], [0.8, 1.075]], 2, 'body', true);
@@ -189,7 +193,7 @@ export function dodgeViperGts(): CarDrawing {
   const side = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lateral(cabin, p, rank, tone, closed);
   side([[-0.21, 0.825], [-0.3, 0.98], [-0.42, 1.06], [-0.62, 1.092], [-0.85, 1.095], [-1.02, 1.075], [-1.05, 1.05], [-1.01, 0.9], [-0.985, 0.86], [-0.8, 0.838], [-0.5, 0.82]], 1, 'glass', true);
   side([[-0.83, 0.845], [-0.99, 1.075]], 2, 'glass');
-  side(circle(-1.2, 0.965, 0, 0.055, 10).map((p): P2 => [p[0], p[1]]), 1, 'chrome', true);
+  side(circle(-1.2, 0.965, 0, 0.055, 8).map((p): P2 => [p[0], p[1]]), 1, 'chrome', true);
   lay(cabin, 1, [[0, -1], [0.36, -1.005], [0.5, -1.05], [0.59, -1.14], [0.632, -1.32], [0.628, -1.6], [0.57, -1.84], [0.46, -1.98], [0.28, -2.06], [0, -2.08]], 1, 'glass');
 
   // ---- flank: the big outlet behind the front wheel, a dark sickle from the mirror down to the sill, and the door behind it
@@ -211,7 +215,7 @@ export function dodgeViperGts(): CarDrawing {
   const crown = ring([0.565, 0.565, 0.555, 0.54, 0.512, 0.47, 0.43], 0.012);
   const bumper = joined([shelf, crown, ring([0.51, 0.51, 0.5, 0.485, 0.455, 0.415, 0.38], 0), skirt]);
   c.shell(bumper, 'body');
-  draw(shelf.slice(3).map(([x, y, z]): V3 => [x + 0.005, y + 0.008, z - 0.005]), 1);
+  draw(shelf.slice(4).map(([x, y, z]): V3 => [x + 0.005, y + 0.008, z - 0.005]), 1);
   draw(crown.slice(0, 4), 2);
   draw(skirt, 1);
   const tail = (m: Mesh, p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(m, 2, p, rank, tone, closed, true);
@@ -226,9 +230,9 @@ export function dodgeViperGts(): CarDrawing {
     front([[x, 0.41], [x, 0.575]], 1, 'second');
     front([[x, 0.235], [x, 0.12]], 2, 'second');
     lay(cabin, 1, [[x, -0.25], [x, -0.99]], 1, 'second');
-    top([[x, -2.1], [x, -2.285]], 1, 'second');
-    tail(panel, [[x, 1], [x, 0.6]], 1, 'second');
-    tail(bumper, [[x, 0.575], [x, 0.41]], 1, 'second');
+    // over the lip, down the panel and over the bumper without a break
+    const deck = laid(body, 1, [[x, -2.1], [x, -2.285]]), down = [...laid(panel, 2, [[x, 1], [x, 0.6]], false, true), ...laid(bumper, 2, [[x, 0.575], [x, 0.41]], false, true)];
+    draw(simplify([...deck.map(([a, y, z]): V3 => [a, y + 0.004, z]), ...down.map(([a, y, z]): V3 => [a, y + 0.002, z - 0.006])], 0.007), 1, 'second');
   }
 
   // ---- mirrors
