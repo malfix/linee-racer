@@ -10,6 +10,7 @@ import { Car } from '../src/physics/car';
 import { REAL_CARS } from '../src/realCars/data';
 import { LoftCarModel } from '../src/render/carLoft';
 import { decodeLineModel, segmentsOf, type LineModelFile, type P3 } from '../src/render/lineModel';
+import { wheelLines } from '../src/render/wheelLines';
 import { hasLineModel, lineModelOf, loadLineModel } from '../src/render/lineModels';
 
 const RAW = import.meta.glob<string>('../src/data/carLines/*.json', { query: '?raw', import: 'default', eager: true });
@@ -46,6 +47,16 @@ describe('line model: the format', () => {
       tiny({ shells: [{ tone: 0, m: 0, p: [0, 0, 0], t: [0, 5, 0] }] }),
     ];
     for (const b of bad) expect(() => decodeLineModel(b), JSON.stringify(b)).toThrow();
+  });
+});
+
+describe('wheels', () => {
+  it('twin spokes leave the hub two by two and are evenly spread on the rim', () => {
+    const spokes = (twin: boolean) => wheelLines({ rim: 0.7, spokes: 10, grooves: 0, twin }, 0.35, 0.3).rim.filter((l) => l.length < 9);
+    const angle = (p: P3): number => Math.round(Math.atan2(p[2], p[1]) * 1000);
+    expect(spokes(true)).toHaveLength(20);
+    expect(new Set(spokes(true).map((l) => angle(l[0]))).size).toBe(5);
+    expect(new Set(spokes(true).map((l) => angle(l[l.length - 1])))).toEqual(new Set(spokes(false).map((l) => angle(l[l.length - 1]))));
   });
 });
 

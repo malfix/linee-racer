@@ -40,6 +40,11 @@ export const MODEL_CREDITS: readonly { car: string; title: string; author: strin
     source: 'https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    car: 'bugatti-veyron-ss', title: 'Bugatti Veyron 16.4', author: 'Jayakrishnan Marath',
+    source: 'https://sketchfab.com/3d-models/bugatti-veyron-164-29ecb587ea3644ebb09150960611cb7d',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
 
 const link = (url: string, text: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(text)}</a>`;

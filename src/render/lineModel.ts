@@ -52,6 +52,8 @@ export interface WheelLook {
   grooves: number;
   /** wire wheel: the spokes are thin and lean by turns one way and the other, round a knock-off nut */
   wire?: boolean;
+  /** the spokes leave the hub in pairs and part towards the rim */
+  twin?: boolean;
 }
 
 export interface Shell { tone: Tone; pos: Float32Array; index: Uint16Array }

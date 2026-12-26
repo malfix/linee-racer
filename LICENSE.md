@@ -70,6 +70,19 @@ low-poly surface and a few lines, scaled to the published size of the car, the
 tail reshaped into a spoiler, and the openings on the nose and the vents on the
 sides redrawn (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Bugatti Veyron 16.4" by Jayakrishnan Marath.** The line model of
+the Bugatti Veyron Super Sport (`src/data/carLines/bugatti-veyron-ss.json`) is
+derived from the 3D model "Bugatti Veyron 16.4"
+(https://sketchfab.com/3d-models/bugatti-veyron-164-29ecb587ea3644ebb09150960611cb7d)
+by Jayakrishnan Marath (https://sketchfab.com/jayhystic22), licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified:
+engine, wheels, textures, badges and lettering left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car and lowered on
+its wheels, and changed from the standard car into the Super Sport: closed deck
+with two NACA ducts in the roof, rear wing lowered, front intakes, tail bumper,
+diffuser and exhaust redrawn, mirrors remade (tools/carLines). The author does
+not endorse this game.
+
 **Car drawing: "1989 Ferrari 348 TB" by o1o6o.** The line model of the Ferrari
 348 TB (`src/data/carLines/ferrari-348-tb.json`) is derived from the 3D model
 "1989 Ferrari 348 TB"

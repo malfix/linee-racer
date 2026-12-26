@@ -47,7 +47,9 @@ export function wheelLines(look: WheelLook, r: number, width: number): { tyre: P
       rim.push(ring(face * 0.96, r * 0.13, 10));
       for (let k = 0; k < look.spokes; k++) {
         const a = (k / look.spokes) * 2 * Math.PI;
-        rim.push([at(face * 0.96, 0.13, a), at(face, look.rim, a)]);
+        // twin: a spoke leaves the hub together with the other of its pair
+        const lean = look.twin ? ((k % 2 ? -1 : 1) * Math.PI) / look.spokes : 0;
+        rim.push(lean ? [at(face * 0.96, 0.13, a + lean), at(face * 0.97, look.rim * 0.42, a + lean * 0.8), at(face, look.rim, a)] : [at(face * 0.96, 0.13, a), at(face, look.rim, a)]);
       }
     } else {
       // pressed steel: the well of the disc, the hub cap, four studs to show it turning
