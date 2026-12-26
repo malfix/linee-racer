@@ -28,6 +28,7 @@ import { jaguarEType } from './carLines/jaguar-e-type';
 import { DELTA } from './carLines/lancia-delta-evo';
 import { STRATOS } from './carLines/lancia-stratos';
 import { AMG_ONE } from './carLines/mercedes-amg-one';
+import { COBRA } from './carLines/shelby-cobra-427';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { IMPREZA_22B } from './carLines/subaru-impreza-22b';
@@ -68,6 +69,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: SVJ, folder: 'lamborghini-aventador-svj' },
   { recipe: IMPREZA_22B, folder: '22b' },
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
+  { recipe: COBRA, folder: 'cobra' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

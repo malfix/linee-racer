@@ -291,6 +291,19 @@ surface and a few lines, scaled to the published size of the car, wheel arches
 tightened and sills straightened, rear wing and splitter redrawn, dive planes
 added (tools/carLines). The author does not endorse this game.
 
+
+**Car drawing: "Shelby Cobra 427" by dmitry04.** The line model of the Shelby
+Cobra 427 (`src/data/carLines/shelby-cobra-427.json`) is derived from the 3D
+model "Shelby Cobra 427"
+(https://sketchfab.com/3d-models/shelby-cobra-427-452789440b5e46c682cb827eaed538d2)
+by dmitry04 (https://sketchfab.com/dmitry04), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+engine, wheels, textures, badges and lettering left out, wheel arches raised
+over the real tyres, front wings widened and fuller, bonnet scoop, stripes and driver
+added, windscreen, roll hoop, side pipes and bumpers redrawn, reduced to a
+low-poly surface and a few lines, and scaled to the size of the car
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

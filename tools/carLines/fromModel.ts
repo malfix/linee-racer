@@ -1,5 +1,6 @@
 import type { Credit, Rank, Tone, WheelLook } from '../../src/render/lineModel';
 import type { CarDrawing } from './encode';
+import { HandMade } from './build';
 import { bounds, pick, type Soup } from './gltf';
 import { decimate, distance, leftOf, polish, surfaceOf, weld, type Mesh } from './hull';
 import { follow, leftHalf, lift, loops, simplify, simplifyLoop, smoothPath, snap } from './trace';
@@ -54,6 +55,8 @@ export interface Recipe {
   /** points of a line less than this off the straight are left out after it is laid on the surface (m): for a surface of many small faces, that lift it a little at every step */
   tidy?: number;
   lines: LineRule[];
+  /** surfaces and lines made by hand (build.ts) next to the model's: what it lacks, or what the car has on one side only (`mirror` false) */
+  extra?: (c: HandMade) => void;
   /** parts to outline, or, for lenses behind a grille, the corners of each as seen from the front (head) or the rear, laid on the surface */
   lamps: Record<'head' | 'tail' | 'reverse', RegExp | [number, number][][] | null>;
 }
@@ -445,6 +448,11 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
       }
     }
   }
+
+  const own = new HandMade();
+  r.extra?.(own);
+  shells.push(...own.shells);
+  lines.push(...own.lines);
 
   const outside = (p: V3): V3 => { const { d, n } = distance(hull, p); return d < 0.004 ? p.map((x, k) => x + n[k] * (0.004 - d)) as V3 : p; };
   const lens = (re: Recipe['lamps']['head'], view: ViewName): V3[][] => (Array.isArray(re) ? re.map((l) => l.map(([h, u]) => outside(lift(s.views[view], s.smooth[view], s.views[view].px(h, u))))) : re ? outlines(view, re, 0.004)

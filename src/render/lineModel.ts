@@ -13,7 +13,7 @@
  *
  * Frame: metres, x to the car's left, y up from the ground, z forward, z = 0
  * half way between the axles. Wheels are not in it: the physics places them.
- * A car is symmetrical: a part marked as mirrored is stored for x ≥ 0 only.
+ * A car is symmetrical, but for the driver of an open one: a part marked as mirrored is stored for x ≥ 0 only.
  *
  * No three.js here: the menu reads these files too.
  */
