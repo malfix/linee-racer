@@ -66,7 +66,7 @@ BMW M3 E30 (`src/data/carLines/bmw-m3-e30.json`) is derived from the 3D model
 by Martin Trafas (https://sketchfab.com/Bexxie), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badges,
 lettering, exhaust and the lip of the rear wing left out, wing and mirrors drawn
-again, reduced to a low-poly surface and a few lines, and scaled to the
+again, sills straightened, reduced to a low-poly surface and a few lines, and scaled to the
 published size of the car (tools/carLines). The author does not endorse this game.
 
 **Car drawing: "Ferrari 250 GTO 1962" by Jayakrishnan Marath.** The line model

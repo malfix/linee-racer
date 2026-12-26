@@ -57,6 +57,8 @@ export const M3_E30: Recipe = {
   discard: /_(RIM|TIRE|EMBLEMS)$|^Brake_Disc$|^Brembo|^Logo|^(lip|wipers|old_wing|old_mirrors|exhausts|floor)$/,
   // the wing, the mirrors, and the boot under the wing, which goes away with the model's
   patch: [...WING.map((corners) => ({ as: 'wing', corners })), ...MIRROR.map((corners) => ({ as: 'mirrors', corners })), { as: 'boot', corners: [[0, 0.916, -1.76], [0.66, 0.902, -1.7], [0.668, 0.892, -2.13], [0, 0.912, -2.16]] }],
+  // the skirt of the sill straight and upright from arch to arch: the model's is bowed and rounds inwards, and its edge came and went beside the line
+  shape: ([x, y, z]) => (Math.abs(z) < 0.98 && y < 0.26 ? [Math.abs(x) > 0.6 ? Math.sign(x) * (0.795 - 0.0145 * z) : x, y < 0.24 ? 0.176 : y, z] : [x, y, z]),
   widthOf: /_PAINT$/,
   widthBelow: 0.6,
   tyres: /_TIRE$/,
@@ -74,12 +76,12 @@ export const M3_E30: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.593, 1.305], [-0.565, 0.865]], rank: 2, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.49, 1.305], [-0.38, 0.865]], rank: 2, tone: 'glass' },
     // arches and sill
-    { kind: 'trace', view: 'side', through: [[1.617, 0.146], [1.605, 0.366], [1.5675, 0.483], [1.5, 0.568], [1.4025, 0.636], [1.2675, 0.658], [1.1925, 0.648], [1.1, 0.61], [1, 0.501], [0.967, 0.426], [0.948, 0.151]], rank: 1, rim: true, clear: 0.03, round: true, tol: 0.004 },
-    { kind: 'trace', view: 'side', through: [[-0.935, 0.148], [-0.947, 0.341], [-0.998, 0.469], [-1.109, 0.577], [-1.28, 0.625], [-1.4985, 0.546], [-1.581, 0.441], [-1.611, 0.351], [-1.618, 0.172]], rank: 1, rim: true, clear: 0.03, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', through: [[1.617, 0.146], [1.605, 0.366], [1.5675, 0.483], [1.5, 0.568], [1.4025, 0.636], [1.2675, 0.658], [1.1925, 0.648], [1.1, 0.61], [1, 0.501], [0.967, 0.426], [0.948, 0.18]], rank: 1, rim: true, clear: 0.03, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', through: [[-0.935, 0.18], [-0.947, 0.341], [-0.998, 0.469], [-1.109, 0.577], [-1.28, 0.625], [-1.4985, 0.546], [-1.581, 0.441], [-1.611, 0.351], [-1.618, 0.172]], rank: 1, rim: true, clear: 0.03, round: true, tol: 0.004 },
     // the crease from lamp to lamp, the top of the flares; shoulder of the tail; sill
     { kind: 'laid', view: 'side', through: [[1.79, 0.666], [1.7, 0.6735], [1.1, 0.711], [0.703, 0.713], [-0.966, 0.735], [-2.1, 0.738]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.36, 0.861], [-1.8, 0.86], [-2.11, 0.855]], rank: 2 },
-    { kind: 'laid', view: 'side', through: [[0.945, 0.186], [0.5, 0.186], [-0.5, 0.186], [-0.93, 0.186]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[0.945, 0.18], [-0.93, 0.18]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.92, 0.272], [0, 0.272], [-0.925, 0.272]], rank: 2 },
     // door
     { kind: 'trace', view: 'side', through: [[0.665, 0.84], [0.7, 0.725], [0.7, 0.546], [0.68, 0.272]], rank: 2 },
@@ -88,7 +90,7 @@ export const M3_E30: Recipe = {
     // bumpers: top edge and black strip all round; the foot of the rear one is the edge of the surface
     { kind: 'laid', view: 'side', through: [[1.575, 0.474], [1.75, 0.474], [1.93, 0.474]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[1.62, 0.441], [1.8, 0.441], [1.93, 0.441]], rank: 1, tone: 'trim' },
-    { kind: 'laid', view: 'side', through: [[-1.545, 0.497], [-1.8, 0.497], [-2.1, 0.497]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-1.6, 0.497], [-1.8, 0.497], [-2.1, 0.497]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.625, 0.444], [-1.9, 0.444], [-2.2, 0.444]], rank: 1, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0, 0.474], [0.4, 0.474], [0.72, 0.474]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.441], [0.45, 0.441]], rank: 1, tone: 'trim' },
