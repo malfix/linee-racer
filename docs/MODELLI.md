@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->40<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->16<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->48<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->8<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -211,7 +211,7 @@ su fotografie (quella di fianco messa in scala sul passo, scarto di circa 3 cm).
 i fari tondi da notte, i paraspruzzi e la livrea. Le piastre dell'alettone sono piane: una piastra piegata,
 o con due facce, mostra i suoi triangoli.
 
-`dodge-viper-gts.ts` usa la stessa griglia, con il bordo della coda come ultima riga: labbro, pannello incavato e
+`dodge-viper-gts.ts` usa la griglia di `mclaren-f1.ts`, con il bordo della coda come ultima riga: labbro, pannello incavato e
 paraurti sono superfici a parte. Le posizioni vengono da sei fotografie risolte insieme (40 punti), con uno
 scarto stimato in circa 2 cm (la coda è la parte meno certa). Le facce vanno girate tutte dallo stesso lato e senza triangoli vuoti: dove non è così il
 contorno mostra una giuntura.
