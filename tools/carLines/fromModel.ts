@@ -51,6 +51,8 @@ export interface Recipe {
   /** narrower grooves than this are filled before the surface is made (m, 0.02 by default), in every view or in the ones given */
   fill?: number | Partial<Record<ViewName, number>>;
   wheel: WheelLook;
+  /** points of a line less than this off the straight are left out after it is laid on the surface (m): for a surface of many small faces, that lift it a little at every step */
+  tidy?: number;
   lines: LineRule[];
   /** parts to outline, or, for lenses behind a grille, the corners of each as seen from the front (head) or the rear, laid on the surface */
   lamps: Record<'head' | 'tail' | 'reverse', RegExp | [number, number][][] | null>;
@@ -409,7 +411,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
 
   for (const rule of r.lines) {
     const tone = rule.tone ?? 'body', tol = rule.tol ?? 0.005;
-    const add = (p: V3[], mirror = true): void => { if (p.length > 1) lines.push({ rank: rule.rank, tone, mirror, points: lay(p) }); };
+    const add = (p: V3[], mirror = true): void => { if (p.length > 1) lines.push({ rank: rule.rank, tone, mirror, points: r.tidy ? simplify(lay(p), r.tidy) : lay(p) }); };
     if (rule.kind === 'free') lines.push({ rank: rule.rank, tone, mirror: rule.mirror ?? true, points: rule.through });
     else if (rule.kind === 'outline') {
       const parts = outlines(rule.view, rule.of, rule.grow, rule.alone)
