@@ -42,6 +42,12 @@ describe('car lines tool: names of the parts', () => {
     expect([...t.pos].map((v) => v + 0)).toEqual([-1, 0, 0, -1, 1, 0, -1, 0, -1]);
     expect([...t.mat]).toEqual([...s.mat]);
   });
+  it('a model that looks towards -x is turned by a quarter, not mirrored either', () => {
+    const s = readGltf(scene, bin), t = turned(s, 'quarter');
+    // what was towards +z, the left of a car that looks towards -x, is now towards +x
+    expect([...t.pos].map((v) => v + 0)).toEqual([0, 0, -1, 0, 1, -1, 1, 0, -1]);
+    expect([...t.mat]).toEqual([...s.mat]);
+  });
 });
 
 describe('car lines tool: corrections of a model', () => {

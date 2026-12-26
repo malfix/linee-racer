@@ -20,6 +20,7 @@ import { defender90 } from './carLines/land-rover-defender-90';
 import { jaguarEType } from './carLines/jaguar-e-type';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
+import { STRATOS } from './carLines/lancia-stratos';
 import { MINI } from './carLines/mini-cooper-s';
 import { viewSheet } from './carLines/png';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
@@ -38,7 +39,7 @@ const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
-  { recipe: RS6, folder: 'rs6' },
+  { recipe: RS6, folder: 'rs6' }, { recipe: STRATOS, folder: 'stratos' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL, mercedesG636x6];
 
@@ -57,7 +58,7 @@ it.runIf(env.GEN_CAR_LINES)('writes the line models of the cars', () => {
     const dir = join(env.CAR_MODELS, folder);
     const spec = REAL_CARS.find((c) => c.id === recipe.id)!;
     const all = readGltf(readFileSync(join(dir, 'scene.gltf'), 'utf8'), readFileSync(join(dir, 'scene.bin')), undefined, recipe.byPart);
-    const { soup: fitted, fit } = fitToCar(recipe.turned ? turned(all) : all, recipe, spec.dims);
+    const { soup: fitted, fit } = fitToCar(recipe.turned ? turned(all, recipe.turned) : all, recipe, spec.dims);
     const named = splitParts(recipe.fromRight ? mirrored(fitted) : fitted, recipe.split ?? []);
     const whole = recipe.patch ? patched(named, recipe.patch) : named;
     const soup = recipe.shape ? reshaped(whole, recipe.shape) : whole;

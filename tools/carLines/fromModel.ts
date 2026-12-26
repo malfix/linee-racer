@@ -22,8 +22,8 @@ export interface Recipe {
   patch?: { as: string; corners: V3[] }[];
   /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
   fromRight?: boolean;
-  /** the model looks towards -z: turn it round before anything else */
-  turned?: boolean;
+  /** the model looks towards -z: turn it round before anything else; 'quarter': it looks towards -x */
+  turned?: boolean | 'quarter';
   /** corrections of the shape where the model is not like the real car: where a point of it (car's frame, m) should be */
   shape?: (p: V3) => V3;
   /** deep openings (a grille, a vent) closed in the picture of a view, inside a box of it (m) on both sides of the car: no wider than `width` one way or the other. Their edges are drawn with lines laid on the lid */
@@ -126,8 +126,9 @@ export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
   return { pos: s.pos, mat, names };
 }
 
-/** half a turn on the spot: a model that looks backwards looks towards +z, as the tool expects */
-export function turned(s: Soup): Soup {
+/** half a turn on the spot (or a quarter): a model that looks backwards (or towards -x) looks towards +z, as the tool expects */
+export function turned(s: Soup, by: true | 'quarter' = true): Soup {
+  if (by === 'quarter') return { ...s, pos: s.pos.map((v, i, p) => [p[i + 2], v, -p[i - 2]][i % 3]) };
   return { ...s, pos: s.pos.map((v, i) => (i % 3 === 1 ? v : -v)) };
 }
 
