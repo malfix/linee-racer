@@ -124,6 +124,18 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "McLaren MP4/4 1978" by Ricardo_PG.** The line model of the
+McLaren MP4/4 (`src/data/carLines/mclaren-mp4-4.json`) is derived from the 3D
+model "McLaren MP4/4 1978"
+(https://sketchfab.com/3d-models/mclaren-mp44-1978-bb4fe0e40ee740d38be4696c1a75a05d)
+by Ricardo_PG (https://sketchfab.com/RickPG001), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its cross-sections as a low-poly surface and a few lines, interior,
+engine, wheels, textures and paint left out, driver and mirrors added, wings,
+roll hoop, windscreen, sidepods and tail corrected from photographs, and scaled
+to the published wheelbase of the car (tools/carLines). The author does not
+endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

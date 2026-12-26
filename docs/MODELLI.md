@@ -110,6 +110,11 @@ sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzion
 sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
 
+`mclaren-mp4-4.ts` segue la stessa strada: sezioni di un modello altrui (con il suo `credit`),
+riportato al passo pubblicato di 2875 mm e corretto su due fotografie risolte insieme, con uno scarto
+di 2-5 cm. L'ala posteriore è alta 0,98 m come nelle foto; la scheda dell'auto ha ancora 0,84 di
+altezza (quella pubblicata è 0,94), perché la fisica la legge e cambierebbe i tempi.
+
 `land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
