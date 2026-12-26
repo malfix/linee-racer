@@ -28,6 +28,7 @@ import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, stripped, studio, turned, type Recipe } from './carLines/fromModel';
 import { GT40 } from './carLines/ford-gt40-mk2';
 import { readGltf } from './carLines/gltf';
+import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
 import { miuraSV } from './carLines/lamborghini-miura-sv';
 import { defender90 } from './carLines/land-rover-defender-90';
@@ -91,7 +92,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
   miuraSV, audiS1E2, dodgeViperGts, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
-  corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid,
+  corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs,
 ];
 
 const write = (c: CarDrawing): void => {
