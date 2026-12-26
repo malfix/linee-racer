@@ -206,12 +206,14 @@ export function porsche911Gt3Rs(): CarDrawing {
   const pipe = circle(0.056, 0.255, TAIL - 0.005, 0.048, 10);
   c.plate(pipe, 1, 'chrome');
 
-  // ---- the wing: main plane, flap over its back edge, end plates, two necks that hold it from above
+  // ---- the wing: main plane, flap over its back edge, end plates, two necks that hold it from above.
+  // Porsche gives no height for it, only that its upper edge is higher than the roof (1322 mm), a first on its production
+  // cars; two photographs from the side, with the roof as the measure, put the end plates 1-2 cm above it, give or take 2
   const WING = 0.83;
-  c.foil([0, WING].map((x) => ({ x, le: [-1.73, 1.2] as P2, te: [-2.03, 1.225] as P2, thick: 0.035 })), 1, 'body');
-  c.foil([0, WING].map((x) => ({ x, le: [-1.99, 1.255] as P2, te: [-2.22, 1.3] as P2, thick: 0.025 })), 1, 'body');
-  c.plate([[WING, 1.1, -1.69], [WING, 1.275, -1.7], [WING, 1.32, -2.24], [WING, 1.265, -2.25], [WING, 1.15, -2.14]], 1, 'body');
-  const neck: P2[] = [[-1.62, 0.93], [-1.6, 1.12], [-1.63, 1.235], [-1.72, 1.285], [-1.9, 1.27], [-1.9, 1.235], [-1.74, 1.24], [-1.7, 1.2], [-1.68, 1.12], [-1.8, 0.905]];
+  c.foil([0, WING].map((x) => ({ x, le: [-1.73, 1.23] as P2, te: [-2.03, 1.255] as P2, thick: 0.035 })), 1, 'body');
+  c.foil([0, WING].map((x) => ({ x, le: [-1.99, 1.285] as P2, te: [-2.22, 1.33] as P2, thick: 0.025 })), 1, 'body');
+  c.plate([[WING, 1.13, -1.69], [WING, 1.305, -1.7], [WING, 1.35, -2.24], [WING, 1.295, -2.25], [WING, 1.18, -2.14]], 1, 'body');
+  const neck: P2[] = [[-1.62, 0.93], [-1.6, 1.15], [-1.63, 1.265], [-1.72, 1.315], [-1.9, 1.3], [-1.9, 1.265], [-1.74, 1.27], [-1.7, 1.23], [-1.68, 1.15], [-1.8, 0.905]];
   c.shell({ v: neck.map(([z, y]): V3 => [0.33, y, z]), t: [0, 1, 2, 3].map((k) => [k, k + 1, 9 - k]).concat([0, 1, 2, 3].map((k) => [k + 1, 8 - k, 9 - k])) as Mesh['t'] }, 'trim');
   draw(neck.map(([z, y]): V3 => [0.33, y, z]), 1, 'body', true);
 

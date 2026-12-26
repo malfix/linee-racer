@@ -254,7 +254,8 @@ freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
 
 `porsche-911-gt3-rs.ts` (la 992 del 2022) usa la stessa griglia, con muso e coda come superfici a parte. Le posizioni
 vengono da quattro fotografie risolte insieme, due da davanti e due da dietro, con uno scarto di 3-6 cm. L'ala è
-tenuta da sopra da due colli di cigno; la scritta e la striscia sulle porte non ci sono.
+tenuta da sopra da due colli di cigno e il suo bordo più alto supera il tetto, come dichiara Porsche senza dire di
+quanto: qui 3 cm (due fotografie di fianco ne danno 1-2, con un errore di circa 2); la scritta e la striscia sulle porte non ci sono.
 
 `porsche-918.ts` usa la stessa griglia, senza alcun modello: otto fotografie risolte insieme (una quarantina
 di punti, scarto di 1-3 cm). I pannelli del tetto sono montati, come nelle foto, e l'ala posteriore è alzata,
