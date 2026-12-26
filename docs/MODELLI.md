@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tre auto (Mini Cooper S, Ferrari Testarossa e Ferrari F2004) hanno un **modello a linee**: un
+Quattro auto (Mini Cooper S, Ferrari Testarossa, Ferrari F2004 e Ferrari F1-75) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
 Le altre 48 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -80,6 +80,14 @@ Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri
 (`ferrari-f2004.ts`). Lunghezza, larghezza, passo e gomme sono quelli pubblicati;
 le forme dei singoli pezzi sono a occhio.
+
+`ferrari-f1-75.ts` sta a metà: disegnata a mano, ma sulle sezioni trasversali di
+un modello altrui (perciò ha il suo `credit`). Le monoposto hanno ali sottili,
+bracci e fondo che le quattro viste di `fromModel.ts` chiuderebbero in un blocco
+unico. Il modello non serve per rifare il file. Le misure sono state controllate
+sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzioni
+sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
+5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
 
 ## Aggiungere un'auto
 
