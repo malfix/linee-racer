@@ -66,7 +66,7 @@ const back = (z: number, bow: number, x: number): number => z - bow * (x / 0.87)
 
 function row(z: number, low: number): V3[] {
   const [, bow, c, kx, ky, sx, sy, tx, ty, rx, ry] = place(z);
-  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? (z < -1.72 ? 0.09 : 0.03) : 0), low]] as P2[]).map(([x, y]): V3 => [x, y, back(z, bow, x)]);
+  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? (z < -1.72 ? 0.09 : 0.03) : 0), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, bow, i === 5 ? rx : x)]);
 }
 
 export function mclarenF1(): CarDrawing {
@@ -102,7 +102,7 @@ export function mclarenF1(): CarDrawing {
   const bumper = joined([brow, chin]);
   c.shell(bumper, 'body');
   draw(brow.map(([x, y, z]): V3 => [x, y, z + 0.004]), 1);
-  draw([...chin, [0.875, LIP, 1.75]], 1);
+  draw([...chin, [0.86, LIP, 1.9], [0.878, LIP, AXLE + 0.385]], 1);
 
   // arches and sill
   for (const w of WHEELS) {
@@ -194,7 +194,7 @@ export function mclarenF1(): CarDrawing {
   // ---- tail: one piece, with the dark mesh across it, slots, the exhausts in the middle
   const TOP = rows[rows.length - 1];
   const level = (xs: number[], ys: number[], z: number): V3[] => xs.map((x, i): V3 => [x, ys[i], back(z, -0.12, x)]);
-  const LOW = level([0, 0.43, 0.66, 0.75, 0.79], [0.25, 0.25, 0.24, 0.24, 0.24], -1.8);
+  const LOW: V3[] = [[0, 0.25, -1.8], [0.43, 0.25, -1.797], [0.66, 0.24, -1.79], [0.75, 0.24, -1.783], [0.785, 0.24, -1.775]];
   const back4 = joined([TOP.slice(0, 5), level([0, 0.45, 0.69, 0.82, 0.88], [0.58, 0.58, 0.58, 0.57, 0.54], -1.9), level([0, 0.45, 0.69, 0.8, 0.85], [0.36, 0.36, 0.36, 0.36, 0.36], -1.872), LOW]);
   // seen from behind the nearest point is the lowest z: the mesh turned round
   const behind: Mesh = { v: back4.v.map(([x, y, z]): V3 => [x, y, -z]), t: back4.t };
@@ -233,10 +233,10 @@ export function mclarenF1(): CarDrawing {
   const lamp = (x: number, y: number, r: number): V3[] => circle(x, 0, 0, r, 10).map((p) => touch(body, 2, p[0], y + p[1] * 0.7)!);
   return {
     id: 'mclaren-f1',
-    wheel: { rim: 0.67, spokes: 10, grooves: 3, twin: true },
+    wheel: { rim: 0.67, spokes: 5, grooves: 3, star: true },
     shells: c.shells, lines: c.lines,
     lamps: {
-      head: [lamp(0.72, 0.575, 0.04), lamp(0.59, 0.562, 0.034)],
+      head: [lamp(0.725, 0.553, 0.062), lamp(0.59, 0.54, 0.054)],
       tail: [circle(0.627, 0.727, -1.905, 0.06, 10), circle(0.48, 0.727, -1.915, 0.06, 10)],
       reverse: [([[0.6, 0.589], [0.69, 0.589], [0.69, 0.561], [0.6, 0.561]] as P2[]).map(([x, y]): V3 => [x, y, -1.87])],
       beam: [0.55, 1.95],
