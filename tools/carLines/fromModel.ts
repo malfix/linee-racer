@@ -16,6 +16,8 @@ export interface Recipe {
   credit: Credit;
   /** the materials alone do not tell the parts apart: names are "part/material" (gltf.ts) */
   byPart?: boolean;
+  /** what the model has and the car has not (rally lamps, mud flaps, an aerial), taken away before anything is measured: the triangles of `of` whose middle is in this box (m on either side, the model's own frame) */
+  strip?: { of: RegExp; lo: V3; hi: V3 }[];
   /** pieces the model does not name: the triangles of `of` whose middle is in this box of the car's frame (m, x on either side) get the name `as` */
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
   /** flat pieces added to the model, on both sides, to close an opening too wide to `fill`: corners in the car's frame, in order round the edge */
@@ -110,18 +112,29 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'he
   };
 }
 
+/** is triangle `t` one of `of`, with its middle in the box (x on either side)? */
+function inBox(s: Soup, t: number, r: { of: RegExp; lo: V3; hi: V3 }): boolean {
+  if (!r.of.test(s.names[s.mat[t]])) return false;
+  const c = [0, 1, 2].map((k) => (s.pos[t * 9 + k] + s.pos[t * 9 + 3 + k] + s.pos[t * 9 + 6 + k]) / 3);
+  c[0] = Math.abs(c[0]);
+  return c.every((v, k) => v >= r.lo[k] && v <= r.hi[k]);
+}
+
+/** the model without what the car has not */
+export function stripped(s: Soup, rules: NonNullable<Recipe['strip']>): Soup {
+  const kept = [...s.mat.keys()].filter((t) => !rules.some((r) => inBox(s, t, r)));
+  const pos = new Float32Array(kept.length * 9);
+  kept.forEach((t, i) => pos.set(s.pos.subarray(t * 9, t * 9 + 9), i * 9));
+  return { pos, mat: Uint16Array.from(kept, (t) => s.mat[t]), names: s.names };
+}
+
 /** give their own name to the pieces the recipe singles out by where they are */
 export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
   const names = [...s.names], mat = Uint16Array.from(s.mat);
   for (const r of rules) {
     let id = names.indexOf(r.as);
     if (id < 0) id = names.push(r.as) - 1;
-    for (let t = 0; t < mat.length; t++) {
-      if (!r.of.test(s.names[s.mat[t]])) continue;
-      const c = [0, 1, 2].map((k) => (s.pos[t * 9 + k] + s.pos[t * 9 + 3 + k] + s.pos[t * 9 + 6 + k]) / 3);
-      c[0] = Math.abs(c[0]);
-      if (c.every((v, k) => v >= r.lo[k] && v <= r.hi[k])) mat[t] = id;
-    }
+    for (let t = 0; t < mat.length; t++) if (inBox(s, t, r)) mat[t] = id;
   }
   return { pos: s.pos, mat, names };
 }

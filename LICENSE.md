@@ -103,6 +103,18 @@ badges, number plates and textures left out, reduced to a low-poly surface and a
 few lines, scaled to the published size of the car, and the sills straightened
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "FREE Lancia Delta HF Integrale evo 2" by TARANTULA.** The line
+model of the Lancia Delta HF Integrale Evoluzione
+(`src/data/carLines/lancia-delta-evo.json`) is derived from the 3D model
+"FREE Lancia Delta HF Integrale evo 2"
+(https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7)
+by TARANTULA (https://sketchfab.com/begemot.988888), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: rally lamps, mud
+flaps, wheels, interior, badges, stickers and textures left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, the
+rear spoiler lowered and the grille redrawn (tools/carLines). The author does not
+endorse this game.
+
 **Car drawing: "1989 Ferrari 348 TB" by o1o6o.** The line model of the Ferrari
 348 TB (`src/data/carLines/ferrari-348-tb.json`) is derived from the 3D model
 "1989 Ferrari 348 TB"

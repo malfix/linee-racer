@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitToCar, mirrored, patched, plug, reshaped, splitParts, toRim, turned } from '../tools/carLines/fromModel';
+import { fitToCar, mirrored, patched, plug, reshaped, splitParts, stripped, toRim, turned } from '../tools/carLines/fromModel';
 import { readGltf } from '../tools/carLines/gltf';
 import { View, type V3 } from '../tools/carLines/views';
 import { wheelLines } from '../src/render/wheelLines';
@@ -31,6 +31,14 @@ describe('car lines tool: names of the parts', () => {
     expect(named([0.5, 0, 0])).toEqual(['mirrors', 'mirrors']);
     expect(named([0.5, 1, 0])).toEqual(['paint', 'paint']);
     expect(both.names).toEqual(['paint']);
+  });
+  it('what the car has not is taken away before anything is measured, on both sides, and only in its box', () => {
+    const s = readGltf(scene, bin);
+    const two = { pos: Float32Array.from([...s.pos, ...s.pos.map((v, i) => (i % 3 ? v : -v)), ...s.pos.map((v, i) => (i % 3 === 2 ? v + 5 : v))]), mat: Uint16Array.of(0, 0, 0), names: s.names };
+    const left = stripped(two, [{ of: /paint/, lo: [0.5, 0, 0], hi: [2, 2, 2] }]);
+    expect([...left.pos]).toEqual([1, 0, 5, 1, 1, 5, 1, 0, 6]);
+    expect([...left.mat]).toEqual([0]);
+    expect(stripped(two, [{ of: /glass/, lo: [0, 0, 0], hi: [9, 9, 9] }]).pos).toEqual(two.pos);
   });
   it('the other half of a model: left and right change places, faces still look outwards', () => {
     const s = readGltf(scene, bin), m = mirrored(s);
