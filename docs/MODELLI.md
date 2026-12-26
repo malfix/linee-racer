@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->32<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->24<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->36<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->20<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -93,7 +93,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
   superficie (gli scarichi).
-- `turned`: gira il modello, se guarda all'indietro (`'quarter'`: se guarda verso −x).
+- `turned`: gira il modello, se guarda all'indietro (`'quarter'`: se guarda verso −x); con un numero, di tanti
+  gradi, se nella sua scena è messo di sbieco (`subaru-impreza-22b.ts`).
 - `widthBelow`: misura la larghezza solo sotto questa quota (parte dell'altezza),
   se gli specchietti sono un pezzo solo con la carrozzeria.
 - `filled`, su una linea `laid`: la posa sulla superficie con gli incavi chiusi da

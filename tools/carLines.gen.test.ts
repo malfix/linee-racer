@@ -29,6 +29,7 @@ import { STRATOS } from './carLines/lancia-stratos';
 import { AMG_ONE } from './carLines/mercedes-amg-one';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
+import { IMPREZA_22B } from './carLines/subaru-impreza-22b';
 import { mclarenF1 } from './carLines/mclaren-f1';
 import { RX7 } from './carLines/mazda-rx7-fd';
 import { mclarenMp44 } from './carLines/mclaren-mp4-4';
@@ -64,6 +65,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: NSX, folder: 'nsx' }, { recipe: AMG_ONE, folder: 'amg-one' }, { recipe: NEVERA, folder: 'rimac-nevera' },
   { recipe: GT40, folder: 'gt40' },
   { recipe: SVJ, folder: 'lamborghini-aventador-svj' },
+  { recipe: IMPREZA_22B, folder: '22b' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
