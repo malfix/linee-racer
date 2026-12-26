@@ -63,8 +63,11 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     expect(Math.abs(most(2) - least(2) - spec.dims.length), 'length').toBeLessThan(0.06);
     expect(Math.abs(most(1) - spec.dims.height), 'height').toBeLessThan(0.05);
     // a single-seater is as wide as its wheels, which are not in the model
-    const width = most(0) - least(0);
+    // mirrors have a surface of their own: they stick out of the published width, by a few centimetres
+    const x = [...vertices(m.shells[0].pos), ...m.lines.flatMap((l) => l.points)].map((p) => Math.abs(p[0]));
+    const width = 2 * Math.max(...x);
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
+    expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + 0.12);
     if (id !== 'ferrari-f2004') expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
   });
