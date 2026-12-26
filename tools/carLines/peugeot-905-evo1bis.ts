@@ -32,22 +32,24 @@ const AXLE = 1.4, NOSE = 1.97, TAIL = -1.9, SILL = 0.075;
 /** (x, y) of: channel, foot of the wing, crest, shoulder, widest point; the middle is as high as the channel, plus `c` */
 interface Place { z: number; c: number; p: [P2, P2, P2, P2, P2]; sill: number }
 const at = (z: number, c: number, p: Place['p'], sill = SILL): Place => ({ z, c, p, sill });
+// over the axles the wings are broad and steep on the inside: the tyres reach in to 0.64 and 0.62,
+// and rise when the springs give at speed
 const BODY: Place[] = [
   at(NOSE, 0, [[0.36, 0.24], [0.55, 0.24], [0.74, 0.25], [0.89, 0.245], [0.95, 0.23]]),
   at(1.88, 0, [[0.36, 0.285], [0.55, 0.3], [0.755, 0.385], [0.905, 0.37], [0.965, 0.29]]),
-  at(1.76, 0, [[0.36, 0.34], [0.55, 0.36], [0.77, 0.535], [0.92, 0.51], [0.975, 0.38]]),
-  at(1.6, 0.005, [[0.36, 0.4], [0.55, 0.415], [0.775, 0.645], [0.93, 0.615], [0.978, 0.47]]),
-  at(AXLE, 0.01, [[0.36, 0.48], [0.56, 0.475], [0.785, 0.695], [0.935, 0.665], [0.98, 0.52]]),
-  at(1.1, 0.02, [[0.38, 0.575], [0.57, 0.52], [0.8, 0.69], [0.94, 0.655], [0.98, 0.52]]),
+  at(1.76, 0, [[0.36, 0.34], [0.56, 0.36], [0.73, 0.53], [0.92, 0.51], [0.975, 0.38]]),
+  at(1.6, 0.005, [[0.36, 0.4], [0.575, 0.415], [0.63, 0.625], [0.93, 0.615], [0.978, 0.47]]),
+  at(AXLE, 0.01, [[0.36, 0.48], [0.585, 0.475], [0.63, 0.69], [0.935, 0.665], [0.98, 0.52]]),
+  at(1.1, 0.02, [[0.38, 0.575], [0.59, 0.52], [0.72, 0.685], [0.94, 0.655], [0.98, 0.52]]),
   at(0.8, 0.02, [[0.42, 0.6], [0.6, 0.5], [0.825, 0.665], [0.945, 0.635], [0.98, 0.5]]),
   // the mouth beside the cabin: the channel runs under the deck
   at(0.42, 0, [[0.42, 0.45], [0.62, 0.43], [0.85, 0.645], [0.945, 0.615], [0.98, 0.48]]),
   at(0.42, 0, [[0.42, 0.645], [0.62, 0.645], [0.85, 0.647], [0.945, 0.615], [0.98, 0.48]]),
   at(-0.1, 0, [[0.42, 0.645], [0.62, 0.64], [0.85, 0.645], [0.945, 0.62], [0.98, 0.48]]),
   at(-0.6, 0, [[0.42, 0.66], [0.62, 0.65], [0.84, 0.675], [0.945, 0.65], [0.98, 0.5]]),
-  at(-1.05, 0, [[0.42, 0.665], [0.6, 0.66], [0.81, 0.765], [0.94, 0.735], [0.978, 0.55]]),
-  at(-AXLE, 0, [[0.42, 0.645], [0.59, 0.645], [0.795, 0.798], [0.93, 0.765], [0.975, 0.58]]),
-  at(-1.62, 0, [[0.42, 0.62], [0.59, 0.62], [0.79, 0.74], [0.92, 0.705], [0.968, 0.53]]),
+  at(-1.05, 0, [[0.42, 0.665], [0.58, 0.66], [0.68, 0.76], [0.94, 0.735], [0.978, 0.55]]),
+  at(-AXLE, 0, [[0.42, 0.645], [0.565, 0.645], [0.615, 0.785], [0.93, 0.765], [0.975, 0.58]]),
+  at(-1.62, 0, [[0.42, 0.62], [0.565, 0.62], [0.615, 0.735], [0.92, 0.705], [0.968, 0.53]]),
   at(-1.8, 0, [[0.42, 0.595], [0.59, 0.595], [0.785, 0.65], [0.91, 0.615], [0.955, 0.46]], 0.16),
   at(TAIL, 0, [[0.42, 0.575], [0.59, 0.575], [0.78, 0.585], [0.9, 0.55], [0.94, 0.42]], 0.27),
 ];
@@ -136,8 +138,6 @@ export function peugeot905(): CarDrawing {
   // the inner foot of the front wings, down into the mouth beside the cabin
   along(2, 1.9, 0.43, 1);
   draw([[0.5, 0.65, 0.424], [0.85, 0.652, 0.424], [0.62, 0.44, 0.424], [0.5, 0.445, 0.424]], 1, 'body', true);
-  // the front edge of the engine cover
-  top([[0.5, -0.75], [0.8, -0.75], [0.94, -0.78]], 2);
 
   // ---- floor, wheel wells, the open tail: dark
   const dark: Mesh = { v: [], t: [] };
@@ -146,7 +146,13 @@ export function peugeot905(): CarDrawing {
   face([0.6, SILL, 1.78], [0.6, 0.35, 1.78], [0.6, 0.47, 1.4], [0.6, 0.5, -1.86], [0.6, 0.2, -1.86], [0.6, SILL, -1.4]);
   for (const w of WHEELS) {
     const a = arch(w).slice(FIRST + 1, LAST);
-    for (let i = 1; i < a.length; i++) face([0.955, a[i - 1][1], a[i - 1][0]], [0.955, a[i][1], a[i][0]], [0.6, a[i][1], a[i][0]], [0.6, a[i - 1][1], a[i - 1][0]]);
+    // flat up to the crest of the wing, then down under the bonnet and the deck, which are lower than the opening
+    const under = (x: number, [z, y]: P2): V3 => [x, Math.min(y, touch(body, 1, x, z)![1] - 0.03), z];
+    for (let i = 1; i < a.length; i++) {
+      const [p, q] = [a[i - 1], a[i]];
+      face([0.955, p[1], p[0]], [0.955, q[1], q[0]], under(0.79, q), under(0.79, p));
+      face(under(0.79, p), under(0.79, q), under(0.6, q), under(0.6, p));
+    }
   }
   face([0, 0.1, -1.5], [0.6, 0.1, -1.5], [0.6, 0.56, -1.86], [0, 0.56, -1.86]);
   c.shell(dark, 'trim');
@@ -154,7 +160,11 @@ export function peugeot905(): CarDrawing {
   // ---- lamps: an upright clear cover on the front of each wing, two round ones under it
   const cover: P2[] = [[0.7, 1.83], [0.71, 1.69], [0.76, 1.63], [0.88, 1.63], [0.925, 1.69], [0.925, 1.8], [0.88, 1.86], [0.76, 1.89]];
   top(cover, 1, 'glass', true);
-  const lamp = (x: number, z: number, r: number): V3[] => Array.from({ length: 10 }, (_, i) => touch(body, 1, x + r * Math.cos((i * Math.PI) / 5), z + r * 0.75 * Math.sin((i * Math.PI) / 5))!);
+  // each is a true circle, tilted like the wing and just clear of it
+  const lamp = (x: number, z: number, r: number): V3[] => {
+    const m = touch(body, 1, x, z)!;
+    return Array.from({ length: 10 }, (_, i): V3 => { const u = r * Math.cos((i * Math.PI) / 5), v = r * Math.sin((i * Math.PI) / 5); return [x + u, m[1] + 0.022 - 0.7 * v, z + 0.022 + 0.7 * v]; });
+  };
   // the split air intake at the foot of the screen
   top(circle(0, 1.25, 0, 0.12, 12).map(([x, y]): P2 => [x, y]).filter(([x]) => x >= -1e-6).sort((a, b) => a[1] - b[1]), 2);
 
@@ -190,11 +200,23 @@ export function peugeot905(): CarDrawing {
   draw(roof[4].slice(0, 5).map(([x, y, z]): V3 => [x, y + 0.006, z]), 2);
 
   // ---- the air intake on the roof
-  const scoop = tube([[-0.36, 0.99, 0.125, 0.052], [-0.5, 0.975, 0.13, 0.062], [-0.68, 0.905, 0.12, 0.07], [-0.92, 0.8, 0.06, 0.03]]);
+  const pod: [number, number, number, number][] = [[-0.36, 0.99, 0.125, 0.052], [-0.5, 0.975, 0.13, 0.062], [-0.68, 0.9, 0.11, 0.065], [-0.84, 0.8, 0.05, 0.02]];
+  const scoop = tube(pod);
   c.shell(joined(scoop), 'body');
   const lid: Mesh = { v: scoop[0], t: scoop[0].slice(2).map((_, i): [number, number, number] => [0, i + 1, i + 2]) };
   c.shell(lid, 'trim');
   draw(scoop[0].map(([x, y, z]): V3 => [x, y, z + 0.003]), 1);
+  // its foot on the roof, closed at the back
+  const seam: V3[] = [];
+  for (let z = -0.37; z > -0.84; z -= 0.03) {
+    const i = pod.findIndex((q) => q[0] <= z), t = (pod[i - 1][0] - z) / (pod[i - 1][0] - pod[i][0]), [, y, rx, ry] = pod[i].map((b, k) => mix(pod[i - 1][k], b, t));
+    let x = rx;
+    while (x > 0 && y + ry * Math.sqrt(1 - (x / rx) ** 2) < touch(cabin, 1, x, z)![1]) x -= 0.004;
+    const on = Math.max(0, x);
+    seam.push([on, touch(cabin, 1, on, z)![1] + 0.008, z]);
+    if (x <= 0) break;
+  }
+  draw(seam, 2);
 
   // ---- the two cooling scoops on the engine cover
   const fin = (x: number): V3[] => [[x, 0.655, -1.12], [x, 0.84, -1.15], [x, 0.885, -1.2], [x, 0.87, -1.3], [x, 0.64, -1.5]];
@@ -232,7 +254,7 @@ export function peugeot905(): CarDrawing {
     shells: c.shells, lines: c.lines,
     lamps: {
       head: [lamp(0.825, 1.77, 0.07), lamp(0.815, 1.675, 0.045)],
-      tail: [([[0.53, 0.53], [0.8, 0.545], [0.89, 0.52], [0.92, 0.43], [0.56, 0.42]] as P2[]).map(([x, y]): V3 => [x, y, back - 0.005]), circle(0.27, 0.34, back - 0.005, 0.045, 4).map(([x, y, z]): V3 => [x, y - 0.01, z])],
+      tail: [([[0.53, 0.53], [0.8, 0.545], [0.89, 0.52], [0.92, 0.43], [0.56, 0.42]] as P2[]).map(([x, y]): V3 => [x, y, back - 0.005]), [[0.23, 0.35], [0.36, 0.35], [0.36, 0.385], [0.23, 0.385]].map(([x, y]): V3 => [x, y, back - 0.005])],
       reverse: [],
       beam: [0.45, 1.8],
     },
