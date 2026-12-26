@@ -40,6 +40,11 @@ export const MODEL_CREDITS: readonly { car: string; title: string; author: strin
     source: 'https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    car: 'land-rover-defender-90', title: 'Land Rover Defender 90 Lowpoly', author: 'kekis69',
+    source: 'https://sketchfab.com/3d-models/land-rover-defender-90-lowpoly-88e5f30687ec4d508cebafa876e014d6',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
 
 const link = (url: string, text: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(text)}</a>`;

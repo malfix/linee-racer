@@ -659,6 +659,24 @@ export const REAL_CARS: RealCarSpec[] = [
     notes: 'Senza il limitatore giapponese a 180 km/h.',
   },
   {
+    // workshop manual LRL0097 (90 Station Wagon): kerb weight with driver and full tank, dimensions, 3.54 axles, 4600 rpm governed with no load, idle 720
+    // R380 gearbox; the final drive is the LT230 transfer box in high range (1.411) times the axles
+    id: 'land-rover-defender-90', name: 'Land Rover Defender 90 300Tdi', year: 1994, category: 'rally',
+    trait: 'Fuoristrada puro',
+    description: 'Pannelli piatti, cerniere a vista, ruota di scorta sulla porta: un disegno rimasto quasi uguale per decenni. Turbodiesel da 113 CV, trazione integrale permanente e assali rigidi. In pista è lenta e alta: la velocità persa in curva non torna più.',
+    engine: { desc: '4 cilindri 2,5 turbodiesel 300Tdi', liters: 2.5, kind: 'turbo', position: 'anteriore', cv: 113, cvRpm: 4000, nm: 265, nmRpm: 1800, redline: 4600, idle: 720 },
+    massKg: 1793, driverIncluded: true, frontPct: 50,
+    dims: { length: 3.883, width: 1.79, height: 1.963, wheelbase: 2.36, track: 1.486, frontOverhang: 0.62, cgHeight: 0.8 },
+    tyres: { front: '205/80 R16', rear: '205/80 R16', cls: 'tassellate' },
+    aero: { cd: 0.59, area: 2.85 },
+    drive: 'AWD', awdFront: 0.5, diff: 'aperto',
+    gearbox: { gears: 5, type: 'manuale', ratios: [3.692, 2.132, 1.397, 1, 0.77], finalDrive: 4.995 },
+    brakes: 'dischi70', aids: { abs: false, tc: false },
+    real: { zeroTo100: 18.6, vmax: 137 },
+    ride: 1.4,
+    notes: '1.793 kg in ordine di marcia, conducente compreso (manuale d’officina, Station Wagon). Rapporti reali, con il riduttore in marce alte (1,41) e gli assali a 3,54. 4.600 giri: regime massimo a vuoto. Differenziale centrale simulato senza blocco. Cx, area frontale, ripartizione dei pesi, altezza del baricentro, sbalzo anteriore e frequenza delle sospensioni: stima.',
+  },
+  {
     id: 'mercedes-g63-6x6', name: 'Mercedes-Benz G 63 AMG 6x6', year: 2013, category: 'rally',
     trait: 'Massa e trazione estrema',
     description: 'Sei ruote motrici, assali a portale, gomme da 37 pollici, quasi quattro tonnellate. In pista è un camion veloce: frena tardi a tuo rischio.',

@@ -203,6 +203,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
     description: 'Dedicated to Tommi Mäkinen: quick-response turbo, all-wheel drive with AYC splitting the torque between the rear wheels. Precise and easy to rotate.',
     notes: 'Without the Japanese 180 km/h limiter.',
   },
+  'land-rover-defender-90': {
+    trait: 'Pure off-roader',
+    description: 'Flat panels, exposed hinges, the spare wheel on the door: a design that stayed almost the same for decades. A 113 hp turbodiesel, permanent four-wheel drive and rigid axles. On track it is slow and tall: speed lost in a corner never comes back.',
+    notes: '1,793 kg ready to drive, driver included (workshop manual, Station Wagon). Real ratios, with the transfer box in high range (1.41) and 3.54 axles. 4,600 rpm: maximum speed with no load. Centre differential simulated without its lock. Drag coefficient, frontal area, weight distribution, centre of gravity height, front overhang and suspension frequency: estimated.',
+  },
   'mercedes-g63-6x6': {
     trait: 'Mass and extreme traction',
     description: 'Six driven wheels, portal axles, 37-inch tyres, almost four tonnes. On track it is a fast truck: brake late at your own risk.',

@@ -52,6 +52,7 @@ export const CAR_COLORS: Record<string, number> = {
   'lancia-stratos': 0x7fd36a, // Alitalia green-white-red: the green
   'subaru-impreza-22b': 0x6f9bff, // WRC blue
   'mitsubishi-evo6-tme': 0xff5a4a,
+  'land-rover-defender-90': 0x54b4c8, // petrol blue, lightened, under a white roof
   'mercedes-g63-6x6': 0xe6c98a, // desert sand
   'porsche-959-dakar': 0xf2f2f2,
   // classics and oddballs
