@@ -21,12 +21,12 @@ const real = ([x, y, z]: V3): V3 => [x, y, Math.abs(z) < AXLE ? z : Math.sign(z)
  * they have there: the four views would melt them into the body.
  */
 interface Station { z: number; half: P2[] }
-/** the intake on the roof, from its mouth to where it is only the fin: half sections, from the top round to the foot */
+/** the intake on the roof, from its mouth to where it is only the fin: half sections, from the top round to the foot, which is inside the deck */
 const SCOOP: Station[] = [
   { z: -0.068, half: [[0, 1.259], [0.08, 1.25], [0.112, 1.212], [0.1, 1.165], [0.068, 1.125]] },
   { z: -0.32, half: [[0, 1.243], [0.075, 1.232], [0.108, 1.196], [0.092, 1.15], [0.06, 1.1]] },
-  { z: -0.64, half: [[0, 1.2], [0.052, 1.19], [0.075, 1.155], [0.06, 1.1], [0.04, 1.03]] },
-  { z: -1.0, half: [[0, 1.126], [0.008, 1.124], [0.014, 1.1], [0.012, 1.02], [0.01, 0.95]] },
+  { z: -0.64, half: [[0, 1.2], [0.052, 1.19], [0.075, 1.155], [0.06, 1.1], [0.045, 0.96]] },
+  { z: -1.0, half: [[0, 1.124], [0.003, 1.12], [0.004, 1.1], [0.004, 0.98], [0.004, 0.82]] },
 ];
 /** the fin seen from the side: along its top, the point of its tail, and down to the deck */
 const FIN: P2[] = [[-1.0, 1.126], [-1.4, 1.104], [-1.8, 1.088], [-2.0, 1.076], [-2.04, 1.064], [-2.0, 1.04], [-1.9, 0.985], [-1.86, 0.93], [-1.866, 0.86], [-1.9, 0.77]];
@@ -36,7 +36,7 @@ const WING: { x: number; lead: P2; trail: P2 }[] = [
   { x: 0.76, lead: [0.9, -1.985], trail: [0.918, -2.18] }, { x: 0.9, lead: [0.858, -1.95], trail: [0.868, -2.08] },
 ];
 /** the upper stage, over the trailing edge of the lower one */
-const FLAP = { x: 0.53, low: [0.955, -2.225] as P2, high: [1.03, -2.32] as P2 };
+const FLAP = { x: 0.53, low: [0.945, -2.225] as P2, high: [1.03, -2.32] as P2 };
 /** the mirror: its glass at the back, its smaller front end */
 const GLASS: V3[] = [[0.815, 0.858, 0.625], [0.92, 0.842, 0.605], [0.952, 0.865, 0.6], [0.945, 0.9, 0.602], [0.91, 0.915, 0.61], [0.825, 0.908, 0.63]];
 const NOSE: V3[] = [[0.82, 0.862, 0.75], [0.89, 0.858, 0.74], [0.91, 0.872, 0.735], [0.905, 0.885, 0.735], [0.885, 0.896, 0.74], [0.825, 0.892, 0.75]];
@@ -57,6 +57,8 @@ const PIECES: Piece[] = [
   piece('scoop', ...section(SCOOP[0]), [0, 1.125, SCOOP[0].z]),
   // the foot of the fin is inside the deck
   ...FIN.slice(1).map(([z, y], i) => piece('fin', [0.006, FIN[i][1], FIN[i][0]], [0.006, y, z], [0.006, 0.84, -1.3])),
+  // and it starts inside the intake, so that no gap is left where the two meet
+  piece('fin', [0.006, 1.1, -0.7], [0.006, 1.12, -1.0], [0.006, 0.84, -1.3], [0.006, 0.84, -0.7]),
   ...strip('wing', WING.map((w): V3 => [w.x, ...w.lead]), WING.map((w): V3 => [w.x, ...w.trail])),
   piece('wing', [0, ...FLAP.low], [FLAP.x, ...FLAP.low], [FLAP.x, ...FLAP.high], [0, ...FLAP.high]),
   ...GLASS.map((g, i) => { const j = (i + 1) % GLASS.length; return piece('mirror', GLASS[j], NOSE[j], NOSE[i], g); }),
@@ -114,10 +116,11 @@ export const AMG_ONE: Recipe = {
     top([[0.64, 1.27], [0.78, 1.265], [0.92, 1.245]], 1),
     // nose: the wide mouth between its two framed intakes, the grille of the chin, the splitter
     front([[0, 0.418], [0.345, 0.418]], 1),
-    front(shut([[0.345, 0.418], [0.6, 0.422], [0.8, 0.418], [0.86, 0.36], [0.89, 0.26], [0.893, 0.165], [0.75, 0.165], [0.62, 0.168], [0.485, 0.29]]), 1),
-    front([[0.5, 0.33], [0.7, 0.335], [0.872, 0.335]], 2, 'trim'),
-    front([[0.54, 0.25], [0.7, 0.25], [0.888, 0.25]], 2, 'trim'),
-    front([[0, 0.235], [0.33, 0.232], [0.43, 0.205], [0.56, 0.135], [0.75, 0.125], [0.9, 0.125]], 1),
+    // the framed intakes go round the corner with the body: the filled surface is a flat lid there, 12 cm in front of it
+    free(shut([[0.345, 0.418, 2.262], [0.6, 0.422, 2.153], [0.8, 0.418, 2.062], [0.86, 0.36, 2.02], [0.89, 0.26, 1.993], [0.893, 0.17, 1.97], [0.75, 0.17, 2.09], [0.62, 0.172, 2.16], [0.485, 0.29, 2.203]]), 1),
+    free([[0.5, 0.33, 2.188], [0.7, 0.335, 2.094], [0.868, 0.335, 2.015]], 2, 'trim'),
+    free([[0.54, 0.25, 2.174], [0.7, 0.25, 2.083], [0.889, 0.25, 1.991]], 2, 'trim'),
+    free([[0, 0.235, 2.308], [0.33, 0.232, 2.289], [0.43, 0.205, 2.252], [0.56, 0.135, 2.204], [0.75, 0.125, 2.084], [0.85, 0.125, 2.012], [0.9, 0.125, 1.94]], 1),
     front([[0, 0.155], [0.32, 0.155], [0.42, 0.142], [0.5, 0.115]], 2),
     { kind: 'laid', view: 'front', through: LAMP, rank: 1, tone: 'chrome' },
     // roof and deck: the black panel the fin divides, its louvres
@@ -127,19 +130,20 @@ export const AMG_ONE: Recipe = {
     // the intake, the fin and the wing on its struts
     free([[0, 1.262, -0.064], [0.08, 1.253, -0.064], [0.115, 1.213, -0.064], [0.102, 1.164, -0.064], [0.07, 1.128, -0.064]], 1),
     free([[0, 1.215, -0.062], [0.066, 1.21, -0.062], [0.062, 1.15, -0.062], [0, 1.146, -0.062]], 2),
-    free(SCOOP.map((s): V3 => [s.half[2][0] + 0.004, s.half[2][1], s.z]), 1),
+    free(SCOOP.slice(0, 3).map((s): V3 => [s.half[2][0] + 0.006, s.half[2][1], s.z]), 1),
     free([...SCOOP.slice(0, 3).map((s): V3 => [0, s.half[0][1] + 0.004, s.z]), ...FIN.map(([z, y]): V3 => [0, y + 0.007, z])], 1, 'body', false),
     free(WING.map((w): V3 => [w.x, w.lead[0] + 0.003, w.lead[1]]), 1),
     free([...WING.map((w): V3 => [w.x, w.trail[0] + 0.003, w.trail[1]]), [0.9, 0.861, -1.95]], 1),
-    free([[0, FLAP.high[0], FLAP.high[1] - 0.004], [FLAP.x, FLAP.high[0], FLAP.high[1] - 0.004], [FLAP.x, FLAP.low[0], FLAP.low[1] - 0.004]], 1),
+    free([[0, FLAP.high[0] + 0.005, FLAP.high[1]], [FLAP.x, FLAP.high[0] + 0.005, FLAP.high[1]], [FLAP.x, FLAP.low[0] + 0.01, FLAP.low[1] - 0.004]], 1),
     free([[0.225, 0.925, -2.12], [0.225, 0.775, -2.0]], 1, 'trim'),
     // mirrors
     free(shut(GLASS).map(([x, y, z]): V3 => [x, y, z - 0.004]), 1),
     free([[0.83, 0.86, 0.69], [0.74, 0.79, 0.7]], 1),
     // tail: its edge, the black panel, the trapezoid over the diffuser, the exhaust with the two small pipes
-    rear([[0, 0.776], [0.4, 0.768], [0.72, 0.744], [0.89, 0.722]], 1),
-    rear([[0, 0.728], [0.35, 0.724], [0.6, 0.72], [0.8, 0.7], [0.87, 0.66], [0.918, 0.5], [0.92, 0.4], [0.875, 0.31], [0.72, 0.292], [0.63, 0.3]], 1),
-    rear([[0, 0.66], [0.235, 0.66], [0.33, 0.6], [0.45, 0.47], [0.52, 0.43], [0.7, 0.18], [0.9, 0.185]], 1),
+    // (they go round the corners with the body, where the filled surface is a flat lid up to 28 cm behind it)
+    free([[0, 0.776, -2.136], [0.4, 0.768, -2.13], [0.64, 0.752, -2.125], [0.74, 0.742, -2.105], [0.81, 0.733, -2.03], [0.89, 0.715, -1.88]], 1),
+    free([[0, 0.732, -2.222], [0.5, 0.722, -2.22], [0.65, 0.714, -2.214], [0.75, 0.705, -2.11], [0.83, 0.683, -2.012], [0.873, 0.65, -1.955], [0.9, 0.57, -1.962], [0.92, 0.48, -1.955], [0.918, 0.4, -1.945], [0.875, 0.31, -2.025], [0.8, 0.3, -2.082], [0.72, 0.292, -2.115], [0.63, 0.3, -2.14]], 1),
+    free([[0, 0.66, -2.239], [0.235, 0.66, -2.232], [0.33, 0.6, -2.233], [0.45, 0.47, -2.226], [0.52, 0.43, -2.2], [0.61, 0.305, -2.17], [0.7, 0.18, -2.162], [0.8, 0.183, -2.076], [0.9, 0.185, -2.038]], 1),
     rear([[0.1, 0.45], [0.42, 0.45], [0.49, 0.4], [0.66, 0.13]], 1),
     rear([[0.1, 0.45], [0.085, 0.26], [0.08, 0.13], [0.66, 0.13]], 2),
     ...[0.18, 0.3, 0.42].map((x) => rear([[x, 0.31], [x, 0.17]], 2, 'trim')),
