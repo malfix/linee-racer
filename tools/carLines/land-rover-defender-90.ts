@@ -51,7 +51,7 @@ const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** flat pieces that share their corners, each facing the way it is told */
-class Panels {
+export class Panels {
   readonly v: V3[] = [];
   readonly t: [number, number, number][] = [];
   face(p: V3[], out: V3): this {

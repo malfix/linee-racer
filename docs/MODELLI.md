@@ -110,6 +110,11 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`vw-golf-gti-mk1.ts` è fatta di piani come il Defender, ma senza alcun modello: misure
+pubblicate, e il resto preso da fotografie messe in scala sul passo. Lunghezza 3,725 m,
+quella che dà Volkswagen per la GTI 1976-1978; la scheda dell'auto ha ancora 3,705,
+perché la lunghezza entra negli urti e cambierebbe i tempi.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
