@@ -10,6 +10,7 @@ import { RS6 } from './carLines/audi-rs6-c5';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { F348 } from './carLines/ferrari-348-tb';
+import { challengerRedeye } from './carLines/dodge-challenger-redeye';
 import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
 import { ferrariF40 } from './carLines/ferrari-f40';
@@ -70,7 +71,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
-  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44,
+  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, challengerRedeye,
 ];
 
 const write = (c: CarDrawing): void => {

@@ -21,10 +21,10 @@ import type { V3 } from './views';
  * x to the left, y from the ground, z forward, axles at ±1.3715.
  */
 const F = 1.3715, R = -1.3715, SILL = 0.235;
-type P = [number, number];
+export type P = [number, number];
 
 /** a table read in between its rows, which go from the nose to the tail */
-const read = (t: number[][], z: number): number[] => {
+export const read = (t: number[][], z: number): number[] => {
   const i = Math.max(1, Math.min(t.length - 1, t.findIndex((r) => r[0] <= z) < 0 ? t.length - 1 : t.findIndex((r) => r[0] <= z)));
   const [a, b] = [t[i - 1], t[i]], k = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0])));
   return a.slice(1).map((v, j) => v + (b[j + 1] - v) * k);
@@ -61,7 +61,7 @@ const arch = (c: number, r: number, top: number): P[] =>
 const FRONT = arch(F, 0.365, 0.365), REAR = arch(R, 0.355, 0.345);
 
 /** a surface through rows of points */
-const net = (rows: V3[][]): Mesh => {
+export const net = (rows: V3[][]): Mesh => {
   const n = rows[0].length, t: Mesh['t'] = [];
   for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < n; j++) {
     const a = i * n + j;
@@ -69,10 +69,10 @@ const net = (rows: V3[][]): Mesh => {
   }
   return { v: rows.flat(), t };
 };
-const flipped = (m: Mesh): Mesh => ({ v: m.v, t: m.t.map(([a, b, c]) => [a, c, b]) });
+export const flipped = (m: Mesh): Mesh => ({ v: m.v, t: m.t.map(([a, b, c]) => [a, c, b]) });
 
 /** the point of a surface under (u, v), seen along an axis: the outermost one */
-const touch = (m: Mesh, axis: 0 | 1 | 2, sign: 1 | -1, u: number, v: number): number | null => {
+export const touch = (m: Mesh, axis: 0 | 1 | 2, sign: 1 | -1, u: number, v: number): number | null => {
   const a = axis === 0 ? 2 : 0, b = axis === 1 ? 2 : 1;
   let best: number | null = null;
   for (const t of m.t) {
@@ -88,10 +88,10 @@ const touch = (m: Mesh, axis: 0 | 1 | 2, sign: 1 | -1, u: number, v: number): nu
   return best;
 };
 
-const circle = (x: number, y: number, z: number, r: number, n = 14): V3[] =>
+export const circle = (x: number, y: number, z: number, r: number, n = 14): V3[] =>
   Array.from({ length: n }, (_, i): V3 => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI), z]);
 /** points between the given ones, close enough to follow a surface */
-const dense = (p: P[]): P[] => p.flatMap((a, i): P[] => {
+export const dense = (p: P[]): P[] => p.flatMap((a, i): P[] => {
   if (!i) return [a];
   const b = p[i - 1], n = Math.max(1, Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.06));
   return Array.from({ length: n }, (_, k): P => [b[0] + ((a[0] - b[0]) * (k + 1)) / n, b[1] + ((a[1] - b[1]) * (k + 1)) / n]);
