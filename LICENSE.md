@@ -132,7 +132,8 @@ by Julian (https://sketchfab.com/julianrijken), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
 suspension, towing eyes, race numbers and textures left out, reduced to a
 low-poly surface and a few lines, headlamp covers and nose lamps added, wheel
-arches rounded, and scaled to the published size of the car (tools/carLines).
+arches rounded, the rear haunch moved out by 4 mm, and scaled to the published
+size of the car (tools/carLines).
 The author does not endorse this game.
 
 The other line models are drawn for this game.

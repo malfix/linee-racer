@@ -44,14 +44,18 @@ export const GT40: Recipe = {
     { of: /^CarBody/, lo: [0, 0.8, -1.5], hi: [0.172, 1, -1.205], as: 'scoops' },
   ],
   discard: /lambert11|^under$|^pipes$|^eyes$/,
+  // the haunch just ahead of the rear wheel, a few millimetres out: its dent showed as a stray stroke over the arch
+  shape: ([x, y, z]) => [x > 0.8 && y > 0.6 && z > -1.1 && z < -0.75 ? x + 0.004 : x, y, z],
   widthOf: /CarTexture/,
   tyres: /^Tire/,
   shells: [{ of: /^scoops$/, tone: 'body', triangles: 30 }],
-  bodyTriangles: 390,
-  fill: { side: 0.07, front: 0.03, rear: 0.06, top: 0.03 },
+  bodyTriangles: 340,
+  fill: { side: 0.09, front: 0.03, rear: 0.06, top: 0.03 },
   plugs: [
     { view: 'rear', lo: [0, 0.37], hi: [0.67, 0.63], width: 0.5 },
     { view: 'front', lo: [0, 0.2], hi: [0.5, 0.4], width: 0.2 },
+    // the holes the scoops, parts of their own, leave in the engine deck
+    { view: 'top', lo: [0, -1.55], hi: [0.55, -1], width: 0.3 },
   ],
   wheel: { rim: 0.63, spokes: 10, grooves: 0 },
   lines: [
@@ -60,7 +64,7 @@ export const GT40: Recipe = {
     { kind: 'laid', view: 'side', through: shut<P2>([[-0.35, 0.945], [-0.1, 0.962], [0.13, 0.965], [0.185, 0.945], [0.32, 0.845], [0.445, 0.738], [0.42, 0.722], [0, 0.73], [-0.262, 0.736], [-0.285, 0.758]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'top', through: [[0, -0.606], [0.3, -0.602], [0.49, -0.604], [0.53, -0.635], [0.543, -1.02], [0.5, -1.095], [0.3, -1.102], [0, -1.102]], rank: 1, tone: 'glass' },
     // arches and sill, one line from the nose to the tail
-    { kind: 'trace', view: 'side', snap: 0.002, through: [[1.574, 0.18], ...arch(1.19, 0.3, 0.386, 0.38), [0.8, 0.18], [-0.826, 0.186], ...arch(-1.21, 0.36, 0.388, 0.376), [-1.605, 0.3]], rank: 1, rim: true, round: true, tol: 0.006 },
+    { kind: 'trace', view: 'side', snap: 0.002, through: [[1.574, 0.18], ...arch(1.19, 0.3, 0.386, 0.38), [0.8, 0.18], [-0.826, 0.186], ...arch(-1.21, 0.36, 0.396, 0.386), [-1.605, 0.3]], rank: 1, rim: true, round: true, tol: 0.006 },
     // the door, cut deep into the roof
     { kind: 'laid', view: 'side', through: [[0.697, 0.396], [0.69, 0.61], [0.672, 0.636], [0.598, 0.638], [0.555, 0.68]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0.772, 0.51], [0.65, 0.35], [0.536, 0.2], [0.464, 0.143], [0.32, 0.12], [0.18, 0.095], [0.11, 0.05], [0.082, -0.05], [0.094, -0.178], [0.156, -0.282], [0.27, -0.356], [0.42, -0.42], [0.566, -0.43], [0.7, -0.4], [0.79, -0.355]], rank: 1 },
@@ -87,8 +91,8 @@ export const GT40: Recipe = {
     { kind: 'laid', view: 'front', through: shut<P2>([[0.495, 0.374], [0.66, 0.37], [0.69, 0.345], [0.64, 0.275], [0.58, 0.24], [0.495, 0.235]]), rank: 1 },
     // the scoops on the engine deck: their feet and their mouths
     { kind: 'free', through: [[0, 0.856, -1.204], [0.142, 0.856, -1.204], [0.166, 0.84, -1.204], [0.172, 0.775, -1.206]], rank: 1 },
-    { kind: 'laid', view: 'top', through: [[0.488, -1.05], [0.488, -1.26], [0.47, -1.39], [0.432, -1.5], [0.385, -1.39], [0.358, -1.26], [0.362, -1.05]], rank: 1, of: /^scoops$/ },
-    { kind: 'laid', view: 'top', through: [[0.168, -1.206], [0.168, -1.4], [0.14, -1.49], [0, -1.49]], rank: 1, of: /^scoops$/ },
+    { kind: 'laid', view: 'top', through: [[0.494, -1.05], [0.498, -1.25], [0.484, -1.385], [0.436, -1.515], [0.36, -1.385], [0.352, -1.27], [0.356, -1.05]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0.176, -1.206], [0.184, -1.42], [0.145, -1.49], [0, -1.49]], rank: 1 },
     { kind: 'free', through: [[0.365, 0.835, -1.048], [0.362, 0.89, -1.046], [0.385, 0.912, -1.046], [0.46, 0.912, -1.046], [0.485, 0.89, -1.046], [0.48, 0.835, -1.048]], rank: 1 },
     // tail: the black strip along its edge, the face, the two grilles and the box of the pipes
     { kind: 'laid', view: 'rear', through: [[0, 0.77], [0.4, 0.77], [0.79, 0.768], [0.82, 0.745], [0.82, 0.655], [0.812, 0.5], [0.806, 0.302], [0.4, 0.302], [0, 0.302]], rank: 1 },
