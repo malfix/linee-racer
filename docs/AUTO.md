@@ -49,7 +49,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze SAE lorde di cinque auto d'epoca, lasciate in hp); potenze SAE lorde × 0,85 (stima) |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze SAE lorde di cinque auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86), × 0,85 (stima) |
 | Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |

@@ -104,7 +104,7 @@ export interface RealCarSpec {
     nmRpmEnd?: number;
     redline: number;
     idle?: number;
-    /** declared as SAE gross (1950s–70s American/British habit): about 15% above the real net output */
+    /** declared as gross, SAE (1950s–70s American/British habit) or JIS (Japan until about 1985): about 15% above the real net output */
     gross?: boolean;
     /** power figure shown when the declared one is not the real one (e.g. 280 CV "gentlemen's agreement") */
     declaredCv?: number;
