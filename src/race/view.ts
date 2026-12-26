@@ -103,7 +103,7 @@ export function createView(deps: {
     // ghosts: faded where they would cover the car or cross the screen
     showGhost(ghostView, pose);
     showGhost(rivalView, rivalPose);
-    // bonnet view: the camera sits inside the body, which would black out the road
+    // bonnet view: the camera sits inside the body, which would black out the road: only the front of the car is drawn
     carModel.setShellVisible(!chase.inside || !!aerial);
     looks?.frame();
 
