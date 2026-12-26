@@ -97,6 +97,11 @@ Sezioni, piastre, profili alari, bracci e linee, scritti in metri
 (`ferrari-f2004.ts`). Lunghezza, larghezza, passo e gomme sono quelli pubblicati;
 le forme dei singoli pezzi sono a occhio.
 
+`mustang-boss-302.ts` è a mano anche nella carrozzeria: superfici a file di punti
+(`skin`), con le quote della scheda di omologazione FIA 1562 del 1969 e la forma
+misurata su una foto di fianco. L'anno si riconosce dai quattro fari e dalla striscia
+a C (la «mazza da hockey» è del 1970).
+
 `ferrari-f1-75.ts` sta a metà: disegnata a mano, ma sulle sezioni trasversali di
 un modello altrui (perciò ha il suo `credit`). Le monoposto hanno ali sottili,
 bracci e fondo che le quattro viste di `fromModel.ts` chiuderebbero in un blocco

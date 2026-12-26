@@ -21,6 +21,7 @@ import { jaguarEType } from './carLines/jaguar-e-type';
 import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { MINI } from './carLines/mini-cooper-s';
+import { mustangBoss302 } from './carLines/mustang-boss-302';
 import { viewSheet } from './carLines/png';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
 
@@ -40,7 +41,10 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
   { recipe: RS6, folder: 'rs6' },
 ];
-const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL, mercedesG636x6];
+const BY_HAND: (() => CarDrawing)[] = [
+  ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
+  mercedesG636x6, mustangBoss302,
+];
 
 const write = (c: CarDrawing): void => {
   const file = encode(c), text = JSON.stringify(file) + '\n';
