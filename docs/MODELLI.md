@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -118,6 +118,10 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 `mazda-rx7-fd.ts`: il modello ha il muso del 1999, ruote larghe e una targa. Il muso si
 chiude con `fill` e si ridisegna com'era nel 1992 (lente sottile, bocca larga e bassa) sulla
 base di fotografie; la targa rientra con `shape`, specchietti e alettone sono rifatti a facce piane con `patch`.
+
+`lamborghini-countach.ts`: è la LP 400 del 1974. Il modello ha i fari alzati (qui chiusi da un coperchio piano), gli archi
+bassi sulle gomme (alzati con `shape`) e specchietti grandi: questi, e le due prese d'aria ai lati del motore, sono rifatti con `extra`.
+Di notte la luce parte dalle lenti fisse nel muso, perché i fari a scomparsa restano chiusi.
 
 ## A mano (`tools/carLines/build.ts`)
 

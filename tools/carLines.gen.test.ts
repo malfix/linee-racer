@@ -30,6 +30,7 @@ import { GT40 } from './carLines/ford-gt40-mk2';
 import { readGltf } from './carLines/gltf';
 import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
+import { COUNTACH } from './carLines/lamborghini-countach';
 import { miuraSV } from './carLines/lamborghini-miura-sv';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
@@ -85,6 +86,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: NSX, folder: 'nsx' }, { recipe: AMG_ONE, folder: 'amg-one' }, { recipe: NEVERA, folder: 'rimac-nevera' },
   { recipe: GT40, folder: 'gt40' },
   { recipe: SVJ, folder: 'lamborghini-aventador-svj' },
+  { recipe: COUNTACH, folder: 'lamborghini-countach' },
   { recipe: IMPREZA_22B, folder: '22b' },
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
