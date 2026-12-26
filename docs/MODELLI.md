@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->36<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->20<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->40<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->16<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -189,6 +189,10 @@ canale aperto), non quella con le pinne verticali del 1971.
 
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
+
+`alpine-a110.ts` usa la griglia della McLaren F1: la A110 del 2017, non la berlinetta del 1973. Una quarantina di punti
+segnati su sei fotografie e risolti insieme alle fotocamere, con le ruote e la lunghezza a dare la scala; lo scarto è di
+2-3 cm. Muso, fianchi e coda sono una sola superficie: una giunta si vedrebbe come uno spigolo, o aprirebbe il contorno.
 
 ## Aggiungere un disegno
 
