@@ -157,6 +157,18 @@ badge left out, arches, lamps, bumpers and bonnet corrected on photographs, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Lancia Stratos HF - Rally - Alitalia Livery" by James Slater.**
+The line model of the Lancia Stratos HF (`src/data/carLines/lancia-stratos.json`)
+is derived from the 3D model "Lancia Stratos HF - Rally - Alitalia Livery"
+(https://sketchfab.com/3d-models/lancia-stratos-hf-rally-alitalia-livery-76dfbe905346419d817fa03d1e46e547)
+by James Slater (https://sketchfab.com/JamesSlater), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, textures, livery, sponsors and lettering left out, changed from the
+rally car into the road one (lamps on the nose, roof vent, aerial, mud flaps and
+exhausts removed; roof blade, slats, grille, small lamps and pipes redrawn),
+reduced to a low-poly surface and a few lines, and scaled to the published size
+of the car (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
