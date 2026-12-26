@@ -7,7 +7,7 @@ export default {
     description: 'Prima auto di serie a iniezione diretta, telaio a traliccio e porte ad ali di gabbiano. Freni a tamburo e retrotreno a semiassi oscillanti: al limite il posteriore scappa.',
     engine: { desc: '6 cilindri in linea 3,0 iniezione', liters: 3.0, kind: 'aspirato', position: 'anteriore', cv: 215, cvRpm: 5800, nm: 275, nmRpm: 4600, redline: 6400 },
     massKg: 1295, frontPct: 48,
-    dims: { length: 4.52, width: 1.79, height: 1.3, wheelbase: 2.4, track: 1.4, frontOverhang: 1.12, cgHeight: 0.5 },
+    dims: { length: 4.52, width: 1.79, height: 1.3, wheelbase: 2.4, track: 1.4, frontOverhang: 0.77, cgHeight: 0.5 },
     tyres: { front: '6.50-15', rear: '6.50-15', cls: 'tele', rFront: 0.34, rRear: 0.34, wFront: 0.165, wRear: 0.165 },
     aero: { cd: 0.38, area: 1.85 },
     drive: 'RWD', diff: 'aperto',
