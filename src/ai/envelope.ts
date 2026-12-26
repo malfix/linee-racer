@@ -1,4 +1,4 @@
-import type { CarParams } from '../physics/car';
+import { lsdTransfer, type CarParams } from '../physics/car';
 
 /**
  * What a car can do at each speed, worked out from its parameters the way the
@@ -113,7 +113,7 @@ function build(p: CarParams, grip: number): Envelope {
     const apart = (ay * p.trackWidth) / (v * p.wheelRadius); // rad/s between the two wheels
     const locked = p.diff === 'bloccato';
     const bias = (locked ? 800 : 400) * apart;
-    return (((locked ? bias : Math.min(bias, p.lsdPreload + p.lsdRamp * force * p.wheelRadius)) / p.wheelRadius) * p.trackWidth) * tight;
+    return (((locked ? bias : Math.min(bias, lsdTransfer(p, force * p.wheelRadius))) / p.wheelRadius) * p.trackWidth) * tight;
   };
   const down = new Float32Array(N);
   const lat = new Float32Array(N), brake = new Float32Array(N), traction = new Float32Array(N);

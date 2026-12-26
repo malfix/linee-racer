@@ -50,13 +50,19 @@ describe('kerbs and per-wheel surface', () => {
       car.setSpeed(25);
       car.gear = 4;
       car.assists.abs = false;
-      for (let k = 0; k < 800; k++) sim.step(DT, { throttle: 0, brake: 0.9, steer: 0, handbrake: 0 });
-      return car.yawRate;
+      // the strongest yaw rate of the stop: the pull peaks about 0.4 s in and swings back as the car
+      // turns, so its value at one fixed instant says little (at 0.8 s it is near zero)
+      let peak = 0;
+      for (let k = 0; k < 800; k++) {
+        sim.step(DT, { throttle: 0, brake: 0.9, steer: 0, handbrake: 0 });
+        if (Math.abs(car.yawRate) > Math.abs(peak)) peak = car.yawRate;
+      }
+      return peak;
     };
     const straight = run(false), split = run(true);
     console.log(`split-mu braking yaw rate: asphalt ${straight.toFixed(3)} · left wheels on grass ${split.toFixed(3)} rad/s`);
     expect(Math.abs(straight)).toBeLessThan(0.01);
-    // a clear pull, several times the asphalt run (0.043 rad/s with the six-point walls and the terrain field)
-    expect(Math.abs(split)).toBeGreaterThan(0.03);
+    // a clear pull towards the asphalt, many times the asphalt run (0.17 rad/s; 0.14 with an open differential)
+    expect(split).toBeLessThan(-0.1);
   });
 });
