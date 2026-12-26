@@ -23,10 +23,11 @@ const eased = (p: P2[]): P2[] => [p[0], ...p.slice(1).flatMap((b, i) => {
 
 /** the opening of each arch: a circle round the axle, a hand wider than the slick */
 const ARCH = [{ z: 1.28, y: 0.31, r: 0.362 }, { z: -1.28, y: 0.325, r: 0.374 }];
-/** where a point of the edge of an arch is: from the foot in front (0) to the foot behind (1), `x` out */
+/** where a point of the edge of an arch is: from the foot in front (0) to the foot behind (1), `x` out; the feet turn in, most of all those at the two ends of the car, where the tyre stands clear of the bodywork */
 const lip = (a: (typeof ARCH)[number], t: number, x: number): V3 => {
-  const from = -0.36, w = from + (Math.PI - 2 * from) * t;
-  return [x, a.y + a.r * Math.sin(w), a.z + a.r * Math.cos(w)];
+  const from = -0.36, w = from + (Math.PI - 2 * from) * t, y = a.y + a.r * Math.sin(w);
+  const low = Math.max(0, Math.min(1, (0.54 - y) / 0.36)), atEnd = Math.cos(w) * a.z > 0;
+  return [x - low * (atEnd ? 0.09 : 0.03), y, a.z + a.r * Math.cos(w)];
 };
 /** where the wide arches leave the body (z, y), from the foot in front to the foot behind */
 const FRONT_FOOT = eased([[1.66, 0.2], [1.655, 0.46], [1.585, 0.62], [1.44, 0.7], [1.25, 0.73], [1.06, 0.68], [0.93, 0.575], [0.835, 0.4], [0.79, 0.21]]);
@@ -34,7 +35,7 @@ const REAR_FOOT = eased([[-0.79, 0.21], [-0.845, 0.42], [-0.945, 0.61], [-1.09, 
 /** the crease where the side of a wide arch turns into the body */
 const brow = (a: (typeof ARCH)[number], foot: P2[], x: number): V3[] => foot.map(([z, y], i) => {
   const e = lip(a, i / (foot.length - 1), x);
-  return [x - 0.008, y + (e[1] - y) * 0.15, z + (e[2] - z) * 0.15];
+  return [e[0] - 0.008, y + (e[1] - y) * 0.15, z + (e[2] - z) * 0.15];
 });
 /** a wide arch: up from the body in a short slope, then boxed, flat to its edge */
 const flare = (a: (typeof ARCH)[number], foot: P2[], x: number): V3[][] => {
@@ -44,12 +45,12 @@ const flare = (a: (typeof ARCH)[number], foot: P2[], x: number): V3[][] => {
 const FRONT_X = 0.94, REAR_X = 0.95;
 
 /** the deep apron, from the bumper to a chin that sticks out; round the corner as far as the arch */
-const APRON_TOP: V3[] = [[0, 0.41, 2.27], [0.4, 0.41, 2.255], [0.7, 0.41, 2.205], [0.785, 0.42, 2.1], [0.86, 0.44, 1.86], [0.932, 0.46, 1.655]];
-const APRON_LOW: V3[] = [[0, 0.135, 2.255], [0.4, 0.135, 2.24], [0.71, 0.135, 2.185], [0.79, 0.135, 2.08], [0.865, 0.135, 1.85], [0.932, 0.135, 1.62]];
-const CHIN: V3[] = [[0, 0.115, 2.285], [0.4, 0.115, 2.27], [0.73, 0.115, 2.21], [0.805, 0.115, 2.09], [0.872, 0.115, 1.85], [0.932, 0.115, 1.62]];
+const APRON_TOP: V3[] = [[0, 0.41, 2.27], [0.4, 0.41, 2.255], [0.7, 0.41, 2.205], [0.785, 0.42, 2.1], [0.85, 0.44, 1.86], [0.91, 0.46, 1.655]];
+const APRON_LOW: V3[] = [[0, 0.135, 2.255], [0.4, 0.135, 2.24], [0.71, 0.135, 2.185], [0.79, 0.135, 2.08], [0.825, 0.135, 1.85], [0.848, 0.135, 1.62]];
+const CHIN: V3[] = [[0, 0.115, 2.285], [0.4, 0.115, 2.27], [0.73, 0.115, 2.21], [0.805, 0.115, 2.09], [0.835, 0.115, 1.85], [0.852, 0.115, 1.62]];
 const CHIN_LOW = CHIN.map(([x, y, z]): V3 => [x, y - 0.025, z]);
 /** the skirt under the door */
-const SKIRT: V3[] = [[0.905, 0.3, 0.95], [0.905, 0.3, -0.95], [0.905, 0.1, -0.95], [0.905, 0.1, 0.95]];
+const SKIRT: V3[] = [[0.885, 0.3, 0.95], [0.885, 0.3, -0.95], [0.885, 0.1, -0.95], [0.885, 0.1, 0.95]];
 
 /** the rear wing: a blade between two uprights that lean out from the shoulders of the tail and stand up as end plates */
 const LEAD: V3[] = [[0, 1.08, -1.935], [0.75, 1.08, -1.935]], TRAIL: V3[] = [[0, 1.135, -2.205], [0.75, 1.135, -2.205]];
@@ -64,6 +65,8 @@ const GLASS: V3[] = FACE.map(([x, y, z]) => [x, y, z - 0.055]);
 const MIRROR: V3[][] = [[...FACE].reverse(), GLASS, ...[0, 1, 2, 3].map((i) => [FACE[i], FACE[(i + 1) % 4], GLASS[(i + 1) % 4], GLASS[i]]),
   [[0.825, 0.83, 0.69], FACE[3], [0.76, 0.775, 0.7], [0.76, 0.81, 0.69]]];
 
+/** a flat bed for the slats: the glass under them is hollow, and leaves creases across them */
+const DECK = between([[0, 1.104, -0.7], [0.3, 1.094, -0.7], [0.6, 1.074, -0.7]], [[0, 0.974, -1.29], [0.3, 0.974, -1.29], [0.6, 0.972, -1.29]]);
 /** the slats over the engine, and the gills along the shoulder of the tail */
 const SLATS = [-0.772, -0.898, -1.024, -1.148, -1.27];
 const GILLS = [0, 1, 2, 3, 4, 5].map((i): [P2, P2] => { const z = -0.94 - i * 0.109; return [[z, 0.877 + (z + 0.94) * 0.045], [z, 0.944 + (z + 0.94) * 0.075]]; });
@@ -90,23 +93,26 @@ export const M1_PROCAR: Recipe = {
   tyres: /Reifenflanke|Laufflaeche/,
   patch: [
     ...[...flare(ARCH[0], FRONT_FOOT, FRONT_X), ...flare(ARCH[1], REAR_FOOT, REAR_X)].map((corners) => ({ as: 'flares', corners })),
-    ...[...between(APRON_TOP, APRON_LOW), ...between(APRON_LOW, CHIN), ...between(CHIN, CHIN_LOW)].map((corners) => ({ as: 'apron', corners })),
+    ...between(APRON_TOP, APRON_LOW).map((corners) => ({ as: 'apron', corners })),
+    ...[...between(APRON_LOW, CHIN), ...between(CHIN, CHIN_LOW)].map((corners) => ({ as: 'chin', corners })),
+    ...DECK.map((corners) => ({ as: 'deck', corners })),
     { as: 'skirt', corners: SKIRT },
     ...WING.map((corners) => ({ as: 'wing', corners })),
     ...MIRROR.map((corners) => ({ as: 'mirrors', corners })),
   ],
-  // the road car's narrower arches opened as far as the wide ones
+  // the road car's narrower arches opened a little further than the wide ones, which hide their edge
   shape: ([x, y, z]) => {
     for (const a of ARCH) {
-      const d = Math.hypot(z - a.z, y - a.y);
-      if (Math.abs(x) < 0.5 || y < a.y - 0.1 || d > a.r || d < 0.01) continue;
-      if (y > a.y) return [x, a.y + ((y - a.y) * a.r) / d, a.z + ((z - a.z) * a.r) / d];
-      return [x, y, a.z + Math.sign(z - a.z) * Math.sqrt(a.r ** 2 - (y - a.y) ** 2)]; // under the axle only along the car: never into the road
+      const d = Math.hypot(z - a.z, y - a.y), r = a.r + 0.022;
+      if (Math.abs(x) < 0.5 || y < a.y - 0.1 || d > r || d < 0.01 || Math.abs(d - a.r) < 1e-4) continue; // the edge of a wide arch stays
+      if (y > a.y) return [x, a.y + ((y - a.y) * r) / d, a.z + ((z - a.z) * r) / d];
+      return [x, y, a.z + Math.sign(z - a.z) * Math.sqrt(r ** 2 - (y - a.y) ** 2)]; // under the axle only along the car: never into the road
     }
     return [x, y, z];
   },
-  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 28, weld: 0.001 }, { of: /^wing$/, tone: 'body', triangles: 60, weld: 0.001 }],
-  bodyTriangles: 380,
+  // the arches keep the points they are given: melted into the body they lose their edges; so does the chin
+  shells: [{ of: /^flares$/, tone: 'body', triangles: 140, weld: 0.001 }, { of: /^chin$/, tone: 'body', triangles: 24, weld: 0.001 }, { of: /^mirrors$/, tone: 'body', triangles: 28, weld: 0.001 }, { of: /^wing$/, tone: 'body', triangles: 60, weld: 0.001 }],
+  bodyTriangles: 325,
   fill: { side: 0.04, front: 0.1, rear: 0.05, top: 0.04 },
   // the mesh wheel, with fewer spokes than the real one
   wheel: { rim: 0.68, spokes: 14, grooves: 0, twin: true },
@@ -117,13 +123,13 @@ export const M1_PROCAR: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.314, 1.075], [-0.254, 0.772]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.202, 1.07], [0.392, 0.782]], rank: 3, tone: 'glass' },
     // the wide arches: their edge, and where they leave the body
-    ...ARCH.map((a): LineRule => ({ kind: 'trace', view: 'side', through: Array.from({ length: 9 }, (_, k) => { const p = lip(a, k / 8, 0); return [p[2], p[1]]; }), rank: 1, rim: true, round: true, tol: 0.008 })),
+    ...ARCH.map((a): LineRule => ({ kind: 'free', through: Array.from({ length: 17 }, (_, k) => lip(a, k / 16, (a.z > 0 ? FRONT_X : REAR_X) + 0.003)), rank: 1 })),
     { kind: 'free', through: brow(ARCH[0], FRONT_FOOT, FRONT_X + 0.006).slice(2), rank: 1 },
     { kind: 'free', through: brow(ARCH[1], REAR_FOOT, REAR_X + 0.006), rank: 1 },
     // the groove all round at half height, the shoulder of the tail, the foot of the door, the skirt
     { kind: 'laid', view: 'side', through: [[2.2, 0.53], [2.05, 0.53], [1.8, 0.532], [1.62, 0.534]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[0.89, 0.536], [-0.9, 0.536]], rank: 2 },
-    { kind: 'laid', view: 'side', through: [[-1.76, 0.55], [-1.9, 0.55], [-2.0, 0.55]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-1.76, 0.55], [-1.93, 0.55]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.776, 0.876], [-1.3, 0.852], [-1.93, 0.822]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.9, 0.228], [-0.9, 0.228]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.93, 0.103], [-0.93, 0.103]], rank: 1, tone: 'trim' },
@@ -136,8 +142,8 @@ export const M1_PROCAR: Recipe = {
     ...GILLS.slice(1, 5).map((g): LineRule => ({ kind: 'laid', view: 'side', through: g, rank: 3, tone: 'trim', filled: true })),
     // nose: edge of the bonnet, lifted over the two kidneys; the band of the lamps
     { kind: 'laid', view: 'front', through: [[0, 0.552], [0.115, 0.552], [0.155, 0.532], [0.4, 0.53], [0.7, 0.53], [0.78, 0.53]], rank: 1, filled: true },
-    { kind: 'laid', view: 'front', through: shut([[0.01, 0.39], [0.01, 0.52], [0.02, 0.53], [0.1, 0.53], [0.115, 0.515], [0.113, 0.395], [0.1, 0.38], [0.02, 0.38]]), rank: 1, tone: 'chrome', filled: true },
-    { kind: 'laid', view: 'front', through: [[0.062, 0.395], [0.062, 0.515]], rank: 3, tone: 'trim', filled: true },
+    { kind: 'laid', view: 'front', through: shut([[0.01, 0.395], [0.01, 0.513], [0.02, 0.523], [0.092, 0.523], [0.105, 0.51], [0.103, 0.397], [0.092, 0.385], [0.02, 0.385]]), rank: 1, tone: 'chrome', filled: true },
+    { kind: 'laid', view: 'front', through: [[0.057, 0.397], [0.057, 0.51]], rank: 3, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: shut([[0.137, 0.408], [0.14, 0.51], [0.7, 0.51], [0.695, 0.408]]), rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0.145, 0.46], [0.46, 0.46]], rank: 2, tone: 'trim', filled: true },
     // apron: the big intake, the two round ducts of the brakes, the chin
