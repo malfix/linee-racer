@@ -220,6 +220,10 @@ basso, dietro un lunotto quasi verticale. I fari a scomparsa sono chiusi: di not
 del 1997, non la stradale. Le posizioni vengono da quattro fotografie risolte insieme (una cinquantina di punti,
 le ruote a dare la scala), con uno scarto di 1-3 cm.
 
+`mitsubishi-evo6-tme.ts` è a mano, senza alcun modello: fianco con i passaruota gonfi, muso, coda e abitacolo
+sono superfici a griglia. Le posizioni vengono da otto fotografie risolte insieme, con uno scarto di
+2-4 cm. Lo scarico non c'è: l'auto vera lo ha solo a sinistra, e un disegno è uguale sui due lati.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
