@@ -15,10 +15,10 @@ import type { CarData } from './realCars/source';
  * content, and the service worker stores them all with the rest of the build:
  * a car never opened online is there offline.
  *
- * Unlike a line drawing, a car can not do without its file: a download that
- * fails is tried again once, then the promise rejects and whoever asked says
- * so (the menu where the car would be, the race with the panel of
- * src/boot.ts). The next request starts over.
+ * A download that fails is tried again once. Unlike a line drawing, a car can
+ * not do without its file: then the promise rejects and whoever asked says so
+ * (the menu where the car would be, the race with the panel of src/boot.ts).
+ * The next request starts over.
  */
 export type Get = (url: string) => Promise<unknown>;
 
@@ -31,8 +31,11 @@ async function fetchJson(url: string): Promise<unknown> {
   return res.json();
 }
 
-/** "failed to fetch": the words by which src/boot.ts knows a download that failed */
-const download: Get = (url) => fetchJson(url).catch(() => fetchJson(url)).catch((err: unknown) => {
+/**
+ * A JSON file of the build, tried again once (src/render/lineModels.ts has it too).
+ * "failed to fetch": the words by which src/boot.ts knows a download that failed.
+ */
+export const download: Get = (url) => fetchJson(url).catch(() => fetchJson(url)).catch((err: unknown) => {
   throw new Error(`failed to fetch ${url.slice(url.lastIndexOf('/') + 1)} (${err instanceof Error ? err.message : String(err)})`);
 });
 

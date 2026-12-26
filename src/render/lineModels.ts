@@ -1,3 +1,4 @@
+import { download } from '../carFiles';
 import { decodeLineModel, type LineModel } from './lineModel';
 
 /**
@@ -12,9 +13,6 @@ import { decodeLineModel, type LineModel } from './lineModel';
 const FILES = import.meta.glob<string>('../data/carLines/*.json', { query: '?url&no-inline', import: 'default', eager: true });
 const URLS = new Map(Object.entries(FILES).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -5), url]));
 
-/** a car's file is waited for this long (ms), then the race starts with the old look */
-const PATIENCE = 6000;
-
 const ready = new Map<string, LineModel | null>();
 const asked = new Map<string, Promise<LineModel | null>>();
 
@@ -25,13 +23,11 @@ export function lineModelOf(id: string): LineModel | null {
   return ready.get(id) ?? null;
 }
 
-async function download(url: string): Promise<unknown> {
-  const res = await fetch(url, { signal: AbortSignal.timeout(PATIENCE) });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.json();
-}
-
-/** fetch the model of a car (once); resolves to null, never rejects, when there is none to be had */
+/**
+ * Fetch the model of a car (once); resolves to null, never rejects, when there is none to be had.
+ * It is waited for, and tried again, as the car's own data is: the race needs those anyway, and
+ * one lost request would otherwise leave the old look for the whole race.
+ */
 export function loadLineModel(id: string, get: (url: string) => Promise<unknown> = download): Promise<LineModel | null> {
   const url = URLS.get(id);
   if (!url) return Promise.resolve(null);

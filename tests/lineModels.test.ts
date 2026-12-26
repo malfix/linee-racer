@@ -170,6 +170,27 @@ describe('line models: fetching', () => {
   });
 });
 
+describe('line models: the download', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+  it('one lost request does not cost the drawing: the file is asked for a second time, and no more', async () => {
+    const [first, second] = files.filter((f) => f.id !== 'mini-cooper-s');
+    const lost = vi.fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new Error('connection reset'))
+      .mockResolvedValue({ ok: true, json: () => Promise.resolve(JSON.parse(first.text)) });
+    vi.stubGlobal('fetch', lost);
+    expect((await loadLineModel(first.id))?.id).toBe(first.id);
+    expect(lost).toHaveBeenCalledTimes(2);
+
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const never = vi.fn(() => Promise.resolve({ ok: false, status: 503 }));
+    vi.stubGlobal('fetch', never);
+    expect(await loadLineModel(second.id)).toBeNull();
+    expect(never).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+});
+
 describe('line models in the race', () => {
   const make = (id: string, lines: ReturnType<typeof model> | null) => {
     const c = carById(id), car = new Car(c.params);
