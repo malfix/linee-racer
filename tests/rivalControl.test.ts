@@ -92,6 +92,34 @@ describe('a rival that cannot get back on the road', () => {
     expect(r.resets).toBe(1);
   });
 
+  it('drives on from there, whatever it was doing against the wall', () => {
+    const track = trackOf('monaco');
+    // half a second later each time: the rival is found pushing, or in the middle of backing away
+    for (const late of [0.5, 1, 2.5]) {
+      const field = fieldOf(track, 'shelby-cobra-427', 'difficile', ['nauda']);
+      const r = field.racers[1], step = () => { field.player.sim.step(DT, ON_GRID); field.step(DT); };
+      while (field.t < 0.5) step();
+      const i = track.indexAtS(1000), S = track.samples[i], w = track.wallOffset(i) - 1.5;
+      // held with its nose in the barrier
+      const hold = () => {
+        r.car.x = S.x + S.nx * w; r.car.z = S.z + S.nz * w; r.car.heading = track.headingAt(i) + 1.2;
+        r.car.vx = Math.max(-0.3, Math.min(0.3, r.car.vx));
+      };
+      r.sim.seedGround(i);
+      r.hint = i;
+      hold();
+      r.s = r.lastS = r.furthest = S.s;
+      r.stranded = -late;
+      while (r.resets === 0 && field.t < 30) { hold(); step(); }
+      expect(r.resets).toBe(1);
+      const x = r.car.x, z = r.car.z;
+      let back = 0;
+      for (const end = field.t + 3; field.t < end;) { step(); back = Math.min(back, (r.car.x - x) * S.tx + (r.car.z - z) * S.tz); }
+      expect(back).toBeGreaterThan(-0.3);
+      expect(r.car.vx).toBeGreaterThan(5);
+    }
+  });
+
   it('is never put down in front of a car that is coming, and nobody else is moved', () => {
     const track = trackOf('monza');
     const field = fieldOf(track, 'ferrari-f40', 'difficile', ['gilleneuve', 'nauda']);

@@ -81,9 +81,11 @@ export class Sim {
   /**
    * Tells which part of the lap the car is about to be put on (sample index):
    * where the lap passes over itself the nearest part is not enough to know
-   * whether the car stands on the bridge or under it.
+   * whether the car stands on the bridge or under it. Whatever it was doing
+   * against a wall is over: it would go on backing away where it is put.
    */
   seedGround(index: number): void {
+    this.pinned = this.backing = 0;
     this.groundHint[0] = index;
     this.wallHint[0] = index;
     this.level = this.track.samples[index].y;
