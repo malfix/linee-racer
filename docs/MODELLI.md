@@ -236,6 +236,10 @@ sono superfici a griglia. Le posizioni vengono da otto fotografie risolte insiem
 punti): misure pubblicate della carrozzeria stretta, e le posizioni lungo l'auto lette su una fotografia di fianco
 presa da lontano, messa in scala sul passo.
 
+`peugeot-905-evo1bis.ts` usa la griglia della 956. È l'assetto dei circuiti corti del 1992, con l'ala davanti
+al muso: a Le Mans la 905 correva senza, e con l'ala posteriore più indietro. Le quote vengono da una vista di
+fianco messa in scala sul passo, quelle dell'ala da tre foto di Donington 1992, con uno scarto di 3-5 cm.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
