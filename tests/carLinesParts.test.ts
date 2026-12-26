@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mirrored, splitParts, toRim, turned } from '../tools/carLines/fromModel';
+import { mirrored, plug, reshaped, splitParts, toRim, turned } from '../tools/carLines/fromModel';
 import { readGltf } from '../tools/carLines/gltf';
-import type { V3 } from '../tools/carLines/views';
+import { View, type V3 } from '../tools/carLines/views';
+import { wheelLines } from '../src/render/wheelLines';
 
 /** the tool that reads the 3D models: a scene with one painted triangle in a node called "door" */
 const corners = new Float32Array([1, 0, 0, 1, 1, 0, 1, 0, 1]);
@@ -40,6 +41,41 @@ describe('car lines tool: names of the parts', () => {
     const s = readGltf(scene, bin), t = turned(s);
     expect([...t.pos].map((v) => v + 0)).toEqual([-1, 0, 0, -1, 1, 0, -1, 0, -1]);
     expect([...t.mat]).toEqual([...s.mat]);
+  });
+});
+
+describe('car lines tool: corrections of a model', () => {
+  it('the shape moves the points and nothing else', () => {
+    const s = readGltf(scene, bin), r = reshaped(s, ([x, y, z]) => [x, y + 2 * z, z]);
+    expect([...r.pos]).toEqual([1, 0, 0, 1, 1, 0, 1, 2, 1]);
+    expect([...s.pos]).toEqual([...corners]);
+    expect(r.mat).toBe(s.mat);
+  });
+  it('a plug closes the openings of its own box and view, not the others', () => {
+    // a wall one metre deep with two slots 6 cm wide, 30 cm deep
+    const v = new View('side', 0.01, 0, 0, 1, 0.5);
+    const at = (h: number): number => Math.round(h / 0.01) + 20 * v.w;
+    v.depth.fill(1);
+    for (const h of [0.2, 0.7]) for (let j = 0; j < v.height; j++) for (let i = -2; i <= 3; i++) v.depth[Math.round(h / 0.01) + i + j * v.w] = 0.7;
+    plug(v, [{ view: 'front', lo: [0, 0], hi: [1, 1], width: 0.1 }]);
+    expect(v.depth[at(0.2)]).toBeCloseTo(0.7);
+    plug(v, [{ view: 'side', lo: [0.1, 0], hi: [0.4, 0.5], width: 0.1 }]);
+    expect(v.depth[at(0.2)]).toBe(1);
+    expect(v.depth[at(0.7)]).toBeCloseTo(0.7);
+  });
+});
+
+describe('wire wheels', () => {
+  it('the spokes cross, stay inside the rim and leave the other wheels as they were', () => {
+    const look = { rim: 0.66, spokes: 20, grooves: 0 }, r = 0.33;
+    const wire = wheelLines({ ...look, wire: true }, r, 0.16).rim, plain = wheelLines(look, r, 0.16).rim;
+    const spokes = wire.filter((l) => l.length === 2);
+    expect(spokes).toHaveLength(40);
+    expect(wire.flat().every(([, y, z]) => Math.hypot(y, z) <= r * look.rim + 1e-9)).toBe(true);
+    // a plain spoke points at the axle, a wire one passes beside it, one way or the other by turns
+    const side = ([a, b]: V3[]): number => Math.sign(Math.round((a[1] * b[2] - a[2] * b[1]) * 1e6));
+    expect(plain.filter((l) => l.length === 2).every((l) => side(l) === 0)).toBe(true);
+    expect(spokes.slice(0, 4).map(side)).toEqual([-1, 1, -1, 1]);
   });
 });
 
