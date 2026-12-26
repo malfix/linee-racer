@@ -74,11 +74,11 @@ export class HandMade {
     return this;
   }
 
-  /** a bent strip between two edges of the same number of points */
-  strip(a: V3[], b: V3[], rank: Rank, tone: Tone): this {
+  /** a bent strip between two edges of the same number of points; its outline is drawn unless it is one of several joined */
+  strip(a: V3[], b: V3[], rank: Rank, tone: Tone, drawn = true): this {
     const n = a.length;
     this.shell({ v: [...a, ...b], t: a.slice(1).flatMap((_, k): Mesh['t'] => [[k, k + 1, n + k], [k + 1, n + k + 1, n + k]]) }, tone);
-    return this.line([...a, ...[...b].reverse(), a[0]], rank, tone);
+    return drawn ? this.line([...a, ...[...b].reverse(), a[0]], rank, tone) : this;
   }
 
   /**

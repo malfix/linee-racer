@@ -5,6 +5,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
     description: 'The most successful Formula 1 car of its era: a 19,000 rpm V10, 605 kg with the driver and loads of downforce. In fast corners it is on another planet; under braking too.',
     notes: 'Cd·A and downforce: estimated for a medium setup. Torque: estimated.',
   },
+  'ferrari-f1-75': {
+    trait: 'Ground effect and hybrid power',
+    description: 'The Ferrari of the return to ground effect: four wins and twelve poles in 2022. Around 1,000 hp from a turbo V6 and an electric motor, an enormous amount of downforce, but 798 kg to move through the slow corners.',
+    notes: 'Minimum weight of the 2022 rules, with the driver and without fuel. Power (V6 plus 120 electric kW, always available), torque, shift speed, aerodynamics, length, height, wheelbase, ratios and 0-100: estimated. Top speed: measured at the 2022 Canadian Grand Prix; DRS is not simulated.',
+  },
   'mclaren-mp4-4': {
     trait: 'Efficiency and agility',
     description: 'Won 15 races out of 16 with Senna and Prost. Honda turbo V6 limited to 2.5 bar: lag low down, a violent push above 9,000 rpm. Very low, manual H-pattern gearbox.',

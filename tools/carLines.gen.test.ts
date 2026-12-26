@@ -6,6 +6,7 @@ import { REAL_CARS } from '../src/realCars/data';
 import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
+import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, mirrored, splitParts, studio, type Recipe } from './carLines/fromModel';
@@ -25,7 +26,7 @@ import { viewSheet } from './carLines/png';
 const env = process.env;
 const only = env.CAR ? env.CAR.split(',') : null;
 const MODELS: { recipe: Recipe; folder: string }[] = [{ recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }];
-const BY_HAND: (() => CarDrawing)[] = [ferrariF2004];
+const BY_HAND: (() => CarDrawing)[] = [ferrariF2004, ferrariF175];
 
 const write = (c: CarDrawing): void => {
   const file = encode(c), text = JSON.stringify(file) + '\n';
