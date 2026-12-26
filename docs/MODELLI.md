@@ -216,6 +216,10 @@ contorno mostra una giuntura.
 cinque fotografie risolte insieme, con uno scarto di 1-3 cm; la coda sono due pinne che scendono ai lati di un cofano
 basso, dietro un lunotto quasi verticale. I fari a scomparsa sono chiusi: di notte la luce parte dai fanalini sotto il paraurti.
 
+`mercedes-clk-gtr.ts` usa la stessa griglia, con cabina e coda come superfici a parte. È l'auto da gara
+del 1997, non la stradale. Le posizioni vengono da quattro fotografie risolte insieme (una cinquantina di punti,
+le ruote a dare la scala), con uno scarto di 1-3 cm.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
