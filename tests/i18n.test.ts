@@ -102,8 +102,8 @@ describe('English interface', () => {
       ['8 NUOVE AUTO · FINO A Honda NSX', '8 NEW CARS · UP TO Honda NSX'],
       ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A DIFFICILE: P1 ×4 · P2 ×3 · P3 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON HARD: P1 ×4 · P2 ×3 · P3 ×2 · OTHERS ×1'],
       ['1 PUNTO PER KM DI GIRO VALIDO · IN GARA A FACILE: P1 ×2 · ALTRI ×1', '1 POINT PER KM OF VALID LAP · IN A RACE ON EASY: P1 ×2 · OTHERS ×1'],
-      ["1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 4 volte, secondo arrivo e difficoltà. Ogni 15 punti si apre un'auto.",
-        '1 point for every km of valid lap, on any track. In a race the km count up to 4 times, by finishing place and difficulty. Every 15 points a car opens.'],
+      ["1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 5 volte, secondo arrivo e difficoltà. Ogni 15 punti si apre un'auto.",
+        '1 point for every km of valid lap, on any track. In a race the km count up to 5 times, by finishing place and difficulty. Every 15 points a car opens.'],
       ['GARE · VITTORIE', 'RACES · WINS'],
       ['MIGLIOR ARRIVO', 'BEST FINISH'],
     ];

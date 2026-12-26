@@ -49,6 +49,9 @@ describe('line model: the format', () => {
   });
 });
 
+/** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
+const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17 };
+
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
   const vertices = (pos: Float32Array): P3[] => Array.from({ length: pos.length / 3 }, (_, i): P3 => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]);
@@ -66,7 +69,7 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     // a single-seater is as wide as its wheels, which are not in the model
     // the published width is without the mirrors, which are in the upper part of the car
     const width = 2 * all.reduce((a, p) => (p[1] < spec.dims.height * 0.6 ? Math.max(a, p[0]) : a), 0);
-    expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + 0.2);
+    expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + (MIRRORS[id] ?? 0.05));
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
     if (id !== 'ferrari-f2004') expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
