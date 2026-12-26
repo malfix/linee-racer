@@ -98,6 +98,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `size`: le misure pubblicate della versione che il modello raffigura, se è un'altra. `bmw-m1-procar.ts`
   parte dalla M1 stradale e aggiunge con `patch` ciò che ha solo la Procar (archi squadrati, spoiler, minigonne,
   ala), con le misure lette su fotografie di fianco, davanti e dietro.
+- `after`: sposta i punti del disegno finito, se la misura pubblicata è cambiata dopo che i punti della ricetta erano stati
+  letti alla `size` di prima (Nevera, Cobra). Le auto a mano usano `resized` per la stessa cosa (917K, G 63).
 - `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
   (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
@@ -138,8 +140,8 @@ sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 
 `mclaren-mp4-4.ts` segue la stessa strada: sezioni di un modello altrui (con il suo `credit`),
 riportato al passo pubblicato di 2875 mm e corretto su due fotografie risolte insieme, con uno scarto
-di 2-5 cm. L'ala posteriore è alta 0,98 m come nelle foto; la scheda dell'auto ha ancora 0,84 di
-altezza (quella pubblicata è 0,94), perché la fisica la legge e cambierebbe i tempi.
+di 2-5 cm. L'ala posteriore è alta 0,98 m come nelle foto; l'altezza
+pubblicata, che è quella della scheda, è 0,94.
 
 `lotus-79.ts` è una monoposto a mano senza alcun modello: quote e posizioni da una foto di fianco
 risolta sulle ruote, larghezze giudicate da foto dal davanti e dall'alto. Era nera con filetti oro
@@ -156,8 +158,7 @@ tondi, le ruote di due misure, i fanali e il cofano con le feritoie.
 
 `vw-golf-gti-mk1.ts` è fatta di piani come il Defender, ma senza alcun modello: misure
 pubblicate, e il resto preso da fotografie messe in scala sul passo. Lunghezza 3,725 m,
-quella che dà Volkswagen per la GTI 1976-1978; la scheda dell'auto ha ancora 3,705,
-perché la lunghezza entra negli urti e cambierebbe i tempi.
+quella che dà Volkswagen per la GTI 1976-1978.
 
 `jaguar-e-type.ts` è la carrozzeria curva fatta a mano, senza alcun modello: sezioni
 trasversali con il bordo inferiore che segue i passaruota, abitacolo e portellone come
@@ -246,7 +247,7 @@ con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bord
 
 `koenigsegg-agera-rs.ts` usa la griglia della LaFerrari, senza alcun modello: sette fotografie risolte
 insieme (una quarantina di punti, le ruote a dare la scala), con uno scarto di 1-3 cm. Le fotografie danno
-uno sbalzo anteriore di 0,88 m; la scheda dell'auto ha ancora 0,98, che serve solo alla forma di prima.
+uno sbalzo anteriore di 0,88 m, come la scheda.
 
 `pagani-zonda-cinque.ts` usa la stessa griglia, con la giunta tra carbonio e vernice come linea che va dal muso alla
 coda. Le posizioni vengono da sei fotografie risolte insieme, con le gomme a dare la scala: lo scarto è di
