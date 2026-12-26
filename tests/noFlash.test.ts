@@ -50,7 +50,7 @@ describe('no pixel can be infinite', () => {
     }
   });
 
-  it('a second barrier stands before the glow, well above everything the game draws', () => {
+  it('a second barrier stands before the glow, above everything the game draws', () => {
     expect(SCENE_MAX).toBeGreaterThan(10);
     expect(SCENE_MAX).toBeLessThan(65504); // the most a half float holds
     expect(SCENE_COPY.fragmentShader).toContain(`min(c.rgb, ${SCENE_MAX.toFixed(1)})`);

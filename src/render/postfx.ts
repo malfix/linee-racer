@@ -23,8 +23,9 @@ const MSAA_SAMPLES = 4;
  * broken pixel (infinite, or not a number) is a white flash over a good part
  * of the picture, and a sudden flash can harm a photosensitive player. The
  * shaders must not produce one (src/render/elevation.ts); this is the second
- * barrier. Nothing the game draws is this bright: a brake lamp is 2.6, and the
- * reflections that pile up on a wet road stay under 10.
+ * barrier. Nothing the game draws is meant to be this bright: a brake lamp is
+ * 2.6, and the most seen where the lamps and the reflections of a far car pile
+ * up on one pixel of a wet road is about 15.
  */
 export const SCENE_MAX = 16;
 
