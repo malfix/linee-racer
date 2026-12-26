@@ -182,6 +182,11 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`pagani-zonda-cinque.ts` usa la stessa griglia, con la giunta tra carbonio e vernice come linea che va dal muso alla
+coda. Le posizioni vengono da sei fotografie risolte insieme, con le gomme a dare la scala: lo scarto è di
+1-3 cm, di più agli angoli dello splitter e all'ala. Dei tre fanali tondi di coda il più alto è in realtà la
+freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

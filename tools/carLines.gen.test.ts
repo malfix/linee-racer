@@ -45,6 +45,7 @@ import { viewSheet } from './carLines/png';
 import { renault5Turbo2 } from './carLines/renault-5-turbo-2';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
 import { porsche917K } from './carLines/porsche-917k';
+import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -70,7 +71,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
-  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44,
+  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, paganiZondaCinque,
 ];
 
 const write = (c: CarDrawing): void => {
