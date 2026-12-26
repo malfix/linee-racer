@@ -51,7 +51,7 @@ const LID_Y: Along = [[NOSE, 0.61], [1.98, 0.672], [1.86, 0.728], [1.7, 0.785], 
 /** where the wheel wells and the floor end inside */
 const INNER = 0.5;
 
-const STATIONS = [NOSE, 2.06, 2.02, 1.96, 1.88, 1.76, ...FRONT.map((p) => p[0]), 0.58, 0.4, -0.3, -0.5, ...REAR.map((p) => p[0]), -1.78, -1.95, -2.08, -2.14, TAIL];
+const STATIONS = [NOSE, 2.06, 2.02, 1.96, 1.88, 1.76, ...FRONT.map((p) => p[0]), 0.58, 0.4, 0.24, -0.3, -0.5, ...REAR.map((p) => p[0]), -1.78, -1.95, -2.08, -2.14, TAIL];
 
 const section = (z: number): Section => {
   const e = at(EDGE, z), w = at(WIDE, z), top = at(CREST, z), cx = at(CREST_X, z), h = top - e;
@@ -66,7 +66,7 @@ const section = (z: number): Section => {
 /** on the flank, as seen from the side */
 const flank = (z: number, y: number): V3 => {
   const p = section(z).p, i = Math.max(1, p.findIndex((q, k) => k > 0 && q[1] >= y)), [x0, y0] = p[i - 1], [x1, y1] = p[i];
-  return [x0 + ((x1 - x0) * (y - y0)) / (y1 - y0 || 1) + 0.004, y, z];
+  return [x0 + ((x1 - x0) * (y - y0)) / (y1 - y0 || 1) + 0.018, y, z];
 };
 
 // ---- the cabin: columns of the glass and the roof from the middle out, rows from front to back
@@ -110,15 +110,15 @@ export function porsche959Dakar(): CarDrawing {
   const edge = s.map((q): V3 => [q.p[0][0], q.p[0][1], q.z]);
   c.strip(edge, edge.map(([, y, z]): V3 => [INNER, y, z]), 3, 'trim', false);
   c.strip([[INNER, 0.36, 1.9], [INNER, 0.36, -1.95]], [[INNER, 0.7, 1.9], [INNER, 0.93, -1.95]], 3, 'trim', false);
-  hidden([[0, 0.36, 1.9], [0, 0.36, -1.95], [INNER, 0.36, -1.95], [INNER, 0.36, 1.9]], 'trim');
+  hidden([[0, 0.36, 1.86], [0, 0.36, -1.95], [INNER, 0.36, -1.95], [INNER, 0.36, 1.86]], 'trim');
 
   // lower edge, round the nose and the arches
   c.line([[0, 0.47, NOSE + 0.005], ...s.filter((q) => q.z > 1.7).map((q): V3 => [q.p[0][0] + 0.005, q.p[0][1], q.z + 0.005])], 1);
   body.along(0, 1, 1.76, -2.08);
-  body.along(5, 1, 1.76, 0.4).along(5, 1, -0.5, TAIL);
-  body.along(6, 1, 1.88, 0.65).across(1.88, 1, 6, 7);
+  body.along(5, 1, 1.76, 0.24).along(5, 1, -0.5, TAIL);
+  body.along(6, 1, 1.88, 0.4).across(1.88, 1, 6, 7);
   c.line([flank(0.6, 0.45), flank(0.4, 0.45), flank(-0.45, 0.45), flank(-0.6, 0.45)], 2);
-  const DOOR: P2[] = [[0.52, 0.985], [0.6, 0.8], [0.6, 0.56], [0.5, 0.48], [-0.2, 0.48], [-0.42, 0.56], [-0.55, 0.72], [-0.58, 0.97]];
+  const DOOR: P2[] = [[0.44, 0.985], [0.49, 0.9], [0.5, 0.78], [0.5, 0.6], [0.42, 0.53], [-0.2, 0.53], [-0.4, 0.6], [-0.52, 0.74], [-0.56, 0.87], [-0.57, 0.97]];
   c.line(DOOR.map(([z, y]) => flank(z, y)), 2);
   c.line([flank(-0.5, 0.9), flank(-0.38, 0.9)], 3, 'trim');
 
@@ -140,14 +140,17 @@ export function porsche959Dakar(): CarDrawing {
   for (const z of [-1.57, -1.61]) c.line([[0, at(LID_Y, z) + 0.004, z], [0.42, at(LID_Y, z) + 0.004, z]], 3, 'trim');
 
   // ---- the hollow under the wing: its floor, its back wall with the cooler, its mouth
+  const BACK = -2.06;
   const tail = (p: P2[]): V3[] => p.map(([x, y]): V3 => [x, y, TAIL - 0.004]);
   hidden([[0, 0.46, TAIL], [0.72, 0.46, TAIL], [0.72, 0.782, TAIL], [0, 0.782, TAIL]]);
-  hidden([[0.66, 0.8, TAIL], [0.72, 0.782, TAIL], [0.72, 0.8, TAIL], [0.693, 0.913, TAIL], [0.64, 0.975, TAIL], [0.63, 0.93, TAIL], [0.675, 0.87, TAIL]]);
-  hidden([[0, 0.782, TAIL], [0.72, 0.782, TAIL], [0.8, 0.8, -1.95], [0, 0.8, -1.95]]);
-  hidden([[0, 0.78, -1.95], [0.8, 0.78, -1.95], [0.8, 0.95, -1.95], [0, 0.95, -1.95]], 'trim');
-  c.line(tail([[0, 0.95], [0.52, 0.948], [0.63, 0.93], [0.675, 0.87], [0.65, 0.8], [0.56, 0.782], [0, 0.782]]), 1);
-  c.line([[0.43, 0.8, -1.955], [0.43, 0.94, -1.955]], 2);
-  for (const y of [0.84, 0.88, 0.92]) c.line([[0, y, -1.955], [0.43, y, -1.955]], 2, 'trim');
+  hidden([[0.69, 0.79, TAIL], [0.72, 0.782, TAIL], [0.72, 0.8, TAIL], [0.693, 0.913, TAIL], [0.672, 0.89, TAIL]]);
+  hidden([[0.672, 0.89, TAIL], [0.693, 0.913, TAIL], [0.64, 0.975, TAIL], [0.61, 0.945, TAIL]]);
+  hidden([[0, 0.95, TAIL], [0.61, 0.945, TAIL], [0.64, 0.975, TAIL], [0, 0.98, TAIL]]);
+  hidden([[0, 0.782, TAIL], [0.72, 0.782, TAIL], [0.78, 0.79, BACK], [0, 0.79, BACK]]);
+  hidden([[0, 0.78, BACK], [0.78, 0.78, BACK], [0.7, 0.95, BACK], [0, 0.95, BACK]], 'trim');
+  c.line(tail([[0, 0.95], [0.61, 0.945], [0.672, 0.89], [0.69, 0.79], [0.66, 0.782], [0, 0.782]]), 1);
+  c.line([[0.4, 0.8, BACK - 0.005], [0.4, 0.94, BACK - 0.005]], 2);
+  for (const y of [0.83, 0.865, 0.9]) c.line([[0, y, BACK - 0.005], [0.4, y, BACK - 0.005]], 2, 'trim');
   c.line(tail([[0.64, 0.975], [0.5, 0.98], [0, 0.98]]), 1);
   // the row of vents, the edge of the bumper, the exhausts
   for (const x of [0, 0.13, 0.26, 0.39]) c.line(circle(x, 0.705, TAIL - 0.004, 0.042, 8), 2, 'trim', x > 0);
@@ -161,7 +164,7 @@ export function porsche959Dakar(): CarDrawing {
   c.line([[0, 0.592, NOSE + 0.01], [0.46, 0.592, NOSE + 0.01], [0.47, 0.592, NOSE - 0.01]], 1, 'chrome');
   const TURN: P2[] = [[2.055, 0.575], [2.02, 0.575], [1.96, 0.575], [1.9, 0.575], [1.9, 0.525], [1.96, 0.525], [2.02, 0.525], [2.055, 0.525], [2.055, 0.575]];
   c.line(TURN.map(([z, y]) => flank(z, y)), 2);
-  const GUARD: V3[] = [[0, 0.355, 1.82], [0.5, 0.355, 1.82], [0.6, 0.365, 1.82]];
+  const GUARD: V3[] = [[0, 0.325, 1.92], [0.48, 0.325, 1.92], [0.6, 0.345, 1.9]];
   c.strip([[0, 0.465, NOSE - 0.01], [0.49, 0.465, NOSE - 0.01], [0.7, 0.435, 2.01]], GUARD, 1, 'chrome', false);
   c.line([...GUARD, [0.7, 0.435, 2.01]], 1, 'chrome');
 
