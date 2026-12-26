@@ -102,15 +102,15 @@ export const SVJ: Recipe = {
     ]),
     { kind: 'laid', view: 'top', through: [[0.177, -1.56], [0.511, -1.771]], rank: 1, filled: true },
     { kind: 'laid', view: 'top', through: [[0.525, -0.6], [0.545, -1.0], [0.6, -1.4], [0.625, -1.86]], rank: 1, filled: true },
-    { kind: 'laid', view: 'top', through: [[0.72, -0.62], [0.841, -1.085], [0.787, -1.195], [0.64, -1.0]], rank: 2, filled: true },
+    { kind: 'laid', view: 'top', through: shut<P2>([[0.72, -0.62], [0.841, -1.085], [0.787, -1.195], [0.64, -1.0]]), rank: 2, filled: true },
     // tail: the lip, the black panel with its raised middle, the shelf under the exhausts, the diffuser
     { kind: 'laid', view: 'rear', through: [[0, 0.862], [0.272, 0.854], [0.362, 0.842], [0.856, 0.804]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0.33, 0.842], [0.385, 0.795], [0.586, 0.698], [0.872, 0.7]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.75], [0.322, 0.736], [0.582, 0.536], [0.902, 0.532], [0.872, 0.7], [0.856, 0.804]], rank: 1, filled: true },
-    { kind: 'laid', view: 'rear', through: [[0, 0.518], [0.5, 0.508], [0.902, 0.478], [0.94, 0.33], [0.925, 0.19]], rank: 1, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.518], [0.5, 0.508], [0.902, 0.5], [0.94, 0.33], [0.925, 0.19]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.19], [0.54, 0.19], [0.925, 0.19]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.9, 0.318], [0.712, 0.318], [0.622, 0.424]], rank: 2, tone: 'trim', filled: true },
-    ...[0.395, 0.54].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, 0.41], [x, 0.19]], rank: 2, tone: 'trim', filled: true })),
+    ...[0.25, 0.54].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, 0.41], [x, 0.19]], rank: 2, tone: 'trim', filled: true })),
     { kind: 'laid', view: 'rear', through: hexagon(PIPE[2]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'rear', through: hexagon(PIPE[2] * 0.7), rank: 2, tone: 'chrome', filled: true },
     // wing
