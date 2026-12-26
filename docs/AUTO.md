@@ -171,6 +171,9 @@ su quella pista.
   carreggiata (1,70 m) sono da rivedere, alla stessa revisione.
 - **McLaren MP4/4**: altezza (0,84 m nel gioco, 0,94 in una fonte) e carreggiata (una sola per i due assi) sono da rivedere, alla stessa revisione.
 - **Subaru Impreza 22B STI**: la carreggiata (1,51 m, contro 1,480 davanti e 1,500 dietro) è da rivedere, alla stessa revisione.
+- **Shelby Cobra 427**: l'altezza (1,17 m nel gioco, 1,22-1,245 nelle fonti) è da rivedere, alla stessa revisione.
+- **BMW M1 Procar**: larghezza (1,88 m), carreggiata (1,62 m) e lunghezza (4,5 m) sono da rivedere, alla stessa revisione: nessuna fonte pubblicata trovata, e con questa carreggiata le gomme escono dalla larghezza dichiarata.
+- **Alpine A110**: lo sbalzo anteriore (0,93 m, contro circa 0,87 misurati sulle fotografie) è da rivedere, alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 
