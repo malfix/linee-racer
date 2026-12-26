@@ -13,7 +13,10 @@ import { HandMade, type P2, type Section } from './build';
  *  - its front flaps lie flat, the real ones stand up
  *  - its roll hoop, windscreen, tail and the outer edge of its sidepods are 3-5 cm low
  *  - the end plates of its rear wing miss the step in their lower edge
- * Left out: the sponsors and the pattern of the paint, the numbers, the inside.
+ *  - the spike under those plates is half as deep
+ * The paint is only hinted at: nose, front wing, sidepods and spine white, the
+ * scuttle, the tail and the plates of the rear wing in the colour of the car.
+ * Left out: the sponsors, the real pattern of the paint, the numbers, the inside.
  *
  * What makes it this car: the lowest body of its time with the driver lying
  * back in it, a bare hoop over his head instead of an air intake, long flat
@@ -33,20 +36,25 @@ export function mclarenMp44(): CarDrawing {
   // ---- nose and chassis: (0, bottom), foot, edge of the painted shell, side, shoulder, (0, top or cockpit floor)
   const tub = (z: number, yb: number, edge: P2, side: P2, top: P2, y: number): Section =>
     ({ z, p: [[0, yb], [edge[0] * 0.8, yb], edge, side, top, [0, y]] });
-  const nose = c.loft([
+  // two shells that share a section where the paint changes: the outline changes colour with them
+  const tip = [
     tub(2.38, 0.118, [0.044, 0.128], [0.05, 0.148], [0.034, 0.17], 0.176),
     tub(2.3, 0.1, [0.066, 0.11], [0.072, 0.152], [0.05, 0.188], 0.197),
     tub(2.1, 0.1, [0.092, 0.13], [0.102, 0.19], [0.068, 0.244], 0.257),
     tub(1.9, 0.1, [0.118, 0.17], [0.126, 0.225], [0.082, 0.3], 0.317),
     tub(1.7, 0.1, [0.155, 0.215], [0.148, 0.278], [0.096, 0.35], 0.372),
     tub(1.5, 0.1, [0.188, 0.262], [0.17, 0.33], [0.106, 0.4], 0.42),
+  ];
+  const scuttle = [
+    tip[5],
     tub(1.27, 0.1, [0.218, 0.295], [0.195, 0.366], [0.118, 0.442], 0.468),
     tub(1.1, 0.1, [0.243, 0.322], [0.212, 0.394], [0.13, 0.466], 0.49),
     tub(0.87, 0.1, [0.272, 0.355], [0.238, 0.425], [0.2, 0.49], 0.505),
     tub(0.85, 0.1, [0.274, 0.358], [0.24, 0.428], [0.205, 0.492], 0.4),
     tub(0.55, 0.1, [0.32, 0.4], [0.27, 0.432], [0.228, 0.495], 0.35),
-  ], 'body');
-  nose.along(4, 1, 2.38, 0.87).along(2, 1, 2.3, 0.55).across(2.38, 1);
+  ];
+  c.loft(tip, 'second', false, 'front').along(4, 1).along(2, 1, 2.3).across(2.38, 1);
+  const nose = c.loft(scuttle, 'body', false, 'back').along(4, 1, 1.5, 0.87).along(2, 1);
   // the joint of the nose
   nose.across(1.5, 3, 2, 5);
 
@@ -72,23 +80,25 @@ export function mclarenMp44(): CarDrawing {
     skin(-1.32, 0.19, 0.29, 0.422, [0.13, 0.438], [0.075, 0.468], [0.028, 0.5], 0.508),
     skin(-1.6, 0.215, 0.282, 0.408, [0.13, 0.42], [0.075, 0.43], [0.028, 0.442], 0.445),
   ];
-  const body = c.loft([...cockpit, ...cover], 'body');
-  body.along(4, 1).along(2, 1).along(5, 2, -0.02, -1.32).along(8, 1, -0.02, -1.32).across(-1.6, 1, 1, 8);
+  // the front half white, the tail in the colour of the car
+  const skins = [...cockpit, ...cover], split = skins.findIndex((q) => q.z === -0.5);
+  c.loft(skins.slice(0, split + 1), 'second', false, 'front').along(4, 1).along(2, 1).along(5, 2, -0.02).along(8, 1, -0.02);
+  c.loft(skins.slice(split), 'body', false, 'back').along(4, 1).along(2, 1).along(5, 2, -0.5, -1.32).along(8, 1, -0.5, -1.32).across(-1.6, 1, 1, 8);
   // the lip of the cockpit: up behind the driver's shoulders to the foot of the hoop
-  c.line([[0.205, 0.494, 0.85], [0.228, 0.497, 0.6], [0.228, 0.498, 0.2], [0.21, 0.522, 0.05], [0.08, 0.694, -0.02], [0, 0.712, -0.02]], 1);
+  c.line([[0.205, 0.494, 0.85], [0.228, 0.497, 0.6], [0.228, 0.498, 0.2], [0.21, 0.522, 0.05], [0.08, 0.694, -0.02], [0, 0.712, -0.02]], 1, 'second');
 
   // ---- the mouth: square, open to the front, round at its outer corner
   const mouth = (d: number): V3[] => [[0.315, 0.43 - d, 0.645], [0.52, 0.448 - d, 0.635], [0.59 - d, 0.448 - d, 0.605], [0.642 - d, 0.415 - d, 0.565], [0.638 - d, 0.12 + d, 0.565], [0.59 - d, 0.1 + d, 0.605], [0.3, 0.1 + d, 0.645]];
   const lip = mouth(0);
-  c.strip(lip.slice(0, 4), [[0.33, 0.43, 0.56], [0.5, 0.442, 0.56], [0.6, 0.452, 0.56], [0.645, 0.415, 0.56]], 1, 'body', false);
-  c.line([...lip, lip[0]], 1);
-  c.line(mouth(0.028), 2);
+  c.strip(lip.slice(0, 4), [[0.33, 0.43, 0.56], [0.5, 0.442, 0.56], [0.6, 0.452, 0.56], [0.645, 0.415, 0.56]], 1, 'second', false);
+  c.line([...lip, lip[0]], 1, 'second');
+  c.line(mouth(0.028), 2, 'second');
 
   // ---- where the air comes out: a recess in the side, deep in front, gone at the back
   const out = (z: number, y: number): V3 => [0.699, y, z];
-  c.line([out(-0.18, 0.41), out(0.28, 0.41), out(0.28, 0.135), out(-0.02, 0.135)], 1);
-  c.line([out(0.1, 0.41), out(0.1, 0.135)], 2);
-  for (const z of [0.22, 0.16]) c.line([out(z, 0.394), out(z, 0.15)], 3);
+  c.line([out(-0.18, 0.41), out(0.28, 0.41), out(0.28, 0.135), out(-0.02, 0.135)], 1, 'second');
+  c.line([out(0.1, 0.41), out(0.1, 0.135)], 2, 'second');
+  for (const z of [0.22, 0.16]) c.line([out(z, 0.394), out(z, 0.15)], 3, 'second');
 
   // ---- floor: a black plate wider than the car's waist, and the tunnel that rises behind it
   const floor: V3[] = [[0, 0.055, 0.62], [0.6, 0.055, 0.6], [0.69, 0.055, 0.5], [0.69, 0.055, -0.72], [0.6, 0.055, -1.0], [0.5, 0.06, -1.2], [0, 0.06, -1.2]];
@@ -120,15 +130,15 @@ export function mclarenMp44(): CarDrawing {
   c.line([[0.228, 0.49, 0.8], [0.29, 0.537, 0.826]], 2);
 
   // ---- front wing: wide and straight, a deep main plane and one flap, plates that rise back to the tyres
-  c.foil([[0.07, 0.098], [0.722, 0.098]].map(([x, y]) => ({ x, le: [2.3, y] as P2, te: [2.045, y + 0.024] as P2, thick: 0.03 })), 1, 'body');
+  c.foil([[0.07, 0.098], [0.722, 0.098]].map(([x, y]) => ({ x, le: [2.3, y] as P2, te: [2.045, y + 0.024] as P2, thick: 0.03 })), 1, 'second');
   c.foil([0.1, 0.722].map((x) => ({ x, le: [2.05, 0.138] as P2, te: [1.925, 0.196] as P2 })), 1, 'second');
-  c.plate([[0.735, 0.062, 2.3], [0.735, 0.15, 2.32], [0.735, 0.26, 2.13], [0.735, 0.44, 1.8], [0.735, 0.4, 1.775], [0.735, 0.062, 1.69]], 1, 'body');
+  c.plate([[0.735, 0.062, 2.3], [0.735, 0.15, 2.32], [0.735, 0.26, 2.13], [0.735, 0.44, 1.8], [0.735, 0.4, 1.775], [0.735, 0.062, 1.69]], 1, 'second');
 
   // ---- rear wing: three planes between two big plain plates, on two posts
   c.foil([0, 0.49].map((x) => ({ x, le: [-1.6, 0.735] as P2, te: [-1.81, 0.782] as P2, thick: 0.03 })), 1, 'body');
   c.foil([0, 0.49].map((x) => ({ x, le: [-1.8, 0.765] as P2, te: [-1.92, 0.838] as P2, thick: 0.02 })), 2, 'body');
   c.foil([0, 0.49].map((x) => ({ x, le: [-1.91, 0.832] as P2, te: [-2.0, 0.968] as P2 })), 1, 'second');
-  c.plate([[0.5, 0.445, -1.86], [0.5, 0.45, -2.01], [0.5, 0.98, -2.01], [0.5, 0.98, -1.5], [0.5, 0.52, -1.5], [0.5, 0.44, -1.54], [0.5, 0.4, -1.66], [0.5, 0.26, -1.74], [0.5, 0.26, -1.785], [0.5, 0.4, -1.81]], 1, 'body');
+  c.plate([[0.5, 0.445, -1.86], [0.5, 0.45, -2.01], [0.5, 0.98, -2.01], [0.5, 0.98, -1.5], [0.5, 0.52, -1.5], [0.5, 0.44, -1.54], [0.5, 0.415, -1.68], [0.5, 0.36, -1.735], [0.5, 0.36, -1.765], [0.5, 0.43, -1.8]], 1, 'body');
   c.plate([[0.04, 0.2, -1.62], [0.04, 0.745, -1.62], [0.04, 0.765, -1.75], [0.04, 0.2, -1.7]], 1, 'trim');
 
   // ---- gearbox, under the end of the bodywork
