@@ -13,7 +13,7 @@ const arch = (z: number, y: number, r: number, from: number, to: number): P2[] =
 /** the two round lamps of each side: distance from the middle; height, radius */
 const LAMPS = [0.478, 0.62], LAMP_Y = 0.674, LAMP_R = 0.062;
 /** the outline of a tail lamp */
-const TAIL: P2[] = [[0.638, 0.868], [0.7, 0.868], [0.752, 0.868], [0.768, 0.692], [0.768, 0.602], [0.73, 0.602], [0.67, 0.602], [0.6, 0.602], [0.6, 0.69]];
+const TAIL: P2[] = [[0.638, 0.868], [0.7, 0.868], [0.727, 0.868], [0.752, 0.868], [0.768, 0.692], [0.768, 0.602], [0.75, 0.602], [0.725, 0.602], [0.67, 0.602], [0.6, 0.602], [0.6, 0.69]];
 /** the spoiler of the tailgate: hinge (height, distance along the car), and how far it is let down from the model's upright position */
 const HINGE = [1.31, -1.17], DOWN = (15 * Math.PI) / 180;
 
@@ -63,7 +63,7 @@ export const DELTA: Recipe = {
   // brings the grille and the lamps level with the edge of the bonnet: in the model they are deep in the space behind the rally lamps
   plugs: [{ view: 'front', lo: [0, 0.575], hi: [0.72, 0.785], width: 0.26 }],
   fill: { side: 0.05, front: 0.06, rear: 0.06, top: 0.05 },
-  wheel: { rim: 0.69, spokes: 12, grooves: 0 },
+  wheel: { rim: 0.69, spokes: 15, grooves: 0 },
   lines: [
     // glass
     { kind: 'outline', view: 'front', of: /^Glass\//, rank: 1, tone: 'glass', tol: 0.012 },
@@ -78,7 +78,7 @@ export const DELTA: Recipe = {
     { kind: 'free', through: [[0, 1.404, -1.348], [0.3, 1.402, -1.348], [0.56, 1.389, -1.348], [0.582, 1.302, -1.27], [0.582, 1.33, -1.152], [0.3, 1.336, -1.146], [0, 1.34, -1.146]], rank: 1 },
     // arches, and the foot of the sill between them
     { kind: 'trace', view: 'side', snap: 0.006, through: [[1.592, 0.236], ...arch(1.241, 0.345, 0.352, -10, 190), [0.882, 0.204]], rank: 1, rim: true, round: true, tol: 0.004 },
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[-0.902, 0.204], ...arch(-1.241, 0.327, 0.339, -5, 190), [-1.584, 0.264]], rank: 1, rim: true, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[-0.902, 0.204], ...arch(-1.241, 0.327, 0.339, -5, 190), [-1.576, 0.264]], rank: 1, rim: true, round: true, tol: 0.004 },
     { kind: 'free', through: [[0.8, 0.2, 0.88], [0.8, 0.2, -0.9]], rank: 1 },
     // the swollen wings: the upper edge of each blister, and the one of the front runs into the bonnet's corner
     { kind: 'laid', view: 'side', through: [[1.88, 0.684], [1.7, 0.716], [1.48, 0.742], [1.2, 0.768], [0.96, 0.738], [0.81, 0.688]], rank: 1 },
@@ -86,7 +86,7 @@ export const DELTA: Recipe = {
     // the mirror, as large as its housing at the back
     { kind: 'free', through: [[0.726, 1, 0.6], [0.815, 1, 0.6], [0.846, 0.896, 0.6], [0.806, 0.874, 0.6], [0.735, 0.876, 0.6], [0.726, 1, 0.6]], rank: 1 },
     // the waist, doors, sill
-    { kind: 'laid', view: 'side', through: [[-1.36, 0.9], [-1.83, 0.898]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-1.36, 0.9], [-1.6, 0.893], [-1.72, 0.884], [-1.78, 0.878], [-1.815, 0.876]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.72, 0.862], [0.78, 0.842], [0.8, 0.562], [0.77, 0.296], [-0.89, 0.296]], rank: 2 },
     { kind: 'trace', view: 'side', through: [[-0.264, 0.898], [-0.248, 0.598], [-0.256, 0.3]], rank: 1 },
     { kind: 'trace', view: 'side', through: [[-1.234, 0.894], [-1.204, 0.668]], rank: 1 },
@@ -119,9 +119,9 @@ export const DELTA: Recipe = {
     // tail: lid, recess of the plate, lamps, bumper
     { kind: 'laid', view: 'rear', through: [[0, 0.88], [0.4, 0.88], [0.69, 0.878], [0.625, 1.08], [0.58, 1.27]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.866], [0.344, 0.866], [0.344, 0.692], [0, 0.692]], rank: 2, tone: 'trim', filled: true },
-    ...[0.792, 0.691].map((y): LineRule => ({ kind: 'laid', view: 'rear', through: [[0.617, y], [0.77, y]], rank: 3, tone: 'trim' })),
-    { kind: 'free', through: [[0, 0.582, -1.892], [0.486, 0.582, -1.88], [0.716, 0.583, -1.864], [0.774, 0.584, -1.82], [0.804, 0.585, -1.68], [0.854, 0.586, -1.46]], rank: 1 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.422], [0.4, 0.422], [0.76, 0.424]], rank: 2 },
+    ...[[0.792, 0.758], [0.691, 0.767]].map(([y, x]): LineRule => ({ kind: 'laid', view: 'rear', through: [[0.617, y], [x, y]], rank: 3, tone: 'trim' })),
+    { kind: 'free', through: [[0, 0.582, -1.892], [0.486, 0.582, -1.88], [0.716, 0.583, -1.864], [0.774, 0.584, -1.82], [0.814, 0.585, -1.68], [0.848, 0.586, -1.56], [0.868, 0.586, -1.46]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.422], [0.4, 0.422], [0.7, 0.424], [0.74, 0.424], [0.77, 0.424]], rank: 2 },
   ],
   lamps: { head: LAMPS.map((x) => round(x, LAMP_Y, LAMP_R)), tail: [TAIL], reverse: null },
 };
