@@ -124,6 +124,16 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Nissan Skyline R34 GTR" by Blue3D.** The line model of the
+Nissan Skyline GT-R R34 (`src/data/carLines/nissan-skyline-r34.json`) is derived
+from the 3D model "Nissan Skyline R34 GTR"
+(https://sketchfab.com/3d-models/nissan-skyline-r34-gtr-6835b16977154068a5adb5445cd74ce6)
+by Blue3D (https://sketchfab.com/Blueberry12), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, exhaust, badges and lettering left out, reduced to a low-poly surface and
+a few lines, scaled to the published size of the car, and the mirrors made
+narrower (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
