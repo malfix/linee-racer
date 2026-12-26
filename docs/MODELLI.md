@@ -182,6 +182,10 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`mitsubishi-evo6-tme.ts` è a mano, senza alcun modello: fianco con i passaruota gonfi, muso, coda e abitacolo
+sono superfici a griglia. Le posizioni vengono da otto fotografie risolte insieme, con uno scarto di
+2-4 cm. Lo scarico non c'è: l'auto vera lo ha solo a sinistra, e un disegno è uguale sui due lati.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
