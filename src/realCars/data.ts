@@ -5,7 +5,9 @@ import type { RealCarSpec } from './spec';
  * Values marked "stima" in `notes` are estimates (CoG height, Cd of old cars,
  * downforce, racing-engine torque): the rest is as published.
  * Power is in metric CV (735.5 W): an American or British figure in SAE hp
- * (745.7 W) is multiplied by 1.0139 before it is written here.
+ * (745.7 W) is multiplied by 1.0139 before it is written here. Not the gross
+ * figures (gross: true), left in hp as published: the 0.85 that makes them net
+ * is an estimate far wider than the 1.4% between the two units.
  * Gear ratios are the published ones where a source was read (ratios,
  * finalDrive); elsewhere they are rebuilt from topKmh, the speed at the redline
  * in top gear, an estimate a little above the real top speed.

@@ -14,7 +14,7 @@ punteggi e tempi sul giro escono dalla simulazione.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139); potenze SAE lorde × 0,85 |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze SAE lorde di cinque auto d'epoca, lasciate in hp); potenze SAE lorde × 0,85 (stima) |
 | Peso, ripartizione | massa in ordine di marcia + 75 kg di pilota; carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
@@ -86,7 +86,7 @@ su quella pista.
   dato d'epoca, perché la partenza è perfetta e non c'è un pilota umano.
 - **Ford GT40 Mk II**: 297 km/h contro i 330 dichiarati. La resistenza pubblicata (423 kg a
   322 km/h) a 330 km/h chiede 400 kW alle ruote, e il motore ne dà 362: i due dati non stanno
-  insieme, e la simulazione usa quello misurato.
+  insieme, e la simulazione usa la resistenza.
 - **Jaguar E-Type**: 221 km/h contro 241. Con il ponte 3,31 di serie, 6.000 giri in quarta sono
   225 km/h.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di

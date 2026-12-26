@@ -95,7 +95,7 @@ export interface RealCarSpec {
     liters: number;
     kind: 'aspirato' | 'turbo' | 'compressore' | 'elettrico' | 'ibrido';
     position: 'anteriore' | 'centrale' | 'posteriore';
-    /** peak power in metric CV (735.5 W): SAE hp × 1.0139 */
+    /** peak power in metric CV (735.5 W): SAE hp × 1.0139 (a gross figure stays in hp, see `gross`) */
     cv: number;
     cvRpm: number;
     nm: number;
