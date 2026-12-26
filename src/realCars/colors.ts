@@ -7,6 +7,7 @@
 export const CAR_COLORS: Record<string, number> = {
   // formula and racing
   'ferrari-f2004': 0xff3b30, // rosso corsa
+  'ferrari-f1-75': 0xff3b30,
   'mclaren-mp4-4': 0xff5a4a, // Marlboro red and white
   'lotus-79': 0xe8c35a, // JPS black and gold: the gold
   'audi-s1-e2': 0xf2f2f2, // white with stripes

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { decodeLineModel } from '../src/render/lineModel';
 import { encode } from '../tools/carLines/encode';
+import { ferrariF175 } from '../tools/carLines/ferrari-f1-75';
 import { ferrariF2004 } from '../tools/carLines/ferrari-f2004';
 import { draw, fitToCar } from '../tools/carLines/fromModel';
 import { bounds, readGltf } from '../tools/carLines/gltf';
-import stored from '../src/data/carLines/ferrari-f2004.json?raw';
+import storedF175 from '../src/data/carLines/ferrari-f1-75.json?raw';
+import storedF2004 from '../src/data/carLines/ferrari-f2004.json?raw';
 
 /** a glTF with boxes given by two corners, one material each */
 function boxes(list: { name: string; lo: number[]; hi: number[] }[], scale = 1): { json: string; bin: Uint8Array } {
@@ -80,12 +82,15 @@ describe('fitting to the real car', () => {
   });
 });
 
-describe('the car made by hand', () => {
+describe.each([
+  { name: 'F2004', make: ferrariF2004, stored: storedF2004 },
+  { name: 'F1-75', make: ferrariF175, stored: storedF175 },
+])('the $name, made by hand', ({ make, stored }) => {
   it('what is in the game is what the tool makes', () => {
-    expect(JSON.stringify(encode(ferrariF2004()))).toBe(stored.trim());
+    expect(JSON.stringify(encode(make()))).toBe(stored.trim());
   });
   it('read back, it is the drawing to a couple of millimetres', () => {
-    const c = ferrariF2004(), m = decodeLineModel(JSON.parse(JSON.stringify(encode(c))));
+    const c = make(), m = decodeLineModel(JSON.parse(JSON.stringify(encode(c))));
     const read = m.lines.flatMap((l) => l.points);
     const far = c.lines.flatMap((l) => l.points).map((p) => Math.min(...read.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))));
     expect(Math.max(...far)).toBeLessThan(0.0025);
