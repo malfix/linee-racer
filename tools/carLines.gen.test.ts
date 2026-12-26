@@ -8,6 +8,7 @@ import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M3_E30 } from './carLines/bmw-m3-e30';
+import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { F348 } from './carLines/ferrari-348-tb';
 import { ferrariF175 } from './carLines/ferrari-f1-75';
@@ -70,7 +71,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
-  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44,
+  mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, corvetteC8Z06,
 ];
 
 const write = (c: CarDrawing): void => {
