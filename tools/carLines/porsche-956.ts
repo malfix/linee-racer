@@ -72,11 +72,12 @@ function edge(z: number, sill: number): number {
 /** the nose is rounded seen from above: how far back the flank is */
 const round = (z: number, x: number): number => z - 0.24 * Math.max(0, (z - 1.7) / (NOSE - 1.7)) ** 1.5 * (x / 0.95) ** 3.2;
 
+/** the flank is upright under its widest point: if it leaned in, the step at each end of an arch would have a face */
 function row(q: Place, low: number): V3[] {
   const [ch, foot, crest, shoulder, wide] = q.p, y5 = Math.max(wide[1], low);
   const inner = ([[0, ch[1] + q.c], ch, foot] as P2[]).map(([x, y]): V3 => [x, y, round(q.z, x) + q.skew]);
   const tail = q.z < -2 ? q.skew : 0;
-  return [...inner, [crest[0], crest[1], round(q.z, crest[0]) + tail], ...([shoulder, [wide[0], y5], [wide[0] - (low < wide[1] ? 0.012 : 0), low]] as P2[]).map(([x, y]): V3 => [x, y, round(q.z, x)])];
+  return [...inner, [crest[0], crest[1], round(q.z, crest[0]) + tail], ...([shoulder, [wide[0], y5], [wide[0], low]] as P2[]).map(([x, y]): V3 => [x, y, round(q.z, x)])];
 }
 
 export function porsche956(): CarDrawing {
@@ -100,6 +101,8 @@ export function porsche956(): CarDrawing {
     return ends(9) ? [row(q, q.sill), row(q, e)] : ends(1) ? [row(q, e), row(q, q.sill)] : [row(q, e)];
   });
   const body = joined(rows);
+  // without the empty triangles between two rows in the same place: their sides would be drawn as an outline
+  body.t = body.t.filter((t) => { const [p, q, o] = t.map((i) => body.v[i]); return Math.hypot(...[0, 1, 2].map((i) => { const j = (i + 1) % 3, k = (i + 2) % 3; return (q[j] - p[j]) * (o[k] - p[k]) - (q[k] - p[k]) * (o[j] - p[j]); })) > 1e-9; });
   c.shell(body, 'body');
   const flank = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 0, p.map(([z, y]): P2 => [y, z]), rank, tone, closed);
   const top = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(body, 1, p, rank, tone, closed);
@@ -112,7 +115,7 @@ export function porsche956(): CarDrawing {
   const bumper = joined([brow, chin]);
   c.shell(bumper, 'body');
   draw([...chin, ...rows.filter((r) => r[6][2] > 1.65 && r[6][1] < 0.2).map((r) => r[6])], 1);
-  draw(brow, 1);
+  draw(brow.slice(0, 5), 1);
 
   // arches, sill, and the lower edge of the tail going up to the back
   for (const w of WHEELS) {
@@ -120,12 +123,13 @@ export function porsche956(): CarDrawing {
     const foot = (p: V3): V3 => [p[0], place(p[2]).sill, p[2]];
     draw([foot(a[0]), ...a, foot(a[8])], 1);
   }
-  draw(rows.filter((r) => Math.abs(r[6][2]) < 0.98 && r[6][1] < 0.1).map((r) => r[6]), 1);
-  draw(rows.filter((r) => r[6][2] < -1.69 && r[6][1] < 0.5).map((r) => r[6]), 1);
+  const out = ([x, y, z]: V3): V3 => [x + 0.004, y, z];
+  draw(rows.filter((r) => Math.abs(r[6][2]) < 0.98 && r[6][1] < 0.1).map((r) => out(r[6])), 1);
+  draw(rows.filter((r) => r[6][2] < -1.69 && r[6][1] < 0.5).map((r) => out(r[6])), 1);
 
   // the wings: the inner foot at the front, the shoulder all along the car up into the fin
   along(2, 2.3, 0.9, 1);
-  along(4, 2.05, -3, 1);
+  along(4, 1.85, -3, 1); // from the back of the lamp cover
   draw([rows[rows.length - 1][4], rows[rows.length - 1][5], rows[rows.length - 1][6]], 1);
 
   // ---- floor, wheel wells, the open tail: dark
@@ -200,7 +204,6 @@ export function porsche956(): CarDrawing {
   const corner: V3[] = [[0.62, 0.625, end], [0.945, 0.625, end], [0.937, 0.475, end], [0.8, 0.475, end]];
   c.plate(corner, 1, 'body', false);
   draw([corner[0], corner[3], corner[2]], 1);
-  draw([corner[3], [0.72, 0.25, -1.75]], 1);
   draw([[0, 0.6, end - 0.003], [0.637, 0.6, end - 0.003]], 2);
   draw([[0.13, 0.2, -1.83], [0.13, 0.42, -1.925], [0.2, 0.5, -1.955], [0.5, 0.5, -1.955], [0.57, 0.42, -1.925], [0.57, 0.2, -1.83]], 1, 'trim');
 
