@@ -201,10 +201,30 @@ describe('a replay playing', () => {
     r.run(5);
     r.press('KeyC');
     r.run(1 / 60);
-    expect(away()).toBeCloseTo(8, 3); // not on its way from wherever it was last
+    const place = 8 + 40 / 6; // a little further back at speed
+    expect(away()).toBeCloseTo(place, 3); // not on its way from wherever it was last
     r.run(14);
     while (r.clock() > 1) r.run(1 / 60);
-    expect(away()).toBeCloseTo(8, 3);
+    expect(away()).toBeCloseTo(place, 3);
+  });
+
+  it.each([['ArrowLeft', 'back'], ['ArrowRight', 'forwards']])('%s: wound %s, the chase view stays behind the car, as far as when it plays', (key) => {
+    const r = replayOf({ recent: recording(20) });
+    /** how far the car is in front of the camera, along the way the car points (m) */
+    const ahead = () => {
+      const p = r.poses[r.poses.length - 1] as unknown as { x: number; z: number; h: number };
+      return (p.x - r.camera.position.x) * Math.sin(p.h) + (p.z - r.camera.position.z) * Math.cos(p.h);
+    };
+    r.replay.start('recent');
+    r.run(10);
+    r.press('KeyC');
+    r.run(1);
+    const playing = ahead();
+    r.keys.down.add(key);
+    for (let k = 0; k < 90; k++) {
+      r.run(1 / 60);
+      expect(Math.abs(ahead() - playing)).toBeLessThan(0.5);
+    }
   });
 
   it('C switches between the TV cameras and the chase view', () => {

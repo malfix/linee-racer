@@ -38,6 +38,8 @@ export function createReplay(deps: {
   const tvCams = tvCameras(track);
   let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
   const replayCamPos = new THREE.Vector3();
+  /** where the car was in the last frame of the chase camera, which is carried along with it */
+  const carWas = new THREE.Vector3();
   /** the chase camera has nowhere to come from (it was not on screen, or the car jumped): it goes straight to its place */
   let chaseCut = true;
   /** which ghosts were on track when the replay was opened */
@@ -137,7 +139,14 @@ export function createReplay(deps: {
       camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
     } else {
       const fx = Math.sin(f.h), fz = Math.cos(f.h);
-      replayCamPos.lerp(new THREE.Vector3(f.x - fx * 8, f.y + 3.5, f.z - fz * 8), chaseCut ? 1 : Math.min(1, dt * 6));
+      // carried with the car, then eased towards its place behind it, like the live one (src/render/chaseCamera.ts):
+      // trailing the place itself, the clip wound back would leave the camera ahead of the car, with nothing in the picture
+      const back = 8 + Math.abs(f.speed) / 6;
+      replayCamPos.x += f.x - carWas.x;
+      replayCamPos.y += f.y - carWas.y;
+      replayCamPos.z += f.z - carWas.z;
+      carWas.set(f.x, f.y, f.z);
+      replayCamPos.lerp(new THREE.Vector3(f.x - fx * back, f.y + 3.5, f.z - fz * back), chaseCut ? 1 : Math.min(1, dt * 6 * Math.abs(ff)));
       chaseCut = false;
       camera.position.copy(replayCamPos);
       camera.lookAt(f.x + fx * 6, f.y + 0.8, f.z + fz * 6);
