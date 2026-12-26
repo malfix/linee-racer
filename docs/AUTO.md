@@ -14,14 +14,14 @@ punteggi e tempi sul giro escono dalla simulazione.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze SAE lorde × 0,85 |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139); potenze SAE lorde × 0,85 |
 | Peso, ripartizione | massa in ordine di marcia + 75 kg di pilota; carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
-| Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post |
+| Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
-| Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato |
-| Cambio | numero di marce, rapporti progressivi che raggiungono la velocità massima reale, tempo di cambiata per tipo |
+| Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (12 auto); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -43,8 +43,6 @@ le converte in punteggi su **scale fisse**: aggiungere un'auto non cambia i punt
 `src/lapSim.ts` cronometra un giro lanciato con lo **stesso pilota automatico** per tutte,
 sulla stessa fisica della gara (erba, cordoli, muri). Il pilota frena e curva in base al
 grip delle gomme e alla deportanza dell'auto, e smorza l'imbardata come farebbe un pilota vero.
-Tre auto difficili hanno un pilota più prudente (`aiPace`): 959 Dakar (0,8, gomme
-tassellate su asfalto), 300 SL e Cobra 427 (0,92).
 
 Rigenerare dopo ogni modifica a fisica, IA o auto:
 
@@ -74,7 +72,7 @@ aggiornati.)
   le auto, quindi alcune coppie difficili (auto larghe tra i muri di Jeddah, le curve
   veloci di Spa) toccano un muro o un cordolo: quei giri restano nei dati, segnati come
   non puliti, e **non** sono un errore del test;
-- la velocità massima simulata sta entro ±10% di quella reale, e lo 0-100 sta tra 0,75 e
+- la velocità massima simulata sta entro ±10% di quella reale (GT40 Mk II: −11%, vedi sotto), e lo 0-100 sta tra 0,75 e
   1,65 volte quello reale (vedi «Scostamenti noti»).
 
 Un giro non pulito in classifica non va quindi letto come un tempo affidabile dell'auto
@@ -86,10 +84,18 @@ su quella pista.
   trazione posteriore molto potenti e senza aiuti (Hellcat, Cobra, Viper) restano più lente
   del dato dichiarato. Al contrario, le storiche e alcune auto da corsa sono più rapide del
   dato d'epoca, perché la partenza è perfetta e non c'è un pilota umano.
-- **Shelby Cobra 427**: il differenziale simulato è aperto, perché l'autobloccante del
-  modello, con quella coppia, la rendeva instabile sopra i 200 km/h.
+- **Ford GT40 Mk II**: 297 km/h contro i 330 dichiarati. La resistenza pubblicata (423 kg a
+  322 km/h) a 330 km/h chiede 400 kW alle ruote, e il motore ne dà 362: i due dati non stanno
+  insieme, e la simulazione usa quello misurato.
+- **Jaguar E-Type**: 221 km/h contro 241. Con il ponte 3,31 di serie, 6.000 giri in quarta sono
+  225 km/h.
+- **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
+  quella simulata da 1.176.
+- **Tenuta laterale**: resta il 3-4% sotto le prove su strada nelle auto moderne. Le auto con i
+  motori alle singole ruote (Nevera, Plaid dietro) hanno il differenziale aperto: il torque
+  vectoring non è simulato.
 - **Mercedes G 63 6x6**: il terzo asse è disegnato, ma la fisica usa 2 assi con un passo
-  equivalente.
+  equivalente (3,67 m).
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto in `src/realCars/data.ts`.
 
@@ -102,78 +108,78 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Ferrari F2004 | 2004 | 899 (900) | 605 (605) | 2.4 (2.6) | 329 (350) | 97 | 61 | 95 | 92 | 90 | 1:24.42 | 1:26.40 |
-| McLaren MP4/4 | 1988 | 685 (685) | 615 (540) | 2.2 (2.8) | 312 (320) | 100 | 56 | 92 | 88 | 83 | 1:28.86 | 1:31.54 |
-| Lotus 79 | 1978 | 500 (500) | 655 (580) | 2.7 (3.2) | 276 (290) | 85 | 45 | 89 | 88 | 84 | 1:31.14 | 1:40.26 |
-| Audi Sport Quattro S1 E2 | 1985 | 600 (600) | 1165 (1090) | 2.8 (3.1) | 227 (225) | 82 | 29 | 54 | 53 | 46 | 1:48.16 | 1:58.56 |
-| Lancia Delta HF Integrale Evoluzione | 1992 | 210 (210) | 1415 (1300) | 6.9 (5.7) | 230 (220) | 27 | 30 | 43 | 34 | 27 | 2:08.72 | 2:25.30 |
-| Porsche 917K | 1970 | 600 (600) | 875 (800) | 3.0 (3) | 333 (340) | 82 | 63 | 58 | 53 | 44 | 1:47.74 | 1:51.57 |
-| Ford GT40 Mk II | 1966 | 485 (485) | 1275 (1200) | 4.5 (4.2) | 320 (330) | 61 | 58 | 52 | 47 | 36 | 1:51.38 | 2:00.74 |
-| Mercedes-Benz CLK GTR | 1997 | 600 (600) | 1075 (1000) | 2.6 (3.4) | 317 (320) | 88 | 58 | 66 | 69 | 64 | 1:37.07 | 1:43.15 |
-| Peugeot 905 Evo 1 Bis | 1992 | 650 (650) | 825 (750) | 2.6 (2.8) | 335 (340) | 91 | 63 | 74 | 76 | 73 | 1:33.36 | 1:35.98 |
-| Porsche 956 | 1982 | 621 (620) | 875 (800) | 2.4 (3) | 344 (350) | 93 | 66 | 71 | 73 | 69 | 1:34.58 | 1:37.70 |
+| Ferrari F2004 | 2004 | 878 (877) | 605 (605) | 2.4 (2.6) | 326 (350) | 97 | 61 | 95 | 92 | 91 | 1:23.63 | 1:25.57 |
+| McLaren MP4/4 | 1988 | 685 (685) | 615 (540) | 2.2 (2.8) | 312 (320) | 100 | 56 | 92 | 88 | 84 | 1:27.20 | 1:31.04 |
+| Lotus 79 | 1978 | 500 (500) | 655 (580) | 2.7 (3.2) | 276 (290) | 86 | 44 | 83 | 81 | 76 | 1:33.02 | 1:41.76 |
+| Audi Sport Quattro S1 E2 | 1985 | 600 (600) | 1165 (1090) | 2.8 (3.1) | 227 (225) | 82 | 29 | 54 | 53 | 46 | 1:46.19 | 1:57.94 |
+| Lancia Delta HF Integrale Evoluzione | 1992 | 210 (210) | 1415 (1300) | 6.9 (5.7) | 230 (220) | 27 | 30 | 43 | 34 | 28 | 2:07.06 | 2:24.78 |
+| Porsche 917K | 1970 | 600 (600) | 875 (800) | 2.8 (3) | 337 (340) | 86 | 64 | 62 | 56 | 48 | 1:43.10 | 1:48.70 |
+| Ford GT40 Mk II | 1966 | 492 (492) | 1275 (1200) | 4.6 (4.2) | 297 (330) | 60 | 51 | 52 | 47 | 37 | 1:50.16 | 2:01.14 |
+| Mercedes-Benz CLK GTR | 1997 | 600 (600) | 1075 (1000) | 2.6 (3.4) | 317 (320) | 86 | 58 | 66 | 69 | 65 | 1:36.19 | 1:44.24 |
+| Peugeot 905 Evo 1 Bis | 1992 | 680 (680) | 825 (750) | 2.6 (2.8) | 322 (340) | 91 | 59 | 76 | 82 | 82 | 1:28.16 | 1:32.59 |
+| Porsche 956 | 1982 | 621 (620) | 915 (840) | 2.5 (3) | 335 (350) | 91 | 63 | 70 | 72 | 68 | 1:34.13 | 1:38.98 |
 
 ### Supercar e hypercar
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Ferrari F40 | 1987 | 478 (478) | 1325 (1100) | 3.5 (4.1) | 324 (324) | 69 | 60 | 43 | 34 | 29 | 1:57.33 | 2:04.96 |
-| McLaren F1 | 1992 | 627 (627) | 1275 (1140) | 3.9 (3.2) | 365 (372) | 69 | 73 | 48 | 32 | 28 | 1:57.09 | 2:02.30 |
-| Bugatti Veyron Super Sport | 2010 | 1200 (1200) | 1913 (1838) | 2.5 (2.5) | 418 (431) | 92 | 90 | 45 | 45 | 34 | 1:53.18 | 1:56.58 |
-| Koenigsegg Agera RS | 2015 | 1161 (1160) | 1545 (1395) | 3.1 (2.8) | 427 (447) | 85 | 93 | 54 | 54 | 44 | 1:44.85 | 1:46.54 |
-| Porsche 918 Spyder | 2013 | 888 (887) | 1749 (1674) | 2.4 (2.6) | 340 (345) | 91 | 65 | 51 | 53 | 42 | 1:49.34 | 1:52.69 |
-| Ferrari LaFerrari | 2013 | 964 (963) | 1555 (1255) | 3.0 (2.6) | 353 (350) | 85 | 69 | 50 | 52 | 43 | 1:45.28 | 1:48.86 |
-| Lamborghini Aventador SVJ | 2018 | 770 (770) | 1775 (1525) | 3.0 (2.8) | 352 (350) | 78 | 69 | 47 | 53 | 42 | 1:49.76 | 1:56.10 |
-| Mercedes-AMG One | 2022 | 1064 (1063) | 1770 (1695) | 2.3 (2.9) | 347 (352) | 93 | 67 | 50 | 55 | 46 | 1:46.86 | 1:49.39 |
-| Pagani Zonda Cinque | 2009 | 678 (678) | 1375 (1210) | 3.2 (3.4) | 344 (350) | 77 | 66 | 56 | 55 | 46 | 1:45.63 | 1:52.03 |
-| Rimac Nevera | 2021 | 1915 (1914) | 2375 (2150) | 2.3 (1.97) | 410 (412) | 100 | 87 | 45 | 49 | 42 | 1:44.38 | 1:47.09 |
+| Ferrari F40 | 1987 | 478 (478) | 1325 (1100) | 3.5 (4.1) | 324 (324) | 69 | 60 | 44 | 34 | 30 | 1:55.65 | 2:04.27 |
+| McLaren F1 | 1992 | 627 (627) | 1335 (1140) | 3.9 (3.4) | 366 (372) | 69 | 73 | 48 | 32 | 29 | 1:55.73 | 2:02.19 |
+| Bugatti Veyron Super Sport | 2010 | 1200 (1200) | 1913 (1838) | 2.5 (2.5) | 418 (431) | 92 | 90 | 46 | 45 | 35 | 1:51.28 | 1:55.82 |
+| Koenigsegg Agera RS | 2015 | 1176 (1176) | 1470 (1395) | 3.0 (3) | 428 (447) | 86 | 93 | 56 | 55 | 46 | 1:43.60 | 1:45.09 |
+| Porsche 918 Spyder | 2013 | 887 (887) | 1749 (1674) | 2.5 (2.6) | 340 (345) | 88 | 65 | 50 | 53 | 44 | 1:46.83 | 1:53.65 |
+| Ferrari LaFerrari | 2013 | 964 (963) | 1555 (1255) | 3.0 (2.6) | 353 (350) | 85 | 69 | 51 | 52 | 44 | 1:44.08 | 1:48.40 |
+| Lamborghini Aventador SVJ | 2018 | 770 (770) | 1775 (1525) | 3.0 (2.8) | 352 (350) | 78 | 69 | 46 | 53 | 44 | 1:48.00 | 1:55.36 |
+| Mercedes-AMG One | 2022 | 1064 (1063) | 1770 (1695) | 2.3 (2.9) | 347 (352) | 93 | 67 | 50 | 55 | 47 | 1:45.02 | 1:48.67 |
+| Pagani Zonda Cinque | 2009 | 678 (678) | 1375 (1210) | 3.3 (3.4) | 344 (350) | 76 | 66 | 57 | 55 | 47 | 1:44.30 | 1:51.38 |
+| Rimac Nevera | 2021 | 1915 (1914) | 2375 (2300) | 2.4 (1.97) | 410 (412) | 98 | 87 | 37 | 43 | 37 | 1:46.42 | 1:49.92 |
 
 ### Sportive stradali e GT
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 296 (296) | 69 | 51 | 44 | 52 | 46 | 1:49.52 | 1:58.46 |
-| Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 266 (265) | 45 | 41 | 36 | 33 | 28 | 2:03.78 | 2:16.80 |
-| Toyota Supra MK4 | 1993 | 330 (330) | 1585 (1490) | 5.7 (4.9) | 283 (285) | 43 | 47 | 36 | 31 | 29 | 2:02.27 | 2:14.48 |
-| Mazda RX-7 FD | 1992 | 280 (280) | 1355 (1280) | 5.4 (5.3) | 259 (255) | 44 | 39 | 38 | 31 | 29 | 2:02.75 | 2:15.07 |
-| Honda NSX | 1990 | 274 (274) | 1425 (1350) | 6.0 (5.7) | 273 (270) | 39 | 44 | 40 | 30 | 30 | 2:01.17 | 2:15.42 |
-| BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 239 (235) | 27 | 33 | 35 | 23 | 23 | 2:10.67 | 2:25.82 |
-| Dodge Viper GTS | 1996 | 450 (450) | 1635 (1560) | 5.2 (4.1) | 296 (298) | 51 | 51 | 33 | 30 | 29 | 2:00.62 | 2:10.32 |
-| Chevrolet Corvette C8 Z06 | 2023 | 670 (670) | 1735 (1560) | 3.5 (2.9) | 312 (312) | 72 | 56 | 42 | 41 | 36 | 1:53.17 | 2:00.37 |
-| Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.2 (5.9) | 200 (202) | 16 | 20 | 52 | 27 | 29 | 2:06.35 | 2:27.47 |
-| Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.5 (4.5) | 244 (250) | 51 | 34 | 48 | 37 | 35 | 1:56.75 | 2:11.89 |
+| Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 296 (296) | 69 | 51 | 44 | 52 | 47 | 1:48.30 | 1:58.03 |
+| Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
+| Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 36 | 31 | 29 | 2:02.00 | 2:15.66 |
+| Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 29 | 2:02.86 | 2:16.88 |
+| Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 42 | 30 | 29 | 2:02.83 | 2:16.56 |
+| BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.82 | 2:25.46 |
+| Dodge Viper GTS | 1996 | 456 (456) | 1635 (1560) | 4.7 (4.1) | 298 (298) | 55 | 51 | 35 | 31 | 29 | 1:58.62 | 2:09.47 |
+| Chevrolet Corvette C8 Z06 | 2023 | 679 (679) | 1735 (1560) | 3.5 (2.9) | 316 (312) | 70 | 57 | 43 | 41 | 36 | 1:52.22 | 2:01.52 |
+| Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.72 | 2:27.86 |
+| Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.5 (4.5) | 244 (250) | 51 | 34 | 48 | 37 | 35 | 1:56.77 | 2:11.94 |
 
 ### Muscle car e americane
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Shelby Mustang GT500 | 1967 | 302 (355) | 1675 (1750) | 7.6 (6.5) | 211 (212) | 27 | 24 | 21 | 13 | 14 | 2:15.87 | 2:28.80 |
-| Dodge Challenger SRT Hellcat Redeye | 2019 | 797 (797) | 2105 (2030) | 5.8 (3.6) | 326 (327) | 51 | 60 | 33 | 38 | 32 | 1:58.74 | 2:05.54 |
-| Chevrolet Camaro ZL1 1LE | 2018 | 650 (650) | 1825 (1750) | 4.5 (4) | 289 (290) | 59 | 49 | 44 | 45 | 40 | 1:50.80 | 2:00.58 |
-| Ford Mustang Boss 302 | 1969 | 247 (290) | 1545 (1400) | 7.7 (6.9) | 191 (190) | 14 | 17 | 23 | 13 | 14 | 2:17.52 | 2:32.37 |
-| Shelby Cobra 427 | 1965 | 361 (425) | 1135 (1060) | 6.2 (4.3) | 254 (265) | 43 | 37 | 29 | 17 | 15 | 2:10.62 | 2:20.16 |
+| Shelby Mustang GT500 | 1967 | 302 (355) | 1675 (1750) | 7.6 (6.5) | 211 (212) | 27 | 24 | 21 | 13 | 14 | 2:15.30 | 2:28.34 |
+| Dodge Challenger SRT Hellcat Redeye | 2019 | 808 (808) | 2105 (2030) | 5.3 (3.6) | 321 (327) | 54 | 59 | 35 | 39 | 32 | 1:56.98 | 2:04.53 |
+| Chevrolet Camaro ZL1 1LE | 2018 | 659 (659) | 1825 (1750) | 4.2 (4) | 311 (290) | 62 | 56 | 44 | 45 | 40 | 1:50.08 | 2:00.18 |
+| Ford Mustang Boss 302 | 1969 | 247 (290) | 1545 (1400) | 7.7 (6.9) | 191 (190) | 14 | 17 | 23 | 13 | 14 | 2:16.80 | 2:31.90 |
+| Shelby Cobra 427 | 1965 | 361 (425) | 1135 (1060) | 6.2 (4.3) | 254 (265) | 43 | 37 | 30 | 17 | 14 | 2:10.90 | 2:20.22 |
 
 ### Rally e fuoristrada
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Lancia Stratos HF | 1974 | 190 (190) | 1055 (980) | 6.3 (6.8) | 231 (232) | 31 | 30 | 41 | 23 | 23 | 2:10.38 | 2:25.41 |
-| Subaru Impreza 22B STI | 1998 | 280 (280) | 1345 (1270) | 5.0 (5) | 246 (248) | 44 | 35 | 40 | 35 | 28 | 2:04.34 | 2:17.79 |
-| Mitsubishi Lancer Evolution VI T.M.E. | 2000 | 280 (280) | 1435 (1360) | 5.1 (4.4) | 247 (245) | 43 | 35 | 39 | 35 | 28 | 2:05.09 | 2:18.69 |
-| Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3925 (3850) | 7.4 (5.8) | 156 (160) | 16 | 6 | 14 | 16 | 5 | 2:27.26 | 2:47.15 |
-| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1450) | 5.2 (4.9) | 213 (210) | 48 | 24 | 20 | 15 | 11 | 2:21.62 | 2:27.82 |
+| Lancia Stratos HF | 1974 | 190 (190) | 1055 (980) | 6.3 (6.8) | 231 (232) | 31 | 30 | 43 | 23 | 23 | 2:08.34 | 2:24.48 |
+| Subaru Impreza 22B STI | 1998 | 280 (280) | 1345 (1270) | 5.0 (5) | 246 (248) | 44 | 35 | 40 | 35 | 28 | 2:02.40 | 2:16.86 |
+| Mitsubishi Lancer Evolution VI T.M.E. | 2000 | 280 (280) | 1435 (1360) | 5.1 (4.4) | 247 (245) | 43 | 35 | 39 | 35 | 28 | 2:03.55 | 2:17.98 |
+| Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3925 (3850) | 7.3 (7.9) | 156 (160) | 16 | 6 | 10 | 16 | 4 | 2:26.72 | 2:46.85 |
+| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.2 (4.9) | 213 (210) | 48 | 24 | 20 | 15 | 11 | 2:18.29 | 2:26.53 |
 
 ### Storiche e fuori dagli schemi
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Jaguar E-Type Series 1 | 1961 | 226 (265) | 1305 (1230) | 7.4 (7) | 233 (241) | 23 | 31 | 25 | 16 | 14 | 2:16.83 | 2:31.87 |
-| Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.8 (6.1) | 284 (280) | 53 | 47 | 51 | 25 | 37 | 1:54.75 | 2:06.46 |
-| Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.7 (9) | 234 (235) | 22 | 31 | 20 | 12 | 15 | 2:16.75 | 2:32.05 |
-| Lamborghini Miura SV | 1971 | 385 (385) | 1320 (1245) | 4.7 (5.8) | 287 (290) | 54 | 48 | 38 | 24 | 21 | 2:04.13 | 2:13.97 |
-| De Tomaso Pantera | 1971 | 281 (330) | 1495 (1400) | 6.8 (5.9) | 255 (256) | 33 | 38 | 37 | 24 | 23 | 2:08.32 | 2:22.56 |
-| BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 67 | 65 | 58 | 1:41.28 | 1:51.23 |
-| Renault 5 Turbo 2 | 1983 | 160 (160) | 1045 (970) | 6.6 (7) | 202 (200) | 22 | 21 | 47 | 21 | 21 | 2:13.18 | 2:30.64 |
-| Mini Cooper S | 1965 | 76 (76) | 710 (635) | 10.2 (11.5) | 156 (157) | 6 | 6 | 42 | 17 | 13 | 2:25.12 | 2:50.96 |
-| Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.1 (9) | 183 (182) | 9 | 15 | 43 | 25 | 21 | 2:17.92 | 2:40.05 |
-| Tesla Model S Plaid | 2021 | 1021 (1020) | 2235 (2160) | 2.5 (2.1) | 321 (322) | 91 | 59 | 39 | 41 | 34 | 1:51.81 | 1:56.91 |
+| Jaguar E-Type Series 1 | 1961 | 226 (265) | 1305 (1230) | 7.6 (7) | 221 (241) | 24 | 27 | 24 | 16 | 14 | 2:16.94 | 2:32.66 |
+| Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.8 (6.1) | 283 (280) | 53 | 47 | 46 | 25 | 32 | 1:56.77 | 2:08.42 |
+| Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.7 (9) | 234 (235) | 22 | 31 | 20 | 12 | 15 | 2:17.66 | 2:33.94 |
+| Lamborghini Miura SV | 1971 | 385 (385) | 1368 (1245) | 4.8 (5.8) | 287 (290) | 52 | 48 | 36 | 24 | 22 | 2:01.82 | 2:13.39 |
+| De Tomaso Pantera | 1971 | 281 (330) | 1495 (1400) | 6.8 (5.9) | 255 (256) | 33 | 38 | 37 | 24 | 24 | 2:06.83 | 2:21.90 |
+| BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
+| Renault 5 Turbo 2 | 1983 | 160 (160) | 1045 (970) | 6.6 (7) | 202 (200) | 22 | 21 | 47 | 21 | 20 | 2:11.30 | 2:29.78 |
+| Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.1 (11.5) | 157 (157) | 6 | 6 | 42 | 17 | 13 | 2:24.93 | 2:50.58 |
+| Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.1 (9) | 183 (182) | 9 | 15 | 43 | 25 | 21 | 2:17.92 | 2:40.08 |
+| Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.4 (2.1) | 321 (322) | 91 | 59 | 38 | 41 | 36 | 1:49.06 | 1:55.73 |

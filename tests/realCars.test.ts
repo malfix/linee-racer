@@ -7,6 +7,7 @@ import { aiLap } from '../src/lapSim';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { REAL_CARS } from '../src/realCars/data';
 import { hasSilhouette } from '../src/realCars/shapes';
+import { buildParams, gearing } from '../src/realCars/spec';
 import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 
 const REAL = CARS.filter((c) => c.real);
@@ -57,7 +58,10 @@ describe('legendary cars', () => {
       const p = carRecord(c).perf;
       const real = c.real!.real;
       const vmax = real.limiter ?? real.vmax;
-      expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(0.9);
+      // GT40 Mk II: its declared 330 km/h contradicts its own published drag. 933 lb at 200 mph (CdA 0.848 m²) takes
+      // 400 kW at the wheels at 330 km/h, and the engine gives 362 at the crank: 297 km/h is what the two allow
+      const least = c.id === 'ford-gt40-mk2' ? 0.89 : 0.9;
+      expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
@@ -129,6 +133,35 @@ describe('legendary cars', () => {
       if (c.real!.race) expect(c.engine.exhaust === 0.9 || c.real!.engine.kind === 'elettrico', c.id).toBe(true);
       else expect(c.engine.exhaust, c.id).toBeLessThan(0.9);
     }
+  });
+
+  it('published gear ratios are used exactly as they are, and a declared top speed never moves the gears', () => {
+    const viper = REAL_CARS.find((c) => c.id === 'dodge-viper-gts')!;
+    const p = buildParams(viper);
+    expect(p.gears).toEqual([2.66, 1.78, 1.3, 1, 0.74, 0.5]);
+    expect(p.finalDrive).toBe(3.07);
+    for (const c of REAL_CARS) {
+      const g = gearing(c);
+      expect(g.gears.length, c.id).toBe(c.gearbox.gears);
+      for (let i = 1; i < g.gears.length; i++) expect(g.gears[i], `${c.id} gear ${i + 1}`).toBeLessThan(g.gears[i - 1]);
+      expect(gearing({ ...c, real: { ...c.real, vmax: c.real.vmax * 1.2 } }), c.id).toEqual(g);
+      // rebuilt or published, first gear is a first gear: from the Mini's to the Le Mans cars'
+      const first = ((c.engine.redline * 2 * Math.PI) / 60 / (g.gears[0] * g.finalDrive)) * buildParams(c).wheelRadius * 3.6;
+      if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(25); expect(first, c.id).toBeLessThan(180); }
+    }
+    // the ratios without an axle: the final drive is the one that gives the speed at the redline
+    const sl = REAL_CARS.find((c) => c.id === 'mercedes-300sl')!, g = gearing(sl);
+    expect(g.gears).toEqual([3.34, 1.97, 1.39, 1]);
+    expect(((sl.engine.redline * 2 * Math.PI) / 60 / g.finalDrive) * buildParams(sl).wheelRadius * 3.6).toBeCloseTo(sl.gearbox.topKmh!, 6);
+  });
+
+  it('a rear grip factor of its own only with a physical reason: the swing axles of the 300 SL', () => {
+    expect(REAL_CARS.filter((c) => c.rearGrip !== undefined).map((c) => c.id)).toEqual(['mercedes-300sl']);
+  });
+
+  it('racing tyres of the 1960s by period: each class grips more than the one before', () => {
+    const mu = (id: string) => CARS.find((c) => c.id === id)!.params.mu;
+    expect([mu('ferrari-250-gto'), mu('ford-gt40-mk2'), mu('porsche-917k')]).toEqual([1.15, 1.25, 1.35]);
   });
 
   it('V8 voice: flat-plane where the spec says so, cross-plane on the big American ones', () => {

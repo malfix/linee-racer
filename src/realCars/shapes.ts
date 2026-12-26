@@ -321,8 +321,8 @@ export function realShape(s: RealCarSpec): CarShape {
     style: s.category,
     openWheel: !!s.openWheel,
     wheels: { rF: ws.rF, rR: ws.rR, wF: ws.wF, wR: ws.wR },
-    // 6x6: the physics rear axle is the middle of the two real ones (±0.675 m)
-    extraAxles: sixWheel ? [-d.wheelbase / 2 - 0.675, -d.wheelbase / 2 + 0.675] : undefined,
+    // 6x6: the physics rear axle is the middle of the two real ones (1.10 m apart)
+    extraAxles: sixWheel ? [-d.wheelbase / 2 - 0.55, -d.wheelbase / 2 + 0.55] : undefined,
     hideRearAxle: sixWheel,
     length: d.length,
     height: d.height,
