@@ -142,6 +142,10 @@ l'auto, e una sezione per ogni punto degli archi; le linee si posano su di essa.
 basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
 state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
+`ferrari-laferrari.ts` usa la stessa griglia, con più punti per i fianchi scavati. Qui le posizioni
+vengono da sei fotografie risolte insieme: la stessa parte vista in due o tre dà il punto nello spazio,
+con uno scarto di 1-3 cm.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

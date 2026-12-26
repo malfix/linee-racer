@@ -64,7 +64,7 @@ function row(z: number, low: number): V3[] {
   return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - (low < ry ? 0.012 : 0), low]] as P2[]).map(([x, y]): V3 => [x, y, back(x)]);
 }
 
-const joined = (rows: V3[][]): Mesh => {
+export const joined = (rows: V3[][]): Mesh => {
   const n = rows[0].length, t: Mesh['t'] = [];
   for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j + 1 < n; j++) {
     const a = i * n + j, c = a + n;
@@ -74,7 +74,7 @@ const joined = (rows: V3[][]): Mesh => {
 };
 
 /** the point of a surface seen along an axis (0 from the side, 1 from above, 2 from the front), a hair in front of it */
-function touch(m: Mesh, axis: 0 | 1 | 2, a: number, b: number): V3 | null {
+export function touch(m: Mesh, axis: 0 | 1 | 2, a: number, b: number): V3 | null {
   const [u, v] = [0, 1, 2].filter((i) => i !== axis);
   let best = -Infinity;
   for (const [i, j, l] of m.t) {
@@ -90,7 +90,7 @@ function touch(m: Mesh, axis: 0 | 1 | 2, a: number, b: number): V3 | null {
   return out;
 }
 
-const circle = (x: number, y: number, z: number, r: number, n = 12): V3[] =>
+export const circle = (x: number, y: number, z: number, r: number, n = 12): V3[] =>
   Array.from({ length: n }, (_, i): V3 => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI), z]);
 
 export function ferrariF40(): CarDrawing {
