@@ -146,6 +146,10 @@ state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto d
 vengono da sei fotografie risolte insieme: la stessa parte vista in due o tre dà il punto nello spazio,
 con uno scarto di 1-3 cm.
 
+`mclaren-f1.ts` usa la stessa griglia. Le posizioni vengono da sette fotografie: una quarantina di
+punti segnati su ognuna e risolti insieme alle posizioni delle fotocamere, con le ruote a dare la
+scala; lo scarto è di 2-3 cm.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

@@ -41,7 +41,7 @@ const BODY: Place[] = [
 ];
 const WHEELS = [{ z: AXLE, y: 0.3, r: 0.347, top: 0.335 }, { z: -AXLE, y: 0.32, r: 0.367, top: 0.355 }];
 
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 function place(z: number): Place {
   const i = Math.max(1, BODY.findIndex((p) => p[0] <= z + 1e-9)), a = BODY[i - 1], b = BODY[i], t = (a[0] - z) / (a[0] - b[0]);
   return a.map((v, k) => mix(v, b[k], t)) as Place;
