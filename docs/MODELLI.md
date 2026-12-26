@@ -232,6 +232,10 @@ le ruote a dare la scala), con uno scarto di 1-3 cm.
 sono superfici a griglia. Le posizioni vengono da otto fotografie risolte insieme, con uno scarto di
 2-4 cm. Lo scarico non c'è: l'auto vera lo ha solo a sinistra, e un disegno è uguale sui due lati.
 
+`dodge-challenger-redeye.ts` è a mano come la Shelby (`shelby-gt500-1967.ts`, di cui usa le superfici a file di
+punti): misure pubblicate della carrozzeria stretta, e le posizioni lungo l'auto lette su una fotografia di fianco
+presa da lontano, messa in scala sul passo.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
