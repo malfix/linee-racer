@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Cinque auto (Mini Cooper S, Ferrari Testarossa, Ferrari 550 Maranello, Ferrari 250 GTO e Ferrari F2004) hanno un **modello a linee**: un
+Sei auto (Mini Cooper S, Ferrari Testarossa, Ferrari 348 TB, Ferrari 550 Maranello, Ferrari 250 GTO e Ferrari F2004) hanno un **modello a linee**: un
 disegno tecnico in tre dimensioni, un file per auto in `src/data/carLines/`.
 Le altre 49 tengono la forma di `src/realCars/shapes.ts`. Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
@@ -38,7 +38,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `550`, `250gto`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -55,7 +55,8 @@ si leggono le coordinate per la ricetta.
 4. Le linee vengono dalla **ricetta** dell'auto (`mini-cooper-s.ts`): `outline` è
    il contorno di un materiale in una vista, `trace` segue uno spigolo passando
    per i punti dati, `laid` posa una linea sulla superficie; `rim`
-   dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
+   dice che la linea è il bordo dei passaruota (una sola linea, o una per arco), e la
+   superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
 
 Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-maranello.ts`, `ferrari-250-gto.ts`):
@@ -75,6 +76,10 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
 - `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
+- `patch`: pezzi piani aggiunti su entrambi i lati, per chiudere un'apertura troppo larga
+  per `fill` (i vani dei fari a scomparsa, che nel modello della 348 sono alzati).
+- `heightOf`: dove si misura l'altezza, se la parte che dà la larghezza non arriva al tetto
+  (carrozzeria e specchietti in un pezzo solo).
 - `free`: una linea messa dove dicono i suoi punti, per ciò che sporge dalla
   superficie (gli scarichi).
 - `turned`: gira il modello, se guarda all'indietro.

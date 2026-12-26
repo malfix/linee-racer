@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mirrored, plug, reshaped, splitParts, toRim, turned } from '../tools/carLines/fromModel';
+import { fitToCar, mirrored, patched, plug, reshaped, splitParts, toRim, turned } from '../tools/carLines/fromModel';
 import { readGltf } from '../tools/carLines/gltf';
 import { View, type V3 } from '../tools/carLines/views';
 import { wheelLines } from '../src/render/wheelLines';
@@ -76,6 +76,29 @@ describe('wire wheels', () => {
     const side = ([a, b]: V3[]): number => Math.sign(Math.round((a[1] * b[2] - a[2] * b[1]) * 1e6));
     expect(plain.filter((l) => l.length === 2).every((l) => side(l) === 0)).toBe(true);
     expect(spokes.slice(0, 4).map(side)).toEqual([-1, 1, -1, 1]);
+  });
+});
+
+describe('car lines tool: a model with an opening, or with its mirrors on the body', () => {
+  it('a flat piece is added on both sides, under its own name; the model itself is left as it was', () => {
+    const s = readGltf(scene, bin);
+    const r = patched(s, [{ as: 'lid', corners: [[0.4, 0.5, 2], [0.7, 0.5, 2], [0.7, 0.6, 1.8], [0.4, 0.6, 1.8]] }]);
+    expect([...r.mat].map((m) => r.names[m])).toEqual(['paint', 'lid', 'lid', 'lid', 'lid']);
+    expect([...r.pos.subarray(0, 9)]).toEqual([...s.pos]);
+    const x = [...r.pos.subarray(9)].filter((_, i) => i % 3 === 0);
+    expect(Math.max(...x)).toBeCloseTo(0.7);
+    expect(Math.min(...x)).toBeCloseTo(-0.7);
+    expect(s.names).toEqual(['paint']);
+  });
+  it('the height can be measured on another part than the width', () => {
+    // sills 1.8 wide and low, a roof 1.2 high and 2.2 wide with its mirrors, tyres from the ground up
+    const box = (w: number, y0: number, y1: number, z0: number, z1: number): number[] => [-w, y0, z0, w, y0, z1, w, y1, z1];
+    const s = {
+      pos: Float32Array.from([...box(0.9, 0.2, 0.5, -2, 2), ...box(1.1, 0.5, 1.2, -1, 1), ...box(0.9, 0, 0.6, 1, 1.6), ...box(0.9, 0, 0.6, -1.6, -1)]),
+      mat: Uint16Array.of(0, 1, 2, 2), names: ['sill', 'roof', 'tyre'],
+    };
+    const { fit } = fitToCar(s, { widthOf: /sill/, heightOf: /roof/, tyres: /tyre/, discard: /^$/ }, { length: 4, width: 1.8, height: 1.2, wheelbase: 2.6 });
+    for (const k of fit.scale) expect(k).toBeCloseTo(1);
   });
 });
 

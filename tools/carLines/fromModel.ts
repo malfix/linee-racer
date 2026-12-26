@@ -18,6 +18,8 @@ export interface Recipe {
   byPart?: boolean;
   /** pieces the model does not name: the triangles of `of` whose middle is in this box of the car's frame (m, x on either side) get the name `as` */
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
+  /** flat pieces added to the model, on both sides, to close an opening too wide to `fill`: corners in the car's frame, in order round the edge */
+  patch?: { as: string; corners: V3[] }[];
   /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
   fromRight?: boolean;
   /** the model looks towards -z: turn it round before anything else */
@@ -32,6 +34,8 @@ export interface Recipe {
   widthOf: RegExp;
   /** measure the width only below this share of the height: for mirrors that are one mesh with the body */
   widthBelow?: number;
+  /** materials measured for the height, when those of the width do not reach the roof */
+  heightOf?: RegExp;
   /** materials of the tyres: they say where the axles and the ground are */
   tyres: RegExp;
   /** parts with a surface of their own instead of being melted into the body: bumpers, mirrors */
@@ -64,11 +68,12 @@ export interface Dims { length: number; width: number; height: number; wheelbase
 export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
 
 /** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
-export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'heightOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
   const tyres = bounds(pick(s, r.tyres).pos);
   const paint = pick(s, r.widthOf).pos, all = bounds(s.pos), body = bounds(paint);
+  const roof = r.heightOf ? bounds(pick(s, r.heightOf).pos).hi[1] : body.hi[1];
   if (r.widthBelow !== undefined) {
-    const top = tyres.lo[1] + (body.hi[1] - tyres.lo[1]) * r.widthBelow;
+    const top = tyres.lo[1] + (roof - tyres.lo[1]) * r.widthBelow;
     const low = paint.filter((_, i) => paint[i - (i % 3) + 1] < top);
     [body.lo[0], body.hi[0]] = [bounds(low).lo[0], bounds(low).hi[0]];
   }
@@ -82,7 +87,7 @@ export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'ty
   };
   const zF = zs(true), zR = zs(false), ground = tyres.lo[1];
   // the wheelbase decides the scale along the car: the wheels must sit in their arches
-  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (body.hi[1] - ground), d.length / (all.hi[2] - all.lo[2])];
+  const scale: V3 = [d.width / (body.hi[0] - body.lo[0]), d.height / (roof - ground), d.length / (all.hi[2] - all.lo[2])];
   const uniform = (scale[1] + scale[2]) / 2;
   const x0 = (body.lo[0] + body.hi[0]) / 2, z0 = (zF + zR) / 2;
   const wb = (zF - zR) * scale[2];
@@ -124,6 +129,20 @@ export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
 /** half a turn on the spot: a model that looks backwards looks towards +z, as the tool expects */
 export function turned(s: Soup): Soup {
   return { ...s, pos: s.pos.map((v, i) => (i % 3 === 1 ? v : -v)) };
+}
+
+/** add the recipe's flat pieces, one on each side */
+export function patched(s: Soup, pieces: NonNullable<Recipe['patch']>): Soup {
+  const pos = [...s.pos], mat = [...s.mat], names = [...s.names];
+  for (const { as, corners } of pieces) {
+    let id = names.indexOf(as);
+    if (id < 0) id = names.push(as) - 1;
+    for (const side of [1, -1]) for (let i = 2; i < corners.length; i++) {
+      for (const p of [corners[0], corners[i - 1], corners[i]]) pos.push(p[0] * side, p[1], p[2]);
+      mat.push(id);
+    }
+  }
+  return { pos: Float32Array.from(pos), mat: Uint16Array.from(mat), names };
 }
 
 /** the car seen in a mirror: left and right change places, the triangles keep facing outwards */
@@ -305,8 +324,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     }
     return 'body';
   };
-  const rim = r.lines.find((l) => l.kind === 'trace' && l.rim);
-  if (rim?.kind === 'trace') toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
+  for (const rim of r.lines) if (rim.kind === 'trace' && rim.rim) toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {
