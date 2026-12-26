@@ -145,6 +145,12 @@ su quella pista.
   Volkswagen (il disegno a linee usa questi ultimi), e anche la carreggiata (1,37 m) è da rivedere.
   Lasciati così apposta fino alla prossima revisione dei dati: la fisica li legge, e i tempi sul giro
   cambierebbero.
+- **Ford Mustang Boss 302**: la scheda dell'auto ha una carreggiata di 1,48 m; quella di omologazione
+  (FIA 1562) dà 1,549 davanti e 1,519 dietro. Rimandato apposta alla stessa revisione dei dati.
+- **Shelby GT500**: la scheda dice 4,775 x 1,844 x 1,303 m, contro i 4,74 x 1,80 x 1,31 pubblicati e usati
+  come riferimento dal disegno a linee. Rimandato apposta alla stessa revisione.
+- **Porsche 959 Paris-Dakar**: gomme (235/85 R16, più alte di quelle che si vedono nelle fotografie
+  del 1986), passo (2,30 m) e altezza (1,50 m) sono da rivedere. Rimandato apposta alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 
