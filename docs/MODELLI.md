@@ -18,7 +18,7 @@ menu.
 - **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
   Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
 - **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
-- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo). Posizione e misure vengono dalla fisica.
+- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio). Posizione e misure vengono dalla fisica.
 
 Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
 passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
@@ -104,6 +104,10 @@ unico. Il modello non serve per rifare il file. Le misure sono state controllate
 sui volumi del regolamento tecnico FIA 2022 e sulle foto dell'auto; le correzioni
 sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 5,60 m (il regolamento non lascia superare 5,63) e 1,05 m senza la telecamera.
+
+`ferrari-f40.ts` è una carrozzeria chiusa disegnata a mano: una griglia di sezioni, con il bordo
+basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
+state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
 `land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
