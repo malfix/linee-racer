@@ -182,6 +182,10 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`lamborghini-miura-sv.ts` usa la griglia di `mclaren-f1.ts`: quaranta punti segnati su sei fotografie e
+risolti insieme alle posizioni delle fotocamere, con uno scarto di 1-4 cm. Il disegno è stato poi sovrapposto alle
+stesse fotografie. Le stecche nere sul motore sono sei strisce con una superficie propria.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
