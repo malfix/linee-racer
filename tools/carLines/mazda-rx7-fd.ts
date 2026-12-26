@@ -19,13 +19,22 @@ const noPlate = ([x, y, z]: V3): V3 => {
 /** the slim clear lens of the 1992 nose: the model has the tall lamps of 1999 */
 const LENS: P2[] = [[0.468, 0.482], [0.5, 0.505], [0.57, 0.52], [0.66, 0.525], [0.724, 0.52], [0.738, 0.5], [0.724, 0.468], [0.66, 0.45], [0.56, 0.446], [0.49, 0.456]];
 /** the two round red lamps of each side of the tail, behind the dark band */
-const TAIL = [0.485, 0.6], TAIL_Y = 0.712, TAIL_R = 0.045;
+const TAIL = [0.508, 0.636], TAIL_Y = 0.718, TAIL_R = 0.053;
 
 /** the mirror, redrawn with few faces: edge of its glass, edge of its front, from below on the inside round to above; then the arm */
 const GLASS: V3[] = [[0.845, 0.83, 0.15], [0.95, 0.835, 0.05], [0.985, 0.855, 0.035], [0.985, 0.9, 0.035], [0.94, 0.918, 0.055], [0.85, 0.91, 0.145]];
 const FRONT: V3[] = [[0.83, 0.835, 0.24], [0.93, 0.84, 0.15], [0.995, 0.86, 0.085], [0.99, 0.89, 0.085], [0.92, 0.905, 0.15], [0.84, 0.895, 0.22]];
 const ARM: V3[] = [[0.76, 0.77, 0.215], [0.775, 0.77, 0.285], [0.84, 0.87, 0.235], [0.845, 0.86, 0.155]];
 const MIRROR: V3[][] = [[...GLASS].reverse(), FRONT, ...GLASS.map((p, i) => [p, GLASS[(i + 1) % 6], FRONT[(i + 1) % 6], FRONT[i]]), ARM];
+
+/** the rear wing, redrawn with few flat faces: the outline of a pod from the side and the section of the blade, both as height and distance forward */
+const POD: P2[] = [[0.855, -1.66], [0.985, -1.795], [1, -1.86], [0.99, -2.045], [0.94, -2.035], [0.81, -1.94], [0.8, -1.7]];
+const BLADE: P2[] = [[0.94, -1.885], [0.972, -1.94], [0.976, -2.05], [0.936, -2.005]];
+/** a pod leans outwards as it rises */
+const podSide = (x: number): V3[] => POD.map(([y, z]) => [x + 0.15 * (y - 0.9), y, z]);
+const between = (a: V3[], b: V3[]): V3[][] => a.map((p, i) => [p, a[(i + 1) % a.length], b[(i + 1) % a.length], b[i]]);
+const across = (x: number): V3[] => BLADE.map(([y, z]) => [x, y, z]);
+const WING: V3[][] = [podSide(0.65).reverse(), podSide(0.59), ...between(podSide(0.65), podSide(0.59)), ...between(across(0.595), across(0))];
 
 /**
  * Mazda RX-7 FD of 1992, from the model by wallon. The model wears the nose of
@@ -41,12 +50,12 @@ export const RX7: Recipe = {
   },
   byPart: true,
   shape: noPlate,
-  patch: MIRROR.map((corners) => ({ as: 'mirrors', corners })),
-  // out: wheels, exhausts, interior, intercooler, washers, mirrors
-  discard: /wheel|Cube\.00[1-7]\/|Cylinder|Torus|intercooler|Plane\.038/,
+  patch: [...MIRROR.map((corners) => ({ as: 'mirrors', corners })), ...WING.map((corners) => ({ as: 'wing', corners }))],
+  // out: wheels, exhausts, interior, intercooler, washers, mirrors, wing
+  discard: /wheel|Cube(\.00[1-7])?\/|Cylinder|Torus|intercooler|Plane\.038/,
   widthOf: /^Plane.*Car_body$/,
   tyres: /wheel\/wheel/,
-  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 40 }, { of: /^Cube\//, tone: 'body', triangles: 54, weld: 0.004 }],
+  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 40 }, { of: /^wing$/, tone: 'body', triangles: 60 }],
   bodyTriangles: 290,
   // wide enough to close the mouth and the side intakes of the 1999 nose, and the recess of the plate
   fill: { side: 0.055, front: 0.09, rear: 0.1, top: 0.06 },
@@ -68,13 +77,13 @@ export const RX7: Recipe = {
     // bonnet, lids of the pop-up lamps
     { kind: 'laid', view: 'top', through: [[0.676, 1.517], [0.678, 1.1], [0.676, 0.707], [0.666, 0.543]], rank: 2 },
     { kind: 'laid', view: 'top', through: [[0.472, 1.817], [0.246, 1.872], [0, 1.891]], rank: 1 },
-    { kind: 'laid', view: 'top', through: [[0.472, 1.817], [0.478, 1.6], [0.484, 1.555], [0.502, 1.537], [0.6, 1.526], [0.726, 1.521], [0.75, 1.535], [0.754, 1.575], [0.722, 1.735], [0.7, 1.782], [0.666, 1.817], [0.6, 1.838], [0.516, 1.843], [0.472, 1.817]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0.472, 1.817], [0.468, 1.62], [0.48, 1.55], [0.512, 1.502], [0.565, 1.477], [0.63, 1.472], [0.695, 1.488], [0.738, 1.525], [0.752, 1.585], [0.722, 1.735], [0.7, 1.782], [0.666, 1.817], [0.6, 1.838], [0.516, 1.843], [0.472, 1.817]], rank: 1 },
     // nose of 1992: slim lens, wide low mouth, a small duct under each lens, dark lip
     { kind: 'laid', view: 'front', through: shut(LENS), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.4], [0.2, 0.396], [0.36, 0.38], [0.41, 0.35], [0.43, 0.315], [0.41, 0.288], [0.2, 0.272], [0, 0.268]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: shut([[0.53, 0.352], [0.69, 0.362], [0.705, 0.34], [0.69, 0.296], [0.56, 0.29], [0.535, 0.31]]), rank: 1, filled: true },
-    { kind: 'laid', view: 'front', through: [[0, 0.222], [0.3, 0.226], [0.566, 0.244], [0.7, 0.254], [0.81, 0.26]], rank: 1, tone: 'trim', filled: true },
-    { kind: 'laid', view: 'side', through: [[1.585, 0.258], [1.7, 0.252], [1.85, 0.234], [1.95, 0.222]], rank: 1, tone: 'trim', filled: true },
+    { kind: 'laid', view: 'front', through: [[0, 0.222], [0.3, 0.225], [0.51, 0.232]], rank: 1, tone: 'trim', filled: true },
+    { kind: 'laid', view: 'side', through: [[1.585, 0.258], [1.75, 0.257], [1.86, 0.25], [1.95, 0.232]], rank: 1, tone: 'trim', filled: true },
     { kind: 'laid', view: 'side', through: [[1.6, 0.15], [1.75, 0.152], [1.9, 0.164], [2, 0.17]], rank: 1, filled: true },
     { kind: 'free', through: [...GLASS, GLASS[0]], rank: 2 },
     // tail: the dark band with the lamps in it, bumper, plate. The exhaust (on the right) and the fuel flap (on the left) are not drawn: a drawing is the same on both sides
@@ -84,11 +93,10 @@ export const RX7: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.315], [0.246, 0.324], [0.486, 0.33], [0.656, 0.31], [0.74, 0.29]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.501], [0.2, 0.501], [0.2, 0.362], [0, 0.362]], rank: 2, filled: true },
     { kind: 'laid', view: 'rear', through: shut([[0.462, 0.514], [0.6, 0.512], [0.65, 0.5], [0.668, 0.482], [0.64, 0.462], [0.464, 0.458]]), rank: 2, filled: true },
-    // wing: the two pods and the blade between them
-    { kind: 'free', through: [[0.638, 0.868, -1.659], [0.644, 0.925, -1.723], [0.645, 0.98, -1.795], [0.645, 0.995, -1.852], [0.645, 0.995, -1.995], [0.645, 0.97, -2.042], [0.645, 0.94, -2.027], [0.645, 0.835, -1.948]], rank: 1 },
-    { kind: 'laid', view: 'top', of: /^Cube\//, through: [[0, -1.889], [0.3, -1.884], [0.594, -1.876]], rank: 1 },
-    { kind: 'laid', view: 'top', of: /^Cube\//, through: [[0, -2.04], [0.3, -2.036], [0.594, -2.022]], rank: 1 },
-    { kind: 'laid', view: 'rear', of: /^Cube\//, through: [[0, 0.94], [0.3, 0.94], [0.585, 0.94]], rank: 2 },
+    // wing: the two pods and the edges of the blade between them
+    { kind: 'free', through: [...podSide(0.653).slice(0, 6), podSide(0.653)[0]], rank: 1 },
+    { kind: 'free', through: [across(0)[1], across(0.6)[1]].map(([x, y, z]): V3 => [x, y + 0.003, z]), rank: 1 },
+    { kind: 'free', through: [across(0)[2], across(0.6)[2]].map(([x, y, z]): V3 => [x, y + 0.003, z - 0.002]), rank: 1 },
   ],
   lamps: { head: [LENS], tail: TAIL.map((x) => round(x, TAIL_Y, TAIL_R * 0.7, 10)), reverse: [[[0.466, 0.508], [0.54, 0.508], [0.54, 0.464], [0.468, 0.464]]] },
 };

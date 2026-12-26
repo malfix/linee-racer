@@ -93,7 +93,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 
 `mazda-rx7-fd.ts`: il modello ha il muso del 1999, ruote larghe e una targa. Il muso si
 chiude con `fill` e si ridisegna com'era nel 1992 (lente sottile, bocca larga e bassa) sulla
-base di fotografie; la targa rientra con `shape`.
+base di fotografie; la targa rientra con `shape`, specchietti e alettone sono rifatti a facce piane con `patch`.
 
 ## A mano (`tools/carLines/build.ts`)
 
