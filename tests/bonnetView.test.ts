@@ -236,6 +236,25 @@ describe('what of the car is drawn', () => {
     });
   });
 
+  it.each(['lamborghini-aventador-svj', 'porsche-917k', 'alpine-a110', 'ferrari-f40', 'mercedes-300sl'])('%s: at night no line of the front is bright enough to glow, whatever light falls on it', (id) => {
+    const entry = CARS.find((c) => c.id === id)!;
+    for (const color of [entry.color, undefined]) for (const lines of [drawing(id), null]) {
+      const model = new LoftCarModel(new Car(entry.params), entry.shape, { color, night: true, lines });
+      model.setShellVisible(false);
+      const { front } = model as unknown as { front: { group: THREE.Group } };
+      let most = 0;
+      front.group.traverse((o) => {
+        if (!(o instanceof THREE.LineSegments)) return;
+        const m = o.material as THREE.LineBasicMaterial;
+        expect(m.userData.light).toEqual({ emissive: true }); // the headlights leave it alone
+        const c = m.vertexColors ? (o.geometry.attributes.color.array as Float32Array) : [1, 1, 1];
+        for (let i = 0; i < c.length; i += 3) most = Math.max(most, 0.2126 * c[i] * m.color.r + 0.7152 * c[i + 1] * m.color.g + 0.0722 * c[i + 2] * m.color.b);
+      });
+      expect(most).toBeGreaterThan(0.03);
+      expect(most).toBeLessThan(0.1); // the threshold of the glow (src/race/stage.ts)
+    }
+  });
+
   it('while the camera is still on its way down, or somewhere else, the car is whole', () => {
     const { chase, camera, car } = seated('ferrari-f40', true);
     expect(chase.inside).toBe(true);

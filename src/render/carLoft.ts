@@ -35,9 +35,14 @@ import { mirrored, REFLECTIONS } from './nightLight';
 const STATIONS = 64;
 /** least brightness of a car's lines at night, whatever lights them */
 const CAR_NIGHT_FLOOR = 0.42;
-/** the front of a car in the bonnet view is never brighter than this: its lines crowd at the edge of the nose, and a white car would glow over the road by day; at night, when everything glows, less */
+/**
+ * The front of a car in the bonnet view is never brighter than this: its lines crowd at the edge of the nose, and a
+ * white car would glow over the road by day. At night less, and whatever the headlights do: the middle of the nose is
+ * ahead of the lamps, and with their light on it a green or a pale one glowed brighter than the road. Under the least
+ * light of the night (CAR_NIGHT_FLOOR) this stays below the 0.1 at which the glow begins (src/race/stage.ts).
+ */
 const FRONT_LIGHT = 0.65;
-const FRONT_LIGHT_NIGHT = 0.35;
+const FRONT_LIGHT_NIGHT = 0.23;
 /**
  * In the bonnet view the front leans on its springs by about this much at most, up, down or to a side (radians). The eye
  * follows the road and not the springs: when a car leaps over a crest its nose would fall out of the picture for
@@ -605,6 +610,11 @@ export class LoftCarModel {
       return out;
     };
     const ink = this.skin.lines.material as THREE.LineBasicMaterial;
+    // its own material: at night it keeps one light, and the colour of the plain drawing is held in it
+    const frontInk = new THREE.LineBasicMaterial({ vertexColors: ink.vertexColors });
+    if (!ink.vertexColors) frontInk.color.fromArray(soft(ink.color.toArray()));
+    if (this.night) frontInk.color.multiplyScalar(CAR_NIGHT_FLOOR);
+    frontInk.userData.light = { emissive: true };
     const pos: number[] = [], color: number[] = [], solid: { pos: number[]; index: number[] } = { pos: [], index: [] };
     const add = (p: ArrayLike<number>, c: ArrayLike<number> | null): void => {
       const s = clipSegments(p, cut, c);
@@ -642,8 +652,8 @@ export class LoftCarModel {
       solid.pos.push(ax, ay, az, bx, by, bz, ax, ay, back, bx, by, back);
       solid.index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
     }
-    const sil = new SilhouetteMesh(geometry(s.pos, s.index), ink, this.skin.tint ? soft(s.tint) : null);
-    const lines = new THREE.LineSegments(geometry(pos), ink);
+    const sil = new SilhouetteMesh(geometry(s.pos, s.index), frontInk, this.skin.tint ? soft(s.tint) : null);
+    const lines = new THREE.LineSegments(geometry(pos), frontInk);
     if (ink.vertexColors) lines.geometry.setAttribute('color', new THREE.BufferAttribute(soft(color), 3));
     const group = new THREE.Group();
     group.add(sil.mesh, sil.lines, lines);
