@@ -33,6 +33,8 @@ const FREE_IDS = [
   'mini-cooper-s', 'mercedes-g63-6x6', 'vw-golf-gti-mk1', 'mustang-boss-302', 'porsche-959-dakar',
   'mercedes-300sl', 'jaguar-e-type', 'shelby-gt500-1967', 'renault-5-turbo-2', 'bmw-m3-e30',
 ];
+/** whether a car is open from the start */
+export const isFreeCar = (id: string): boolean => FREE_IDS.includes(id);
 
 /** a car never costs more than this (points) */
 const TOP_COST = 15;
@@ -42,7 +44,7 @@ const WHOLE_GARAGE = 880;
 /**
  * Points that open one more car. The whole garage asks for about the same
  * driving however many cars it has, so with more cars each costs less: 15
- * points up to 70 cars (56 cars: 690 in all), 10 with 100, 8 with 124 (912).
+ * points up to 70 cars (60 cars: 750 in all), 10 with 100, 8 with 124 (912).
  * It never goes up when cars are added: points already earned open more, never fewer.
  */
 export function carCost(cars: number): number {

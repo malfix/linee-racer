@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { carRecord } from '../src/carData';
 import { uncleanShare, type CarInfo } from '../src/carIndex';
 import { carById } from '../src/realCars/catalogue';
@@ -90,6 +90,24 @@ describe('the series', () => {
     const at = CHAMPIONSHIPS.map((_, k) => (GARAGE.indexOf(classCars(k, GARAGE)[0]) - FREE_CARS + 1) / (GARAGE.length - FREE_CARS));
     expect(at[1]).toBeLessThan(0.15);
     expect(at[4]).toBeLessThan(0.8);
+  });
+
+  it('the free cars are all in the first class, however many cars are added below, among or above them', () => {
+    const car = (i: number): CarInfo => ({ ...GARAGE[0], id: `sim-${i}` });
+    for (const at of [0, 5, GARAGE.findIndex((c) => c.id === 'bmw-m3-e30'), 30, GARAGE.length]) {
+      for (let more = 0; more <= 80; more++) {
+        const garage = [...GARAGE.slice(0, at), ...Array.from({ length: more }, (_, i) => car(i)), ...GARAGE.slice(at)];
+        const parts = CHAMPIONSHIPS.map((_, i) => classCars(i, garage)), why = `${more} cars at ${at}`;
+        expect(new Set(parts.flat()).size, why).toBe(garage.length);
+        expect(eligibleCars(0, garage, FREE), why).toHaveLength(FREE_CARS);
+        expect(eligibleCars(1, garage, FREE), why).toEqual([]);
+        // the first may be larger, never by more than half; the others are equal
+        expect(parts[0].length, why).toBeLessThanOrEqual(1.5 * (garage.length / parts.length));
+        const sizes = parts.slice(1).map((p) => p.length);
+        expect(Math.max(...sizes) - Math.min(...sizes), why).toBeLessThanOrEqual(1);
+        for (const p of parts) expect(p.map((c) => garage.indexOf(c)), why).toEqual(p.map((c) => garage.indexOf(c)).sort((a, b) => a - b));
+      }
+    }
   });
 
   it('a circuit asks more with more corners per kilometre, a narrower road, walls, and laps the reference AI could not keep clean', () => {
@@ -581,6 +599,26 @@ describe('the race of a round', () => {
   it('a car that is not open cannot be entered through a save written by hand', () => {
     const { store } = saved({ car: GARAGE[GARAGE.length - 1].id });
     expect(championshipRace(address('pista=bahrain&campionato=1'), store)).toBe('gone');
+  });
+
+  it('a championship under way goes on, and one won stays won, with a car that is of another class today', () => {
+    for (const def of CHAMPIONSHIPS) {
+      for (const car of [GARAGE[0], GARAGE[13], GARAGE[30], GARAGE[GARAGE.length - 1]]) {
+        const { store, save } = saved({ id: def.id, car: car.id });
+        vi.stubGlobal('localStorage', store); // the garage is read from the browser
+        store.map.set(KEYS.saveVersion, '2');
+        store.map.set(KEYS.garage, JSON.stringify({ punti: 15, auto: [car.id] }));
+        for (let r = 0; r < ROUNDS.length; r++) {
+          const race = championshipRace(address(`pista=${ROUNDS[r].track}&campionato=${r + 1}`), store);
+          if (!race || race === 'gone') throw new Error(`${def.id} ${car.id}: no round ${r + 1}`);
+          expect([race.def.id, race.save.car]).toEqual([def.id, car.id]);
+          race.record(orderWith(save, 1));
+        }
+        expect(settleChampionship(store, () => [])).toMatchObject({ id: def.id, car: car.id, prize: CHAMPION_BONUS.medio });
+        expect(loadRecord(store)).toMatchObject({ best: { [def.id]: { medio: 1 } }, prizes: [`${def.id}@medio`], won: 1 });
+      }
+    }
+    vi.unstubAllGlobals();
   });
 
   it('record() enters the order and keeps the championship as saved; a refusal claims nothing', () => {

@@ -154,7 +154,7 @@ describe('legendary cars', () => {
       expect(gearing({ ...c, real: { ...c.real, vmax: c.real.vmax * 1.2 } }), c.id).toEqual(g);
       // rebuilt or published, first gear is a first gear: from the Fiat 500's (23 km/h at peak power, as published) to the Le Mans cars'
       const first = ((c.engine.redline * 2 * Math.PI) / 60 / (g.gears[0] * g.finalDrive)) * buildParams(c).wheelRadius * 3.6;
-      if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(20); expect(first, c.id).toBeLessThan(180); }
+      if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(c.id === 'fiat-500' ? 20 : 25); expect(first, c.id).toBeLessThan(180); }
     }
     // the ratios without an axle: the final drive is the one that gives the speed at the redline
     const f40 = REAL_CARS.find((c) => c.id === 'ferrari-f40')!, g = gearing(f40);

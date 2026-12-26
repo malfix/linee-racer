@@ -14,7 +14,7 @@
 import { catalogueByCategory } from '../src/realCars/catalogue';
 import { carRecord } from '../src/carData';
 import { CHAMPIONSHIPS, classCars } from '../src/championship/series';
-import { CAR_COST, FREE_CARS, GARAGE, raceMultiplier } from '../src/garage';
+import { CAR_COST, FREE_CARS, GARAGE, isFreeCar, raceMultiplier } from '../src/garage';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 
@@ -45,7 +45,7 @@ export function docCounts(): Record<string, string> {
     laps: String(Math.round(total / avgKm)),
     wins: String(Math.ceil(total / (3 * avgKm * raceMultiplier(1, 'medio')))),
     // points that open the first car of each class after the first
-    classes: CHAMPIONSHIPS.slice(1).map((_, i) => (GARAGE.indexOf(classCars(i + 1, GARAGE)[0]) - FREE_CARS + 1) * CAR_COST).join(', '),
+    classes: CHAMPIONSHIPS.slice(1).map((_, i) => (GARAGE.filter((c) => !isFreeCar(c.id)).indexOf(classCars(i + 1, GARAGE)[0]) + 1) * CAR_COST).join(', '),
     classSize: String(Math.round(GARAGE.length / CHAMPIONSHIPS.length)),
   };
 }

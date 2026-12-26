@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadChampionship, loadRecord } from '../src/championship/save';
-import { completedCars, garageProgress, trackTotals } from '../src/garage';
+import { eligibleCars } from '../src/championship/series';
+import { completedCars, GARAGE, garageProgress, isFreeCar, trackTotals } from '../src/garage';
 import { Ghost, loadGhost } from '../src/ghost';
 import { buildGhostFile, loadRival, parseGhostFile } from '../src/ghostFile';
 import { translateText } from '../src/i18n';
@@ -126,6 +127,12 @@ describe('a save with times of both the older physics', () => {
     expect(loadRecord()).toMatchObject({ completed: 2, won: 1, prizes: ['primi-passi@facile'] });
     expect(trackTotals('anello')).toMatchObject({ laps: 10, races: 2, wins: 1, bestFinish: 1 });
     allThere();
+    // the garage of that save is all open, and nothing else: the cars added since wait for their points
+    expect([...g.open].sort()).toEqual([...JSON.parse(second.save['linee-racer:garage']).auto].sort());
+    expect(g.next?.id).toBe('fiat-500');
+    // its championship can still be entered with its car and with every free one
+    const open = eligibleCars(0, GARAGE, g.open).map((c) => c.id);
+    for (const id of g.open) if (isFreeCar(id)) expect(open, id).toContain(id);
   });
 
   it('who had read the news of the second physics is told of this one, once', () => {

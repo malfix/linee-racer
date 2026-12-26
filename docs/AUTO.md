@@ -1,6 +1,6 @@
 # Le auto
 
-Ci sono **<!--n:cars-->56<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->60<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
 10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->15<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
@@ -56,7 +56,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (32 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (36 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -128,6 +128,12 @@ su quella pista.
   insieme, e la simulazione usa la resistenza.
 - **Jaguar E-Type**: 221 km/h contro 241. Con il ponte 3,31 di serie, 6.000 giri in quarta sono
   225 km/h.
+- **Toyota Sprinter Trueno AE86**: 0-100 in 10,0 s contro 8,5 e 196 km/h contro 200. I dati dichiarati sono
+  dell'auto da esportazione (124 CV DIN); quella simulata è la giapponese, 130 CV lordi, circa 110 netti.
+- **Fiat 500 F**: 103 km/h contro i 95 dichiarati: la Fiat scriveva «oltre 95» e Quattroruote ne misurò 98,5. In
+  simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
+- **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
+  ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
@@ -198,6 +204,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Ferrari Testarossa | 1984 | 390 (390) | 1775 (1506) | 5.2 (5.8) | 294 (290) | 47 | 50 | 32 | 27 | 24 | 2:05.34 | 2:16.40 |
 | Koenigsegg Agera RS | 2015 | 1176 (1176) | 1470 (1395) | 3.0 (3) | 428 (447) | 86 | 93 | 56 | 55 | 46 | 1:43.60 | 1:45.09 |
 | Lamborghini Aventador SVJ | 2018 | 770 (770) | 1775 (1525) | 3.0 (2.8) | 352 (350) | 78 | 69 | 46 | 53 | 44 | 1:48.32 | 1:56.22 |
+| Lamborghini Countach LP 400 | 1974 | 375 (375) | 1375 (1065) | 5.4 (5.4) | 284 (288) | 47 | 47 | 38 | 24 | 24 | 2:03.55 | 2:15.42 |
 | McLaren F1 | 1992 | 627 (627) | 1215 (1140) | 3.9 (3.4) | 365 (372) | 70 | 73 | 50 | 32 | 29 | 1:55.50 | 2:01.52 |
 | Mercedes-AMG One | 2022 | 1064 (1063) | 1770 (1695) | 2.3 (2.9) | 347 (352) | 93 | 67 | 50 | 55 | 47 | 1:45.02 | 1:48.69 |
 | Pagani Zonda Cinque | 2009 | 678 (678) | 1375 (1210) | 3.3 (3.4) | 344 (350) | 76 | 66 | 57 | 55 | 47 | 1:44.30 | 1:51.38 |
@@ -220,6 +227,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
 | Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 52 | 47 | 1:48.99 | 1:59.46 |
+| Toyota Sprinter Trueno AE86 | 1983 | 111 (130) | 1015 (940) | 10.0 (8.5) | 196 (200) | 7 | 19 | 39 | 18 | 22 | 2:17.95 | 2:40.74 |
 | Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 36 | 31 | 29 | 2:02.00 | 2:15.66 |
 
 ### Muscle car e americane
@@ -249,7 +257,9 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
 | De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.20 | 2:21.63 |
+| DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 30 | 20 | 24 | 2:15.90 | 2:39.26 |
 | Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (6.1) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.52 | 2:08.88 |
+| Fiat 500 F | 1970 | 18 (18) | 595 (520) | 59.6 (—) | 103 (95) | 1 | 1 | 43 | 6 | 10 | 3:06.16 | 3:45.97 |
 | Jaguar E-Type Series 1 | 1961 | 226 (265) | 1305 (1230) | 7.6 (7) | 221 (241) | 24 | 27 | 24 | 16 | 14 | 2:16.94 | 2:32.66 |
 | Lamborghini Miura SV | 1971 | 385 (385) | 1368 (1245) | 4.8 (5.8) | 290 (290) | 52 | 49 | 37 | 24 | 23 | 2:01.81 | 2:13.54 |
 | Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.6 (9.3) | 221 (235) | 23 | 27 | 20 | 12 | 15 | 2:17.30 | 2:32.70 |

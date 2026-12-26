@@ -1,4 +1,5 @@
 import { uncleanShare } from '../carIndex';
+import { isFreeCar } from '../garage';
 import type { Difficulty } from '../opponents';
 import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
 
@@ -6,7 +7,7 @@ import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
  * The championships: five series of races, from the slowest cars on the
  * simplest circuits to the fastest on the most demanding ones. Nothing here
  * is a list written by hand except the names: the classes are the garage
- * order (the pace measured in src/data/carData) cut in equal parts, and the
+ * order (the pace measured in src/data/carData) cut in about equal parts, and the
  * calendars are the circuits sorted by how much they ask of a driver
  * (trackDemand), each circuit raced once.
  *
@@ -38,16 +39,36 @@ export const CHAMPIONSHIPS: readonly Championship[] = [
 ];
 
 // ---------- classes ----------
+/** how much larger than an equal part the first class may grow to take in the free cars and everything slower */
+const FIRST_CLASS_MAX = 1.5;
+
 /**
  * The cars that may be entered in championship `index`: the garage order,
  * slowest first, cut in as many equal parts as there are championships (one
- * car more or less when it does not divide). Cars added later move the cuts:
- * a championship in progress keeps the car it was entered with (it is in the
- * save, src/championship/save.ts), whatever class that car is in now.
+ * car more or less when it does not divide), but every car open from the
+ * start is in the first class, however many cars slower than it are added:
+ *  - the first class goes on to the last of the free cars, and the others share
+ *    what is left (60 cars: 14, then 11 or 12 each);
+ *  - when that would make it more than FIRST_CLASS_MAX times an equal part, it
+ *    stays equal: the free cars and, to fill it, the slowest of the others.
+ * Cars added later move the cuts: a championship in progress keeps the car it
+ * was entered with (it is in the save, src/championship/save.ts), whatever
+ * class that car is in now, and a title belongs to the championship, not to
+ * the car it was won with.
  */
 export function classCars<C>(index: number, garage: readonly C[]): C[] {
-  const cut = (k: number) => Math.round((k * garage.length) / CHAMPIONSHIPS.length);
-  return index < 0 || index >= CHAMPIONSHIPS.length ? [] : garage.slice(cut(index), cut(index + 1));
+  if (index < 0 || index >= CHAMPIONSHIPS.length) return [];
+  const isFree = (c: C) => isFreeCar((c as { id?: string }).id ?? '');
+  const equal = garage.length / CHAMPIONSHIPS.length;
+  const free = garage.filter(isFree), toLastFree = garage.reduce((at, c, i) => (isFree(c) ? i + 1 : at), 0);
+  const first = toLastFree <= equal * FIRST_CLASS_MAX
+    ? garage.slice(0, Math.max(Math.round(equal), toLastFree))
+    : [...free, ...garage.filter((c) => !isFree(c)).slice(0, Math.max(0, Math.round(equal) - free.length))];
+  const inFirst = new Set(first);
+  if (index === 0) return garage.filter((c) => inFirst.has(c));
+  const rest = garage.filter((c) => !inFirst.has(c));
+  const cut = (k: number) => Math.floor((k * rest.length) / (CHAMPIONSHIPS.length - 1));
+  return rest.slice(cut(index - 1), cut(index));
 }
 
 /** of those, the ones the player has open: a championship needs its cars, and nothing else */

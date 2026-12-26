@@ -3,7 +3,7 @@
 *[Leggi in italiano](README.it.md)*
 
 A driving game in the browser: white vector lines on black, realistic physics,
-<!--n:cars-->56<!--/--> legendary real cars and 23 real circuits.
+<!--n:cars-->60<!--/--> legendary real cars and 23 real circuits.
 
 **▶ Play it: <https://malfix.github.io/linee-racer/>**
 
@@ -78,7 +78,7 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     flag the km count again for the result: ×2 for a win on FACILE; ×3 and ×2
     for first and second on MEDIO; ×4, ×3 and ×2 for the podium on DIFFICILE;
     ×5, ×4, ×3 and ×2 for the four places on ESPERTO.
-    The whole garage is <!--n:total-->690<!--/--> points: about <!--n:laps-->134<!--/--> clean laps alone, or <!--n:wins-->15<!--/--> three-lap
+    The whole garage is <!--n:total-->750<!--/--> points: about <!--n:laps-->145<!--/--> clean laps alone, or <!--n:wins-->17<!--/--> three-lap
     wins on MEDIO. The title, the car and mode screens, the pause and the
     results show the next car and how far it is; locked cars are shown, with
     the points they still need. Left and right change car, up and down the
@@ -102,13 +102,14 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
   Cordoli**, **Caccia ai Trecento** and **Corona delle Linee** (5 rounds).
   - Nothing is written by hand but the names. The **classes** are the garage
-    order cut in five equal parts (about <!--n:classSize-->11<!--/--> cars each); the **calendars**
+    order cut in five about equal parts (some <!--n:classSize-->12<!--/--> cars each), with the
+    ten cars open from the start always in the first; the **calendars**
     are the 23 tracks sorted by how much they ask of a driver (corners per km,
     width, walls, laps the autopilot cannot keep clean) and dealt out in that
     order: every track is raced once, each series ends on its hardest round and
     the last one at Monaco.
   - Entering a championship takes **an open car of its class**, nothing else:
-    the garage sets the pace (<!--n:classes-->30, 195, 375, 540<!--/--> points for the
+    the garage sets the pace (<!--n:classes-->75, 240, 420, 585<!--/--> points for the
     first car of classes two to five).
   - The rounds are **one-make**: the three opponents drive your own car, and
     they are the same three drivers for the whole series. Each has a strength
@@ -254,7 +255,7 @@ The marks are a picture only: the grip is the same with or without them.
 
 ## Cars
 
-<!--n:cars-->56<!--/--> legendary real cars in 6 categories (Formula and racing, hypercars, sports,
+<!--n:cars-->60<!--/--> legendary real cars in 6 categories (Formula and racing, hypercars, sports,
 muscle, rally, classics). Each has a spec sheet from published data
 (one file per car, `src/realCars/cars/`) that `src/realCars/spec.ts` turns into physics
 parameters; nothing is tuned for gameplay: performance, scores and lap times come
