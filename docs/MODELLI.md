@@ -176,6 +176,10 @@ con uno scarto di 1-3 cm.
 punti segnati su ognuna e risolti insieme alle posizioni delle fotocamere, con le ruote a dare la
 scala; lo scarto è di 2-3 cm.
 
+`lotus-elise-s1.ts` usa la stessa griglia, con le file che si piegano anche sopra le ruote, perché muso e coda
+sono molto tondi in pianta. L'auto è aperta: del parabrezza c'è solo la cornice, e attraverso si vedono sedili e
+roll-bar. Le posizioni vengono da sei fotografie risolte insieme, con uno scarto di 2-3 cm.
+
 `porsche-917k.ts` usa la stessa griglia: la coda è quella del 1970 (due piani che salgono ai lati di un
 canale aperto), non quella con le pinne verticali del 1971.
 
