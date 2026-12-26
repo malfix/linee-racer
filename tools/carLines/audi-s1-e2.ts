@@ -170,9 +170,9 @@ export function audiS1E2(): CarDrawing {
 
   // ---- the lines of the flares: arches, edges, vents
   const side = (f: (z: number) => number, p: P[]): V3[] => p.map(([z, y]): V3 => [f(z) + 0.005, y, z]);
-  draw(side(rearX, [[-1.885, 0.365], ...REAR, [-0.69, 0.27]]), 1);
+  draw(side(rearX, foot), 1); // every point of the flank's foot: a shorter way would run inside the bulge
   draw(CREASE.map(lift), 1);
-  draw(side(flareX, [...FRONT, [2.045, 0.13], [2.06, 0.215], ...EDGE.slice(0, -1).reverse(), FRONT[0]]), 1);
+  draw(side(flareX, [...FRONT, [2.045, 0.13], [2.06, 0.215], ...EDGE.slice(0, -1).reverse(), under[1], FRONT[0]]), 1);
   const inset = (q: V3[], k: number, dz: number): V3[] => {
     const m = between(between(q[0], q[2], 0.5), between(q[1], q[3], 0.5), 0.5);
     return q.map((p): V3 => { const r = between(p, m, k); return [r[0] + 0.005, r[1], r[2] + dz]; });
