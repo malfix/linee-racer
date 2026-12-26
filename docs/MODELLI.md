@@ -134,6 +134,10 @@ letto sulle fotografie. È l'unica a sei ruote: il file del disegno non le conti
 dell'auto dice dove sono i due assi posteriori (`extraAxles`), e quello unico della fisica,
 a metà tra i due, non si disegna.
 
+`porsche-959-dakar.ts` è a mano, da misure pubblicate e fotografie. La carrozzeria è una
+sola superficie: tabelle (bordo inferiore, larghezza, cresta dei parafanghi, cofano) lungo
+l'auto, e una sezione per ogni punto degli archi; le linee si posano su di essa.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
