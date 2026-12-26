@@ -182,6 +182,9 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`tesla-model-s-plaid.ts` è a mano, da misure pubblicate e cinque fotografie risolte insieme: una quarantina di punti,
+con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bordi in comune: sopra, fianco, muso, coda, abitacolo.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
