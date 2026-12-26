@@ -41,7 +41,9 @@ const BODY: Place[] = [
   [0.1, 0, 0.42, 0.56, 0.42, 0.635, 0.79, 0.7, 0.745, 0.755, 0.59, SILL],
   [-0.379, 0, 0.42, 0.56, 0.42, 0.62, 0.825, 0.695, 0.775, 0.765, 0.61, SILL],
   // behind it the lid of the engine between two buttresses that run down from the hoop
-  [-0.38, 0, 0.85, 0.45, 0.85, 0.505, 0.99, 0.69, 0.785, 0.765, 0.61, SILL],
+  // (its first row stays low, inside the foot of the hoop, or its edge would show through)
+  [-0.38, 0, 0.85, 0.45, 0.85, 0.47, 0.9, 0.69, 0.785, 0.765, 0.61, SILL],
+  [-0.53, 0, 0.844, 0.45, 0.842, 0.507, 0.953, 0.696, 0.783, 0.779, 0.618, SILL],
   [-0.75, 0, 0.835, 0.45, 0.83, 0.51, 0.9, 0.705, 0.78, 0.8, 0.63, SILL],
   [-1.05, 0, 0.815, 0.45, 0.8, 0.54, 0.822, 0.73, 0.775, 0.84, 0.64, SILL],
   [-1.25, 0, 0.8, 0.46, 0.785, 0.58, 0.79, 0.74, 0.76, 0.85, 0.63, SILL],
@@ -155,15 +157,16 @@ export function lotusEliseS1(): CarDrawing {
   draw([header[3], pillar[0], pillar[1]], 1, 'trim');
 
   // ---- cockpit: its edge, two seats, the hoop behind them
-  draw([[0.645, 0.75, 0.57], [0.635, 0.795, 0.1], [0.625, 0.82, -0.18], [0.51, 0.985, -0.24]], 1);
+  draw([[0.645, 0.75, 0.57], [0.635, 0.795, 0.1], [0.625, 0.82, -0.18], [0.51, 0.985, -0.235]], 1);
   c.plate([[0.13, 0.5, -0.2], [0.15, 0.78, -0.3], [0.21, 0.92, -0.34], [0.33, 0.92, -0.34], [0.39, 0.78, -0.3], [0.41, 0.5, -0.2]], 2, 'trim');
-  // the hoop leans back at its front edge
-  const over = (z: number, d: number, lean = 0): V3[] => ([[0.51, 0.985], [0.495, 1.05], [0.44, 1.115], [0.32, 1.143], [0, 1.153]] as P2[]).map(([x, y], i): V3 => [x - d * [1, 1, 0.8, 0.3, 0][i], y - d * [0, 0.2, 0.7, 1, 1][i], z - lean * i]);
-  const [hoopF, hoopR] = [over(-0.24, 0, 0.01), over(-0.5, 0.008)], [inF, inR] = [over(-0.24, 0.055, 0.01), over(-0.5, 0.06)];
+  // from the side the hoop is round: up to its crown the front edge leans back, the rear one forwards
+  const FRONT = [-0.235, -0.255, -0.285, -0.31, -0.32], REAR = [-0.54, -0.535, -0.51, -0.47, -0.46];
+  const over = (z: number[], d: number): V3[] => ([[0.51, 0.985], [0.495, 1.05], [0.44, 1.115], [0.32, 1.143], [0, 1.153]] as P2[]).map(([x, y], i): V3 => [x - d * [1, 1, 0.8, 0.3, 0][i], y - d * [0, 0.2, 0.7, 1, 1][i], z[i]]);
+  const [hoopF, hoopR] = [over(FRONT, 0), over(REAR, 0.008)], [inF, inR] = [over(FRONT, 0.055), over(REAR, 0.06)];
   c.strip(hoopF, hoopR, 1, 'body', false).strip(hoopF, inF, 1, 'body', false).strip(hoopR, inR, 1, 'body', false);
   draw(hoopF, 1); draw(inF, 2); draw(hoopR, 2); draw([hoopF[3], hoopR[3]], 1);
-  c.plate([[0.625, 0.82, -0.18], hoopF[0], hoopR[0], [0.68, 0.79, -0.5]], 1, 'body', false);
-  draw([[0.45, 0.855, -0.5], ...inR], 1);
+  c.plate([[0.625, 0.82, -0.18], hoopF[0], hoopR[0], [0.68, 0.79, -0.54]], 1, 'body', false);
+  draw([[0.45, 0.855, -0.54], ...inR], 1);
 
   // ---- tail deck: the edges of the buttresses, engine lid with its vents
   const ridge = (from: number, to: number): V3[] => rows.map((r) => r[2]).filter((p) => p[2] <= from && p[2] >= to).map(([x, y, z]): V3 => [x, y + 0.004, z]);
