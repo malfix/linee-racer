@@ -55,7 +55,8 @@ si leggono le coordinate per la ricetta.
 4. Le linee vengono dalla **ricetta** dell'auto (`mini-cooper-s.ts`): `outline` è
    il contorno di un materiale in una vista, `trace` segue uno spigolo passando
    per i punti dati, `laid` posa una linea sulla superficie; `rim`
-   dice che la linea è il bordo dei passaruota, e la superficie le si adatta. Scegliere quali linee
+   dice che la linea è il bordo dei passaruota (una sola linea, o una per arco), e la
+   superficie le si adatta. Scegliere quali linee
    fanno riconoscere l'auto resta un lavoro a mano.
 
 Quando il modello lo richiede (esempio: `ferrari-testarossa.ts`):

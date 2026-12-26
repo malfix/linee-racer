@@ -418,7 +418,7 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 5, type: 'manuale', topKmh: 300, spread: 3.73 },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 5.6, vmax: 275 },
-    notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Rapporti reali: 3,21 in prima, 0,86 in quinta, finale 3,56. Alcune fonti danno 255/50 per le gomme posteriori. Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Rapporti reali: 3,21 in prima, 0,86 in quinta, finale 3,56. Alcune fonti danno 255/50 per le gomme posteriori. Differenziale autobloccante, Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'bmw-m3-e30', name: 'BMW M3 E30', year: 1986, category: 'sport',
