@@ -109,6 +109,9 @@ sono elencate in testa alla ricetta. Lunghezza e altezza non sono pubblicate:
 basso che segue i passaruota, e le linee posate sulla superficie. Le posizioni sono
 state controllate sovrapponendo il disegno a cinque fotografie, con uno scarto di 3-5 cm.
 
+`porsche-917k.ts` usa la stessa griglia: la coda è quella del 1970 (due piani che salgono ai lati di un
+canale aperto), non quella con le pinne verticali del 1971.
+
 `land-rover-defender-90.ts` fa lo stesso per un'auto di pannelli piatti: pochi piani
 con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri della
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel

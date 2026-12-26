@@ -4,7 +4,7 @@ export default {
   spec: {
     id: 'porsche-917k', name: 'Porsche 917K', year: 1970, category: 'formula',
     trait: 'Velocità e stabilità',
-    description: 'Vincitrice a Le Mans: dodici cilindri boxer, 800 kg, coda corta con pinne. Velocissima sul dritto, gomme del 1970: va guidata con delicatezza.',
+    description: 'Vincitrice a Le Mans: dodici cilindri boxer, 800 kg, coda corta rialzata ai lati. Velocissima sul dritto, gomme del 1970: va guidata con delicatezza.',
     engine: { desc: '12 cilindri boxer 4,9 aspirato', liters: 4.9, kind: 'aspirato', position: 'centrale', cv: 600, cvRpm: 8300, nm: 563, nmRpm: 6400, redline: 8400, idle: 1500 },
     massKg: 800, frontPct: 41,
     dims: { length: 4.138, width: 2.033, height: 0.94, wheelbase: 2.3, track: 1.57, frontOverhang: 1.0, cgHeight: 0.35 },
@@ -24,7 +24,7 @@ export default {
   },
   en: {
     trait: 'Speed and stability',
-    description: 'Le Mans winner: flat-twelve, 800 kg, short tail with fins. Very fast on the straight, on 1970 tyres: it must be driven gently.',
+    description: 'Le Mans winner: flat-twelve, 800 kg, short tail swept up on both sides. Very fast on the straight, on 1970 tyres: it must be driven gently.',
     notes: 'Downforce (236 kg at 322 km/h) and drag as published for the 1971 917K. 0-100: estimated.',
   },
 } satisfies CarSource;
