@@ -7,7 +7,8 @@ export default {
     description: 'Per Enzo Ferrari “l’auto più bella del mondo”. Sei cilindri XK, freni a disco e sospensioni indipendenti dietro: modernissima nel 1961, su gomme del 1961.',
     engine: { desc: '6 cilindri in linea 3,8 aspirato XK', liters: 3.8, kind: 'aspirato', position: 'anteriore', cv: 265, cvRpm: 5500, nm: 353, nmRpm: 4000, redline: 6000, gross: true },
     massKg: 1230, frontPct: 50,
-    dims: { length: 4.453, width: 1.657, height: 1.22, wheelbase: 2.438, track: 1.27, frontOverhang: 1.15, cgHeight: 0.48 },
+    // front overhang measured on five photographs, from the wheels: the tail is the long end
+    dims: { length: 4.453, width: 1.657, height: 1.22, wheelbase: 2.438, track: 1.27, frontOverhang: 0.82, cgHeight: 0.48 },
     tyres: { front: 'Dunlop 6.40-15', rear: 'Dunlop 6.40-15', cls: 'tele', rFront: 0.33, rRear: 0.33, wFront: 0.165, wRear: 0.165 },
     aero: { cd: 0.44, area: 1.75, cla: -0.1 },
     drive: 'RWD', diff: 'autobloccante',

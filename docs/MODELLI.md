@@ -115,6 +115,11 @@ pubblicate, e il resto preso da fotografie messe in scala sul passo. Lunghezza 3
 quella che dà Volkswagen per la GTI 1976-1978; la scheda dell'auto ha ancora 3,705,
 perché la lunghezza entra negli urti e cambierebbe i tempi.
 
+`jaguar-e-type.ts` è la carrozzeria curva fatta a mano, senza alcun modello: sezioni
+trasversali con il bordo inferiore che segue i passaruota, abitacolo e portellone come
+seconda superficie. Le quote vengono dalle fotografie: dalle ruote, di cui si sanno passo,
+carreggiata e diametro, si ricava la posizione della fotocamera, e da quella i punti.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
