@@ -169,6 +169,17 @@ exhausts removed; roof blade, slats, grille, small lamps and pipes redrawn),
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Chevrolet Camaro ZL1-1LE" by booth4684.** The line model of the
+Chevrolet Camaro ZL1 1LE (`src/data/carLines/camaro-zl1-1le.json`) is derived
+from the 3D model "Chevrolet Camaro ZL1-1LE"
+(https://sketchfab.com/3d-models/chevrolet-camaro-zl1-1le-958fedaf07134d0fa13ca52136c4644b)
+by booth4684 (https://sketchfab.com/booth4684), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, aerial, stripes, badges and textures left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, wheel arches
+tightened and sills straightened, rear wing and splitter redrawn, dive planes
+added (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

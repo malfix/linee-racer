@@ -9,6 +9,7 @@ import { encode, type CarDrawing } from './carLines/encode';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
+import { CAMARO_ZL1 } from './carLines/camaro-zl1-1le';
 import { F348 } from './carLines/ferrari-348-tb';
 import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
@@ -51,6 +52,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MINI, folder: 'mini' }, { recipe: TESTAROSSA, folder: 'testarossa' }, { recipe: F348, folder: '348' },
   { recipe: F550, folder: '550' }, { recipe: GTO, folder: '250gto' }, { recipe: VEYRON, folder: 'veyron' },
   { recipe: RS6, folder: 'rs6' }, { recipe: M3_E30, folder: 'bmw-m3-e30' }, { recipe: DELTA, folder: 'delta' }, { recipe: STRATOS, folder: 'stratos' },
+  { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
