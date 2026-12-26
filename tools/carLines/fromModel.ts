@@ -44,6 +44,8 @@ export interface Recipe {
   shells: { of: RegExp; tone: Tone; triangles: number; weld?: number }[];
   /** parts of the body painted differently: their outline takes this tone */
   areas?: { of: RegExp; view: ViewName; tone: Tone }[];
+  /** the model is another version of the car (the road car of a racing one): it is fitted to the published size of that one, and the recipe adds the difference */
+  size?: Partial<Dims>;
   /** triangles of half the body */
   bodyTriangles: number;
   /** narrower grooves than this are filled before the surface is made (m, 0.02 by default), in every view or in the ones given */
@@ -70,7 +72,8 @@ export interface Dims { length: number; width: number; height: number; wheelbase
 export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
 
 /** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
-export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'heightOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'heightOf' | 'tyres' | 'discard' | 'size'>, dims: Dims): { soup: Soup; fit: Fit } {
+  const d = { ...dims, ...r.size };
   const tyres = bounds(pick(s, r.tyres).pos);
   const paint = pick(s, r.widthOf).pos, all = bounds(s.pos), body = bounds(paint);
   const roof = r.heightOf ? bounds(pick(s, r.heightOf).pos).hi[1] : body.hi[1];
