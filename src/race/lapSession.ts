@@ -6,7 +6,8 @@ import { trackEvent } from '../analytics';
 import { awardPoints, garageProgress, markCompleted, lapPoints, migrateSave, nextCarLine, pointsGained } from '../garage';
 import { ReplayBuffer } from '../replay';
 import { SectorTimer, type SectorEvent } from '../sectors';
-import { oldSessionRecordKey } from '../menu/sessionKey';
+import { olderSessionTables } from '../menu/sessionKey';
+import { isOldPhysics } from '../physicsEra';
 import { TimingLine } from '../track/timing';
 import { LapTimer, MAX_STEP, type CompletedLap } from './lapTimer';
 import { bestLapOf, formatLap, isNewBest } from './records';
@@ -108,14 +109,17 @@ export function createLapSession(deps: {
   // the record is the faster of the ghost's lap and the statistics': the ghost alone can be missing
   let bestLap: number | null = bestLapOf(ghost?.lapTime, stats.bestLap);
   // a record made with the driver's previous bonus is no longer the target: said until there is a new one
+  // (a table that starts again because the physics changed is explained in the menu, not here)
   {
-    const oldKey = oldSessionRecordKey(trackKey, carEntry.id, driver.id, rain);
-    const oldBest = oldKey === null ? null : bestLapOf(loadGhost(oldKey)?.lapTime, loadStats(oldKey).bestLap);
+    const oldBest = bestLapOf(...olderSessionTables(trackKey, carEntry.id, driver.id, rain)
+      .filter((o) => !o.oldPhysics).flatMap(({ key }) => [loadGhost(key)?.lapTime, loadStats(key).bestLap]));
     if (bestLap === null && oldBest !== null && !demo) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
   }
   const recorder = new GhostRecorder();
   // rival ghost imported from a file
   const rival = loadRival(recKey);
+  /** driven with another physics: it is seen on track, no gap to it is worked out */
+  const rivalOld = rival !== null && isOldPhysics(rival.physics);
 
   let statsSavedAt = 0;
   /** the statistics as the storage held them when this session last read or wrote them */
@@ -288,7 +292,7 @@ export function createLapSession(deps: {
     const pose = ghost && lapT !== null ? ghost.poseAt(lapT) : null;
     const rivalPose = rival && lapT !== null ? rival.poseAt(lapT) : null;
     let rivalDelta: number | null = null;
-    if (rival && lapT !== null && timer.clean && lapT > 1) {
+    if (rival && !rivalOld && lapT !== null && timer.clean && lapT > 1) {
       const tRival = rival.timeAtS(sLap);
       if (tRival !== null) rivalDelta = lapT - tRival;
     }
@@ -314,7 +318,7 @@ export function createLapSession(deps: {
   }
 
   return {
-    timer, startLine, sectorLines, sectors, wrongWay, stats, rival, replayBuf,
+    timer, startLine, sectorLines, sectors, wrongWay, stats, rival, rivalOld, replayBuf,
     get lastLap() { return lastLap; },
     get bestLap() { return bestLap; },
     get lastLapClip() { return lastLapClip; },

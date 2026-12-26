@@ -291,6 +291,19 @@ The best lap is recorded (20 Hz) and replayed as a dashed, transparent car,
 saved in the browser per track, car and driver. The HUD shows the **delta** to
 the ghost at the same point of the lap. A reset (R) during the lap voids it.
 
+**Old physics.** When the physics or the cars change enough to move the lap
+times, the times made before cannot be compared with the new ones. They are
+kept, apart: records, sectors, ghosts and rivals start again in a new table, and
+the old ones are listed under **VECCHIA FISICA** (old physics) on the track cards
+and in the data beside MODALITÀ. They are never a target, a delta or a record to
+beat. Kilometres, laps, races, points and open cars go on as before. A ghost file
+exported with the old physics still loads as a rival: it drives on track, marked
+as old physics, with no gap to it. ESPORTA GHOST gives the old ghost while there
+is no new one. The era is one number, `PHYSICS_ERA` in `src/physicsEra.ts`, which
+says when to raise it; it is part of the name records are stored under, so there
+is nothing to migrate. When the browser's storage is full, old ghosts are the
+last to make room, only for progress, and their lap time stays.
+
 ## Tracks
 
 All 23 are real circuits from the 2026 Formula 1 calendar (Madrid is missing:
@@ -402,6 +415,7 @@ src/
   music.ts            music composed as it plays
   ghost.ts ghostFile.ts replay.ts sectors.ts stats.ts   best-lap ghost, rivals, replay, records
   setup.ts            saved settings and car setup
+  physicsEra.ts       which lap times can be compared: the number to raise when the physics changes
   storage/            the one way to the browser storage, and every name saved data lives under
   i18n/               English on top of the Italian texts (a chunk downloaded only when the game is in English)
   analytics.ts        visit counting (no cookies)

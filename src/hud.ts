@@ -21,8 +21,8 @@ export interface HudState {
   bestLap: number | null;
   /** seconds vs the ghost at the same point of the lap (+ = slower) */
   delta: number | null;
-  /** imported rival ghost: lap time and live gap (+ = you are slower) */
-  rival: { lap: number; delta: number | null } | null;
+  /** imported rival ghost: lap time and live gap (+ = you are slower); `old`: driven with an older physics, no gap */
+  rival: { lap: number; delta: number | null; old: boolean } | null;
   /** sector times of the current lap */
   sectors: number[];
   /** sum of best sectors */
@@ -285,7 +285,7 @@ export class Hud {
     this.rNote.set(!s.race && s.lapTime === null ? tr('IL GIRO PARTE AL TRAGUARDO') : null);
     this.rLast.set(now - this.lastLapAt < 8000 && s.lastLap !== null ? `${tr('ULTIMO')} ${fmt(s.lastLap)}` : null);
     this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
-    this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
+    this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.old ? ` · ${tr('VECCHIA FISICA')}` : ''}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
     // tyres: an alert, not a fixture. A few seconds when a tyre changes level,
     // for as long as one is far out of its window, or with the telemetry open
     const levels = c.wheels.map((w) => tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi));

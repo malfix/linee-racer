@@ -44,6 +44,10 @@ le converte in punteggi su **scale fisse**: aggiungere un'auto non cambia i punt
 sulla stessa fisica della gara (erba, cordoli, muri). Il pilota frena e curva in base al
 grip delle gomme e alla deportanza dell'auto, e smorza l'imbardata come farebbe un pilota vero.
 
+Se cambia la fisica o la scheda di un'auto e i tempi si spostano, nello stesso commit va alzato
+`PHYSICS_ERA` in `src/physicsEra.ts`: i record dei giocatori fatti prima restano, a parte, come
+«vecchia fisica», e parte una tabella nuova.
+
 Rigenerare dopo ogni modifica a fisica, IA o auto:
 
 ```bash
