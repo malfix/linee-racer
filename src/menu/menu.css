@@ -362,9 +362,19 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .car-card .car-draw { max-width: 330px; }
   .car-card table.specs { font-size: 11px; }
   .car-card table.specs td { padding: 1px 0; }
+  .car-card table.specs td:first-child { white-space: nowrap; }
   .track-card svg.map { height: 170px; }
   table.controls td, table.controls th { padding: 1px 18px; }
   .ranking { max-height: max(170px, calc(100vh - 406px)); }
+}
+
+/* the same on a wide window (1280 x 720): the badge of a locked or new car stands beside the drawing instead of
+   taking a row, and the garage rule is one line, so the longest card leaves room for what is under it */
+@media (max-height: 780px) and (min-height: 521px) and (min-width: 1001px) {
+  .car-card .card-title, .car-card .sub { order: -1; }
+  .car-card .lock { margin-bottom: -33px; }
+  .car-card .car-draw { max-width: 290px; }
+  .carousel ~ .garage-progress .note { max-width: none; }
 }
 
 /* --- narrow windows: portrait phones and tablets, small landscape phones --- */
