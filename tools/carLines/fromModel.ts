@@ -20,10 +20,14 @@ export interface Recipe {
   split?: { of: RegExp; lo: V3; hi: V3; as: string }[];
   /** draw the car from the model's right half instead of the left: for a model with an opening on one side only */
   fromRight?: boolean;
+  /** the model looks towards -z: turn it round before anything else */
+  turned?: boolean;
   /** materials that are not drawn at all: the interior, the wheels (the game has its own) */
   discard: RegExp;
   /** materials measured for the length (all by default) and the width of the car (without mirrors and arch trims) */
   widthOf: RegExp;
+  /** measure the width only below this share of the height: for mirrors that are one mesh with the body */
+  widthBelow?: number;
   /** materials of the tyres: they say where the axles and the ground are */
   tyres: RegExp;
   /** parts with a surface of their own instead of being melted into the body: bumpers, mirrors */
@@ -46,8 +50,8 @@ export type LineRule = LineLook & (
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
   /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line */
   | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean }
-  /** straight from point to point, laid on the surface of the view (or of the given parts) */
-  | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean }
+  /** straight from point to point, laid on the surface of the view (or of the given parts); `filled`: on the surface with its recesses closed as `fill` says, for a line across or round one of them */
+  | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean; filled?: boolean }
   /** exactly where the points say, in the car's frame: for what stands clear of the surface */
   | { kind: 'free'; through: V3[]; mirror?: boolean }
 );
@@ -56,9 +60,14 @@ export interface Dims { length: number; width: number; height: number; wheelbase
 export interface Fit { scale: V3; uniform: number; distortion: V3; wheelbaseError: number }
 
 /** the model in the car's frame and at the car's published size; each axis has its own scale, reported */
-export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
+export function fitToCar(s: Soup, r: Pick<Recipe, 'widthOf' | 'widthBelow' | 'tyres' | 'discard'>, d: Dims): { soup: Soup; fit: Fit } {
   const tyres = bounds(pick(s, r.tyres).pos);
-  const all = bounds(s.pos), body = bounds(pick(s, r.widthOf).pos);
+  const paint = pick(s, r.widthOf).pos, all = bounds(s.pos), body = bounds(paint);
+  if (r.widthBelow !== undefined) {
+    const top = tyres.lo[1] + (body.hi[1] - tyres.lo[1]) * r.widthBelow;
+    const low = paint.filter((_, i) => paint[i - (i % 3) + 1] < top);
+    [body.lo[0], body.hi[0]] = [bounds(low).lo[0], bounds(low).hi[0]];
+  }
   // axles: the tyres of the front half and of the back half
   const tp = pick(s, r.tyres).pos;
   const mid = (tyres.lo[2] + tyres.hi[2]) / 2;
@@ -108,6 +117,11 @@ export function splitParts(s: Soup, rules: NonNullable<Recipe['split']>): Soup {
   return { pos: s.pos, mat, names };
 }
 
+/** half a turn on the spot: a model that looks backwards looks towards +z, as the tool expects */
+export function turned(s: Soup): Soup {
+  return { ...s, pos: s.pos.map((v, i) => (i % 3 === 1 ? v : -v)) };
+}
+
 /** the car seen in a mirror: left and right change places, the triangles keep facing outwards */
 export function mirrored(s: Soup): Soup {
   const pos = new Float32Array(s.pos.length);
@@ -134,6 +148,9 @@ export function studio(soup: Soup): Studio {
   return { soup, views, smooth, edges: each((v) => edgeMap(v, smooth[v.name])) };
 }
 
+/** what a view sees, with the grooves and recesses closed as the recipe says */
+const filledOf = (v: View, fill: Recipe['fill']): Float32Array => closed(v, (typeof fill === 'number' ? fill : fill?.[v.name]) ?? 0.02);
+
 /**
  * The body as one closed surface: a point is inside when it is behind what is
  * seen from every side. Shut lines are filled, the interior and the far sides
@@ -142,7 +159,7 @@ export function studio(soup: Soup): Studio {
 function bodySurface(s: Studio, wells: { z: number; r: number; inner: number }[], fill: Recipe['fill'], triangles: number): Mesh {
   const names: ViewName[] = ['side', 'front', 'rear', 'top'];
   const maps = names.map((n) => {
-    const v = s.views[n], d = closed(v, (typeof fill === 'number' ? fill : fill?.[n]) ?? 0.02);
+    const v = s.views[n], d = filledOf(v, fill);
     // where a well is open to the road the side view sees through it: the wall behind the wheel stops it
     if (n === 'side') {
       for (let j = 0; j < v.height; j++) for (let i = 0; i < v.w; i++) {
@@ -337,7 +354,8 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
       } else {
         const st = rule.of ? whole : s;
         const vv = st.views[rule.view];
-        const path = rule.through.map(([h, u]) => lift(vv, st.smooth[rule.view], vv.px(h, u)));
+        const surface = rule.filled ? filledOf(vv, r.fill) : st.smooth[rule.view];
+        const path = rule.through.map(([h, u]) => lift(vv, surface, vv.px(h, u)));
         add(path, rule.mirror ?? true);
       }
     }
