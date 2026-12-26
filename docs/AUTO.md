@@ -169,6 +169,8 @@ su quella pista.
 - **Mercedes-AMG One**: sbalzo anteriore (1,12 m) e carreggiata (1,70 m) sono da rivedere, alla stessa revisione.
 - **Rimac Nevera**: larghezza e altezza (1.986 x 1.208 mm nel gioco, 2.052 x 1.240 sulla pagina del costruttore) e
   carreggiata (1,70 m) sono da rivedere, alla stessa revisione.
+- **McLaren MP4/4**: altezza (0,84 m nel gioco, 0,94 in una fonte) e carreggiata (una sola per i due assi) sono da rivedere, alla stessa revisione.
+- **Subaru Impreza 22B STI**: la carreggiata (1,51 m, contro 1,480 davanti e 1,500 dietro) è da rivedere, alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 
