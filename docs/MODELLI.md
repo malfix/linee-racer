@@ -240,6 +240,9 @@ presa da lontano, messa in scala sul passo.
 al muso: a Le Mans la 905 correva senza, e con l'ala posteriore più indietro. Le quote vengono da una vista di
 fianco messa in scala sul passo, quelle dell'ala da tre foto di Donington 1992, con uno scarto di 3-5 cm.
 
+`tesla-model-s-plaid.ts` è a mano, da misure pubblicate e cinque fotografie risolte insieme: una quarantina di punti,
+con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bordi in comune: sopra, fianco, muso, coda, abitacolo.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
