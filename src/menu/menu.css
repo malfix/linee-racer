@@ -246,6 +246,11 @@ table.scores td:first-child { font-size: 11px; }
 .driver-card .bonus-head { display: flex; justify-content: space-between; gap: 18px; font-size: 15px; }
 .driver-card .desc { max-width: none; }
 .track-card tr.legacy td, .mode-data tr.legacy td { opacity: 0.55; }
+/* a long car name takes a second line, the labels do not */
+.track-card .mine td:first-child { white-space: nowrap; }
+/* the heading of the times driven with an older physics */
+.mode-data tr.legacy.era td { text-align: left; padding-top: 6px; opacity: 0.8; }
+.physics-news { text-align: center; margin: -8px 0; }
 
 /* garage: position in pace order, locked cars */
 .car-card .pos { opacity: 0.55; margin-right: 12px; font-size: 0.8em; }
@@ -301,6 +306,9 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   }
   .screen:has(> .main-menu) > .main-menu { grid-column: 2; grid-row: 1 / -1; gap: 2px; }
   .screen:has(> .main-menu) > .lang-switch { grid-column: 1; }
+  /* one more row beside the menu, as narrow as the drawing above it */
+  .screen:has(> .physics-news) { grid-template-rows: repeat(4, auto); }
+  .physics-news { grid-column: 1; max-width: 280px; margin: 0; font-size: 10px; }
   .main-menu .item.primary { padding: 9px 18px; }
   .screen > .heading { order: -2; }
   .screen > .garage-progress { order: -1; }

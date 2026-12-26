@@ -1,4 +1,5 @@
 import { Ghost, loadGhost } from './ghost';
+import { PHYSICS_ERA, isOldPhysics } from './physicsEra';
 import { recordStorageKey } from './storage/keys';
 import { loadItem, removeItem, saveItem } from './storage/store';
 
@@ -6,7 +7,9 @@ import { loadItem, removeItem, saveItem } from './storage/store';
  * Ghost files: share a best lap as a .json file and race against it as a
  * "rival" ghost. The file carries track, car and driver so it can't be loaded
  * on the wrong combination (driver bonuses change lap times).
- * v1 files (before drivers) have no driver and are refused.
+ * v1 files (before drivers) have no driver and are refused. The ghost inside
+ * says the physics it was driven with (src/ghost.ts): an older one still loads
+ * and is seen on track, marked "vecchia fisica" and without a gap to it.
  */
 interface GhostFileData {
   format: 'linee-racer-ghost';
@@ -47,6 +50,7 @@ export function parseGhostFile(text: string, track: string, car: string, driver:
   // Ghost.parse refuses anything that is not a lap as the game records it
   const ghost = Ghost.parse(JSON.stringify(data.ghost ?? null));
   if (!ghost || ghost.frames.length < 10) return { ok: false, error: 'ghost danneggiato' };
+  if (ghost.physics > PHYSICS_ERA) return { ok: false, error: 'ghost di una versione più recente del gioco: ricarica la pagina' };
   return { ok: true, ghost, data };
 }
 
@@ -75,7 +79,7 @@ export function downloadGhost(recKey: string, track: string, car: string, driver
   const t = ghost.lapTime;
   const m = Math.floor(t / 60);
   a.href = URL.createObjectURL(blob);
-  a.download = `ghost-${track}-${car}-${driver}-${m}m${(t - m * 60).toFixed(3)}s.json`;
+  a.download = `ghost-${track}-${car}-${driver}-${m}m${(t - m * 60).toFixed(3)}s${isOldPhysics(ghost.physics) ? '-vecchia-fisica' : ''}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   return true;
@@ -100,7 +104,7 @@ export function pickRivalFile(recKey: string, track: string, car: string, driver
         if (!r.ok) return resolve(r.error);
         if (!saveRival(recKey, r.ghost)) return resolve('memoria piena: rivale non salvato');
         const t = r.ghost.lapTime, m = Math.floor(t / 60);
-        resolve(`rivale caricato: ${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}`);
+        resolve(`rivale caricato: ${m}:${(t - m * 60).toFixed(3).padStart(6, '0')}${isOldPhysics(r.ghost.physics) ? ' · vecchia fisica' : ''}`);
       } catch {
         resolve('ghost danneggiato');
       }

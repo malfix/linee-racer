@@ -148,7 +148,7 @@ export function newCustomKey(): string {
 }
 
 // ---------- records of a track ----------
-// Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>][@pioggia]" (src/storage/keys.ts).
+// Records are stored as "linee-racer:<kind>:<track>[@<car>][#<driver>…][@pioggia]" (src/storage/keys.ts).
 
 const UNLOCKS_KEY = KEYS.completed;
 
@@ -182,7 +182,8 @@ export function purgeTrackRecords(track: string): number {
 /**
  * The layout of a track changed: its times belong to another circuit. Removes
  * ghosts, rivals and sector times and resets best lap and top speed; laps, km
- * and unlock progress stay. Returns how many records were cleared.
+ * and unlock progress stay. The times of an older physics go too: they were
+ * driven on the old layout. Returns how many records were cleared.
  */
 export function clearTrackTimes(track: string): number {
   let n = 0;

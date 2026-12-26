@@ -232,7 +232,7 @@ await step('a 3-lap race to the flag: the results agree with the place, the poin
       pos: window.__lineeDebug.finish.pos,
       laps: window.__lineeDebug.field.player.laps,
       garage: JSON.parse(localStorage.getItem('linee-racer:garage') ?? 'null'),
-      stats: JSON.parse(localStorage.getItem('linee-racer:stats:spielberg@mini-cooper-s#nauda') ?? 'null'),
+      stats: JSON.parse(localStorage.getItem('linee-racer:stats:spielberg@mini-cooper-s#nauda^2') ?? 'null'),
       km: window.__lineeDebug.track.length / 1000,
     }));
     const check = (r) => {
