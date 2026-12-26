@@ -124,6 +124,7 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
       applySetup(car, s, car0.aids);
       const p = measureCar(car.p);
       const diff = (v: number, b: number, unit: string, dec: number, lowerIsBetter = false) => {
+        if (isNaN(v)) return '—'; // a car that never gets there
         const d = v - b;
         const mark = Math.abs(d) < Math.pow(10, -dec) / 2 ? '' : (d < 0) === lowerIsBetter ? ' ▲' : ' ▼';
         return `${v.toFixed(dec)} ${unit}${mark}`;

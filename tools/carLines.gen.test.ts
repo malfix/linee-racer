@@ -22,6 +22,7 @@ import { ferrariF175 } from './carLines/ferrari-f1-75';
 import { ferrariF2004 } from './carLines/ferrari-f2004';
 import { ferrariF40 } from './carLines/ferrari-f40';
 import { ferrariLaFerrari } from './carLines/ferrari-laferrari';
+import { FIAT_500 } from './carLines/fiat-500';
 import { GTO } from './carLines/ferrari-250-gto';
 import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
@@ -89,6 +90,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
+  { recipe: FIAT_500, folder: 'fiat-500' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

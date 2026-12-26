@@ -37,3 +37,6 @@ export const progressHtml = (g: GarageProgress): string => {
 
 /** sum of the best sectors saved for a track */
 export const idealOf = (key: string): number | null => idealLap(SectorTimer.load(key)?.best);
+
+/** a time from standstill as a card writes it: a dash for a speed the car never reaches */
+export const seconds = (t: number, decimals = 1): string => (isNaN(t) ? '—' : `${t.toFixed(decimals)} S`);

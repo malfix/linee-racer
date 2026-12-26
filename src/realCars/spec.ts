@@ -153,7 +153,8 @@ export interface RealCarSpec {
   /** driver aids fitted by the factory */
   aids: { abs: boolean; tc: boolean };
   /** published performance, the yardstick for the sim */
-  real: { zeroTo100: number; vmax: number; limiter?: number };
+  /** zeroTo100: null for a car that does not reach 100 km/h, never a figure made up */
+  real: { zeroTo100: number | null; vmax: number; limiter?: number };
   /** ride frequency (Hz) */
   ride?: number;
   maxSteer?: number;

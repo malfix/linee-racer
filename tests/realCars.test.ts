@@ -63,6 +63,9 @@ describe('legendary cars', () => {
       const least = c.id === 'ford-gt40-mk2' ? 0.89 : 0.9;
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
+      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100);
+      if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
       expect(p.zeroTo100 / real.zeroTo100, `${c.name} 0-100 ${p.zeroTo100.toFixed(1)} vs ${real.zeroTo100}`).toBeGreaterThan(0.75);
@@ -149,9 +152,9 @@ describe('legendary cars', () => {
       expect(g.gears.length, c.id).toBe(c.gearbox.gears);
       for (let i = 1; i < g.gears.length; i++) expect(g.gears[i], `${c.id} gear ${i + 1}`).toBeLessThan(g.gears[i - 1]);
       expect(gearing({ ...c, real: { ...c.real, vmax: c.real.vmax * 1.2 } }), c.id).toEqual(g);
-      // rebuilt or published, first gear is a first gear: from the Mini's to the Le Mans cars'
+      // rebuilt or published, first gear is a first gear: from the Fiat 500's (23 km/h at peak power, as published) to the Le Mans cars'
       const first = ((c.engine.redline * 2 * Math.PI) / 60 / (g.gears[0] * g.finalDrive)) * buildParams(c).wheelRadius * 3.6;
-      if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(25); expect(first, c.id).toBeLessThan(180); }
+      if (g.gears.length > 1) { expect(first, c.id).toBeGreaterThan(20); expect(first, c.id).toBeLessThan(180); }
     }
     // the ratios without an axle: the final drive is the one that gives the speed at the redline
     const f40 = REAL_CARS.find((c) => c.id === 'ferrari-f40')!, g = gearing(f40);

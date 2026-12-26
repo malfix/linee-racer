@@ -70,7 +70,7 @@ describe.runIf(process.env.GEN_VIEWER)('car viewer data', () => {
         sim: {
           cv: Math.round(rec.perf.powerKw * 1.36),
           massKg: Math.round(rec.perf.massKg),
-          zeroTo100: r3(rec.perf.zeroTo100),
+          zeroTo100: isNaN(rec.perf.zeroTo100) ? null : r3(rec.perf.zeroTo100),
           zeroTo200: isNaN(rec.perf.zeroTo200) ? null : r3(rec.perf.zeroTo200),
           vmax: Math.round(rec.perf.topSpeed),
           brake100: r3(rec.perf.brake100),
