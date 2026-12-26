@@ -94,7 +94,8 @@ export function porsche911Gt3Rs(): CarDrawing {
 
   for (const w of WHEELS) {
     const a = arch(w).map(([z, y]): V3 => [place(z)[11] + 0.003, y, z]);
-    draw(a, 1);
+    // on the side of the sill it goes down to it; at the other one the blade closes it
+    draw(w.z > 0 ? [[a[0][0] - 0.012, SILL, a[0][2]], ...a] : [...a, [a[8][0] - 0.012, SILL, a[8][2]]], 1);
   }
   // ---- floor and wheel wells: dark
   const dark: Mesh = { v: [], t: [] }, FLOOR = SILL + 0.01;
@@ -115,19 +116,19 @@ export function porsche911Gt3Rs(): CarDrawing {
   c.shell(nose, 'body');
   const front = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(nose, 2, p, rank, tone, closed);
   front([[0, 0.405], [0.4, 0.405], [0.5, 0.455], [0.765, 0.465], [0.815, 0.17]], 1);
-  front([[0, 0.385], [0.57, 0.375], [0.64, 0.23], [0, 0.215]], 1, 'trim');
+  front([[0, 0.36], [0.54, 0.355], [0.6, 0.23], [0, 0.215]], 1);
   front([[0, 0.3], [0.6, 0.3]], 3, 'trim');
   front([[0.7, 0.45], [0.5, 0.435], [0.46, 0.415], [0.7, 0.425]], 2, 'body', true);
   const lip = [0, 0.4, 0.65, 0.8, 0.9, 0.945].map((x): V3 => [x, 0.125, NOSE + 0.005 - swept(x, 0.22)]);
   c.strip(lip, lip.map(([x, , z]): V3 => [x * 0.96, SILL + 0.02, z - 0.05]), 1, 'trim', false);
-  draw([...lip, [0.955, 0.13, 1.7]], 1, 'trim');
+  draw([...lip, [0.955, 0.13, 1.7]], 1);
 
   // ---- bonnet: shut line, the two outlets; the lamps
-  top([[0, 2.13], [0.3, 2.105], [0.435, 2.05], [0.465, 1.8], [0.53, 1.35], [0.58, 0.98]], 1);
+  top([[0, 2.13], [0.3, 2.105], [0.435, 2.05], [0.465, 1.8], [0.53, 1.35], [0.58, 0.98], [0.6, 0.8]], 1);
   top([[0.09, 1.3], [0.34, 1.4], [0.31, 1.62], [0.13, 1.52]], 1, 'body', true);
   top([[0.34, 1.4], [0.13, 1.52]], 2, 'trim');
   const ring = (r: number, out: number): V3[] => circle(0, 0, 0, r, 14).map(([u, v]): V3 => [0.705 + u * 0.96 - v * 0.08, 0.752 + v * 0.72 - u * 0.22 + out * 0.75, 1.745 - v * 0.95 - u * 0.36 + out * 0.6]);
-  const lens = ring(0.13, 0.028), bezel = ring(0.148, 0.018);
+  const lens = ring(0.13, 0.045), bezel = ring(0.148, 0.038);
   c.plate(lens, 1, 'glass', false);
   c.strip([...lens, lens[0]], [...bezel, bezel[0]], 1, 'body', false);
   draw(bezel, 1, 'body', true);
@@ -141,7 +142,7 @@ export function porsche911Gt3Rs(): CarDrawing {
   c.plate([[0.965, 0.14, -1.65], [0.95, 0.14, -1.82], [0.95, 0.4, -1.74], [0.95, 0.6, -1.7], [0.965, 0.6, -1.62]], 1, 'body');
 
   // ---- flank: sill, door, the intake in the haunch
-  flank([[0.68, 0.165], [-0.815, 0.165]], 1);
+  flank([[0.827, 0.165], [-0.815, 0.165]], 1);
   flank([[0.7, 0.25], [-0.8, 0.27]], 1, 'trim');
   flank([[0.58, 0.9], [0.62, 0.7], [0.6, 0.36], [0.5, 0.29], [-0.25, 0.29], [-0.42, 0.45], [-0.49, 0.7], [-0.45, 0.9]], 1);
   flank([[-0.27, 0.735], [-0.42, 0.735]], 2);
@@ -169,9 +170,9 @@ export function porsche911Gt3Rs(): CarDrawing {
   draw(eave.slice(1), 1);
   const pane = (z: number, k: number): V3 => {
     const i = Math.max(2, belt.findIndex((p) => p[2] <= z)), t = (belt[i - 1][2] - z) / (belt[i - 1][2] - belt[i][2]);
-    return [0, 1, 2].map((q) => mix(mix(eave[i - 1][q], eave[i][q], t), mix(belt[i - 1][q], belt[i][q], t), k) + (q ? 0 : 0.004)) as V3;
+    return [0, 1, 2].map((q) => mix(mix(eave[i - 1][q], eave[i][q], t), mix(belt[i - 1][q], belt[i][q], t), k) + (q ? 0 : 0.014)) as V3;
   };
-  const pillar = (k: number): V3 => [mix(eave[0][0], cowl[2][0], k) + 0.004, mix(eave[0][1], cowl[2][1], k), mix(eave[0][2], cowl[2][2], k) - 0.06];
+  const pillar = (k: number): V3 => [mix(eave[0][0], cowl[2][0], k) + 0.014, mix(eave[0][1], cowl[2][1], k), mix(eave[0][2], cowl[2][2], k) - 0.06];
   draw([pillar(0.9), pillar(0.12), pane(0, 0.12), pane(-0.32, 0.12), pane(-0.38, 0.9), pane(0, 0.9), pane(0.2, 0.9)], 1, 'glass', true);
   draw([pane(-0.36, 0.13), pane(-0.6, 0.16), pane(-0.82, 0.32), pane(-1.03, 0.72), pane(-1.05, 0.84), pane(-0.98, 0.9), pane(-0.42, 0.9)], 1, 'glass', true);
   const lid = (p: P2[], rank: Rank, tone: Tone, closed = false): void => lay(cabin, 1, p, rank, tone, closed);
