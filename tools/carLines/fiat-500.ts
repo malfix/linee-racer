@@ -8,7 +8,7 @@ const bend = (x: number): number => 0.35 * x * x;
 /**
  * Fiat 500 F as it was from 1968 to 1972, from the model by Parsa Farvadian: doors hinged at the front, square tail
  * lamps, hub caps, an upright badge on the nose and none of the bumper hoops of the 500 L. The folding roof, which the
- * model leaves out, is drawn after photographs; the badge is only its edge.
+ * model leaves out, and the lamp over the plate are drawn after photographs; the badge is only its edge.
  */
 export const FIAT_500: Recipe = {
   id: 'fiat-500',
@@ -18,23 +18,22 @@ export const FIAT_500: Recipe = {
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
   byPart: true,
-  discard: /^((FL|FR|BL|BR)-|Interior|Driver|Passenger|Steering|.*Rollbar|.*Logo|.*Screws|.*Holders|Rear License|Rear Trunk Handle|Door Handles)/,
+  discard: /^((FL|FR|BL|BR)-|Interior|Driver|Passenger|Steering|.*Rollbar|.*Logo|.*Screws|.*Holders|Rear License|Rear Trunk Handle|Rear Trunk Chrome|Door Handles)/,
   widthOf: /^Main Chassis\//,
   heightOf: /^Roof\//,
   tyres: /-Tire/,
   shells: [
     { of: /^Front Bumper\//, tone: 'chrome', triangles: 34 },
     { of: /^Rear Bumper\//, tone: 'chrome', triangles: 34 },
-    { of: /^Rear Trunk Chrome\//, tone: 'chrome', triangles: 14 },
     { of: /^Side Mirrors\//, tone: 'chrome', triangles: 18 },
   ],
   patch: [
     // the openings of the arches are wider than the wall the tool puts behind the wheels: it is made larger
     ...[[0.55, 1.27], [-1.23, -0.55]].map(([a, b]) => ({ as: 'well', corners: [[0.45, 0.21, a], [0.45, 0.21, b], [0.45, 0.58, b], [0.45, 0.58, a]] as V3[] })),
     // and the sills are thin lips under the doors: closed from side to side, as deep as they are
-    ...[0.57, -0.57].map((z) => ({ as: 'sill', corners: [[0, 0.214, z], [0.65, 0.214, z], [0.65, 0.32, z], [0, 0.32, z]] as V3[] })),
+    ...[0.6, -0.6].map((z) => ({ as: 'sill', corners: [[0, 0.214, z], [0.65, 0.214, z], [0.65, 0.32, z], [0, 0.32, z]] as V3[] })),
   ],
-  bodyTriangles: 350,
+  bodyTriangles: 335,
   tidy: 0.0025,
   fill: { side: 0.03, front: 0.03, rear: 0.04, top: 0.03 },
   wheel: { rim: 0.62, spokes: 0, grooves: 0 },
@@ -54,8 +53,7 @@ export const FIAT_500: Recipe = {
     { kind: 'laid', view: 'side', through: [[-1.257, 0.336], [-1.22, 0.416], [-1.154, 0.493], [-1.074, 0.546], [-1, 0.573], [-0.92, 0.584], [-0.84, 0.573], [-0.754, 0.536], [-0.68, 0.47], [-0.627, 0.39], [-0.597, 0.29]], rank: 2 },
     // the gutter round the side of the roof, and the shoulder that runs from the bonnet to the tail
     { kind: 'trace', view: 'side', through: [[-1, 0.826], [-0.86, 1.036], [-0.68, 1.166], [-0.48, 1.21], [-0.28, 1.228], [0, 1.228], [0.2, 1.212], [0.34, 1.156], [0.46, 1.016], [0.54, 0.896]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[-1.31, 0.656], [-1.16, 0.68], [-0.76, 0.696], [-0.32, 0.7], [0.1, 0.704], [0.6, 0.708]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[-1.09, 0.822], [-0.336, 0.832]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[-1.24, 0.668], [-1.16, 0.68], [-0.76, 0.696], [-0.32, 0.7], [0.1, 0.704], [0.6, 0.708]], rank: 1 },
     // door
     { kind: 'trace', view: 'side', through: [[0.568, 0.856], [0.6, 0.656], [0.596, 0.416], [0.52, 0.304], [0, 0.296], [-0.28, 0.304], [-0.332, 0.356], [-0.336, 0.836], [-0.308, 1.22]], rank: 2 },
     // the folding roof
@@ -74,7 +72,7 @@ export const FIAT_500: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.848], [0.2, 0.842], [0.4, 0.822], [0.4, 0.62], [0.4, 0.416], [0, 0.416]], rank: 1 },
     ...[0.814, 0.792, 0.77, 0.748].map((y): LineRule => ({ kind: 'laid', view: 'rear', through: [[0.135, y], [0.33, y - 0.014]], rank: 2, tone: 'trim' })),
     { kind: 'outline', view: 'rear', of: /^Tail Lights /, rank: 1, tone: 'chrome' },
-    { kind: 'outline', view: 'rear', of: /^Rear Trunk Chrome\//, rank: 2, tone: 'chrome', alone: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.66], [0.045, 0.655], [0.082, 0.636], [0.105, 0.594], [0, 0.594]], rank: 2, tone: 'chrome' },
     { kind: 'laid', view: 'rear', through: [[0, 0.59], [0.13, 0.59], [0.13, 0.43], [0, 0.43]], rank: 3, tone: 'trim' },
     { kind: 'outline', view: 'rear', of: /^Rear Bumper\//, rank: 1, tone: 'chrome', alone: true },
     // the handle of the door
