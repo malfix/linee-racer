@@ -32,8 +32,12 @@ export const NSX: Recipe = {
   byPart: true,
   // left out: wheels, interior, engine, the lamps under the lids, the badge
   discard: /^(R?Tire|Plane\.0(0[13-9]|1[0-5]|25)|Steering|Seat|Engine|BaseBody\/|Circle|Detail|Exhaust|Signal)/,
-  // the bumper whole where the number plate and the underside are open
-  patch: [{ as: 'bumper', corners: [[0, 0.41, -2.2], [0.46, 0.41, -2.18], [0.46, 0.265, -2.09], [0, 0.265, -2.11]] }],
+  patch: [
+    // the bumper whole where the number plate and the underside are open
+    { as: 'bumper', corners: [[0, 0.41, -2.2], [0.46, 0.41, -2.18], [0.46, 0.265, -2.09], [0, 0.265, -2.11]] },
+    // the wing flat up to its front edge: in the model it dips in the middle, and a second edge shows there
+    ...WING.slice(1, 5).map((q, i) => ({ as: 'wing', corners: [WING[i], q, [q[0], q[1], -2.07], [WING[i][0], WING[i][1], -2.07]].map(([x, y, z]) => [x, y - 0.006, z] as V3) })),
+  ],
   widthOf: /^BaseBody\.00[12]/,
   heightOf: /^Roof/,
   tyres: /^R?Tire(\.001)?\//,
@@ -76,12 +80,12 @@ export const NSX: Recipe = {
     { kind: 'laid', view: 'rear', filled: true, through: [[0, STRIP], [0.3, STRIP], [INNER, STRIP], ...CORNER, [0.6, FOOT], [0.3, FOOT], [0, FOOT]], rank: 1 },
     { kind: 'laid', view: 'rear', filled: true, through: [[INNER, STRIP], [INNER, FOOT]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.572], [0.4, 0.572], [0.78, 0.576]], rank: 1 },
-    { kind: 'laid', view: 'rear', filled: true, through: [[0, 0.392], [0.2, 0.392], [0.215, 0.28], [0, 0.28]], rank: 3, tone: 'trim' },
+    { kind: 'laid', view: 'rear', filled: true, through: [[0, 0.392], [0.2, 0.392], [0.21, 0.3], [0, 0.3]], rank: 3, tone: 'trim' },
     { kind: 'free', through: oval(0.53, 0.288, -2.17, 0.062, 0.036), rank: 2, tone: 'chrome' },
   ],
   // in front the lamps that show with the lids closed; behind the whole band, darker in the middle
   lamps: {
-    head: [[[0.43, 0.41], [0.56, 0.408], [0.7, 0.412], [0.7, 0.456], [0.56, 0.46], [0.43, 0.464]]],
+    head: [[[0.43, 0.41], [0.495, 0.409], [0.56, 0.408], [0.63, 0.41], [0.7, 0.412], [0.7, 0.456], [0.63, 0.458], [0.56, 0.46], [0.495, 0.462], [0.43, 0.464]]],
     tail: [[[INNER, FOOT + 0.01], [0.77, FOOT + 0.01], [0.736, STRIP], [0.69, 0.822], [INNER + 0.008, 0.822]], [[0.24, FOOT + 0.012], [INNER - 0.012, FOOT + 0.012], [INNER - 0.012, STRIP - 0.012], [0.24, STRIP - 0.012]]],
     reverse: [[[0.13, FOOT + 0.012], [0.228, FOOT + 0.012], [0.228, STRIP - 0.012], [0.13, STRIP - 0.012]]],
   },
