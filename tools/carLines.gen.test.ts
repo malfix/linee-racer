@@ -35,6 +35,7 @@ import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
 import { jaguarEType } from './carLines/jaguar-e-type';
 import { lotusEliseS1 } from './carLines/lotus-elise-s1';
+import { DELOREAN } from './carLines/delorean-dmc-12';
 import { DELTA } from './carLines/lancia-delta-evo';
 import { STRATOS } from './carLines/lancia-stratos';
 import { AMG_ONE } from './carLines/mercedes-amg-one';
@@ -89,6 +90,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
+  { recipe: DELOREAN, folder: 'delorean-dmc-12' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
