@@ -87,16 +87,18 @@ export function defender90(): CarDrawing {
   const at = (x: number, p: P[]): V3[] => p.map(([z, y]): V3 => [x, y, Z(z)]);
   const foot: P[] = [[-1.82, 0.62], ...ARCHES[0].flare, ...ARCHES[1].flare, [1.675, 0.6]];
   b.strip(at(W, foot), at(W, foot.map(([z]): P => [z, S])), LEFT);
+  // the wells and the floor are dark like the chassis: in the body colour their edges read as stray lines by the wheels
+  const u = new Panels();
   for (const { open, flare } of ARCHES) {
     b.strip(at(W, flare), at(RIM, open), LEFT);
     // the well: its roof and its two ends, facing the wheel
     const wheel: V3 = [0.7, 0.45, Z((open[0][0] + open[9][0]) / 2)];
     const o = at(RIM, open), i = at(IN, open);
-    for (let k = 1; k < o.length; k++) b.face([o[k - 1], o[k], i[k], i[k - 1]], minus(wheel, o[k]));
+    for (let k = 1; k < o.length; k++) u.face([o[k - 1], o[k], i[k], i[k - 1]], minus(wheel, o[k]));
   }
   const END = Z(-1.6); // short of the bumper, or its edge shows under it
-  b.face([[IN, 0.44, END], [IN, 0.44, NOSE], [IN, 1, NOSE], [IN, 1, END]], LEFT);
-  b.face([[0, 0.44, END], [IN, 0.44, END], [IN, 0.44, NOSE], [0, 0.44, NOSE]], DOWN);
+  u.face([[IN, 0.44, END], [IN, 0.44, NOSE], [IN, 1, NOSE], [IN, 1, END]], LEFT);
+  u.face([[0, 0.44, END], [IN, 0.44, END], [IN, 0.44, NOSE], [0, 0.44, NOSE]], DOWN);
   // shoulder, waist and the sides of the cabin
   const along = (i: number, to: number): V3[] => [[FLANK[i][0], FLANK[i][1], TAIL], [FLANK[i][0], FLANK[i][1], to]];
   b.strip(along(0, NOSE), along(1, NOSE), [1, 0.5, 0]);
@@ -114,6 +116,7 @@ export function defender90(): CarDrawing {
   b.face([[0, 0.62, TAIL], [W, 0.62, TAIL], [W, S, TAIL], ...FLANK.slice(1, 4).map((p): V3 => [p[0], p[1], TAIL]), [0, 1.764, TAIL]], BACK);
   b.face([[0, 1.1, 0.54], [0.8, 1.108, 0.54], [0.765, 1.225, 0.54], [0.692, 1.764, 0.3], [0, 1.764, 0.3]], AHEAD);
   c.shell({ v: b.v, t: b.t }, 'body');
+  c.shell({ v: u.v, t: u.t }, 'trim');
 
   // ---- the roof, white, with its long corners cut
   const r = new Panels(), BEND = -0.396;
@@ -148,10 +151,10 @@ export function defender90(): CarDrawing {
   flank([[BEND, 1.764], [BEND, 1.225], [BEND, 1.108], [BEND, 1.03], [BEND, SILL]], 1);
   flank([[0.262, 1.75], [0.48, 1.25], [0.48, 1.108], [0.48, 1.03], [0.48, SILL]], 1);
   flank([ARCHES[0].flare[9], ARCHES[1].flare[0]], 1);
-  for (const { open, flare } of ARCHES) {
-    draw(at(RIM, open), 1);
-    draw(at(W + 0.002, flare), 1);
-  }
+  // the flares run on into the lower edge of the flank, behind the rear wheel and ahead of the front one
+  for (const { open } of ARCHES) draw(at(RIM, open), 1);
+  draw(at(W + 0.002, [[-1.82, 0.62], ...ARCHES[0].flare]), 1);
+  draw(at(W + 0.002, [...ARCHES[1].flare, [1.675, 0.6]]), 1);
   // exposed hinges, handle, the intake on the wing
   for (const y of [0.67, 1.165]) flank([[0.42, y - 0.035], [0.42, y + 0.035], [0.53, y + 0.035], [0.53, y - 0.035]], 2, 'trim', true);
   flank([[-0.3, 0.96], [-0.3, 0.99], [-0.12, 0.99], [-0.12, 0.96]], 2, 'trim', true);

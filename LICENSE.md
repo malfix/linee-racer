@@ -93,7 +93,7 @@ author does not endorse this game.
 the Land Rover Defender 90 (`src/data/carLines/land-rover-defender-90.json`) is
 derived from the 3D model "Land Rover Defender 90 Lowpoly"
 (https://sketchfab.com/3d-models/land-rover-defender-90-lowpoly-88e5f30687ec4d508cebafa876e014d6)
-by kekis69 (https://sketchfab.com/kekis69), licensed under CC BY 4.0
+by kekis69 (now https://sketchfab.com/kekomag), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
 hand on its measurements as a few flat panels and lines, interior, wheels,
 number plate and lettering left out, spare wheel and roof windows added, and
