@@ -99,20 +99,22 @@ const arch = (z: number, hub: number, r: number, ends: P): P[] => {
   return Array.from({ length: N + 1 }, (_, i): P => { const t = from + ((a[1] - from) * i) / N; return [z + r * Math.cos(t), hub + r * Math.sin(t)]; });
 };
 const REAR = arch(-1.215, 0.303, 0.34, [0.29, SILL]), FRONT = arch(1.215, 0.275, 0.312, [SILL, 0.215]);
+/** where an arch is at a height, on its rear (s < 0) or front side */
+const reach = (a: P[], y: number, s: number): number => read(a.slice(s < 0 ? 0 : N / 2, s < 0 ? N / 2 : N + 1).map(([z, h]): P => [h, z]).sort((p, q) => p[0] - q[0]), y);
 
 export function renault5Turbo2(): CarDrawing {
   const c = new HandMade();
   const draw = (p: V3[], rank: Rank, tone: Tone = 'body', closed = false): void => { c.line(closed ? [...p, p[0]] : p, rank, tone); };
   /** a line on the flank, with a point wherever it bends between the given ones */
-  const flank = (p: P[], rank: Rank, tone: Tone = 'body', closed = false): void => {
+  const flank = (p: P[], rank: Rank, tone: Tone = 'body', closed = false, before: V3[] = []): void => {
     const q = closed ? [...p, p[0]] : p;
-    draw(q.flatMap(([z, y], i): V3[] => {
+    draw([...before, ...q.flatMap(([z, y], i): V3[] => {
       const n = i ? Math.max(1, Math.ceil(Math.hypot(z - q[i - 1][0], y - q[i - 1][1]) / 0.04)) : 1;
       return Array.from({ length: n }, (_, k): V3 => {
         const [a, b] = i ? [mix(q[i - 1][0], z, (k + 1) / n), mix(q[i - 1][1], y, (k + 1) / n)] : [z, y];
         return [side(a, b) + 0.004, b, a];
       });
-    }), rank, tone);
+    })], rank, tone);
   };
   const glass = (p: P[], rank: Rank, tone: Tone): void => draw(p.map(([z, y]): V3 => [cabin(y) + 0.004, y, z]), rank, tone, true);
 
@@ -169,8 +171,10 @@ export function renault5Turbo2(): CarDrawing {
   draw(top, 1);
 
   // ---- the lines of the flank
-  flank(REAR, 1); flank(FRONT, 1);
-  flank([[1.57, 0.655], [1.2, 0.65], [1, 0.65], [0.86, 0.635], [0.78, 0.54], [0.735, SILL]], 1); // the edge of the front flare
+  // the arches: down to the sill at one end, only to the top of the bumper at the other, whose own end goes on from there
+  flank([[reach(REAR, 0.485, -1), 0.485], ...REAR.filter(([z, y]) => z > -1.215 || y > 0.485)], 1);
+  flank([...FRONT.filter(([z, y]) => z < 1.215 || y > 0.535), [reach(FRONT, 0.535, 1), 0.535]], 1);
+  flank([[1.57, 0.655], [1.2, 0.65], [1, 0.65], [0.86, 0.635], [0.78, 0.54], [0.735, SILL]], 1, 'body', false, [F(0.632, 0.655), F(0.662, 0.655)]); // the edge of the front flare, from the lamp
   draw([...row(3).slice(0, 3), [0.8, 0.775, -0.715]].map(([x, y, z]): V3 => [x + 0.006, y + 0.007, z]), 1);
   flank([[-0.708, 0.71], [-0.7, 0.765], [-0.6, 0.795], [-0.5, 0.826]], 1); // and the fold that brings it to the door // the shoulder of the rear one
   draw([T(0.672, BELT), ...[-1.3, -0.5, 0.3].map((z): V3 => [cabin(BELT) + 0.008, BELT + 0.002, z]), [0.668, 0.845, 0.54]], 1);
@@ -229,14 +233,14 @@ export function renault5Turbo2(): CarDrawing {
   };
   const plan = (y: number, p: P[], back: number, end: number): V3[] => p.map(([x, z], i): V3 => [Math.max(0, x - (i > 3 ? back * 0.3 : 0)), y, i === p.length - 1 ? end : z - Math.sign(z) * back]);
   const RP: P[] = [[0, -1.85], [0.4, -1.838], [0.64, -1.812], [0.77, -1.775], [0.85, -1.7], [0.882, -1.55]];
-  const reach = (a: P[], y: number, s: number): number => read(a.slice(s < 0 ? 0 : N / 2, s < 0 ? N / 2 : N + 1).map(([z, h]): P => [h, z]).sort((p, q) => p[0] - q[0]), y);
   const rearRows = ([[0.495, 0.07], [0.48, 0.005], [0.395, 0], [0.385, 0.018], [0.29, 0.07]] as P[]).map(([y, d]) => plan(y, RP, d, reach(REAR, y, -1) - 0.004));
   beam(rearRows, [0.4, 0, -1]);
-  draw(rearRows[1], 1, 'trim'); draw(rearRows[2], 2, 'trim'); draw(rearRows[4], 1, 'trim');
+  draw([...rearRows[1], ...rearRows.slice(2).map((q) => q[5])], 1, 'trim'); draw(rearRows[2], 2, 'trim'); draw(rearRows[4], 1, 'trim');
   const FP: P[] = [[0, 1.812], [0.4, 1.8], [0.62, 1.772], [0.72, 1.728], [0.775, 1.65], [0.806, 1.52]];
   const frontRows = ([[0.54, 0.06], [0.53, 0.002], [0.425, 0], [0.412, 0.022], [0.25, 0.045], [0.228, 0.01], [0.197, 0]] as P[]).map(([y, d]) => plan(y, FP, d, reach(FRONT, Math.max(y, 0.216), 1) + 0.004));
   beam(frontRows, [0.4, 0, 1]);
-  for (const [i, r] of [[1, 1], [3, 1], [5, 2], [6, 1]] as const) draw(frontRows[i], r, 'trim');
+  draw([...frontRows[1], ...frontRows.slice(2).map((q) => q[5])], 1, 'trim');
+  for (const [i, r] of [[3, 1], [5, 2], [6, 1]] as const) draw(frontRows[i], r, 'trim');
   const B = (x: number, y: number): V3 => {
     const i = frontRows.findIndex((r) => r[0][1] <= y), at = (r: V3[]): number => read(r.map((p): P => [p[0], p[2]]), x);
     return [x, y, mix(at(frontRows[i]), at(frontRows[i - 1]), (y - frontRows[i][0][1]) / (frontRows[i - 1][0][1] - frontRows[i][0][1])) + 0.005];
