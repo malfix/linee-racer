@@ -1,7 +1,7 @@
 # Le linee delle auto
 
-Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->18<!--/--> hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->38<!--/-->) hanno la
+Delle <!--n:cars-->56<!--/--> auto del gioco, <!--n:drawn-->22<!--/--> hanno un **modello a linee**: un disegno tecnico in
+tre dimensioni, un file per auto in `src/data/carLines/`. Le altre (<!--n:plain-->34<!--/-->) hanno la
 forma ricavata dalla sagoma nel loro file (`src/realCars/shapes.ts`). Lo stesso file
 disegna l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
 menu.
@@ -152,6 +152,9 @@ scala; lo scarto è di 2-3 cm.
 
 `porsche-917k.ts` usa la stessa griglia: la coda è quella del 1970 (due piani che salgono ai lati di un
 canale aperto), non quella con le pinne verticali del 1971.
+
+`porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
+posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
 ## Aggiungere un disegno
 

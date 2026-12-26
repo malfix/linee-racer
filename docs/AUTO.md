@@ -151,6 +151,14 @@ su quella pista.
   come riferimento dal disegno a linee. Rimandato apposta alla stessa revisione.
 - **Porsche 959 Paris-Dakar**: gomme (235/85 R16, più alte di quelle che si vedono nelle fotografie
   del 1986), passo (2,30 m) e altezza (1,50 m) sono da rivedere. Rimandato apposta alla stessa revisione.
+- **McLaren F1**: i 1.140 kg della scheda sono trattati come peso a secco (1.260 in simulazione): è da
+  chiarire a quale definizione di peso corrisponde il dato. Rimandato apposta alla stessa revisione.
+- **Ferrari LaFerrari**: la carreggiata (1,66 m, una sola per i due assi) è da rivedere. Rimandato
+  apposta alla stessa revisione.
+- **Porsche 956**: lunghezza (4,77 m), coppia (630 Nm) e massa (840 kg) sono da rivedere. Rimandato apposta
+  alla stessa revisione.
+- **Porsche 917K**: misure (4,138 x 2,033 x 0,94 m), carreggiata (1,57 m) e gomme sono da rivedere.
+  Rimandato apposta alla stessa revisione.
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
   valori sono stime, segnalate nelle note di ogni auto (`src/realCars/cars/`).
 
