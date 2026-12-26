@@ -124,6 +124,17 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Mercedes Amg One" by 3dblender_1.** The line model of the
+Mercedes-AMG One (`src/data/carLines/mercedes-amg-one.json`) is derived from the
+3D model "Mercedes Amg One"
+(https://sketchfab.com/3d-models/mercedes-amg-one-77b02e5a555d4819b490f67eeb348d22)
+by 3dblender_1 (https://sketchfab.com/3dblender_1), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, brakes and textures left out, reduced to a low-poly surface and a few
+lines, scaled to the published size of the car with its overhangs lengthened,
+and the roof intake, fin, rear wing and mirrors remade (tools/carLines). The
+author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
