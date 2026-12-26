@@ -15,6 +15,31 @@ export const MODEL_CREDITS: readonly { car: string; title: string; author: strin
     source: 'https://sketchfab.com/3d-models/mini-cooper-s-f4eaecb588254bfabf295fedfdf01775',
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
+  {
+    car: 'ferrari-testarossa', title: 'Ferrari Testarossa 84 Low Poly', author: 'kekis69',
+    source: 'https://sketchfab.com/3d-models/ferrari-testarossa-84-low-poly-1786b089bfbb40ea9ecd9dc4f4e73127',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    car: 'ferrari-550-maranello', title: '1996 Ferrari 550 Maranello', author: 'IsaacOldton',
+    source: 'https://sketchfab.com/3d-models/1996-ferrari-550-maranello-6933508ef0124e638b01bd93ab0fbb15',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    car: 'ferrari-250-gto', title: 'Ferrari 250 GTO 1962', author: 'Jayakrishnan Marath',
+    source: 'https://sketchfab.com/3d-models/ferrari-250-gto-1962-9dc5da1ed66a48b4b9dca4e6a508965f',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    car: 'ferrari-348-tb', title: '1989 Ferrari 348 TB', author: 'o1o6o',
+    source: 'https://sketchfab.com/3d-models/1989-ferrari-348-tb-f09392bc037442a695f4d89036092518',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
+  {
+    car: 'ferrari-f1-75', title: 'F1-75', author: 'edwardtsai8230',
+    source: 'https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae',
+    licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  },
 ];
 
 const link = (url: string, text: string): string => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" translate="no">${esc(text)}</a>`;

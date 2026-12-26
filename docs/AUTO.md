@@ -1,6 +1,6 @@
 # Le auto
 
-Ci sono **50 auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **54 auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
 le prime 10 sono libere e le altre si sbloccano una alla volta, ogni 15 punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 4 volte,
@@ -21,7 +21,7 @@ punteggi e tempi sul giro escono dalla simulazione.
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (12 auto); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (15 auto); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -44,10 +44,14 @@ le converte in punteggi su **scale fisse**: aggiungere un'auto non cambia i punt
 sulla stessa fisica della gara (erba, cordoli, muri). Il pilota frena e curva in base al
 grip delle gomme e alla deportanza dell'auto, e smorza l'imbardata come farebbe un pilota vero.
 
+Se cambia la fisica o la scheda di un'auto e i tempi si spostano, nello stesso commit va alzato
+`PHYSICS_ERA` in `src/physicsEra.ts`: i record dei giocatori fatti prima restano, a parte, come
+«vecchia fisica», e parte una tabella nuova.
+
 Rigenerare dopo ogni modifica a fisica, IA o auto:
 
 ```bash
-npm run cars:data     # misure, punteggi, giri → src/data/carData.json (qualche minuto: 50 auto × 23 piste)
+npm run cars:data     # misure, punteggi, giri → src/data/carData.json (qualche minuto: 54 auto × 23 piste)
 npm run cars:viewer   # galleria 3D → tools/car-viewer/ (index.html + cars.json)
 npm run cars:docs     # la tabella «Tutte le auto» in fondo a questo documento
 ```
@@ -91,6 +95,12 @@ su quella pista.
   225 km/h.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
+- **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
+  tendenza pubblicata per l'intero schieramento (Autosport: Cl 3,2 a fine 2004 su circa 1,5 m²)
+  darebbe circa 4,7, ma nessuna fonte trovata per le auto del 2003-2005 dà deportanza e resistenza
+  insieme. L'unica coppia pubblicata vicina è quella della Ferrari F1-2000 (Peter Wright, letta in
+  un forum: Cl 2,62 e Cd 0,94), di quattro anni prima. Il valore non è stato cambiato: il distacco
+  tra le due auto può risultare più grande del vero.
 - **Tenuta laterale**: resta il 3-4% sotto le prove su strada nelle auto moderne. Le auto con i
   motori alle singole ruote (Nevera, Plaid dietro) hanno il differenziale aperto: il torque
   vectoring non è simulato.
@@ -109,6 +119,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Ferrari F2004 | 2004 | 878 (877) | 605 (605) | 2.4 (2.6) | 326 (350) | 97 | 61 | 95 | 92 | 91 | 1:23.50 | 1:25.57 |
+| Ferrari F1-75 | 2022 | 1001 (1000) | 798 (798) | 2.4 (2.6) | 323 (343) | 98 | 59 | 90 | 98 | 100 | 1:19.10 | 1:21.20 |
 | McLaren MP4/4 | 1988 | 685 (685) | 615 (540) | 2.2 (2.8) | 312 (320) | 100 | 56 | 92 | 88 | 84 | 1:27.18 | 1:31.17 |
 | Lotus 79 | 1978 | 500 (500) | 655 (580) | 2.7 (3.2) | 276 (290) | 86 | 44 | 83 | 81 | 76 | 1:32.96 | 1:41.76 |
 | Audi Sport Quattro S1 E2 | 1985 | 600 (600) | 1165 (1090) | 2.8 (3.1) | 227 (225) | 82 | 29 | 54 | 53 | 46 | 1:46.34 | 1:57.94 |
@@ -124,6 +135,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Ferrari F40 | 1987 | 478 (478) | 1325 (1100) | 3.5 (4.1) | 324 (324) | 69 | 60 | 44 | 34 | 30 | 1:55.66 | 2:04.24 |
+| Ferrari Testarossa | 1984 | 390 (390) | 1775 (1506) | 5.2 (5.8) | 294 (290) | 47 | 50 | 32 | 27 | 24 | 2:05.34 | 2:16.40 |
 | McLaren F1 | 1992 | 627 (627) | 1335 (1140) | 3.9 (3.4) | 366 (372) | 69 | 73 | 48 | 32 | 29 | 1:55.74 | 2:02.18 |
 | Bugatti Veyron Super Sport | 2010 | 1200 (1200) | 1913 (1838) | 2.5 (2.5) | 418 (431) | 92 | 90 | 46 | 45 | 35 | 1:51.30 | 1:55.82 |
 | Koenigsegg Agera RS | 2015 | 1176 (1176) | 1470 (1395) | 3.0 (3) | 428 (447) | 86 | 93 | 56 | 55 | 46 | 1:43.60 | 1:45.09 |
@@ -143,7 +155,9 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 36 | 31 | 29 | 2:02.00 | 2:15.66 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 29 | 2:02.86 | 2:16.88 |
 | Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 42 | 30 | 29 | 2:02.83 | 2:16.56 |
+| Ferrari 348 TB | 1989 | 300 (300) | 1575 (1393) | 6.3 (5.6) | 284 (275) | 37 | 47 | 40 | 30 | 29 | 2:04.00 | 2:18.77 |
 | BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.84 | 2:25.46 |
+| Ferrari 550 Maranello | 1996 | 485 (485) | 1765 (1690) | 4.7 (4.4) | 314 (320) | 54 | 56 | 34 | 30 | 30 | 1:58.88 | 2:08.43 |
 | Dodge Viper GTS | 1996 | 456 (456) | 1635 (1560) | 4.7 (4.1) | 298 (298) | 55 | 51 | 35 | 31 | 29 | 1:58.62 | 2:09.47 |
 | Chevrolet Corvette C8 Z06 | 2023 | 679 (679) | 1735 (1560) | 3.5 (2.9) | 316 (312) | 70 | 57 | 43 | 41 | 36 | 1:52.22 | 2:01.54 |
 | Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.72 | 2:27.82 |

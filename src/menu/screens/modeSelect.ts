@@ -10,10 +10,11 @@ import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../../ghost
 import { loadSetup, saveSetup } from '../../setup';
 import { bestLapOf } from '../../race/records';
 import { RACE_LAPS, raceMinutes } from '../../race/formats';
+import { isOldPhysics } from '../../physicsEra';
 import { esc } from '../../util/html';
 import { startSession } from '../launch';
 import type { NavItem } from '../nav';
-import { oldSessionRecordKey, sessionRecordKey } from '../sessionKey';
+import { olderSessionTables, sessionRecordKey } from '../sessionKey';
 import { sanitizeSetup, sanitizeStats } from '../safe';
 import { fmtLap3, idealOf, progressHtml } from './shared';
 import type { MenuContext } from '../context';
@@ -30,7 +31,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const cyc = <T,>(arr: readonly T[], cur: T, d: number) => arr[(arr.indexOf(cur) + d + arr.length) % arr.length];
   const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
     { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(DIFFICULTIES, cs.difficulty, d)),
-      help: 'Gli avversari in gara, misurati sul limite dell\'auto su quella pista (il giro più veloce che la fisica concede). Facile: il più veloce gira il 35-47% più lento del limite e frenano presto; per vincere basta un giro pulito, senza fretta. Medio: il 11-15% più lento del limite; servono giri buoni e sorpassi decisi. Difficile: il 3-5%, frenano tardi e si attaccano in scia; si vince di poco, vicino al limite e senza errori. Esperto: al limite; il più veloce gira sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), a un 2-3% dal giro perfetto. In griglia il più veloce parte davanti, tu in fondo.' },
+      help: 'Gli avversari in gara, misurati sul limite dell\'auto su quella pista (il giro più veloce che la fisica concede). Facile: il più veloce gira il 35-47% più lento del limite e frenano presto; per vincere basta un giro pulito, senza fretta. Medio: l\'11-15% più lento del limite; servono giri buoni e sorpassi decisi. Difficile: il 3-5%, frenano tardi e si attaccano in scia; si vince di poco, vicino al limite e senza errori. Esperto: al limite; il più veloce gira sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), a un 2-3% dal giro perfetto. In griglia il più veloce parte davanti, tu in fondo.' },
     { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
       help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
     { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),
@@ -38,6 +39,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   ];
   // wet laps have their own records, ghost and rival: the panel follows METEO, like the race
   const recKey = () => sessionRecordKey(t.key, car.id, driver.id, cs.weather === 'pioggia');
+  const olderTables = () => olderSessionTables(t.key, car.id, driver.id, cs.weather === 'pioggia');
   // what a km of race is worth at the chosen difficulty, place by place
   const raceLine = (): string => {
     const places = [1, 2, 3, 4].map((p) => raceMultiplier(p, cs.difficulty)).filter((m) => m > 1).map((m, i) => `P${i + 1} ×${m}`);
@@ -48,16 +50,27 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const dataHtml = (): string => {
     const rk = recKey();
     const own = sanitizeStats(loadStats(rk));
-    // records made with the driver's previous bonus: the lap is shown as old, the driving still counts
-    const ok = oldSessionRecordKey(t.key, car.id, driver.id, cs.weather === 'pioggia');
-    const older = ok === null ? null : sanitizeStats(loadStats(ok));
-    const oldBest = ok === null ? null : bestLapOf(loadGhost(ok)?.lapTime, older?.bestLap);
-    const st = older ? withOlderDriving(own, older) : own;
+    // records made with an older physics or the driver's previous bonus: the laps are shown as old, the driving still counts
+    const older = olderTables().map((o) => ({ ...o, stats: sanitizeStats(loadStats(o.key)), ghost: loadGhost(o.key)?.lapTime }));
+    const st = older.reduce((sum, o) => withOlderDriving(sum, o.stats), own);
+    const oldBest = (oldPhysics: boolean, oldBonus: boolean) =>
+      bestLapOf(...older.filter((o) => o.oldPhysics === oldPhysics && o.oldBonus === oldBonus).flatMap((o) => [o.ghost, o.stats.bestLap]));
+    const oldPhysics = older.filter((o) => o.oldPhysics && !o.oldBonus);
     // the faster of the ghost's lap and the statistics', as the race shows it
     const best = bestLapOf(loadGhost(rk)?.lapTime, st.bestLap);
     // best dry lap made before drivers existed: shown, but not counted as this driver's
     const lk = legacyRecordKey(t.key, car.id);
     const legacy = cs.weather === 'pioggia' ? null : bestLapOf(loadGhost(lk)?.lapTime, sanitizeStats(loadStats(lk)).bestLap);
+    const rival = loadRival(rk);
+    const oldRow = (label: string, lap: number | null) => (lap === null ? '' : `<tr class="legacy"><td>${label}</td><td>${fmtLap3(lap)}</td></tr>`);
+    // everything driven with an older physics, under one heading
+    const oldRows = [
+      oldRow('GIRO MIGLIORE', oldBest(true, false)),
+      oldRow('GIRO IDEALE', bestLapOf(...oldPhysics.map((o) => idealOf(o.key)))),
+      oldRow('GHOST RIVALE', bestLapOf(...oldPhysics.map((o) => loadRival(o.key)?.lapTime))),
+      oldRow('CON IL VECCHIO BONUS', oldBest(true, true)),
+      oldRow('PRIMA DEI PILOTI', legacy),
+    ].join('');
     return `
         <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short} · ${cs.weather.toUpperCase()}</div>
         <table class="specs">
@@ -71,9 +84,9 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
           <tr><td>GARE · VITTORIE</td><td>${st.races} · ${st.wins}</td></tr>
           <tr><td>MIGLIOR ARRIVO</td><td>${st.bestFinish ? `P${st.bestFinish}` : '—'}</td></tr>
           <tr><td>CAMPIONATI · VINTI</td><td>${series.completed} · ${series.won}</td></tr>
-          <tr><td>GHOST RIVALE</td><td>${fmtLap3(loadRival(rk)?.lapTime ?? null)}</td></tr>
-          ${oldBest !== null ? `<tr class="legacy"><td>CON IL VECCHIO BONUS</td><td>${fmtLap3(oldBest)}</td></tr>` : ''}
-          ${legacy !== null ? `<tr class="legacy"><td>PRIMA DEI PILOTI</td><td>${fmtLap3(legacy)}</td></tr>` : ''}
+          <tr><td>GHOST RIVALE</td><td>${fmtLap3(rival?.lapTime ?? null)}${rival && isOldPhysics(rival.physics) ? ' · VECCHIA FISICA' : ''}</td></tr>
+          ${oldRow('CON IL VECCHIO BONUS', oldBest(false, true))}
+          ${oldRows && `<tr class="legacy era"><td colspan="2">VECCHIA FISICA · NON CONFRONTABILE</td></tr>${oldRows}`}
         </table>
         <div class="garage-progress">${progressHtml(garageProgress())}${raceLine()}</div>`;
   };
@@ -117,7 +130,12 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const refreshData = () => { const box = el.querySelector('#mode-data'); if (box) box.innerHTML = dataHtml(); };
   const act = async (what: string) => {
     const rk = recKey();
-    if (what === 'export') toast(downloadGhost(rk, t.key, car.id, driver.id) ? 'ghost esportato' : 'nessun giro valido da esportare');
+    if (what === 'export') {
+      // no lap with today's physics yet: the ghost of the older one, and the file says so
+      const save = (key: string) => downloadGhost(key, t.key, car.id, driver.id);
+      const old = () => olderTables().some((o) => o.oldPhysics && !o.oldBonus && save(o.key));
+      toast(save(rk) ? 'ghost esportato' : old() ? 'ghost esportato: vecchia fisica' : 'nessun giro valido da esportare');
+    }
     if (what === 'import') { const msg = await pickRivalFile(rk, t.key, car.id, driver.id); refreshData(); toast(msg); }
     if (what === 'clear') { clearRival(rk); refreshData(); }
   };

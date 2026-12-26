@@ -1,7 +1,7 @@
 import type { RealCarSpec } from './spec';
 
 /**
- * Specs of the 50 cars, from published manufacturer / period data.
+ * Specs of the 54 cars, from published manufacturer / period data.
  * Values marked "stima" in `notes` are estimates (CoG height, Cd of old cars,
  * downforce, racing-engine torque): the rest is as published.
  * Power is in metric CV (735.5 W): an American or British figure in SAE hp
@@ -28,7 +28,23 @@ export const REAL_CARS: RealCarSpec[] = [
     brakes: 'carbonio', aids: { abs: false, tc: true },
     real: { zeroTo100: 2.6, vmax: 350 },
     openWheel: true, race: true, ride: 4,
-    notes: 'Potenza in gara (865 hp a 18.300 giri); in qualifica 900-940 hp. Cd·A e deportanza: stima per assetto medio. Coppia: stima.',
+    notes: 'Potenza in gara (865 hp a 18.300 giri); in qualifica 900-940 hp. Cd·A e deportanza (ClA 3,6): stima per assetto medio. La tendenza pubblicata per l’intero schieramento darebbe circa 4,7 a fine 2004, ma nessuna fonte dà deportanza e resistenza insieme: resta la stima prudente, e il distacco dalla F1-75 può risultare troppo grande. Coppia: stima.',
+  },
+  {
+    id: 'ferrari-f1-75', name: 'Ferrari F1-75', year: 2022, category: 'formula',
+    trait: 'Effetto suolo e potenza ibrida',
+    description: 'La Ferrari del ritorno all’effetto suolo: quattro vittorie e dodici pole nel 2022. Circa 1.000 CV tra V6 turbo e motore elettrico, tantissima deportanza, ma 798 kg da spostare nelle curve lente.',
+    engine: { desc: 'V6 1,6 turbo ibrido (Tipo 066/7)', liters: 1.6, kind: 'ibrido', position: 'centrale', cv: 1000, cvRpm: 12000, nm: 700, nmRpm: 8500, nmRpmEnd: 10000, redline: 12500, idle: 4000 },
+    massKg: 798, driverIncluded: true, frontPct: 45,
+    dims: { length: 5.6, width: 2.0, height: 1.05, wheelbase: 3.6, track: 1.65, frontOverhang: 1.32, cgHeight: 0.28 },
+    tyres: { front: 'Pirelli 305/720 R18', rear: 'Pirelli 405/720 R18', cls: 'slickF1' },
+    aero: { cd: 0.9, area: 1.5, cla: 7.0, aeroFront: 0.44 },
+    drive: 'RWD', diff: 'autobloccante',
+    gearbox: { gears: 8, type: 'sequenziale', topKmh: 355, spread: 3.0, shiftTime: 0.03 },
+    brakes: 'carbonio', aids: { abs: false, tc: false },
+    real: { zeroTo100: 2.6, vmax: 343 },
+    openWheel: true, race: true, ride: 4.5,
+    notes: 'Peso minimo del regolamento 2022, con pilota e senza carburante. Potenza (V6 più 120 kW elettrici sempre disponibili), coppia, regime di cambiata, aerodinamica, lunghezza, altezza, passo, rapporti e 0-100: stima. Velocità massima: rilevata al Gran Premio del Canada 2022; il DRS non è simulato.',
   },
   {
     id: 'mclaren-mp4-4', name: 'McLaren MP4/4', year: 1988, category: 'formula',
@@ -188,6 +204,22 @@ export const REAL_CARS: RealCarSpec[] = [
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 4.1, vmax: 324 },
     notes: '1.100 kg a secco: in simulazione 1.250 kg in ordine di marcia.',
+  },
+  {
+    id: 'ferrari-testarossa', name: 'Ferrari Testarossa', year: 1984, category: 'hyper',
+    trait: 'Coppia e velocità di punta',
+    description: 'Le lamelle sulle fiancate portano aria ai radiatori davanti alle ruote posteriori: per questo è larga quasi due metri. Il dodici cilindri piatto sta dietro l’abitacolo, con coppia ovunque e tanto peso in alto sul retrotreno: in curva chiede calma.',
+    engine: { desc: '12 cilindri boxer 4,9 aspirato (F113)', liters: 4.94, kind: 'aspirato', position: 'centrale', cv: 390, cvRpm: 6300, nm: 490, nmRpm: 4500, redline: 6800 },
+    massKg: 1506, massRunKg: 1700, frontPct: 40,
+    dims: { length: 4.485, width: 1.976, height: 1.13, wheelbase: 2.55, track: 1.589, frontOverhang: 1.09, cgHeight: 0.48 },
+    tyres: { front: '240/45 VR415', rear: '280/45 VR415', cls: 'radiale70' },
+    aero: { cd: 0.36, area: 1.85 },
+    drive: 'RWD', diff: 'autobloccante',
+    // one list has 2.014 for second gear, the others 2.104
+    gearbox: { gears: 5, type: 'manuale', ratios: [3.139, 2.104, 1.526, 1.167, 0.875], finalDrive: 3.21 },
+    brakes: 'dischi90', aids: { abs: false, tc: false },
+    real: { zeroTo100: 5.8, vmax: 290 },
+    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'mclaren-f1', name: 'McLaren F1', year: 1992, category: 'hyper',
@@ -402,6 +434,21 @@ export const REAL_CARS: RealCarSpec[] = [
     notes: 'Versione giapponese del 1990. L’autobloccante vero è più blando di quello simulato: al massimo 157 Nm.',
   },
   {
+    id: 'ferrari-348-tb', name: 'Ferrari 348 TB', year: 1989, category: 'sport',
+    trait: 'Motore centrale e reazioni rapide',
+    description: 'V8 longitudinale e cambio trasversale, montati bassi dietro l’abitacolo: il baricentro scende rispetto alla 328. Le lamelle sulle fiancate portano aria ai radiatori, il motore canta fino a 7.500 giri. Passo corto: se alzi il piede in curva, il posteriore si muove.',
+    engine: { desc: 'V8 3,4 aspirato (F119)', liters: 3.4, kind: 'aspirato', position: 'centrale', cv: 300, cvRpm: 7200, nm: 324, nmRpm: 4200, redline: 7500 },
+    massKg: 1393, massRunKg: 1500, frontPct: 41,
+    dims: { length: 4.23, width: 1.894, height: 1.17, wheelbase: 2.45, track: 1.54, frontOverhang: 1.03, cgHeight: 0.46 },
+    tyres: { front: '215/50 ZR17', rear: '255/45 ZR17', cls: 'sport90' },
+    aero: { cd: 0.32, area: 1.83 },
+    drive: 'RWD', diff: 'autobloccante',
+    gearbox: { gears: 5, type: 'manuale', ratios: [3.21, 2.11, 1.46, 1.09, 0.86], finalDrive: 3.56 },
+    brakes: 'dischi90', aids: { abs: true, tc: false },
+    real: { zeroTo100: 5.6, vmax: 275 },
+    notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Alcune fonti danno 255/50 per le gomme posteriori. Differenziale autobloccante, Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+  },
+  {
     id: 'bmw-m3-e30', name: 'BMW M3 E30', year: 1986, category: 'sport',
     trait: 'Agilità e comportamento prevedibile',
     description: 'Nata per omologare l’auto da turismo: quattro cilindri da corsa, autobloccante, cambio con la prima in basso a sinistra. Poca potenza, ma tutta da usare.',
@@ -414,6 +461,21 @@ export const REAL_CARS: RealCarSpec[] = [
     gearbox: { gears: 5, type: 'manuale', ratios: [3.72, 2.4, 1.77, 1.26, 1], finalDrive: 3.25 },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 6.7, vmax: 235 },
+  },
+  {
+    id: 'ferrari-550-maranello', name: 'Ferrari 550 Maranello', year: 1996, category: 'sport',
+    trait: 'Gran turismo a motore anteriore',
+    description: 'Il ritorno della berlinetta Ferrari a dodici cilindri anteriore dopo la Daytona. V12 da 485 CV, cambio manuale al retrotreno e pesi divisi a metà: veloce e stabile, ma con quasi 1.700 kg da fermare.',
+    engine: { desc: 'V12 5,5 aspirato (F133 A)', liters: 5.5, kind: 'aspirato', position: 'anteriore', cv: 485, cvRpm: 7000, nm: 568, nmRpm: 5000, redline: 7700 },
+    massKg: 1690, frontPct: 50,
+    dims: { length: 4.55, width: 1.935, height: 1.277, wheelbase: 2.5, track: 1.61, frontOverhang: 1.03, cgHeight: 0.48 },
+    tyres: { front: '255/40 ZR18', rear: '295/35 ZR18', cls: 'sport90' },
+    aero: { cd: 0.33, area: 2.05, cla: 0.1 },
+    drive: 'RWD', diff: 'autobloccante',
+    gearbox: { gears: 6, type: 'manuale', ratios: [3.15, 2.18, 1.57, 1.19, 0.94, 0.76], finalDrive: 3.91 },
+    brakes: 'dischi90', aids: { abs: true, tc: true },
+    real: { zeroTo100: 4.4, vmax: 320 },
+    notes: '1.690 kg DIN, già in ordine di marcia. ASR disinseribile. Area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'dodge-viper-gts', name: 'Dodge Viper GTS', year: 1996, category: 'sport',

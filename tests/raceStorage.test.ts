@@ -55,9 +55,9 @@ describe('storage that can fill up', () => {
   it('a new ghost makes room by dropping older ghosts, and says so when it cannot fit at all', () => {
     const store = quotaStore(2500);
     saveItem('linee-racer:stats:x', '{"laps":3}', store);
-    saveItem(`${GHOST_PREFIX}old`, 'x'.repeat(1500), store, 1);
+    saveItem(`${GHOST_PREFIX}old^2`, 'x'.repeat(1500), store, 1);
     expect(saveItem(`${GHOST_PREFIX}new`, 'x'.repeat(1500), store, 2)).toBe(true);
-    expect(store.getItem(`${GHOST_PREFIX}old`)).toBeNull();
+    expect(store.getItem(`${GHOST_PREFIX}old^2`)).toBeNull();
     // bigger than the whole storage: reported, and nothing else was lost for it
     expect(saveItem(`${GHOST_PREFIX}huge`, 'x'.repeat(5000), store, 3)).toBe(false);
     expect(store.getItem('linee-racer:stats:x')).toBe('{"laps":3}');
@@ -74,12 +74,33 @@ describe('storage that can fill up', () => {
     const g = lap(90);
     const size = g.serialize().length;
     const store = quotaStore(Math.round(size * 2.5));
-    expect(saveGhost('one', g, store)).toBe(true);
-    expect(saveGhost('two', g, store)).toBe(true);
-    expect(saveGhost('three', g, store)).toBe(true); // evicts the oldest
-    expect(loadGhost('three', store)?.lapTime).toBe(90);
+    expect(saveGhost('one^2', g, store)).toBe(true);
+    expect(saveGhost('two^2', g, store)).toBe(true);
+    expect(saveGhost('three^2', g, store)).toBe(true); // evicts the oldest
+    expect(loadGhost('three^2', store)?.lapTime).toBe(90);
     expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toHaveLength(2);
     expect(saveGhost('four', g, quotaStore(100))).toBe(false);
+  });
+
+  it('the ghosts of an older physics never make room for another ghost, and for progress only when no other is left', () => {
+    const g = lap(90), size = g.serialize().length;
+    const store = quotaStore(Math.round(size * 2.5));
+    saveItem(`${GHOST_PREFIX}m@c#d`, g.serialize(), store, 1); // the oldest of the two
+    saveItem(`${GHOST_PREFIX}m@c#d^2`, g.serialize(), store, 2);
+    // a new ghost takes the place of the ghost of today, then has none
+    expect(saveGhost('n@c#d^2', g, store)).toBe(true);
+    expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toEqual([`${GHOST_PREFIX}m@c#d`, `${GHOST_PREFIX}n@c#d^2`]);
+    // progress that needs the room of one ghost, then of both
+    expect(saveItem('linee-racer:garage', 'y'.repeat(size), store)).toBe(true);
+    expect(store.keys().filter((k) => k.startsWith(GHOST_PREFIX))).toEqual([`${GHOST_PREFIX}m@c#d`]);
+    const small = quotaStore(size + 200);
+    saveItem(`${GHOST_PREFIX}m@c#d@pioggia`, g.serialize(), small, 1);
+    expect(saveGhost('n@c#d^2', g, small)).toBe(false);
+    expect(loadGhost('m@c#d@pioggia', small)).not.toBeNull();
+    expect(saveItem('linee-racer:garage', 'y'.repeat(400), small)).toBe(true);
+    // the ghost is gone, its time is not
+    expect(loadGhost('m@c#d@pioggia', small)).toBeNull();
+    expect(parseStats(small.getItem('linee-racer:stats:m@c#d@pioggia')).bestLap).toBe(90);
   });
 });
 

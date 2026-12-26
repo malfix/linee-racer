@@ -1,13 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CAR_COST, GARAGE, SAVE_VERSION, garageProgress } from '../src/garage';
 import { DRIVERS } from '../src/drivers';
-import { loadGhost } from '../src/ghost';
+import { Ghost, loadGhost } from '../src/ghost';
+import { sessionRecordKey } from '../src/menu/sessionKey';
 import { parseStats } from '../src/stats';
 import { KEYS, recordStorageKey } from '../src/storage/keys';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { createLapSession } from '../src/race/lapSession';
 import type { RaceState } from '../src/race/state';
 import type { World } from '../src/race/world';
+import old from './fixtures/savePhysics1.json';
 import { fakeAudio, installPage, raceState, sayLog, type FakeElement, type Page } from './helpers/racePage';
 
 /**
@@ -26,7 +28,7 @@ let page: Page;
 beforeEach(() => { page = installPage(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-interface Opts { demo?: boolean; guestCar?: boolean; state?: RaceState }
+interface Opts { demo?: boolean; guestCar?: boolean; state?: RaceState; rec?: string }
 
 function session(opts: Opts = {}) {
   const state = opts.state ?? raceState();
@@ -34,7 +36,7 @@ function session(opts: Opts = {}) {
   const sim = { hits: 0, recoveries: 0 };
   const world = {
     track, trackEntry: { key: 'anello', name: 'Anello' }, trackKey: 'anello', statsTrack: 'anello',
-    carEntry: GARAGE[0], guestCar: opts.guestCar ?? false, car, driver: DRIVERS[0], rain: false, recKey: REC, sim,
+    carEntry: GARAGE[0], guestCar: opts.guestCar ?? false, car, driver: DRIVERS[0], rain: false, recKey: opts.rec ?? REC, sim,
   } as unknown as World;
   const said = sayLog();
   const audio = fakeAudio();
@@ -324,5 +326,59 @@ describe('sessions that are not the player\'s to keep', () => {
   it('in a demo with a locked car there is nobody to tell', () => {
     const s = session({ demo: true, guestCar: true });
     expect(s.said.texts).toEqual([]);
+  });
+});
+
+describe('a session on a save of the older physics (tests/fixtures/savePhysics1.json)', () => {
+  const NAMES = Object.keys(old.save) as (keyof typeof old.save)[];
+  const NOW = sessionRecordKey('anello', 'mini-cooper-s', 'nauda', false);
+  const TIMES = NAMES.filter((k) => /^linee-racer:(ghost|rival|sectors|stats):/.test(k));
+  beforeEach(() => { for (const k of NAMES) page.store.map.set(k, old.save[k]); });
+
+  it('starts with no target at all, sets a slower first record, and leaves every old time as it was', () => {
+    const s = session({ rec: NOW });
+    expect(s.laps.bestLap).toBeNull();
+    expect(s.laps.rival).toBeNull();
+    expect(s.laps.sectors.ideal).toBeNull();
+    expect(s.laps.sectors.bestLapSectors).toBeNull();
+    s.toLine();
+    s.drive(300, 40);
+    expect(s.laps.ghostTiming(false, s.at % L)).toMatchObject({ pose: null, delta: null, rivalPose: null, rivalDelta: null });
+    s.toLine(40); // slower than the old record, and still the first of its table
+    expect(s.laps.session.record).toBe(s.laps.bestLap);
+    expect(s.laps.bestLap).toBeGreaterThan(JSON.parse(old.save['linee-racer:stats:anello@mini-cooper-s#nauda']).bestLap);
+    expect(loadGhost(NOW)!.physics).toBe(2);
+    // nothing about it is said during the drive
+    expect(s.said.texts.filter((t) => /fisica|azzerato/.test(t))).toEqual([]);
+    for (const k of TIMES) expect(page.store.getItem(k), k).toBe(old.save[k]);
+    expect(points()).toBeCloseTo(51.01 + L / 1000, 2);
+  });
+
+  it('a tab of the older game writing meanwhile touches its own table only', () => {
+    const now = session({ rec: NOW });
+    const older = session({ rec: 'anello@mini-cooper-s#nauda' }); // the older game's name for the same table
+    now.toLine(); older.toLine();
+    now.toLine(45); older.toLine(65); now.toLine(50);
+    now.laps.persistStats(); older.laps.persistStats(); now.laps.persistStats();
+    expect(now.laps.bestLap).toBeCloseTo(L / 50, 1);
+    expect(parseStats(page.store.getItem(recordStorageKey('stats', NOW)))).toMatchObject({ laps: 2, bestLap: now.laps.bestLap });
+    expect(parseStats(page.store.getItem(recordStorageKey('stats', 'anello@mini-cooper-s#nauda')))).toMatchObject({ laps: 3, bestLap: older.laps.bestLap });
+  });
+
+  it('a rival of the older physics is seen on track, without a gap to it', () => {
+    const g = Ghost.parse(old.save['linee-racer:rival:anello@mini-cooper-s#nauda'])!;
+    page.store.map.set(recordStorageKey('rival', NOW), g.serialize());
+    const s = session({ rec: NOW });
+    expect(s.laps.rivalOld).toBe(true);
+    s.toLine();
+    s.drive(300);
+    expect(s.laps.ghostTiming(false, s.at % L).rivalPose).not.toBeNull();
+    expect(s.laps.ghostTiming(false, s.at % L).rivalDelta).toBeNull();
+    // the same lap driven with today's physics has one
+    page.store.map.set(recordStorageKey('rival', NOW), new Ghost(g.frames, g.lapTime).serialize());
+    const t = session({ rec: NOW });
+    t.toLine();
+    t.drive(300);
+    expect(t.laps.ghostTiming(false, t.at % L).rivalDelta).not.toBeNull();
   });
 });

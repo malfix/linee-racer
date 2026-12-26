@@ -68,6 +68,7 @@ describe('one way to the browser storage', () => {
       ghostIndex: 'linee-racer:ghost-index',
       controlsSeen: 'linee-racer:comandi-visti',
       firstLap: 'linee-racer:primo-giro',
+      physicsSeen: 'linee-racer:fisica',
       loading: 'linee-racer:caricamento',
       reload: 'linee-racer:ricarica',
     });

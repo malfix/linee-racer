@@ -141,10 +141,10 @@ describe('the series', () => {
     expect(CHAMPION_BONUS.esperto).toBeLessThanOrEqual(CAR_COST * 1.7);
   });
 
-  it('garage pacing: the rounds pay like any race, the five prizes on MEDIO are an eighth of the garage', () => {
+  it('garage pacing: the rounds pay like any race, the five prizes on MEDIO are a ninth of the garage', () => {
     const total = (GARAGE.length - FREE_CARS) * CAR_COST;
-    expect(total).toBe(600);
-    expect((CHAMPIONSHIPS.length * CHAMPION_BONUS.medio) / total).toBeCloseTo(0.125);
+    expect(total).toBe(660);
+    expect((CHAMPIONSHIPS.length * CHAMPION_BONUS.medio) / total).toBeCloseTo(75 / 660);
     // winning each championship once on MEDIO with the fastest car of its class: points and minutes, series by series
     const km = (key: string) => FACTS.find((f) => f.key === key)!.length / 1000;
     const series = CALENDARS.map((calendar, i) => {

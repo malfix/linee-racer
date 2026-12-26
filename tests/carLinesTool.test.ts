@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { decodeLineModel } from '../src/render/lineModel';
 import { encode } from '../tools/carLines/encode';
+import { ferrariF175 } from '../tools/carLines/ferrari-f1-75';
 import { ferrariF2004 } from '../tools/carLines/ferrari-f2004';
-import { fitToCar } from '../tools/carLines/fromModel';
+import { draw, fitToCar } from '../tools/carLines/fromModel';
 import { bounds, readGltf } from '../tools/carLines/gltf';
-import stored from '../src/data/carLines/ferrari-f2004.json?raw';
+import storedF175 from '../src/data/carLines/ferrari-f1-75.json?raw';
+import storedF2004 from '../src/data/carLines/ferrari-f2004.json?raw';
 
 /** a glTF with boxes given by two corners, one material each */
 function boxes(list: { name: string; lo: number[]; hi: number[] }[], scale = 1): { json: string; bin: Uint8Array } {
@@ -60,14 +62,35 @@ describe('fitting to the real car', () => {
     expect(body.hi[2] - body.lo[2]).toBeCloseTo(4.2, 1);
     for (const d of fit.distortion) expect(Math.abs(d)).toBeLessThan(0.15);
   });
+  it('mirrors that are one mesh with the body do not count for its width, when the recipe says how high to measure', () => {
+    const tyre = (x: number, z: number) => ({ name: 'Tyre', lo: [x - 0.1, 0, z - 0.3], hi: [x + 0.1, 0.6, z + 0.3] });
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.9, 0.2, -2], hi: [0.9, 1.4, 2] }, { name: 'Body', lo: [-1.1, 0.9, 0], hi: [1.1, 1.1, 0.2] }, tyre(-0.8, 1.2), tyre(0.8, 1.2), tyre(-0.8, -1.2), tyre(0.8, -1.2)]);
+    const dims = { length: 4, width: 1.8, height: 1.4, wheelbase: 2.4 }, r = { widthOf: /Body/, tyres: /Tyre/, discard: /Tyre/ };
+    expect(fitToCar(readGltf(json, bin), { ...r, widthBelow: 0.6 }, dims).fit.scale[0]).toBeCloseTo(1, 3);
+    expect(fitToCar(readGltf(json, bin), r, dims).fit.scale[0]).toBeCloseTo(1.8 / 2.2, 3);
+  });
+  it('a line across a recess is on the surface that closes it, not at its bottom', () => {
+    // a tail with a slot 10 cm high and 10 cm deep across it
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -1.9], hi: [0.8, 1, 1.9] }, { name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 0.5, 1.9] }, { name: 'Body', lo: [-0.8, 0.6, -2], hi: [0.8, 1, 1.9] }]);
+    const across = (filled?: boolean): number => draw(readGltf(json, bin), {
+      id: 'slot', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200, fill: 0.06,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null },
+      lines: [{ kind: 'laid', view: 'rear', through: [[0.1, 0.55], [0.3, 0.55]], rank: 1, filled }],
+    }, []).lines[0].points[0][2];
+    expect(across(true)).toBeLessThan(-1.99);
+    expect(across()).toBeGreaterThan(-1.92);
+  });
 });
 
-describe('the car made by hand', () => {
+describe.each([
+  { name: 'F2004', make: ferrariF2004, stored: storedF2004 },
+  { name: 'F1-75', make: ferrariF175, stored: storedF175 },
+])('the $name, made by hand', ({ make, stored }) => {
   it('what is in the game is what the tool makes', () => {
-    expect(JSON.stringify(encode(ferrariF2004()))).toBe(stored.trim());
+    expect(JSON.stringify(encode(make()))).toBe(stored.trim());
   });
   it('read back, it is the drawing to a couple of millimetres', () => {
-    const c = ferrariF2004(), m = decodeLineModel(JSON.parse(JSON.stringify(encode(c))));
+    const c = make(), m = decodeLineModel(JSON.parse(JSON.stringify(encode(c))));
     const read = m.lines.flatMap((l) => l.points);
     const far = c.lines.flatMap((l) => l.points).map((p) => Math.min(...read.map((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]))));
     expect(Math.max(...far)).toBeLessThan(0.0025);

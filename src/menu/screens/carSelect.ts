@@ -1,5 +1,5 @@
 import { CARS, type CarEntry } from '../../cars';
-import { CAR_COST, completedCars, GARAGE, GARAGE_SEEN, garageProgress } from '../../garage';
+import { CAR_COST, completedCars, GARAGE, GARAGE_SEEN, garageProgress, raceMultiplier } from '../../garage';
 import { carRecord, lapRanking } from '../../carData';
 import { SCORE_NAMES, type CarScores } from '../../carScores';
 import { carDescription, carTagline } from '../../i18n';
@@ -63,7 +63,7 @@ function carCard(c: CarEntry, badge = '', lock = '', locked = false): string {
 }
 
 /** the garage rule, in one line */
-const GARAGE_RULE = `1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a 4 volte, secondo arrivo e difficoltà. Ogni ${CAR_COST} punti si apre un'auto.`;
+const GARAGE_RULE = `1 punto per ogni km di giro valido, su qualsiasi pista. In gara i km valgono fino a ${raceMultiplier(1, 'esperto')} volte, secondo arrivo e difficoltà. Ogni ${CAR_COST} punti si apre un'auto.`;
 
 export function openCarSelect(ctx: MenuContext, ti: number, start?: number): void {
   const { screen, items, setNav, bindCarousel } = ctx;

@@ -37,7 +37,59 @@ by kowalski_30 (https://sketchfab.com/kowalski_30), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels and textures left out, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
-not endorse this game. The other line models are drawn for this game.
+not endorse this game.
+
+**Car drawing: "Ferrari Testarossa 84 Low Poly" by kekis69.** The line model of
+the Ferrari Testarossa (`src/data/carLines/ferrari-testarossa.json`) is derived
+from the 3D model "Ferrari Testarossa 84 Low Poly"
+(https://sketchfab.com/3d-models/ferrari-testarossa-84-low-poly-1786b089bfbb40ea9ecd9dc4f4e73127)
+by kekis69 (https://sketchfab.com/kekis69), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and lettering left out, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
+**Car drawing: "1996 Ferrari 550 Maranello" by IsaacOldton.** The line model of
+the Ferrari 550 Maranello (`src/data/carLines/ferrari-550-maranello.json`) is
+derived from the 3D model "1996 Ferrari 550 Maranello"
+(https://sketchfab.com/3d-models/1996-ferrari-550-maranello-6933508ef0124e638b01bd93ab0fbb15)
+by IsaacOldton (https://sketchfab.com/IsaacOldton), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and lettering left out, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
+**Car drawing: "Ferrari 250 GTO 1962" by Jayakrishnan Marath.** The line model
+of the Ferrari 250 GTO (`src/data/carLines/ferrari-250-gto.json`) is derived
+from the 3D model "Ferrari 250 GTO 1962"
+(https://sketchfab.com/3d-models/ferrari-250-gto-1962-9dc5da1ed66a48b4b9dca4e6a508965f)
+by Jayakrishnan Marath (https://sketchfab.com/jayhystic22), licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified:
+interior, wheels, textures, badges and lettering left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, the
+tail reshaped into a spoiler, and the openings on the nose and the vents on the
+sides redrawn (tools/carLines). The author does not endorse this game.
+
+**Car drawing: "1989 Ferrari 348 TB" by o1o6o.** The line model of the Ferrari
+348 TB (`src/data/carLines/ferrari-348-tb.json`) is derived from the 3D model
+"1989 Ferrari 348 TB"
+(https://sketchfab.com/3d-models/1989-ferrari-348-tb-f09392bc037442a695f4d89036092518)
+by o1o6o (https://sketchfab.com/o1o6o), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badges
+and textures left out, headlamps closed, reduced to a low-poly surface and a
+few lines, and scaled to the published size of the car (tools/carLines). The
+
+**Car drawing: "F1-75" by edwardtsai8230.** The line model of the Ferrari F1-75
+(`src/data/carLines/ferrari-f1-75.json`) is derived from the 3D model "F1-75"
+(https://sketchfab.com/3d-models/f1-75-ee1ea75bea7142d9a9fd872e5e03c2ae)
+by edwardtsai8230 (https://sketchfab.com/edwardtsai8230), licensed under CC BY
+4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its cross-sections as a low-poly surface and a few lines, sponsors,
+wheels and textures left out, nose, halo and rear wing corrected, driver and
+cooling slats added, and scaled to the size of the car (tools/carLines). The
+author does not endorse this game.
+
+The other line models are drawn for this game.
 
 ## Third-party software
 

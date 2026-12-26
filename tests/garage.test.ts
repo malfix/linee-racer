@@ -78,14 +78,14 @@ describe('garage', () => {
   });
 
   describe('pacing', () => {
-    it('the whole garage costs 600 points: about 116 clean laps alone, against 920 with a lap per car per track', () => {
+    it('the whole garage costs 660 points: about 128 clean laps alone, against 1012 with a lap per car per track', () => {
       const total = locked * CAR_COST;
-      expect(total).toBe(600);
+      expect(total).toBe(660);
       const laps = total / avgKm;
-      expect(laps).toBeGreaterThan(100);
-      expect(laps).toBeLessThan(130);
+      expect(laps).toBeGreaterThan(110);
+      expect(laps).toBeLessThan(140);
       // the rule before: a lap with each locked car, on each of the 23 tracks
-      expect(locked * TRACKS.length).toBe(920);
+      expect(locked * TRACKS.length).toBe(1012);
       expect(awardPoints(total)).toHaveLength(locked);
       expect(garageProgress().next).toBeNull();
       expect(nextCarLine()).toBe('TUTTE LE AUTO SBLOCCATE');
@@ -113,10 +113,11 @@ describe('garage', () => {
       expect(raceMultiplier(1, 'x' as 'facile')).toBe(2);
       expect(raceMultiplier(0, 'facile')).toBe(2);
       // whole garage by winning: 3-lap races on the average circuit
+      const total = locked * CAR_COST;
       const perRace = (d: 'facile' | 'medio' | 'difficile' | 'esperto') => 3 * avgKm + raceBonusPoints(1, d, 3, avgKm * 1000);
-      expect(Math.ceil(600 / perRace('facile'))).toBe(20);
-      expect(Math.ceil(600 / perRace('medio'))).toBe(13);
-      expect(Math.ceil(600 / perRace('difficile'))).toBe(10);
+      expect(Math.ceil(total / perRace('facile'))).toBe(22);
+      expect(Math.ceil(total / perRace('medio'))).toBe(15);
+      expect(Math.ceil(total / perRace('difficile'))).toBe(11);
     });
 
     it('a one-lap race is not the cheap way: a race pays per kilometre, whatever its length', () => {
@@ -141,7 +142,9 @@ describe('garage', () => {
     const tot = trackTotals('monza');
     expect(tot.laps).toBe(3);
     expect(tot.distanceKm).toBeCloseTo(17.4, 5);
-    expect(tot.best).toEqual({ lap: 101.5, carId: GARAGE[9].id });
+    // no physics era in the name: the driving counts, the lap is an old one
+    expect(tot.best).toBeNull();
+    expect(tot.oldBest).toEqual({ lap: 101.5, carId: GARAGE[9].id });
     expect([tot.races, tot.wins, tot.bestFinish]).toEqual([3, 1, 1]);
     expect(trackTotals('monaco').best).toBeNull();
     expect(trackTotals('monaco').bestFinish).toBeNull();
@@ -187,6 +190,43 @@ describe('garage', () => {
         // among the free cars it is free; further on it is the next to open, or waits its turn
         expect(now.has('new-car'), `at ${at}`).toBe(at < FREE_CARS);
         if (at >= FREE_CARS && at <= 30) expect(garageProgress(g).next?.id).toBe('new-car');
+      }
+    });
+  });
+
+  describe('the garage grown from 50 to 54 cars', () => {
+    /** the order of the published version (commit 4887787), slowest first */
+    const PUBLISHED = [
+      'mini-cooper-s', 'mercedes-g63-6x6', 'vw-golf-gti-mk1', 'mustang-boss-302', 'porsche-959-dakar',
+      'mercedes-300sl', 'jaguar-e-type', 'shelby-gt500-1967', 'renault-5-turbo-2', 'bmw-m3-e30',
+      'lancia-stratos', 'lancia-delta-evo', 'lotus-elise-s1', 'detomaso-pantera', 'shelby-cobra-427',
+      'mitsubishi-evo6-tme', 'subaru-impreza-22b', 'nissan-skyline-r34', 'lamborghini-miura-sv', 'mazda-rx7-fd',
+      'toyota-supra-mk4', 'honda-nsx', 'dodge-viper-gts', 'alpine-a110', 'dodge-challenger-redeye',
+      'ferrari-f40', 'ferrari-250-gto', 'mclaren-f1', 'corvette-c8-z06', 'ford-gt40-mk2',
+      'camaro-zl1-1le', 'bugatti-veyron-ss', 'tesla-model-s-plaid', 'porsche-911-gt3-rs', 'audi-s1-e2',
+      'lamborghini-aventador-svj', 'porsche-918', 'porsche-917k', 'pagani-zonda-cinque', 'mercedes-amg-one',
+      'ferrari-laferrari', 'bmw-m1-procar', 'rimac-nevera', 'koenigsegg-agera-rs', 'mercedes-clk-gtr',
+      'porsche-956', 'lotus-79', 'peugeot-905-evo1bis', 'mclaren-mp4-4', 'ferrari-f2004',
+    ];
+
+    it('the cars free in the published version are free still: a player who had earned nothing yet loses none', () => {
+      expect(PUBLISHED).toHaveLength(50);
+      localStorage.setItem('linee-racer:versione', '2');
+      for (const id of PUBLISHED.slice(0, FREE_CARS)) expect(isUnlocked(id), id).toBe(true);
+    });
+
+    it('any number of cars open then is open now, nothing is announced, and the next one is not behind a debt', () => {
+      for (let earned = 0; earned <= 40; earned++) {
+        (globalThis as { localStorage?: Storage }).localStorage = new MemStorage() as unknown as Storage;
+        const had = PUBLISHED.slice(0, FREE_CARS + earned), points = earned * CAR_COST + 6;
+        localStorage.setItem('linee-racer:versione', '2');
+        localStorage.setItem('linee-racer:garage', JSON.stringify({ punti: points, auto: had }));
+        const g = garageProgress();
+        expect(g.open, `${earned} earned`).toEqual(new Set(had));
+        expect(g.need, `${earned} earned`).toBeCloseTo(CAR_COST - 6, 6);
+        // the car that comes next is the slowest one still locked: one of the new ones, when it is its turn
+        expect(awardPoints(CAR_COST)?.map((c) => c.id)).toEqual([GARAGE.find((c) => !had.includes(c.id))!.id]);
+        for (const id of had) expect(isUnlocked(id), id).toBe(true);
       }
     });
   });

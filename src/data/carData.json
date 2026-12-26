@@ -172,6 +172,179 @@
    }
   }
  },
+ "ferrari-f1-75": {
+  "perf": {
+   "powerKw": 736.068,
+   "powerRpm": 10900,
+   "torqueNm": 700,
+   "torqueRpm": 8500,
+   "massKg": 798,
+   "frontWeight": 45,
+   "zeroTo100": 2.388,
+   "zeroTo200": 4.599,
+   "topSpeed": 323.085,
+   "brake100": 18.67,
+   "brake200": 53.716,
+   "lateralG": 1.804,
+   "lateralFastG": 3.426,
+   "fastSpeed": 198,
+   "yawResponse": 0.031,
+   "gears": 8
+  },
+  "scores": {
+   "acceleration": 98,
+   "topSpeed": 59,
+   "handling": 90,
+   "braking": 98,
+   "grip": 100
+  },
+  "laps": {
+   "anello": {
+    "lap": 29.17,
+    "clean": true,
+    "vmax": 305,
+    "wallHits": 0
+   },
+   "albert-park": {
+    "lap": 86.38,
+    "clean": true,
+    "vmax": 314,
+    "wallHits": 0
+   },
+   "shanghai": {
+    "lap": 98.26,
+    "clean": true,
+    "vmax": 314,
+    "wallHits": 0
+   },
+   "suzuka": {
+    "lap": 93.34,
+    "clean": true,
+    "vmax": 315,
+    "wallHits": 0
+   },
+   "bahrain": {
+    "lap": 94.91,
+    "clean": true,
+    "vmax": 312,
+    "wallHits": 0
+   },
+   "jeddah": {
+    "lap": 96.13,
+    "clean": true,
+    "vmax": 313,
+    "wallHits": 0
+   },
+   "miami": {
+    "lap": 91.62,
+    "clean": true,
+    "vmax": 314,
+    "wallHits": 0
+   },
+   "montreal": {
+    "lap": 74.54,
+    "clean": true,
+    "vmax": 313,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 79.1,
+    "clean": true,
+    "vmax": 291,
+    "wallHits": 0
+   },
+   "barcellona": {
+    "lap": 79.15,
+    "clean": true,
+    "vmax": 314,
+    "wallHits": 0
+   },
+   "spielberg": {
+    "lap": 71.82,
+    "clean": true,
+    "vmax": 305,
+    "wallHits": 0
+   },
+   "silverstone": {
+    "lap": 93.71,
+    "clean": true,
+    "vmax": 309,
+    "wallHits": 0
+   },
+   "spa": {
+    "lap": 109.95,
+    "clean": true,
+    "vmax": 315,
+    "wallHits": 0
+   },
+   "hungaroring": {
+    "lap": 82.3,
+    "clean": true,
+    "vmax": 306,
+    "wallHits": 0
+   },
+   "zandvoort": {
+    "lap": 78.82,
+    "clean": true,
+    "vmax": 309,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 81.2,
+    "clean": true,
+    "vmax": 315,
+    "wallHits": 0
+   },
+   "baku": {
+    "lap": 100.42,
+    "clean": true,
+    "vmax": 317,
+    "wallHits": 0
+   },
+   "singapore": {
+    "lap": 97.92,
+    "clean": true,
+    "vmax": 304,
+    "wallHits": 0
+   },
+   "austin": {
+    "lap": 100.14,
+    "clean": true,
+    "vmax": 312,
+    "wallHits": 0
+   },
+   "messico": {
+    "lap": 79.5,
+    "clean": true,
+    "vmax": 314,
+    "wallHits": 0
+   },
+   "interlagos": {
+    "lap": 75.39,
+    "clean": true,
+    "vmax": 313,
+    "wallHits": 0
+   },
+   "las-vegas": {
+    "lap": 92.72,
+    "clean": true,
+    "vmax": 317,
+    "wallHits": 0
+   },
+   "lusail": {
+    "lap": 91.28,
+    "clean": true,
+    "vmax": 312,
+    "wallHits": 0
+   },
+   "yas-marina": {
+    "lap": 91.3,
+    "clean": true,
+    "vmax": 312,
+    "wallHits": 0
+   }
+  }
+ },
  "mclaren-mp4-4": {
   "perf": {
    "powerKw": 504.147,
@@ -1898,6 +2071,179 @@
     "lap": 142.32,
     "clean": true,
     "vmax": 257,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-testarossa": {
+  "perf": {
+   "powerKw": 286.984,
+   "powerRpm": 6300,
+   "torqueNm": 490,
+   "torqueRpm": 4500,
+   "massKg": 1775,
+   "frontWeight": 40,
+   "zeroTo100": 5.206,
+   "zeroTo200": 17.367,
+   "topSpeed": 293.504,
+   "brake100": 40.78,
+   "brake200": 154.104,
+   "lateralG": 0.846,
+   "lateralFastG": 0.941,
+   "fastSpeed": 198,
+   "yawResponse": 0.077,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 47,
+   "topSpeed": 50,
+   "handling": 32,
+   "braking": 27,
+   "grip": 24
+  },
+  "laps": {
+   "anello": {
+    "lap": 56.93,
+    "clean": true,
+    "vmax": 175,
+    "wallHits": 0
+   },
+   "albert-park": {
+    "lap": 148.06,
+    "clean": true,
+    "vmax": 209,
+    "wallHits": 0
+   },
+   "shanghai": {
+    "lap": 164.88,
+    "clean": true,
+    "vmax": 231,
+    "wallHits": 0
+   },
+   "suzuka": {
+    "lap": 164,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "bahrain": {
+    "lap": 159.2,
+    "clean": true,
+    "vmax": 224,
+    "wallHits": 0
+   },
+   "jeddah": {
+    "lap": 165.58,
+    "clean": true,
+    "vmax": 217,
+    "wallHits": 0
+   },
+   "miami": {
+    "lap": 152.06,
+    "clean": true,
+    "vmax": 227,
+    "wallHits": 0
+   },
+   "montreal": {
+    "lap": 125.36,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 125.34,
+    "clean": true,
+    "vmax": 180,
+    "wallHits": 0
+   },
+   "barcellona": {
+    "lap": 138.93,
+    "clean": true,
+    "vmax": 226,
+    "wallHits": 0
+   },
+   "spielberg": {
+    "lap": 122.98,
+    "clean": true,
+    "vmax": 202,
+    "wallHits": 0
+   },
+   "silverstone": {
+    "lap": 164.54,
+    "clean": true,
+    "vmax": 213,
+    "wallHits": 0
+   },
+   "spa": {
+    "lap": 191.1,
+    "clean": true,
+    "vmax": 214,
+    "wallHits": 0
+   },
+   "hungaroring": {
+    "lap": 142.14,
+    "clean": true,
+    "vmax": 207,
+    "wallHits": 0
+   },
+   "zandvoort": {
+    "lap": 136.58,
+    "clean": true,
+    "vmax": 203,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 136.4,
+    "clean": true,
+    "vmax": 239,
+    "wallHits": 0
+   },
+   "baku": {
+    "lap": 168.82,
+    "clean": true,
+    "vmax": 249,
+    "wallHits": 0
+   },
+   "singapore": {
+    "lap": 161.38,
+    "clean": true,
+    "vmax": 200,
+    "wallHits": 0
+   },
+   "austin": {
+    "lap": 171.38,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "messico": {
+    "lap": 130.69,
+    "clean": true,
+    "vmax": 233,
+    "wallHits": 0
+   },
+   "interlagos": {
+    "lap": 128.38,
+    "clean": true,
+    "vmax": 221,
+    "wallHits": 0
+   },
+   "las-vegas": {
+    "lap": 156.16,
+    "clean": true,
+    "vmax": 253,
+    "wallHits": 0
+   },
+   "lusail": {
+    "lap": 161.87,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "yas-marina": {
+    "lap": 155.1,
+    "clean": true,
+    "vmax": 222,
     "wallHits": 0
    }
   }
@@ -4324,6 +4670,179 @@
    }
   }
  },
+ "ferrari-348-tb": {
+  "perf": {
+   "powerKw": 220.917,
+   "powerRpm": 7200,
+   "torqueNm": 324,
+   "torqueRpm": 4200,
+   "massKg": 1575,
+   "frontWeight": 41,
+   "zeroTo100": 6.262,
+   "zeroTo200": 21.839,
+   "topSpeed": 284.089,
+   "brake100": 39.59,
+   "brake200": 149.029,
+   "lateralG": 0.918,
+   "lateralFastG": 0.997,
+   "fastSpeed": 198,
+   "yawResponse": 0.066,
+   "gears": 5
+  },
+  "scores": {
+   "acceleration": 37,
+   "topSpeed": 47,
+   "handling": 40,
+   "braking": 30,
+   "grip": 29
+  },
+  "laps": {
+   "anello": {
+    "lap": 55.3,
+    "clean": true,
+    "vmax": 170,
+    "wallHits": 0
+   },
+   "albert-park": {
+    "lap": 147.89,
+    "clean": true,
+    "vmax": 205,
+    "wallHits": 0
+   },
+   "shanghai": {
+    "lap": 164.16,
+    "clean": true,
+    "vmax": 219,
+    "wallHits": 0
+   },
+   "suzuka": {
+    "lap": 163.04,
+    "clean": true,
+    "vmax": 214,
+    "wallHits": 0
+   },
+   "bahrain": {
+    "lap": 160.18,
+    "clean": true,
+    "vmax": 210,
+    "wallHits": 0
+   },
+   "jeddah": {
+    "lap": 166.16,
+    "clean": true,
+    "vmax": 210,
+    "wallHits": 0
+   },
+   "miami": {
+    "lap": 152.32,
+    "clean": true,
+    "vmax": 220,
+    "wallHits": 0
+   },
+   "montreal": {
+    "lap": 126.43,
+    "clean": true,
+    "vmax": 208,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 124,
+    "clean": true,
+    "vmax": 171,
+    "wallHits": 0
+   },
+   "barcellona": {
+    "lap": 137.74,
+    "clean": true,
+    "vmax": 214,
+    "wallHits": 0
+   },
+   "spielberg": {
+    "lap": 124.45,
+    "clean": true,
+    "vmax": 190,
+    "wallHits": 0
+   },
+   "silverstone": {
+    "lap": 164.99,
+    "clean": true,
+    "vmax": 200,
+    "wallHits": 0
+   },
+   "spa": {
+    "lap": 192.18,
+    "clean": true,
+    "vmax": 199,
+    "wallHits": 0
+   },
+   "hungaroring": {
+    "lap": 140.94,
+    "clean": true,
+    "vmax": 194,
+    "wallHits": 0
+   },
+   "zandvoort": {
+    "lap": 134.99,
+    "clean": true,
+    "vmax": 192,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 138.77,
+    "clean": true,
+    "vmax": 227,
+    "wallHits": 0
+   },
+   "baku": {
+    "lap": 169.63,
+    "clean": true,
+    "vmax": 235,
+    "wallHits": 0
+   },
+   "singapore": {
+    "lap": 161.6,
+    "clean": true,
+    "vmax": 187,
+    "wallHits": 0
+   },
+   "austin": {
+    "lap": 170.48,
+    "clean": true,
+    "vmax": 208,
+    "wallHits": 0
+   },
+   "messico": {
+    "lap": 130.7,
+    "clean": true,
+    "vmax": 220,
+    "wallHits": 0
+   },
+   "interlagos": {
+    "lap": 127.2,
+    "clean": true,
+    "vmax": 211,
+    "wallHits": 0
+   },
+   "las-vegas": {
+    "lap": 157.47,
+    "clean": true,
+    "vmax": 235,
+    "wallHits": 0
+   },
+   "lusail": {
+    "lap": 161.28,
+    "clean": true,
+    "vmax": 209,
+    "wallHits": 0
+   },
+   "yas-marina": {
+    "lap": 155.14,
+    "clean": true,
+    "vmax": 209,
+    "wallHits": 0
+   }
+  }
+ },
  "bmw-m3-e30": {
   "perf": {
    "powerKw": 147.028,
@@ -4493,6 +5012,179 @@
     "lap": 162.3,
     "clean": true,
     "vmax": 195,
+    "wallHits": 0
+   }
+  }
+ },
+ "ferrari-550-maranello": {
+  "perf": {
+   "powerKw": 356.99,
+   "powerRpm": 7000,
+   "torqueNm": 568,
+   "torqueRpm": 5000,
+   "massKg": 1765,
+   "frontWeight": 50,
+   "zeroTo100": 4.688,
+   "zeroTo200": 14.382,
+   "topSpeed": 313.576,
+   "brake100": 39.654,
+   "brake200": 147.909,
+   "lateralG": 0.928,
+   "lateralFastG": 1.015,
+   "fastSpeed": 198,
+   "yawResponse": 0.08,
+   "gears": 6
+  },
+  "scores": {
+   "acceleration": 54,
+   "topSpeed": 56,
+   "handling": 34,
+   "braking": 30,
+   "grip": 30
+  },
+  "laps": {
+   "anello": {
+    "lap": 54.24,
+    "clean": true,
+    "vmax": 188,
+    "wallHits": 0
+   },
+   "albert-park": {
+    "lap": 139.7,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "shanghai": {
+    "lap": 156.3,
+    "clean": true,
+    "vmax": 250,
+    "wallHits": 0
+   },
+   "suzuka": {
+    "lap": 155.55,
+    "clean": true,
+    "vmax": 240,
+    "wallHits": 0
+   },
+   "bahrain": {
+    "lap": 150.5,
+    "clean": true,
+    "vmax": 244,
+    "wallHits": 0
+   },
+   "jeddah": {
+    "lap": 156.74,
+    "clean": true,
+    "vmax": 236,
+    "wallHits": 0
+   },
+   "miami": {
+    "lap": 143.87,
+    "clean": true,
+    "vmax": 247,
+    "wallHits": 0
+   },
+   "montreal": {
+    "lap": 118.35,
+    "clean": true,
+    "vmax": 242,
+    "wallHits": 0
+   },
+   "monaco": {
+    "lap": 118.88,
+    "clean": true,
+    "vmax": 193,
+    "wallHits": 0
+   },
+   "barcellona": {
+    "lap": 131.54,
+    "clean": true,
+    "vmax": 245,
+    "wallHits": 0
+   },
+   "spielberg": {
+    "lap": 116.26,
+    "clean": true,
+    "vmax": 215,
+    "wallHits": 0
+   },
+   "silverstone": {
+    "lap": 155.63,
+    "clean": true,
+    "vmax": 231,
+    "wallHits": 0
+   },
+   "spa": {
+    "lap": 180.45,
+    "clean": true,
+    "vmax": 236,
+    "wallHits": 0
+   },
+   "hungaroring": {
+    "lap": 134.61,
+    "clean": true,
+    "vmax": 222,
+    "wallHits": 0
+   },
+   "zandvoort": {
+    "lap": 129.49,
+    "clean": true,
+    "vmax": 219,
+    "wallHits": 0
+   },
+   "monza": {
+    "lap": 128.43,
+    "clean": true,
+    "vmax": 258,
+    "wallHits": 0
+   },
+   "baku": {
+    "lap": 159.01,
+    "clean": true,
+    "vmax": 269,
+    "wallHits": 0
+   },
+   "singapore": {
+    "lap": 153.07,
+    "clean": true,
+    "vmax": 214,
+    "wallHits": 0
+   },
+   "austin": {
+    "lap": 162.4,
+    "clean": true,
+    "vmax": 242,
+    "wallHits": 0
+   },
+   "messico": {
+    "lap": 123.46,
+    "clean": true,
+    "vmax": 253,
+    "wallHits": 0
+   },
+   "interlagos": {
+    "lap": 121.7,
+    "clean": true,
+    "vmax": 240,
+    "wallHits": 0
+   },
+   "las-vegas": {
+    "lap": 147.17,
+    "clean": true,
+    "vmax": 275,
+    "wallHits": 0
+   },
+   "lusail": {
+    "lap": 153.2,
+    "clean": true,
+    "vmax": 242,
+    "wallHits": 0
+   },
+   "yas-marina": {
+    "lap": 146.58,
+    "clean": true,
+    "vmax": 243,
     "wallHits": 0
    }
   }

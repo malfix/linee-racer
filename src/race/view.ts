@@ -123,7 +123,7 @@ export function createView(deps: {
       lastLap: laps.lastLap,
       bestLap: laps.bestLap,
       delta,
-      rival: rival ? { lap: rival.lapTime, delta: rivalDelta } : null,
+      rival: rival ? { lap: rival.lapTime, delta: rivalDelta, old: laps.rivalOld } : null,
       sectors: sectors.current,
       ideal: sectors.ideal,
       race: raceNow
