@@ -124,6 +124,17 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Ford GT40 Mk II nr1" by Julian.** The line model of the Ford
+GT40 Mk II (`src/data/carLines/ford-gt40-mk2.json`) is derived from the 3D model
+"Ford GT40 Mk II nr1"
+(https://sketchfab.com/3d-models/ford-gt40-mk-ii-nr1-ae378554e5214719842e476a19cd26af)
+by Julian (https://sketchfab.com/julianrijken), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
+suspension, towing eyes, race numbers and textures left out, reduced to a
+low-poly surface and a few lines, headlamp covers and nose lamps added, wheel
+arches rounded, and scaled to the published size of the car (tools/carLines).
+The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
