@@ -182,6 +182,11 @@ canale aperto), non quella con le pinne verticali del 1971.
 `porsche-956.ts` ha anch'essa una griglia di sezioni: è la coda lunga di Le Mans 1982, con l'ala bassa. Quote e
 posizioni vengono da una vista di fianco messa in scala sul passo, con uno scarto di 3-5 cm.
 
+`audi-s1-e2.ts` è a mano, senza alcun modello: piani e pieghe, con misure pubblicate e il resto letto
+su fotografie (quella di fianco messa in scala sul passo, scarto di circa 3 cm). È l'auto senza
+i fari tondi da notte, i paraspruzzi e la livrea. Le piastre dell'alettone sono piane: una piastra piegata,
+o con due facce, mostra i suoi triangoli.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
