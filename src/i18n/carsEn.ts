@@ -3,11 +3,11 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'ferrari-f2004': {
     trait: 'Balance and aerodynamics',
     description: 'The most successful Formula 1 car of its era: a 19,000 rpm V10, 605 kg with the driver and loads of downforce. In fast corners it is on another planet; under braking too.',
-    notes: 'Race power (865 hp at 18,300 rpm); 900-940 hp in qualifying. Cd·A and downforce: estimated for a medium setup. Torque: estimated.',
+    notes: 'Race power (865 hp at 18,300 rpm); 900-940 hp in qualifying. Cd·A and downforce (ClA 3.6): estimated for a medium setup. The published trend for the whole grid would give about 4.7 at the end of 2004, but no source gives downforce and drag together: the cautious estimate stays, and the gap to the F1-75 may be too large. Torque: estimated.',
   },
   'ferrari-f1-75': {
     trait: 'Ground effect and hybrid power',
-    description: 'The Ferrari of the return to ground effect: four wins and twelve poles in 2022. Around 1,000 hp from a turbo V6 and an electric motor, an enormous amount of downforce, but 798 kg to move through the slow corners.',
+    description: 'The Ferrari of the return to ground effect: four wins and twelve poles in 2022. Around 1,000 PS from a turbo V6 and an electric motor, an enormous amount of downforce, but 798 kg to move through the slow corners.',
     notes: 'Minimum weight of the 2022 rules, with the driver and without fuel. Power (V6 plus 120 electric kW, always available), torque, shift speed, aerodynamics, length, height, wheelbase, ratios and 0-100: estimated. Top speed: measured at the 2022 Canadian Grand Prix; DRS is not simulated.',
   },
   'mclaren-mp4-4': {
@@ -62,7 +62,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'ferrari-testarossa': {
     trait: 'Torque and top speed',
     description: 'The strakes along the sides feed air to the radiators ahead of the rear wheels: that is why it is almost two metres wide. A flat-twelve behind the cabin, torque everywhere and a lot of weight high over the rear axle: in corners it asks for calm.',
-    notes: '1984 European version, Michelin TRX tyres; the drawing has the two low mirrors of later cars, not the single high one. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Real ratios: 3.139 first, 0.875 fifth, 3.21 final drive. Maximum revs, frontal area, front overhang and centre of gravity height: estimated.',
+    notes: '1984 European version, Michelin TRX tyres; the drawing has the two low mirrors of later cars, not the single high one. 1,506 kg dry: 1,700 kg ready to drive in the simulation. Maximum revs, frontal area, front overhang and centre of gravity height: estimated.',
   },
   'mclaren-f1': {
     trait: 'Power-to-weight ratio',
@@ -136,7 +136,7 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   'ferrari-348-tb': {
     trait: 'Mid engine and quick reactions',
     description: 'A V8 set lengthways with a transverse gearbox, mounted low behind the cabin: the centre of gravity is lower than in the 328. The strakes along the sides feed air to the radiators, and the engine sings up to 7,500 rpm. Short wheelbase: lift off in a corner and the rear moves.',
-    notes: '1989 European version. 1,393 kg dry: 1,500 kg ready to drive in the simulation. Real ratios: 3.21 first, 0.86 fifth, 3.56 final drive. Some sources give 255/50 for the rear tyres. Limited-slip differential, drag coefficient, weight distribution, frontal area, front overhang and centre of gravity height: estimated.',
+    notes: '1989 European version. 1,393 kg dry: 1,500 kg ready to drive in the simulation. Some sources give 255/50 for the rear tyres. Limited-slip differential, drag coefficient, weight distribution, frontal area, front overhang and centre of gravity height: estimated.',
   },
   'bmw-m3-e30': {
     trait: 'Agility and predictable handling',
@@ -144,8 +144,8 @@ export const CARS_EN: Record<string, { trait: string; description: string; notes
   },
   'ferrari-550-maranello': {
     trait: 'Front-engined grand tourer',
-    description: 'The return of the front-engined twelve-cylinder Ferrari berlinetta after the Daytona. A 485 hp V12, a manual gearbox at the rear axle and the weight split in half: fast and stable, but with almost 1,700 kg to stop.',
-    notes: '1,690 kg DIN, already ready to drive. Real ratios: 3.15 first, 0.76 sixth, 3.91 final drive. Traction control can be switched off. Frontal area, downforce, front overhang and centre of gravity height: estimated.',
+    description: 'The return of the front-engined twelve-cylinder Ferrari berlinetta after the Daytona. A 485 PS V12, a manual gearbox at the rear axle and the weight split in half: fast and stable, but with almost 1,700 kg to stop.',
+    notes: '1,690 kg DIN, already ready to drive. Traction control can be switched off. Frontal area, downforce, front overhang and centre of gravity height: estimated.',
   },
   'dodge-viper-gts': {
     trait: 'Brutal torque and power',

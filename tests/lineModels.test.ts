@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import licence from '../LICENSE.md?raw';
+import perf from '../tools/perf.mjs?raw';
 import { CARS, carById } from '../src/cars';
 import { translateText } from '../src/i18n';
 import { MODEL_CREDITS } from '../src/menu/screens/credits';
@@ -153,6 +154,14 @@ describe('line models in the race', () => {
     m.refresh(new THREE.Vector3(20, 8, 60));
     expect(cost(m).segments).toBeLessThan(near);
     expect(() => make(id, model(id)).makeGhost().refresh(new THREE.Vector3(3, 2, 7))).not.toThrow();
+  });
+  it('the performance budget drives the car with the most lines of all (tools/perf.mjs, monaco-heavy)', () => {
+    const near = CARS.map((c) => {
+      const m = make(c.id, files.some((f) => f.id === c.id) ? model(c.id) : null);
+      m.refresh(new THREE.Vector3(3, 2, 7));
+      return { id: c.id, segments: cost(m).segments };
+    }).sort((x, y) => y.segments - x.segments);
+    expect(/monaco-heavy.*\?\? '([^']+)'/.exec(perf)?.[1], near.slice(0, 4).map((c) => `${c.id} ${c.segments}`).join(', ')).toBe(near[0].id);
   });
   it('a car whose model did not arrive is drawn as before', () => {
     const m = make('mini-cooper-s', null);

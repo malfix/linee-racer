@@ -3,8 +3,8 @@ import { CARS, carById } from '../src/cars';
 import { Car } from '../src/physics/car';
 
 describe('car catalog', () => {
-  it('only the real cars: 50, each with its published specs', () => {
-    expect(CARS).toHaveLength(50);
+  it('only the real cars: 54, each with its published specs', () => {
+    expect(CARS).toHaveLength(54);
     for (const c of CARS) expect(c.real, c.id).toBeDefined();
     expect(CARS.some((c) => c.id.startsWith('linea-'))).toBe(false);
   });

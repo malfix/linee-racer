@@ -3,7 +3,7 @@
 *[Read in English](README.md)*
 
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
-50 auto reali leggendarie e 23 circuiti reali.
+54 auto reali leggendarie e 23 circuiti reali.
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
@@ -67,12 +67,16 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - **Pista**: i 23 circuiti in ordine di calendario, più quelli tuoi. Ogni scheda
     mostra mappa, profilo altimetrico, lunghezza, dislivello, pendenze, larghezza,
     curve, rettilineo, un **mappamondo** con la posizione del circuito e cosa hai
-    fatto lì (auto sbloccate, giro migliore e con quale auto, giri, km, tempo).
+    fatto lì (giro migliore e con quale auto, giri, km, tempo).
   - **Auto**: il garage, **dalla più lenta alla più veloce** (giro IA a Monaco +
-    Monza). Gli sblocchi sono **per pista**: su ogni pista le 10 auto più lente sono
-    libere, e ogni auto successiva si sblocca completando un giro valido *di quella
-    pista* con l'auto precedente. Un giro a Monaco non sblocca nulla a Monza. Le
-    auto bloccate si vedono, con cosa serve per aprirle.
+    Monza). Un garage solo per tutte le piste: le 10 auto più lente sono libere da
+    subito e le altre si aprono una alla volta, dalla più lenta, **ogni 15 punti**.
+    Un punto è un km di giro valido, su qualsiasi pista e con qualsiasi auto aperta.
+    In una gara portata alla bandiera i km contano ancora secondo il risultato: ×2
+    per la vittoria a FACILE; ×3 e ×2 per i primi due a MEDIO; ×4, ×3 e ×2 per il
+    podio a DIFFICILE; ×5, ×4, ×3 e ×2 per i quattro posti a ESPERTO. Il garage
+    intero vale 660 punti: circa 128 giri puliti da soli, o 15 vittorie in gare da
+    tre giri a MEDIO. Le auto bloccate si vedono, con i punti che mancano.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
   - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
@@ -92,7 +96,8 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
   **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
   - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
-    del garage a decine (le 10 auto libere, poi 10 alla volta); i **calendari**
+    del garage a decine (le 10 auto libere, poi 10 alla volta; l'ultima classe ha le 14 che
+    restano); i **calendari**
     sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
     larghezza, muri, giri che il pilota automatico non tiene puliti) e
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
@@ -244,7 +249,7 @@ l'aderenza è la stessa con o senza.
 
 ## Auto
 
-50 auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
+54 auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
 sportive, muscle car, rally, classiche). Ognuna ha una scheda tecnica dai dati
 pubblicati (`src/realCars/data.ts`) che `src/realCars/spec.ts` traduce in parametri
 fisici; niente è ritoccato per il gameplay: prestazioni, punteggi e tempi escono
@@ -405,7 +410,7 @@ src/
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
   ai/                 pilota automatico (demo, avversari, classifiche): traiettoria, inviluppo di grip dell'auto, profilo di velocità del giro, guida
   realCars/           schede reali → parametri fisici, sagome laterali
-  cars.ts garage.ts   catalogo auto, ordine del garage e sblocchi per pista
+  cars.ts garage.ts   catalogo auto, ordine del garage, punti e sblocchi
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato

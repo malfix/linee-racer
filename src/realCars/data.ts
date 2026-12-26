@@ -1,7 +1,7 @@
 import type { RealCarSpec } from './spec';
 
 /**
- * Specs of the 50 cars, from published manufacturer / period data.
+ * Specs of the 54 cars, from published manufacturer / period data.
  * Values marked "stima" in `notes` are estimates (CoG height, Cd of old cars,
  * downforce, racing-engine torque): the rest is as published.
  * Power is in metric CV (735.5 W): an American or British figure in SAE hp
@@ -28,7 +28,7 @@ export const REAL_CARS: RealCarSpec[] = [
     brakes: 'carbonio', aids: { abs: false, tc: true },
     real: { zeroTo100: 2.6, vmax: 350 },
     openWheel: true, race: true, ride: 4,
-    notes: 'Potenza in gara (865 hp a 18.300 giri); in qualifica 900-940 hp. Cd·A e deportanza: stima per assetto medio. Coppia: stima.',
+    notes: 'Potenza in gara (865 hp a 18.300 giri); in qualifica 900-940 hp. Cd·A e deportanza (ClA 3,6): stima per assetto medio. La tendenza pubblicata per l’intero schieramento darebbe circa 4,7 a fine 2004, ma nessuna fonte dà deportanza e resistenza insieme: resta la stima prudente, e il distacco dalla F1-75 può risultare troppo grande. Coppia: stima.',
   },
   {
     id: 'ferrari-f1-75', name: 'Ferrari F1-75', year: 2022, category: 'formula',
@@ -215,10 +215,11 @@ export const REAL_CARS: RealCarSpec[] = [
     tyres: { front: '240/45 VR415', rear: '280/45 VR415', cls: 'radiale70' },
     aero: { cd: 0.36, area: 1.85 },
     drive: 'RWD', diff: 'autobloccante',
-    gearbox: { gears: 5, type: 'manuale', topKmh: 304, spread: 3.59 },
+    // one list has 2.014 for second gear, the others 2.104
+    gearbox: { gears: 5, type: 'manuale', ratios: [3.139, 2.104, 1.526, 1.167, 0.875], finalDrive: 3.21 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.8, vmax: 290 },
-    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Rapporti reali: 3,139 in prima, 0,875 in quinta, finale 3,21. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'mclaren-f1', name: 'McLaren F1', year: 1992, category: 'hyper',
@@ -442,10 +443,10 @@ export const REAL_CARS: RealCarSpec[] = [
     tyres: { front: '215/50 ZR17', rear: '255/45 ZR17', cls: 'sport90' },
     aero: { cd: 0.32, area: 1.83 },
     drive: 'RWD', diff: 'autobloccante',
-    gearbox: { gears: 5, type: 'manuale', topKmh: 300, spread: 3.73 },
+    gearbox: { gears: 5, type: 'manuale', ratios: [3.21, 2.11, 1.46, 1.09, 0.86], finalDrive: 3.56 },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 5.6, vmax: 275 },
-    notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Rapporti reali: 3,21 in prima, 0,86 in quinta, finale 3,56. Alcune fonti danno 255/50 per le gomme posteriori. Differenziale autobloccante, Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Alcune fonti danno 255/50 per le gomme posteriori. Differenziale autobloccante, Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'bmw-m3-e30', name: 'BMW M3 E30', year: 1986, category: 'sport',
@@ -471,10 +472,10 @@ export const REAL_CARS: RealCarSpec[] = [
     tyres: { front: '255/40 ZR18', rear: '295/35 ZR18', cls: 'sport90' },
     aero: { cd: 0.33, area: 2.05, cla: 0.1 },
     drive: 'RWD', diff: 'autobloccante',
-    gearbox: { gears: 6, type: 'manuale', topKmh: 320, spread: 4.14 },
+    gearbox: { gears: 6, type: 'manuale', ratios: [3.15, 2.18, 1.57, 1.19, 0.94, 0.76], finalDrive: 3.91 },
     brakes: 'dischi90', aids: { abs: true, tc: true },
     real: { zeroTo100: 4.4, vmax: 320 },
-    notes: '1.690 kg DIN, già in ordine di marcia. Rapporti reali: 3,15 in prima, 0,76 in sesta, finale 3,91. ASR disinseribile. Area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: '1.690 kg DIN, già in ordine di marcia. ASR disinseribile. Area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima.',
   },
   {
     id: 'dodge-viper-gts', name: 'Dodge Viper GTS', year: 1996, category: 'sport',

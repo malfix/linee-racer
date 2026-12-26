@@ -14,10 +14,10 @@ const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 
 describe('legendary cars', () => {
-  it('50 cars in the requested categories, each with its own silhouette', () => {
+  it('54 cars in the requested categories, each with its own silhouette', () => {
     const count = (k: string) => REAL_CARS.filter((c) => c.category === k).length;
-    expect(REAL_CARS.length).toBe(50);
-    expect([count('formula'), count('hyper'), count('sport'), count('muscle'), count('rally'), count('classic')]).toEqual([10, 10, 10, 5, 5, 10]);
+    expect(REAL_CARS.length).toBe(54);
+    expect([count('formula'), count('hyper'), count('sport'), count('muscle'), count('rally'), count('classic')]).toEqual([11, 11, 12, 5, 5, 10]);
     expect(new Set(CARS.map((c) => c.id)).size).toBe(CARS.length);
     for (const c of REAL_CARS) expect(hasSilhouette(c.id), c.id).toBe(true);
   });
@@ -86,10 +86,12 @@ describe('legendary cars', () => {
     // Veyron: top speed, not a corner car; Elise: light and agile, slow on the straight
     expect(s('bugatti-veyron-ss').topSpeed).toBeGreaterThan(s('lotus-elise-s1').topSpeed + 40);
     expect(s('lotus-elise-s1').handling).toBeGreaterThan(s('bugatti-veyron-ss').handling);
-    // F2004: downforce → the most grip and braking of all
+    // F1-75: ground effect, twice the downforce of the F2004 → the most grip of all; after it, the F2004
+    const byGrip = [...CARS].sort((a, b) => carRecord(b).perf.lateralG - carRecord(a).perf.lateralG).map((c) => c.id);
+    expect(byGrip.slice(0, 2)).toEqual(['ferrari-f1-75', 'ferrari-f2004']);
     const maxOf = (k: 'grip' | 'braking') => Math.max(...CARS.map((c) => carRecord(c).scores[k]));
-    expect(s('ferrari-f2004').grip).toBe(maxOf('grip'));
-    expect(s('ferrari-f2004').braking).toBe(maxOf('braking'));
+    expect(s('ferrari-f1-75').grip).toBe(maxOf('grip'));
+    expect(s('ferrari-f1-75').braking).toBe(maxOf('braking'));
     // Model S Plaid: electric launch among the best accelerations of the road cars
     expect(s('tesla-model-s-plaid').acceleration).toBeGreaterThan(s('ferrari-f40').acceleration);
     // Viper: big power, no aids → less handling than a GT3 RS
