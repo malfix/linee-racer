@@ -295,6 +295,11 @@ estremità del tetto, che risulta bombato; la linea degli archi è `free`, perch
 `patch`; paraurti e specchietti sono rifatti in `extra`. La barra
 diagonale della mascherina, senza il marchio che regge, è una linea non specchiata (`mirror` false in `extra`; `ONE_SIDE` in `tests/lineModels.test.ts`).
 
+`porsche-taycan.ts`: è la Turbo S berlina del 2019. Gli archi del modello sono poligoni di pochi lati: qui sono cerchi. Il modello non ha
+specchietti, rifatti con `extra`; la bocca della Turbo S, le quattro luci di ogni faro e le maniglie vengono dalle fotografie.
+Il tetto è bombato di 3 cm (`shape`): di lato il suo contorno si spezzava. La barra di luce della coda ha un punto ogni 4 cm dove gira l'angolo,
+o la superficie ne nasconde un pezzo.
+
 ## A mano (`tools/carLines/build.ts`)
 
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri
@@ -421,11 +426,6 @@ presa da lontano, messa in scala sul passo.
 `peugeot-905-evo1bis.ts` usa la griglia della 956. È l'assetto dei circuiti corti del 1992, con l'ala davanti
 al muso: a Le Mans la 905 correva senza, e con l'ala posteriore più indietro. Le quote vengono da una vista di
 fianco messa in scala sul passo, quelle dell'ala da tre foto di Donington 1992, con uno scarto di 3-5 cm.
-
-`porsche-taycan.ts`: è la Turbo S berlina del 2019. Gli archi del modello sono poligoni di pochi lati: qui sono cerchi. Il modello non ha
-specchietti, rifatti con `extra`; la bocca della Turbo S, le quattro luci di ogni faro e le maniglie vengono dalle fotografie.
-Il tetto è bombato di 3 cm (`shape`): di lato il suo contorno si spezzava. La barra di luce della coda ha un punto ogni 4 cm dove gira l'angolo,
-o la superficie ne nasconde un pezzo.
 
 `tesla-model-s-plaid.ts` è a mano, da misure pubblicate e cinque fotografie risolte insieme: una quarantina di punti,
 con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bordi in comune: sopra, fianco, muso, coda, abitacolo.
