@@ -26,14 +26,12 @@ const AXLE = 1.475, TAIL = -2.08, FLOOR = 0.05, SIDE = 0.985;
 const COVER: [number, ...P2[]][] = [
   [2.385, [0, 0.255], [0.08, 0.255], [0.16, 0.253], [0.21, 0.25], [0.235, 0.235], [0.24, 0.2], [0.225, 0.145]],
   [2.18, [0, 0.349], [0.09, 0.349], [0.18, 0.349], [0.25, 0.345], [0.277, 0.322], [0.285, 0.22], [0.26, 0.145]],
-  [2.02, [0, 0.417], [0.095, 0.417], [0.19, 0.417], [0.28, 0.414], [0.312, 0.39], [0.325, 0.25], [0.3, 0.15]],
   [1.86, [0, 0.493], [0.1, 0.493], [0.2, 0.492], [0.3, 0.489], [0.337, 0.462], [0.352, 0.3], [0.33, 0.15]],
   [1.37, [0, 0.632], [0.1, 0.628], [0.2, 0.627], [0.34, 0.624], [0.402, 0.59], [0.43, 0.4], [0.42, 0.15]],
   [1.22, [0, 0.761], [0.1, 0.743], [0.2, 0.679], [0.3, 0.628], [0.4, 0.595], [0.433, 0.42], [0.435, 0.15]],
   [1.06, [0, 0.862], [0.1, 0.849], [0.2, 0.809], [0.3, 0.704], [0.385, 0.6], [0.425, 0.46], [0.435, 0.15]],
   [0.86, [0, 0.935], [0.1, 0.932], [0.2, 0.92], [0.3, 0.855], [0.375, 0.74], [0.425, 0.55], [0.44, 0.15]],
   [0.7, [0, 0.95], [0.1, 0.947], [0.2, 0.933], [0.3, 0.88], [0.38, 0.775], [0.435, 0.6], [0.45, 0.15]],
-  [0.5, [0, 0.944], [0.1, 0.942], [0.2, 0.93], [0.3, 0.875], [0.385, 0.778], [0.445, 0.62], [0.46, 0.15]],
   [0.1, [0, 0.902], [0.1, 0.899], [0.2, 0.888], [0.3, 0.84], [0.385, 0.755], [0.445, 0.62], [0.46, 0.15]],
   [-0.22, [0, 0.85], [0.1, 0.847], [0.2, 0.826], [0.3, 0.77], [0.365, 0.7], [0.41, 0.61], [0.435, 0.15]],
   [-0.46, [0, 0.8], [0.09, 0.8], [0.17, 0.777], [0.25, 0.731], [0.31, 0.675], [0.355, 0.6], [0.39, 0.15]],
@@ -46,13 +44,13 @@ const COVER: [number, ...P2[]][] = [
 
 /** the low deck between nose and wings: height, how far out it goes */
 const DECK: [z: number, y: number, x: number][] = [
-  [2.1, 0.3, 0.6], [1.94, 0.35, 0.6], [1.6, 0.43, 0.55], [1.22, 0.48, 0.6], [1.18, 0.405, 0.62], [0.9, 0.456, 0.72], [0.74, 0.498, 0.76], [0.5, 0.522, 0.7],
+  [2.1, 0.3, 0.6], [1.94, 0.35, 0.6], [1.6, 0.43, 0.55], [1.22, 0.48, 0.6], [1.18, 0.405, 0.62], [1.06, 0.427, 0.663], [0.9, 0.456, 0.72], [0.74, 0.498, 0.76], [0.5, 0.522, 0.7],
   [0.34, 0.523, 0.703], [0.02, 0.524, 0.826], [-0.3, 0.528, 0.937], [-0.42, 0.54, 0.955], [-0.5, 0.548, 0.76], [-0.86, 0.572, 0.64], [-1.02, 0.563, 0.6],
   [-1.18, 0.531, 0.6], [-1.5, 0.43, 0.6], [-1.66, 0.393, 0.6], [-1.82, 0.379, 0.6], [-2.0, 0.372, 0.6],
 ];
-/** the side under it, between the panel behind the front wheel and the rear wing: where along the car, then its two bends */
+/** the side under it, between the two wheels, open under the panel behind the front one: where along the car, then its two bends */
 const POD: [z: number, mid: P2, foot: P2][] = [
-  [0.74, [0.74, 0.35], [0.95, 0.19]], [0.5, [0.77, 0.34], [0.965, 0.18]], [0.34, [0.805, 0.34], [0.965, 0.18]],
+  [1.06, [0.68, 0.34], [0.93, 0.19]], [0.74, [0.74, 0.35], [0.95, 0.19]], [0.5, [0.77, 0.34], [0.965, 0.18]], [0.34, [0.805, 0.34], [0.965, 0.18]],
   [0.02, [0.905, 0.3], [0.972, 0.18]], [-0.3, [0.95, 0.3], [0.976, 0.18]], [-0.42, [0.965, 0.3], [0.978, 0.18]],
 ];
 const deckAt = (z: number): number => {
@@ -78,10 +76,12 @@ const REAR: Wing[] = [
   [-0.78, [0.635, 0.66], [0.675, 0.71], [0.87, 0.71], [0.96, 0.683], [0.978, 0.63]],
   [-1.475, [0.53, 0.675], [0.575, 0.747], [0.84, 0.765], [0.965, 0.745], [0.98, 0.735]],
   [-1.78, [0.545, 0.635], [0.6, 0.698], [0.84, 0.72], [0.965, 0.69], [0.98, 0.62]],
-  [-1.94, [0.57, 0.605], [0.62, 0.668], [0.84, 0.695], [0.965, 0.665], [0.98, 0.58]],
   [TAIL, [0.6, 0.59], [0.645, 0.65], [0.84, 0.688], [0.965, 0.66], [0.98, 0.56]],
 ];
 const WHEELS = [{ z: AXLE, r: 0.392, top: 0.384 }, { z: -AXLE, r: 0.388, top: 0.38 }];
+
+/** the lower edge of the panel behind the front wheel: back under its tail, then down a narrow strut beside the wheel */
+const TAIL_EDGE: P2[] = [[0.5, 0.47], [0.82, 0.425], [0.98, 0.35], [1.03, 0.1]];
 
 const at = (list: Wing[], z: number): Wing => {
   const i = Math.max(1, list.findIndex((p) => p[0] <= z + 1e-9)), a = list[i - 1], b = list[i], t = (a[0] - z) / (a[0] - b[0]);
@@ -108,10 +108,10 @@ export function audiR18(): CarDrawing {
   const face = (...p: V3[]): void => { const o = dark.v.push(...p) - p.length; for (let i = 2; i < p.length; i++) dark.t.push([o, o + i - 1, o + i]); };
 
   // ---- the two pairs of wings: the lower edge of the flank follows the arch
-  const wing = (list: Wing[], w: (typeof WHEELS)[number], low: number): { mesh: Mesh; rows: V3[][] } => {
-    const a = arch(w), zs = [...new Set([...list.map((p) => p[0]), ...a.map((p) => p[0])])].sort((p, q) => q - p);
+  const wing = (list: Wing[], w: (typeof WHEELS)[number], low: number, tail: P2[] = []): { mesh: Mesh; rows: V3[][] } => {
+    const a = arch(w), zs = [...new Set([...list.map((p) => p[0]), ...a.map((p) => p[0]), ...tail.map((p) => p[0])])].sort((p, q) => q - p);
     const edge = (z: number): number => {
-      for (let i = 1; i < a.length; i++) if (z >= a[i - 1][0] - 1e-9 && z <= a[i][0] + 1e-9) return mix(a[i - 1][1], a[i][1], (z - a[i - 1][0]) / (a[i][0] - a[i - 1][0]));
+      for (const e of [a, tail]) for (let i = 1; i < e.length; i++) if (z >= e[i - 1][0] - 1e-9 && z <= e[i][0] + 1e-9) return mix(e[i - 1][1], e[i][1], (z - e[i - 1][0]) / (e[i][0] - e[i - 1][0]));
       return low;
     };
     const row = (z: number, foot: number): V3[] => {
@@ -130,7 +130,7 @@ export function audiR18(): CarDrawing {
     for (const e of [a[0], a[8]]) face([0.55, 0.12, e[0]], [0.95, 0.12, e[0]], [0.95, e[1], e[0]], [0.55, e[1], e[0]]);
     return { mesh, rows };
   };
-  const front = wing(FRONT, WHEELS[0], 0.1), rear = wing(REAR, WHEELS[1], 0.1);
+  const front = wing(FRONT, WHEELS[0], 0.1, TAIL_EDGE), rear = wing(REAR, WHEELS[1], 0.1);
   /** the line through point `k` of the rows of a wing between two places */
   const along = (rows: V3[][], k: number, from: number, to: number, rank: Rank): void =>
     draw(rows.filter((r) => r[0][2] <= from && r[0][2] >= to).map((r): V3 => [r[k][0] + (k > 3 ? 0.003 : 0), r[k][1] + 0.004, r[k][2]]), rank);
@@ -147,7 +147,7 @@ export function audiR18(): CarDrawing {
   const over = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(cover, 1, p, rank, tone, closed);
   const beside = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => lay(cover, 0, zy(p), rank, tone, closed);
   // the edge of the nose, round its tip
-  draw([[0, 0.258, 2.39], ...blunt.slice(1, 5).map(([x, y]): V3 => [x, y + 0.003, 2.39]), ...COVER.slice(1, 9).map(([z, , , , , p]): V3 => [p[0] + 0.003, p[1] + 0.004, z])], 1);
+  draw([[0, 0.258, 2.39], ...blunt.slice(1, 5).map(([x, y]): V3 => [x, y + 0.003, 2.39]), ...COVER.slice(1, 8).map(([z, , , , , p]): V3 => [p[0] + 0.003, p[1] + 0.004, z])], 1);
   draw([[0, 0.142, 2.39], [0.225, 0.142, 2.39], [0.243, 0.2, 2.39], [0.238, 0.237, 2.39]], 1);
   draw([[0, 0.165, 2.392], [0.17, 0.165, 2.392], [0.17, 0.192, 2.392], [0, 0.192, 2.392]], 2, 'trim');
   // where it meets the deck
@@ -188,8 +188,8 @@ export function audiR18(): CarDrawing {
   flank([[0.45, 0.47], [0.3, 0.39], [0.1, 0.3], [-0.1, 0.22], [-0.28, 0.17], [-0.42, 0.16]], 2);
   const sill: V3[] = [[0.99, FLOOR, 1.09], [0.99, FLOOR, -1.09]];
   draw(sill, 1);
-  // the panel behind the front wheel: its tail curves forward under the letters of the door
-  draw([[0.962, 0.6, 0.497], [0.962, 0.5, 0.497], [0.964, 0.38, 0.497], [0.975, 0.1, 0.497]], 1);
+  // the panel behind the front wheel: its tail, and its lower edge that turns forward and down beside the wheel
+  draw([[0.962, 0.6, 0.497], ...TAIL_EDGE.map(([z, y]): V3 => [at(FRONT, z)[5][0] + 0.003, y, z - 0.003])], 1);
   // the foot of the rear corner
   draw([[0.984, 0.1, -1.86], [0.988, 0.1, TAIL]], 1);
   // the edge of the plane between nose and wing, over the opening
