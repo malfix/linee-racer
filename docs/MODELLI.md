@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -245,6 +245,11 @@ sul motore poggiano su un piano (`patch`); gli scarichi, che l'auto ha solo a si
 gomme vere: `shape` la alza tutta di 2-4 cm, e gli archi di altri 2-4. I due incavi del cofano, che l'auto non ha, si chiudono con
 `plugs`; sottoporta e paratie verso le ruote sono `patch`, o la riduzione spende lì quasi tutti i triangoli. Paraurti, telaio del parabrezza,
 specchietto, sedili e pilota sono fatti a mano in `extra`. L'altezza pubblicata è a tetto alzato: il parabrezza arriva a 1,25 m.
+
+`buick-gnx.ts`: le feritoie sui parafanghi e gli archi allargati dicono che è la GNX, non la Grand National di serie. `size` dà la
+larghezza sopra gli archi, perché quella pubblicata (la Regal) è delle porte. Lo spoiler sul baule, che il modello non ha, viene dalle
+fotografie (`patch`); due pareti chiudono i passaruota, e i vani dei fari sono chiusi a filo con `plugs`. Il paraurti anteriore,
+che nel modello è una lama a becco, è rifatto come una barra dalla faccia verticale (`patch` e `shells`).
 
 ## A mano (`tools/carLines/build.ts`)
 

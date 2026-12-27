@@ -16,6 +16,7 @@ import { RS6 } from './carLines/audi-rs6-c5';
 import { M1 } from './carLines/bmw-m1';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
+import { GNX } from './carLines/buick-gnx';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
 import { bugattiType35 } from './carLines/bugatti-type-35';
@@ -148,6 +149,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: S2000, folder: 'honda-s2000' },
   { recipe: MR2, folder: 'toyota-mr2' },
   { recipe: MUSTANG_65, folder: 'ford-mustang-1965' },
+  { recipe: GNX, folder: 'buick-gnx' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

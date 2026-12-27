@@ -164,6 +164,8 @@ su quella pista.
   ponte sono stime. Nessuno 0-100 è stato pubblicato: la simulazione dà 8,6 s, Road & Track 8,2 s da 0 a 60 mph (97 km/h).
 - **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
+- **Buick GNX**: 0-100 in 6,6 s contro 4,7 e 196 km/h contro 200. I 4,7 s sono di Car and Driver, da 0 a 60 mph (97 km/h). La potenza simulata è quella
+  dichiarata, 280 CV, che più fonti dicono più bassa del vero (oltre 300), e la simulazione parte da ferma senza «rollout».
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
   di propri. La velocità massima non è pubblicata: la fisica parte da una stima di 280 km/h, la scheda mostra un
   trattino (`vmaxEstimated` nella scheda tecnica); in simulazione 275.
