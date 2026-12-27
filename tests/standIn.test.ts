@@ -218,4 +218,23 @@ describe('a drawing that is late', () => {
     expect(frames).toHaveLength(0);
     expect(chase.seat).toEqual(new CarModel(new Car(c.params), c.size, { lines: drawing(id) }).bonnet);
   });
+
+  it('a drawing that came while the race was being built is given to the cars built before it, and only to those', async () => {
+    const id = 'lotus-49', c = carById(id);
+    vi.stubGlobal('fetch', () => Promise.resolve({ ok: true, json: () => Promise.resolve(file(id)) }));
+    const lines = await loadLineModel(id);
+    expect(lines).not.toBeNull();
+    const frames: (() => void)[] = [];
+    vi.stubGlobal('requestAnimationFrame', (f: () => void) => frames.push(f));
+    const models = [null, lines].map((l) => new CarModel(new Car(c.params), c.size, { lines: l }));
+    const later = vi.spyOn(models[1], 'redraw');
+    const chase = new ChaseCamera(new THREE.PerspectiveCamera());
+    chase.seat = models[0].bonnet;
+    awaitDrawing({ world: { carEntry: c, carModel: models[0], models } as unknown as World, chase });
+    await vi.advanceTimersByTimeAsync(0);
+    while (frames.length) frames.shift()!();
+    expect(models.map((m) => m.provisional)).toEqual([false, false]);
+    expect(later).not.toHaveBeenCalled();
+    expect(chase.seat).toEqual(models[1].bonnet);
+  });
 });

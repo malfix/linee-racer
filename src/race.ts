@@ -226,8 +226,8 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
     // the camera comes down from above the circuit while the countdown runs
     state.intro = entrance?.open(state.field ? DESCENT_RACE : DESCENT_FREE) ?? null;
     if (params.has('pausa') || (paused && !demo)) pause(); // (?pausa: debug, open the pause menu at start)
-    // debug hook for browser tests: there from the moment the session runs
     awaitDrawing({ world, chase });
+    // debug hook for browser tests: there from the moment the session runs
     installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
     requestAnimationFrame(tick);
   };
