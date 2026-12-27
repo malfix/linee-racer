@@ -135,7 +135,7 @@ la fine del paraurti dietro la ruota, strappata nel modello dove c'era il parasp
 `toyota-2000gt.ts`: è la prima serie (1967-1969), con le grandi luci accanto alla mascherina più alte di questa. Al modello
 mancano i coperchi dei fari a scomparsa, le giunte di porte, cofano e portellone e i pannelli dietro le ruote davanti: sono
 linee `laid` prese dalle fotografie, come fanali, mascherina e lunotto, che nel modello sono troppo piccoli. `shape` alza gli archi
-posteriori di 7 cm, avvicina la coda ai rostri e curva appena il tetto; un `patch` ne chiude il solco. I fari a scomparsa
+posteriori di 7 cm, avvicina la coda ai rostri, curva appena il tetto e lo abbassa sul parabrezza; un `patch` ne chiude il solco. I fari a scomparsa
 restano chiusi: di notte la luce parte da quelle accanto alla mascherina.
 
 ## A mano (`tools/carLines/build.ts`)
