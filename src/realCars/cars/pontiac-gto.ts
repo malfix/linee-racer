@@ -9,6 +9,7 @@ export default {
     // the hardtop is 3,478 lb (1,578 kg) as shipped, without petrol; one list has 3,556 lb unladen
     massKg: 1613, frontPct: 56,
     // two lists have 206.2 and 206.1 in for the length, 73.1 and 73.4 for the width, 54 and 53.6 for the height
+    // track: 58 in front and rear in two lists; a third has 59.1 in for the rear
     dims: { length: 5.237, width: 1.857, height: 1.372, wheelbase: 2.921, track: 1.473, frontOverhang: 1.06, cgHeight: 0.55 },
     // 7.75-14 cross-ply: 7.75 in wide; the radius is the one 114 mph at 6,000 rpm with the 4.11 axle give
     tyres: { front: '7.75-14', rear: '7.75-14', cls: 'tele', rFront: 0.333, rRear: 0.333, wFront: 0.197, wRear: 0.197 },

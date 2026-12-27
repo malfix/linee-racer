@@ -38,6 +38,16 @@ const rounded = ([x, y, z]: V3): V3 => {
   return [x, y, z];
 };
 
+/** what was laid along an arch put back on its curve: raised off the edge of the well, the line went up and down by 2 cm */
+const onArch = ([x, y, z]: V3): V3 => {
+  if (Math.abs(x) < 0.7 || y < FOOT) return [x, y, z];
+  for (const { z: c, is } of ARCHES) {
+    const a = Math.atan2(y - FOOT, z - c), r = reach(is, c, a);
+    if (Math.abs(Math.hypot(z - c, y - FOOT) - r) < 0.03) return [x, FOOT + r * Math.sin(a), c + r * Math.cos(a)];
+  }
+  return [x, y, z];
+};
+
 /** the two headlamps of each side, one above the other: distance from the middle, height */
 const HEAD: P2[] = [[0.716, 0.796], [0.714, 0.614]];
 
@@ -58,6 +68,7 @@ export const PONTIAC_GTO: Recipe = {
   byPart: true,
   turned: -37.96,
   shape: rounded,
+  after: onArch,
   // kept: body, bumpers, lamps, grilles, glass and its frames; the rest is wheels, wipers, badges, lettering, handles, mirror, aerial and exhausts
   discard: /^(?!lid$|Object_(4|7|16|19|25|31|37|40|43|52|70|73|79|88|91|115|136|139|142|145|148|151|157|160|163|166|169|172|175|178|184|259|262)\/)/,
   widthOf: /carpaint/,
@@ -112,20 +123,20 @@ export const PONTIAC_GTO: Recipe = {
     { kind: 'laid', view: 'side', through: [[2.44, 0.53], [2.3, 0.532], [2.236, 0.524], [2.205, 0.46], [2.182, 0.335], [2.32, 0.298]], rank: 1, tone: 'chrome' },
     // boot lid
     { kind: 'laid', view: 'top', through: [[0.595, -2.36], [0.595, -1.8], [0.595, -1.41]], rank: 2, filled: true },
-    // tail: its edge, the band of ribs from side to side with the lamps behind its ends
-    { kind: 'laid', view: 'rear', through: [[0, 0.93], [0.4, 0.918], [0.75, 0.9], [0.8, 0.896]], rank: 1, filled: true },
-    { kind: 'laid', view: 'rear', through: [[0, 0.73], [0.6, 0.728], [0.78, 0.724]], rank: 1, tone: 'chrome', filled: true },
+    // tail: its edge, the band of ribs from side to side with the lamps behind its ends, that go round the corner
+    { kind: 'laid', view: 'rear', through: [[0, 0.93], [0.4, 0.918], [0.75, 0.9], [0.8, 0.896], [0.825, 0.874]], rank: 1, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.73], [0.6, 0.728], [0.78, 0.728], [0.85, 0.728]], rank: 1, tone: 'chrome', filled: true },
     ...[0.692, 0.652, 0.612].map((y): LineRule => ({ kind: 'laid', view: 'rear', through: [[0, y], [0.52, y]], rank: 2, tone: 'trim', filled: true })),
-    { kind: 'free', through: [[0.872, 0.728, -2.53], [0.902, 0.728, -2.42], [0.922, 0.58, -2.42], [0.902, 0.58, -2.55]], rank: 1, tone: 'chrome' },
-    // rear bumper, with the hollow of the plate
-    { kind: 'laid', view: 'rear', through: [[0, 0.542], [0.6, 0.542], [0.9, 0.538]], rank: 1, tone: 'chrome', filled: true },
-    { kind: 'laid', view: 'rear', through: [[0, 0.33], [0.5, 0.33], [0.8, 0.33], [0.9, 0.39]], rank: 1, tone: 'chrome', filled: true },
+    { kind: 'free', through: [[0.858, 0.732, -2.545], [0.884, 0.728, -2.43], [0.924, 0.59, -2.43], [0.898, 0.59, -2.568], [0.858, 0.732, -2.545]], rank: 1, tone: 'chrome' },
+    // rear bumper: its edge in one line round the corner, and the hollow of the plate
+    { kind: 'free', through: [[0, 0.545, -2.712], [0.6, 0.545, -2.634], [0.8, 0.545, -2.656], [0.87, 0.545, -2.626], [0.922, 0.545, -2.58], [0.945, 0.545, -2.5], [0.946, 0.545, -2.29]], rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'rear', through: [[0, 0.33], [0.5, 0.33], [0.8, 0.33]], rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'rear', through: [[0.19, 0.335], [0.19, 0.46], [0, 0.46]], rank: 2, tone: 'chrome', filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.56, 0.538], [-2.29, 0.545], [-2.29, 0.325], [-2.5, 0.325]], rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'side', through: [[-2.29, 0.545], [-2.29, 0.325], [-2.5, 0.325], [-2.56, 0.335]], rank: 1, tone: 'chrome' },
   ],
   lamps: {
     head: HEAD.map(([x, y]) => ring(x, y, 0.076)),
-    tail: [[[0.53, 0.708], [0.78, 0.706], [0.78, 0.596], [0.53, 0.594]]],
+    tail: [[[0.53, 0.708], [0.78, 0.706], [0.838, 0.706], [0.85, 0.602], [0.82, 0.602], [0.78, 0.602], [0.53, 0.594]]],
     reverse: [ring(0.684, 0.438, 0.034, 8)],
   },
 };

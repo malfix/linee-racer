@@ -213,7 +213,7 @@ la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo cont
 
 `pontiac-gto.ts`: è la coupé hardtop del 1965, con il finto sfogo sul cofano e i cerchi a feritoie. Il modello è corto di un decimo rispetto a
 larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli archi, poligoni bassi come la gomma vera, diventano tondi con
-`shape`; la mascherina, che è un incavo, si chiude con un `patch` a filo della cornice. Lo specchietto, che l'auto ha solo a sinistra, non c'è.
+`shape`, e `after` riporta sulla curva la linea posata, che lungo il bordo ondeggiava di 2 cm; la mascherina, che è un incavo, si chiude con un `patch` a filo della cornice. Lo specchietto, che l'auto ha solo a sinistra, non c'è.
 
 ## A mano (`tools/carLines/build.ts`)
 
