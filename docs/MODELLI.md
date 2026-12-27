@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -131,6 +131,10 @@ modello non c'è, è una linea `laid` presa dalle fotografie.
 e come di solito nelle fotografie: rifatti a facce piane con `patch`, con la lente come pezzo a parte (`lens`) perché di
 notte la luce parta da lì. Anche gli specchietti sono rifatti con `patch`, e così
 la fine del paraurti dietro la ruota, strappata nel modello dove c'era il paraspruzzi. Scarico e paraspruzzi non ci sono.
+
+`alfa-giulia-gta.ts`: la scena del modello contiene l'auto due volte (la seconda con le porte aperte), e `strip` toglie la
+copia. Il titolo dice «Giulia Sprint», ma è la GTA da corsa: due prese sotto la griglia, niente paraurti. Le misure
+sono quelle della scheda di omologazione FIA 625, senza paraurti.
 
 ## A mano (`tools/carLines/build.ts`)
 

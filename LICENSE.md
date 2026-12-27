@@ -356,6 +356,16 @@ added, windscreen, roll hoop, side pipes and bumpers redrawn, reduced to a
 low-poly surface and a few lines, and scaled to the size of the car
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1965 Alfa Romeo Giulia Sprint" by dagtholander.** The line model
+of the Alfa Romeo Giulia Sprint GTA (`src/data/carLines/alfa-giulia-gta.json`)
+is derived from the 3D model "1965 Alfa Romeo Giulia Sprint"
+(https://sketchfab.com/3d-models/1965-alfa-romeo-giulia-sprint-3b30a0277a7b45a58496c843e6588212)
+by dagtholander (https://sketchfab.com/dagtholander), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+engine, wheels, mirrors, exhaust, plate, number, badges and stickers left out,
+reduced to a low-poly surface and a few lines, and scaled to the published size
+of the car (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
