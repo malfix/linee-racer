@@ -112,9 +112,9 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
-  stage.watchQuality((q) => { atmosphere.setQuality(q); marks.setShare(q.marks); });
   /** what the view from high above changes in the scene */
   const aboveView = new AboveView(scene, camera, track, bloomPass);
+  stage.watchQuality((q) => { aboveView.under(() => atmosphere.setQuality(q)); marks.setShare(q.marks); });
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: LoftCarModel[] = [carModel];
   const refreshModels = () => {

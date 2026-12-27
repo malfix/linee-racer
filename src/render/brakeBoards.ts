@@ -12,11 +12,11 @@ SIGN_LINE.userData.light = { gain: SIGN_GAIN };
  * Seven-segment strokes, in a cell 1 wide and 2 tall (origin bottom-left):
  * a top, b upper right, c lower right, d bottom, e lower left, f upper left, g middle.
  */
-const SEG: Record<string, [number, number, number, number]> = {
+export const SEG: Record<string, [number, number, number, number]> = {
   a: [0, 2, 1, 2], b: [1, 2, 1, 1], c: [1, 1, 1, 0], d: [0, 0, 1, 0],
   e: [0, 0, 0, 1], f: [0, 1, 0, 2], g: [0, 1, 1, 1],
 };
-const DIGITS: Record<string, string> = {
+export const DIGITS: Record<string, string> = {
   '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc',
   '5': 'afgcd', '6': 'afgedc', '7': 'abc', '8': 'abcdefg', '9': 'abcdfg',
 };

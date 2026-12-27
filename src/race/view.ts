@@ -92,7 +92,7 @@ export function createView(deps: {
       camera.up.set(0, 0, 1);
       camera.lookAt(aerial.x, 0, aerial.z);
     } else {
-      chase.viewHeight = innerHeight;
+      chase.viewHeight = aboveView.px = innerHeight;
       chase.update(car, dt);
       // the entrance: the camera on its way down from above the circuit
       if (state.intro && !state.intro(dt)) state.intro = null;

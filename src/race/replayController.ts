@@ -50,10 +50,11 @@ export function createReplay(deps: {
   let ghostsShown = [false, false];
   /** how fast the replay ran in its last frame: 1, ±4 when wound, 0 frozen */
   let rate = 0;
-  /** the scene as the view from high above needs it, or as every other does (src/render/aboveView.ts); without a ring: there is no car to look for */
+  /** the scene as the view from high above needs it, or as every other does (src/render/aboveView.ts); the ring only among other cars */
   function dressFor(above: boolean, x = 0, y = 0, z = 0, index = 0): void {
     atmosphere.above = above;
-    aboveView.frame(above, x, y, z, index, false);
+    if (above) aboveView.px = innerHeight;
+    aboveView.frame(above, x, y, z, index, state.rivalCars.length > 0);
   }
   /** the last valid lap (kept whole), or the last minute of driving */
   function start(what: 'lap' | 'recent'): void {

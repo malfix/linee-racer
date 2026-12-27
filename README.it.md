@@ -149,9 +149,10 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     di gomma più vecchi e la luce sull'asfalto, e li rimette quando torna margine;
     ALTA, MEDIA e BASSA restano fisse (BASSA disegna il quarto più recente dei segni di gomma).
     La **CAMERA** DALL'ALTO guarda giù a 80°, con la strada davanti verso l'alto dello schermo, e
-    sale con la velocità: 55 m da fermi, 200 m a 320 km/h. Quello che coprirebbe la pista (galleria,
-    ponti, palazzi, alberi) resta come contorno; un anello indica la tua auto. I suoi numeri
-    sono in cima a `src/render/aboveCamera.ts`;
+    sale con la velocità: 55 m da fermi, 220 m a 320 km/h. Quello che coprirebbe la pista (galleria,
+    ponti, palazzi, alberi) resta come contorno; un anello indica la tua auto e, a terra, cartelli
+    ambra (300, 200, 100 e una freccia) annunciano la prossima curva prima che si veda. I suoi numeri sono
+    in cima a `src/render/aboveCamera.ts`;
   - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
     gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
     chiptune e big beat in gara (un brano per pista), più calma nei menu;

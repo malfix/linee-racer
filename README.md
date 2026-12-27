@@ -151,9 +151,10 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     older tyre marks and the light on the asphalt, and puts them back when there is room again;
     ALTA, MEDIA and BASSA stay fixed (BASSA draws the newest quarter of the tyre marks).
     The DALL'ALTO **camera** (from above) looks down at 80°, with the road ahead towards the top
-    of the screen, and climbs with the speed: 55 m at a standstill, 200 m at 320 km/h. What would
+    of the screen, and climbs with the speed: 55 m at a standstill, 220 m at 320 km/h. What would
     cover the track (tunnel, bridges, buildings, trees) stays as an outline; a ring marks your
-    car. Its numbers are at the top of `src/render/aboveCamera.ts`;
+    car, and amber signs on the ground (300, 200, 100 and an arrow) tell the next bend before it is
+    in the picture. Its numbers are at the top of `src/render/aboveCamera.ts`;
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
     disco, chiptune and big beat in a race (one piece per track), calmer in the menus;

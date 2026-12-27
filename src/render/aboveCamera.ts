@@ -16,16 +16,18 @@ export const ABOVE = {
   /** vertical field of view (degrees): fixed, the view widens by climbing and never distorts */
   fov: 50,
   /** where the car is: share of the picture's height, from the bottom */
-  place: 0.18,
+  place: 0.14,
   /** height over the road (m) up to `slow`... */
   low: 55,
   /** ...and from `fast` on */
-  high: 200,
+  high: 220,
   /** the speeds between which it climbs (km/h) */
   slow: 20,
   fast: 320,
   /** how the climb is spread between the two: 1 = evenly, less = sooner (more road already at middling speeds) */
-  early: 0.75,
+  early: 0.5,
+  /** how much lower it flies in a window less high than 720 px: 0 = as high (the same road, a tiny car), 1 = in proportion (the same car, little road) */
+  small: 0.35,
   /** seconds it takes to get (most of the way) to the height of a new speed: gear changes and dabs of the brake do not show */
   climbTime: 2.6,
   /** the direction of the picture is the mean direction of the road over the next so many seconds... */
@@ -36,9 +38,11 @@ export const ABOVE = {
   /** seconds the picture takes to follow that direction, and the fastest it ever turns (degrees per second) */
   turnTime: 1,
   turnMost: 100,
-  /** driving against the track for this long (s), faster than this (m/s), the picture turns round to the way the car goes */
+  /** driving against the track for this long (s), faster than this (m/s)... */
   againstAfter: 1.5,
   againstSpeed: 6,
+  /** ...and for this many metres, the picture turns round to the way the car goes: circles on full lock do not turn it */
+  againstFar: 35,
 };
 
 /** the way the car moves over the ground, as this camera reads it */
@@ -62,11 +66,11 @@ const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.P
 /**
  * How much more (or less) ground a window shows than one 720 px high. The size
  * of the car on the screen and the road ahead share the pixels there are: a
- * phone gives up a little of both, a big window gains a little of both. A
+ * phone gives up some of both, more of the car (the ring keeps it found) than of the road, a big window gains a little of both. A
  * narrow window (held upright) goes higher, or it would show a slit.
  */
 export function room(height: number, aspect: number): number {
-  const tall = Math.sqrt(Math.max(1, height) / 720);
+  const tall = (Math.max(1, height) / 720) ** (height < 720 ? ABOVE.small : 0.5);
   const narrow = aspect > 0 && aspect < 1 ? Math.sqrt(1 / aspect) : 1;
   return Math.max(0.7, Math.min(1.5, tall * narrow));
 }
@@ -79,6 +83,9 @@ export function aboveHeight(speed: number, windowRoom = 1): number {
 
 /** the angle between the middle of the picture and the car (rad, downwards) */
 const carAngle = (): number => Math.atan((1 - 2 * ABOVE.place) * Math.tan((ABOVE.fov * RAD) / 2));
+
+/** metres of the ground a pixel of a window `px` high takes, near the car, from this height */
+export const metresPerPx = (height: number, px: number): number => (2 * Math.tan((ABOVE.fov * RAD) / 2) * height) / Math.max(1, px);
 
 /** level ground seen ahead of the car and behind it (m) from this height, and the pixels a metre at the car takes in a window `px` high */
 export function aboveReach(height: number, px = 720): { ahead: number; behind: number; pxPerMetre: number } {
@@ -118,6 +125,7 @@ export class AboveCamera {
   /** 1 = along the lap, -1 = against it */
   private way = 1;
   private against = 0;
+  private againstBy = 0;
   private readonly aim = new THREE.Vector3();
 
   /** the way the picture is turned (rad, like a car's heading) */
@@ -168,10 +176,12 @@ export class AboveCamera {
     this.index = t.closest(car.x, car.z, this.index).index;
     // a car that spins still goes on along the road; one that is driven back to front does not
     const s = S[this.index], along = car.vx * s.tx + car.vz * s.tz;
-    if (cut) { this.way = 1; this.against = 0; }
+    if (cut) { this.way = 1; this.against = this.againstBy = 0; }
     if (!car.reversing && along * this.way < -ABOVE.againstSpeed) {
-      if ((this.against += dt) > ABOVE.againstAfter) { this.way = -this.way; this.against = 0; }
-    } else this.against = 0;
+      this.against += dt;
+      this.againstBy -= along * this.way * dt;
+      if (this.against > ABOVE.againstAfter && this.againstBy > ABOVE.againstFar) { this.way = -this.way; this.against = this.againstBy = 0; }
+    } else this.against = this.againstBy = 0;
     // the mean direction of the road from here to the end of the stretch
     const reach = Math.max(ABOVE.turnNear, Math.min(ABOVE.turnFar, speed * ABOVE.turnAhead));
     const count = Math.max(1, Math.round(reach / (t.length / n)));

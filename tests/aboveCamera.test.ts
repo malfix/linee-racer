@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import type { Car } from '../src/physics/car';
 import { ABOVE, AboveCamera, aboveHeight, aboveReach, room, type AboveSubject } from '../src/render/aboveCamera';
+import { cornerSigns } from '../src/render/aboveSigns';
 import { AboveView } from '../src/render/aboveView';
 import { CAMERA_PRESETS, ChaseCamera } from '../src/render/chaseCamera';
 import { cutAway, roadMap } from '../src/render/sightCut';
-import { buildTrackModel, HIDDEN_ROAD } from '../src/render/trackModel';
+import { buildTrackModel, HIDDEN_ROAD, ROAD_SURFACE } from '../src/render/trackModel';
+import { findCorners } from '../src/track/corners';
 import { onBridge } from '../src/track/bridges';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
@@ -321,4 +323,101 @@ describe('the scene is dressed for the view and undressed after it', () => {
     expect(glow).toEqual({ threshold: 0.7, strength: 0.4 });
     expect(view.detail).toBe(1);
   });
+});
+
+describe('a bend is told before it is time to brake', () => {
+  it('signs at 300, 200 and 100 m before the turn-in, beside the road, where the straight is long enough', () => {
+    for (const { key } of TRACKS) {
+      const t = trackOf(key), signs = cornerSigns(t), bends = findCorners(t), n = t.samples.length, ds = t.length / n;
+      expect(signs.length, key).toBeGreaterThan(3);
+      for (const s of signs) {
+        const at = (t.samples[s.i].s + s.distance) % t.length;
+        const bend = bends.find((c) => { const d = Math.abs(c.startS - at); return Math.min(d, t.length - d) < 2 * ds; });
+        expect(bend?.dir, `${key} ${s.i}`).toBe(s.dir);
+        const q = t.samples[s.i];
+        expect(((s.x - q.x) * q.nx + (s.z - q.z) * q.nz) * s.side).toBeGreaterThan(t.pavedOffset(s.i));
+      }
+    }
+  });
+
+  it('a fast road car on its way to the first chicane of Monza: a sign of it is in the picture half a second before the brake, on a desktop and on a phone', () => {
+    // a Ferrari F40 is at 267 km/h there and brakes for about 250 m: the bend itself comes into the picture too late
+    const t = trackOf('monza'), n = t.samples.length, ds = t.length / n, v = 267 / 3.6, signs = cornerSigns(t);
+    const chicane = findCorners(t).find((c) => c.startS > 400 && c.startS < 800)!, brakeAt = chicane.startS - 250;
+    for (const [w, h] of [[1280, 720], [844, 390], [667, 375]]) {
+      const camera = lens(w / h), up = new AboveCamera(), p = new THREE.Vector3();
+      up.track = t;
+      up.place(camera, onRoad(t, t.indexAtS(brakeAt - 0.5 * v), v), 0, true, h);
+      camera.updateMatrixWorld();
+      const told = signs.some((s) => {
+        const goes = (s.i * ds + s.distance - chicane.startS + t.length) % t.length;
+        p.set(s.x, s.y, s.z).project(camera);
+        return Math.min(goes, t.length - goes) < 5 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.97;
+      });
+      expect(told, `${w}x${h}`).toBe(true);
+    }
+  });
+
+  it('a phone sees not much less road than a desktop', () => {
+    const seen = (kmh: number, w: number, h: number): number => aboveReach(aboveHeight(kmh / 3.6, room(h, w / h)), h).ahead;
+    for (const kmh of [150, 267]) {
+      expect(seen(kmh, 844, 390) / seen(kmh, 1280, 720)).toBeGreaterThan(0.79);
+      expect(seen(kmh, 844, 390)).toBeGreaterThan((1.7 * kmh) / 3.6);
+    }
+  });
+
+  it('the signs are drawn at a size kept on the screen, only those of the road just ahead, and gone with the view', () => {
+    const t = trackOf('monza'), scene = new THREE.Scene(), n = t.samples.length;
+    scene.add(buildTrackModel(t, 'verde'));
+    const sign = cornerSigns(t).find((s) => s.distance === 300)!;
+    const { view } = picture(t, scene, (sign.i - 60 + n) % n, 70);
+    const group = scene.getObjectByName('corner-signs')!, shown = group.children.filter((c) => c.visible);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.length).toBeLessThan(group.children.length);
+    const px = shown[0].scale.x * aboveReach(aboveHeight(70)).pxPerMetre;
+    expect(px).toBeGreaterThan(17);
+    expect(px).toBeLessThan(35);
+    // the figures upright: up the screen is the way of the road there
+    const way = new THREE.Vector3(0, 0, 1).transformDirection(shown[0].matrixWorld), q = t.samples[cornerSigns(t)[group.children.indexOf(shown[0])].i];
+    expect(way.x * q.tx + way.z * q.tz).toBeGreaterThan(0.999);
+    view.frame(false);
+    expect(scene.getObjectByName('corner-signs')).toBeUndefined();
+  });
+});
+
+it('a sign beyond a hairpin is not shown upside down, but once the car is round', () => {
+  // Suzuka: the hairpin of the first corners, whose way back has a sign beside the way in
+  const t = trackOf('suzuka'), scene = new THREE.Scene();
+  scene.add(buildTrackModel(t, 'verde'));
+  for (let s = 0; s < t.length; s += 50) {
+    const { view, camera } = picture(t, scene, t.indexAtS(s), 60), up = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld);
+    for (const c of scene.getObjectByName('corner-signs')!.children) {
+      if (c.visible) expect(new THREE.Vector3(0, 0, 1).transformDirection(c.matrixWorld).dot(up.setY(0).normalize())).toBeGreaterThan(0.49);
+    }
+    view.frame(false);
+  }
+});
+
+it('circles on full lock do not turn the picture round', () => {
+  const t = trackOf('monza'), camera = lens(), up = new AboveCamera(), base = onRoad(t, 200, 0);
+  up.track = t;
+  up.place(camera, base, 0, true);
+  // 9 m/s round a circle of 10 m: about two seconds of each go against the track
+  for (let k = 0; k < 60 * 12; k++) {
+    const a = base.heading + (0.9 * k) / 60;
+    up.place(camera, { ...base, heading: a, vx: 9 * Math.sin(a), vz: 9 * Math.cos(a) }, DT, false);
+    expect(Math.abs(wrap(up.direction - base.heading)) * DEG).toBeLessThan(5);
+  }
+});
+
+it('a step of quality under the view: the asphalt it brings is dimmed like the other, and whole again off the view', () => {
+  const t = trackOf('monza'), scene = new THREE.Scene();
+  scene.add(buildTrackModel(t, 'verde'));
+  const { view, car } = picture(t, scene, 100, 30), road = scene.getObjectByName(ROAD_SURFACE) as THREE.Mesh;
+  const lit = new THREE.ShaderMaterial({ uniforms: { uAlbedo: { value: 1 } } });
+  view.under(() => { road.material = lit; });
+  view.frame(true, car.x, car.y, car.z, 100);
+  expect(lit.uniforms.uAlbedo.value).toBeLessThan(1);
+  view.frame(false);
+  expect(lit.uniforms.uAlbedo.value).toBe(1);
 });

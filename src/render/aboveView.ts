@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { onBridge } from '../track/bridges';
-import { ABOVE } from './aboveCamera';
+import { ABOVE, metresPerPx } from './aboveCamera';
+import { buildCornerSigns, SIGN_AHEAD, SIGN_UPRIGHT, type CornerSigns } from './aboveSigns';
 import { REFLECTIONS } from './nightLight';
 import { roadMap, SightCut } from './sightCut';
 import { HIDDEN_ROAD, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel';
@@ -16,6 +17,8 @@ import { HIDDEN_ROAD, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel
  *  - of a bridge the car goes under only the lines of the deck are left; the
  *    side of the lap the car is on decides it, half a lap from the bridge
  *  - the car wears a ring, to be found at a glance among the others
+ *  - signs flat on the ground tell the next bend, its distance and its way
+ *    (./aboveSigns)
  *  - the near plane is further: finer depth so far from the ground, and
  *    lines a hand's breadth over the road do not flicker
  */
@@ -23,9 +26,9 @@ import { HIDDEN_ROAD, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel
 const NEAR = 2;
 /** brightness of the outline of a tunnel's roof */
 const ROOF_DIM = 0.38;
-/** radius of the ring round the car (m), and as a share of the height of the picture at least */
+/** radius of the ring round the car (m), and on the screen at least (px) */
 const RING_RADIUS = 3.9;
-const RING_SHARE = 0.024;
+const RING_PX = 16;
 const RING_BRIGHT = 0.6;
 /** cars keep their drawing up to a distance made for a wider lens: from here the same car is larger on the screen */
 const DETAIL_NEARER = 0.62;
@@ -50,6 +53,9 @@ export class AboveView {
   /** what was changed in the scene, to put it back */
   private readonly undo: (() => void)[] = [];
   private ring: THREE.LineSegments | null = null;
+  private signs: CornerSigns | null = null;
+  /** height of the window (CSS pixels): the ring and the signs keep a size on the screen */
+  px = 720;
   /** the decks of the bridges: the samples of the lap they pass over and lie on, and how to take them off */
   private decks: { lower: number; upper: number; off: boolean; draw: (whole: boolean) => void }[] | null = null;
 
@@ -72,6 +78,7 @@ export class AboveView {
   frame(on: boolean, x = 0, y = 0, z = 0, index = 0, ringed = true): void {
     if (on !== this.on) { if (on) this.enter(); else this.leave(); }
     if (!on) return;
+    this.camera.updateMatrix();
     this.cut!.at(x, y, z, this.camera.position.y - y);
     const { glow, day } = this, way = THREE.MathUtils.smoothstep((this.camera.position.y - y) / ABOVE.high, ...GLOW_WAY);
     glow.threshold = THREE.MathUtils.lerp(Math.min(day.threshold, GLOW_FROM), day.threshold, way);
@@ -84,10 +91,24 @@ export class AboveView {
     }
     const ring = this.ring!;
     ring.visible = ringed;
-    // never smaller than a share of the picture, however high the camera is
-    const high = 2 * Math.tan((ABOVE.fov * Math.PI) / 360) * (this.camera.position.y - y);
-    ring.scale.setScalar(Math.max(RING_RADIUS, RING_SHARE * high));
+    const metre = metresPerPx(this.camera.position.y - y, this.px);
+    ring.scale.setScalar(Math.max(RING_RADIUS, RING_PX * metre));
     ring.position.set(x, y + 0.15, z);
+    // the signs of the road the car is on, and not of the stretch next to it
+    const ds = this.track.length / n, e = this.camera.matrix.elements, turned = Math.hypot(e[4], e[6]) || 1; // (up the screen, on the ground)
+    for (const { sign, tx, tz, board } of this.signs!.all) {
+      const ahead = ((sign.i - index + n) % n) * ds;
+      board.visible = (ahead < SIGN_AHEAD || ahead > this.track.length - 30) && (tx * e[4] + tz * e[6]) / turned > SIGN_UPRIGHT;
+      if (board.visible) board.scale.setScalar(this.signs!.size(this.px) * metre);
+    }
+  }
+
+  /** change the materials of the scene under the view (a step of quality): it is taken off meanwhile, and put on again over the new ones */
+  under(change: () => void): void {
+    const on = this.on;
+    if (on) this.leave();
+    change();
+    if (on) this.enter();
   }
 
   private enter(): void {
@@ -142,6 +163,9 @@ export class AboveView {
     if (!this.ring) this.scene.add(this.ring = ringLines());
     const ring = this.ring;
     undo.push(() => { ring.visible = false; });
+    const signs = (this.signs ??= buildCornerSigns(track)).group;
+    this.scene.add(signs);
+    undo.push(() => { this.scene.remove(signs); });
   }
 
   private leave(): void {
@@ -187,10 +211,11 @@ function ringLines(): THREE.LineSegments {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  const m = new THREE.LineBasicMaterial({ color: new THREE.Color().setScalar(RING_BRIGHT) });
+  const m = new THREE.LineBasicMaterial({ color: new THREE.Color().setScalar(RING_BRIGHT), depthTest: false }); // (flat: on a climb the road would cover half of it)
   m.userData.light = { emissive: true };
   const ring = new THREE.LineSegments(g, m);
   ring.name = 'player-ring';
+  ring.renderOrder = 3;
   ring.visible = false;
   return ring;
 }

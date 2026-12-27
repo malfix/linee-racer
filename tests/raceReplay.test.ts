@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/i18n';
-import { AboveCamera } from '../src/render/aboveCamera';
+import { ABOVE, AboveCamera } from '../src/render/aboveCamera';
 import { packLamps } from '../src/render/lightRules';
 import { ReplayBuffer, type ReplayFrame } from '../src/replay';
 import { Track, TRACK_ANELLO } from '../src/track/track';
@@ -263,9 +263,13 @@ describe('a replay playing', () => {
     r.run(2);
     expect(r.caption()).toContain("DALL'ALTO");
     expect(dressed[dressed.length - 1]).toBe(true);
-    const p = r.poses[r.poses.length - 1] as unknown as { x: number; z: number };
+    const p = r.poses[r.poses.length - 1] as unknown as { x: number; y: number; z: number };
     expect(r.camera.position.y).toBeGreaterThan(50);
-    expect(Math.hypot(r.camera.position.x - p.x, r.camera.position.z - p.z)).toBeLessThan(20);
+    // over the car: it is at its place on the screen, to the pixel, and nowhere else
+    r.camera.updateMatrixWorld();
+    const at = new THREE.Vector3(p.x, p.y, p.z).project(r.camera);
+    expect(Math.abs(at.x) * 640).toBeLessThan(1);
+    expect(Math.abs((at.y + 1) / 2 - ABOVE.place) * 720).toBeLessThan(1);
     expect(r.shown.car).toBe(true);
     r.press('KeyC');
     r.run(0.1);

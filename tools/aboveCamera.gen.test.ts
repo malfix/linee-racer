@@ -8,6 +8,7 @@ import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { Car } from '../src/physics/car';
 import { CARS } from '../src/realCars/catalogue';
 import { ABOVE, AboveCamera, aboveHeight, aboveReach, room } from '../src/render/aboveCamera';
+import { cornerSigns, SIGN_UPRIGHT } from '../src/render/aboveSigns';
 import { Sim } from '../src/sim';
 import { findCorners } from '../src/track/corners';
 import { Track } from '../src/track/track';
@@ -49,6 +50,7 @@ function drive(params: (typeof CARS)[number]['params'], track: Track): Step[] {
 
 const pick = (a: number[], p: number): number => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(p * a.length))] ?? NaN;
 const show = (v: number, d = 0): string => v.toFixed(d).padStart(d ? 5 + d : 4);
+const RAD = Math.PI / 180;
 const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
@@ -62,6 +64,7 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     v.set(s.x, s.y, s.z).project(camera);
     return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
   };
+  const signs = cornerSigns(track), signSeen: Set<number>[] = [], shot: THREE.Matrix4[] = [];
   const seen: number[] = [], turn: number[] = [], jerk: number[] = [], climb: number[] = [], off: number[] = [];
   let corner = 0, yaw = 0, rate = 0, high = 0;
   for (const [k, p] of lap.entries()) {
@@ -70,6 +73,8 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     let far = 0;
     while (far < 400 && inside(p.i + far + 1)) far++;
     seen.push(far * ds);
+    signSeen.push(new Set(signs.flatMap((s, j) => { v.set(s.x, s.y, s.z).project(camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.97 && Math.cos(up.direction - track.headingAt(s.i)) > SIGN_UPRIGHT ? [j] : []; })));
+    shot.push(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const next = corners.reduce((best, c) => { const d = (c.startS - S[p.i].s + track.length) % track.length; return d < best ? d : best; }, Infinity);
     if (inside(p.i + Math.round(next / ds))) corner++;
     if (k > 0) {
@@ -81,7 +86,7 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     yaw = up.direction; high = up.altitude;
   }
   // the braking points: from the first touch of the brake to its release, where they take off 30 km/h or more
-  const brakes: { m: number; s: number; brake: number; ok: boolean; before: number }[] = [];
+  const brakes: { m: number; s: number; brake: number; ok: boolean; before: number; bend: number; told: number }[] = [];
   for (let k = 1; k < lap.length; k++) {
     if (!(lap[k].brake > 0.3 && lap[k - 1].brake <= 0.3)) continue;
     let e = k;
@@ -92,12 +97,30 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     let first = k;
     if (seen[k] >= dist(k, e)) while (first > 0 && k - first < 5 * FPS && seen[first - 1] >= dist(first - 1, e)) first--;
     else while (first < e && seen[first] < dist(first, e)) first++;
-    brakes.push({ m: seen[k], s: seen[k] / lap[k].v, brake: dist(k, e), ok: seen[k] >= dist(k, e) + REACTION * lap[k].v, before: (k - first) / FPS });
+    // the bend it brakes for: where the road has turned ten degrees from here. How long before the braking point that
+    // place came into the picture (negative: after it), and how long before it that, or a sign that tells of it, did
+    let b = 0;
+    while (b < 600 / ds && Math.abs(wrap(track.headingAt((lap[k].i + b) % n) - track.headingAt(lap[k].i))) < 10 * RAD) b++;
+    const bendAt = S[(lap[k].i + b) % n];
+    const since = (shown: (j: number) => boolean): number => {
+      let j = k;
+      if (shown(k)) while (j > 0 && k - j < 5 * FPS && shown(j - 1)) j--;
+      else while (j < lap.length - 1 && !shown(j)) j++;
+      return (k - j) / FPS;
+    };
+    const bendIn = (j: number): boolean => { v.set(bendAt.x, bendAt.y, bendAt.z).applyMatrix4(shot[j]); return Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
+    const bend = since(bendIn);
+    const mine = signs.flatMap((s, j) => (((s.i - lap[k].i + n + n / 2) % n) - n / 2) * ds + s.distance > -20 && (((s.i - lap[k].i + n + n / 2) % n) - n / 2) * ds < b * ds ? [j] : []);
+    // (once read, a sign has told what it had to: it may have gone by)
+    const told = Math.max(bend, ...mine.map((m) => { for (let j = Math.max(0, k - 5 * FPS); j < lap.length && j < k + 5 * FPS; j++) if (signSeen[j].has(m)) return (k - j) / FPS; return -9; }));
+    if (process.env.ABOVE_LIST && told < 0.5) console.log(`  told late: at ${show(S[lap[k].i].s)} m, ${show(lap[k].v * 3.6)} km/h, brakes ${show(dist(k, e))} m, sees ${show(seen[k])} m, the road turns after ${show(b * ds)} m; bend ${show(bend, 1)} s, told ${show(told, 1)} s`);
+    brakes.push({ bend, told, m: seen[k], s: seen[k] / lap[k].v, brake: dist(k, e), ok: seen[k] >= dist(k, e) + REACTION * lap[k].v, before: (k - first) / FPS });
     k = e;
   }
   const deg = 180 / Math.PI;
   const secs = lap.map((p, k) => seen[k] / Math.max(5, p.v));
   return {
+    brakes,
     text: `seen ahead ${show(pick(seen, 0.5))} m / ${show(pick(secs, 0.5), 1)} s (worst tenth ${show(pick(secs, 0.1), 1)} s)` +
       ` | ${brakes.length} braking points: ${show(pick(brakes.map((b) => b.m), 0.5))} m ${show(pick(brakes.map((b) => b.s), 0.5), 1)} s, least ${show(Math.min(...brakes.map((b) => b.s)), 1)} s, brakes for ${show(pick(brakes.map((b) => b.brake), 0.5))} m, whose end is on the screen ${show(pick(brakes.map((b) => b.before), 0.5), 1)} s before (least ${show(Math.min(...brakes.map((b) => b.before)), 1)}), with ${REACTION} s to spare ${brakes.filter((b) => b.ok).length}/${brakes.length}` +
       ` | next corner in picture ${show((100 * corner) / lap.length)}%` +
@@ -120,15 +143,25 @@ it.runIf(process.env.ABOVE)('measures the view from high above', () => {
       console.log(`${w}x${h}  ${row.join('\n          ')}`);
     }
   }
+  const sum = new Map<string, { bend: number; told: number }[]>();
   for (const key of TRACK_KEYS) {
     const track = new Track(TRACKS.find((t) => t.key === key)!.data);
     for (const id of CAR_IDS) {
       const lap = drive(CARS.find((c) => c.id === id)!.params, track);
       for (const t of tries) {
         Object.assign(ABOVE, mine, t);
-        for (const win of WINDOWS) console.log(`${key.padEnd(7)} ${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t).padEnd(28)} ${measure(track, lap, win).text}`);
+        for (const win of WINDOWS) {
+          const m = measure(track, lap, win), who = `${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t)}`;
+          sum.set(who, [...(sum.get(who) ?? []), ...m.brakes]);
+          console.log(`${key.padEnd(7)} ${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t).padEnd(28)} ${m.text}`);
+        }
       }
     }
+  }
+  console.log('\n== warning at the braking points of these circuits: the bend in the picture | the bend or a sign');
+  for (const [who, b] of sum) {
+    const row = (get: (x: { bend: number; told: number }) => number): string => `after it ${b.filter((x) => get(x) < 0).length}, under 0.5 s ${b.filter((x) => get(x) < 0.5).length}, median ${show(pick(b.map(get), 0.5), 1)} s, least ${show(Math.min(...b.map(get)), 1)} s`;
+    console.log(`${who}  of ${b.length}: ${row((x) => x.bend)} | ${row((x) => x.told)}`);
   }
   Object.assign(ABOVE, mine);
 }, 900_000);
