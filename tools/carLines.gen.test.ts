@@ -88,6 +88,7 @@ import { BEETLE } from './carLines/vw-beetle';
 import { porsche917K } from './carLines/porsche-917k';
 import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
 import { CHARGER_RT } from './carLines/dodge-charger-rt-1969';
+import { CITROEN_DS } from './carLines/citroen-ds';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -132,6 +133,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: HUAYRA, folder: 'pagani-huayra' },
   { recipe: CHIRON, folder: 'bugatti-chiron' },
   { recipe: SIERRA_RS500, folder: 'ford-sierra-rs500' },
+  { recipe: CITROEN_DS, folder: 'citroen-ds' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
@@ -139,8 +141,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
   miuraSV, audiS1E2, dodgeViperGts, lotus49, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs, paganiZondaCinque,
-  porsche911Gt3Rs, porsche918, bugattiType35,
-  porsche911Gt3Rs, porsche918, audiR18,
+  porsche911Gt3Rs, porsche918, bugattiType35, audiR18,
 ];
 
 const write = (c: CarDrawing): void => {

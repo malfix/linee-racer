@@ -388,7 +388,6 @@ surface and a few lines, scaled to the published size of the car, wheel arches
 tightened and sills straightened, rear wing and splitter redrawn, dive planes
 added (tools/carLines). The author does not endorse this game.
 
-
 **Car drawing: "Toyota AE86 Sprinter Trueno Zenki" by Martin Trafas.** The line
 model of the Toyota Sprinter Trueno AE86 (`src/data/carLines/toyota-ae86.json`)
 is derived from the 3D model "Toyota AE86 Sprinter Trueno Zenki"
@@ -537,9 +536,11 @@ Huayra (`src/data/carLines/pagani-huayra.json`) is derived from the 3D model
 "Pagani Huaryra"
 (https://sketchfab.com/3d-models/pagani-huaryra-9459144183d84434aabb592e540be03d)
 by unleasharun (https://sketchfab.com/unleasharun), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
 lettering and textures left out, reduced to a low-poly surface and a few lines,
 scaled to the published size of the car, mirrors widened to their published
 span, tail lamps and exhausts redrawn (tools/carLines). The author does not
+endorse this game.
 
 **Car drawing: "Free Bugatti Chiron" by ALIEEEN.** The line model of the
 Bugatti Chiron (`src/data/carLines/bugatti-chiron.json`) is derived from the 3D
@@ -550,16 +551,29 @@ by ALIEEEN (https://sketchfab.com/ALIEEEN), licensed under CC BY 4.0
 engine, wheels, textures, badges and wipers left out, reduced to a low-poly
 surface and a few lines, scaled to the published size of the car, front wheel
 arches narrowed, tail closed and its lamp redrawn, mirrors remade
+(tools/carLines). The author does not endorse this game.
 
 **Car drawing: "Ford Sierra Cosworth RS500" by TheTallOne.** The line model of
 the Ford Sierra RS500 Cosworth (`src/data/carLines/ford-sierra-rs500.json`) is
 derived from the 3D model "Ford Sierra Cosworth RS500"
 (https://sketchfab.com/3d-models/ford-sierra-cosworth-rs500-4ce93fca01c2461fa27a6dcab7b01aaf)
 by TheTallOne (https://sketchfab.com/TheTallOne), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels, underside, badges, wipers, number plates and textures left out, reduced to a
 low-poly surface and a few lines, scaled to the published size of the car, the
 sills straightened, the rear wing and the mirrors redrawn (tools/carLines).
 The author does not endorse this game.
+
+**Car drawing: "Citroën DS 19" by Jitske Bauwens.** The line model of the
+Citroën DS 19 (`src/data/carLines/citroen-ds.json`) is derived from the 3D model
+"Citroën DS 19"
+(https://sketchfab.com/3d-models/citroen-ds-19-0f18d5dc34324abc9c1386cc30e961d7)
+by Jitske Bauwens (https://sketchfab.com/Jitske_Bauwens), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and number plates left out, reduced to a low-poly surface and a
+few lines, scaled to the published size and wheelbase of the car, front arches
+raised, rear skirts widened, sills, mirrors, side lamps and roof flashers redrawn
+(tools/carLines). The author does not endorse this game.
 
 The other line models are drawn for this game.
 

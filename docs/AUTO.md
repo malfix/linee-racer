@@ -136,6 +136,8 @@ su quella pista.
   potenza misurata al volano. Lo 0-100 è 5,1 s contro 5,4.
 - **Fiat 500 F**: 103 km/h contro i 95 dichiarati: la Fiat scriveva «oltre 95» e Quattroruote ne misurò 98,5. In
   simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
+- **Citroën DS 19**: 159 km/h contro i 150 dichiarati (un'altra fonte dà 158). Nessuno 0-100 è stato pubblicato per
+  questa versione, e la scheda mette un trattino: la simulazione dà 16,7 s; Car and Driver misurò 16,8 s da 0 a 60 mph (97 km/h).
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
 - **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il

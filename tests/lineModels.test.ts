@@ -113,8 +113,7 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     const width = 2 * all.reduce((a, p) => (p[1] < spec.dims.height * 0.6 ? Math.max(a, p[0]) : a), 0);
     expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + (MIRRORS[id] ?? 0.05));
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
-    if (!['ferrari-f2004', 'mclaren-mp4-4', 'lotus-79', 'lotus-49'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
-    if (!['ferrari-f2004', 'mclaren-mp4-4', 'lotus-79', 'bugatti-type-35'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
+    if (!['ferrari-f2004', 'mclaren-mp4-4', 'lotus-79', 'lotus-49', 'bugatti-type-35'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
   });
   it('the same left and right', () => {

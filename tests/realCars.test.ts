@@ -13,6 +13,17 @@ import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 
+/** the cars with no declared 0-100, though they pass 100 km/h, and why: a figure shown as declared is published, never an estimate */
+const NO_0_100: Record<string, string> = {
+  'bugatti-type-35': 'a car of the 1920s: nobody measured it',
+  'citroen-ds': 'for this version only times to 60 mph were found, and its notes say so',
+  'audi-r18': 'no published figure was found for the racing car',
+  'lotus-49': 'no published figure was found for the racing car',
+  'ferrari-f1-75': 'no published figure was found for the racing car',
+  'porsche-917k': 'no published figure was found for the racing car',
+  'porsche-959-dakar': 'no published figure was found for the rally raid car',
+};
+
 describe('legendary cars', () => {
   it('every category has its cars, every car a file of its own and a silhouette', () => {
     const files = Object.keys(import.meta.glob('../src/realCars/cars/*.ts'));
@@ -63,9 +74,8 @@ describe('legendary cars', () => {
       const least = c.id === 'ford-gt40-mk2' ? 0.89 : 0.9;
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
-      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up; nor for a car of the
-      // 1920s, when it was not measured
-      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || c.id === 'bugatti-type-35');
+      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up; nor for those of NO_0_100
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || c.id in NO_0_100);
       if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
