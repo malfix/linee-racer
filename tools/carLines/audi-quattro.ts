@@ -21,12 +21,13 @@ const lens = (x0: number, x1: number, y0: number, y1: number): P2[] => {
 /**
  * The spoiler on the edge of the tailgate, redrawn with flat faces: a blade
  * across the car whose rear edge turns up, and at each end a foot that runs
- * forward along the hatch. Points: distance forward, height.
+ * forward along the hatch. In the model it stands 4 cm higher; the height is
+ * judged against the lamps on a photograph. Points: distance forward, height.
  */
-const TIP: P2 = [-1.88, 1.064], UP: P2 = [-2.212, 1.12], HEEL: P2 = [-2.132, 1.002], TOE: P2 = [-2.02, 1.004];
+const TIP: P2 = [-1.868, 1.044], UP: P2 = [-2.178, 1.08], HEEL: P2 = [-2.132, 1.002], TOE: P2 = [-2.02, 1.004];
 const IN = 0.598, OUT = 0.655;
 const foot = (x: number): V3[] => [TIP, UP, HEEL, TOE].map(([z, y]) => [x, y, z]);
-const FRONT: P2 = [-2.06, 1.062], UNDER: P2 = [-2.18, 1.066];
+const FRONT: P2 = [-2.05, 1.034], UNDER: P2 = [-2.156, 1.026];
 const blade = ([a, b]: P2, [c, d]: P2): V3[] => [[0, b, a], [IN, b, a], [IN, d, c], [0, d, c]];
 const SPOILER: V3[][] = [
   foot(OUT), foot(IN).reverse(),
@@ -177,20 +178,23 @@ export const QUATTRO: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.474, 0.8], [0.47, 1.4], [0.45, 2.02]], rank: 2 },
     { kind: 'laid', view: 'top', through: [[0, 0.824], [0.3, 0.81], [0.5, 0.786], [0.74, 0.732]], rank: 2 },
     // tail: the edges of the hatch, deck, the band of the lamps and the plate
-    { kind: 'laid', view: 'top', through: [[0.516, -1.12], [0.6, -1.52], [0.704, -2.02]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0, -1.108], [0.44, -1.112], [0.516, -1.15], [0.6, -1.52], [0.704, -2.02]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.996], [0.4, 0.996], [0.67, 0.99]], rank: 1 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.893], [0.62, 0.893], [0.71, 0.893]], rank: 1, filled: true },
+    { kind: 'free', through: [[0.67, 0.992, -2.112], [0.7, 0.99, -2.092], [0.714, 0.988, -2.028], [0.706, 0.999, -2.02]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.893], [0.62, 0.893]], rank: 1, filled: true },
+    // round the corner of the lamp, where nothing seen from behind can be laid
+    { kind: 'free', through: [[0.62, 0.895, -2.158], [0.712, 0.896, -2.152], [0.754, 0.896, -2.06]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.766], [0.262, 0.766], [0.262, 0.893]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.262, 0.766], [0.608, 0.766]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'rear', through: [[0.262, 0.834], [0.614, 0.834]], rank: 3, tone: 'trim', filled: true },
     { kind: 'laid', view: 'rear', through: [[0.62, 0.893], [0.604, 0.676], [0.76, 0.676]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.672], [0.604, 0.676]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.058, 0.893], [-2.04, 0.676], [-2.12, 0.676]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-2.025, 0.985], [-2.058, 0.893], [-2.04, 0.676], [-2.12, 0.676]], rank: 1 },
     // spoiler
     { kind: 'free', through: [[0, UP[1] + 0.003, UP[0]], [OUT, UP[1] + 0.003, UP[0]], [OUT + 0.003, TIP[1] + 0.003, TIP[0]]], rank: 1 },
     { kind: 'free', through: [[OUT + 0.003, UP[1], UP[0]], [OUT + 0.003, HEEL[1], HEEL[0]]], rank: 1 },
     { kind: 'free', through: [[0, UNDER[1], UNDER[0] - 0.004], [IN, UNDER[1], UNDER[0] - 0.004], [IN, HEEL[1], HEEL[0] - 0.004]], rank: 1 },
-    { kind: 'free', through: [[0, FRONT[1] + 0.003, FRONT[0]], [IN, FRONT[1] + 0.003, FRONT[0]], [IN, TIP[1] + 0.003, TIP[0]]], rank: 2 },
+    { kind: 'free', through: [[0, FRONT[1] + 0.003, FRONT[0]], [IN, FRONT[1] + 0.003, FRONT[0]]], rank: 2 },
   ],
   lamps: {
     head: /^lens$/,
