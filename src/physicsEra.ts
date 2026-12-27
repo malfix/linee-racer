@@ -25,8 +25,12 @@
  *    much); the spec sheets of the cars checked against their sources.
  * 3: the data of 47 cars corrected on a second check of their sources: published
  *    gear ratios, sizes, tracks, masses, torque and aerodynamics.
+ * 4: the wheels have a travel of their own, up and down, on tyres that give: a wheel in the air
+ *    carries nothing and holds nothing up, the bars, the bump stops and the floor work as they do, an open
+ *    differential loses its drive through the wheel that spins, front-drive cars have more grip behind. The climb to
+ *    Massenet, at Monaco, without a sidestep of the map data.
  */
-export const PHYSICS_ERA = 3;
+export const PHYSICS_ERA = 4;
 
 /** what an era adds to a record key: nothing for the first one, "^2", "^3"… after */
 export const physicsSuffix = (era: number): string => (era > 1 ? `^${era}` : '');
