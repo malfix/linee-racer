@@ -1,6 +1,6 @@
 name: CI
 
-# One workflow: the build that is tested is the build that is published.
+# One workflow, its checks side by side: the build that is tested is the build that is published.
 # A push to main is deployed to GitHub Pages only after every check passed.
 on:
   push:
@@ -39,11 +39,19 @@ jobs:
       - name: Physics and game logic tests
         run: npm test
 
-      # information only: the instrumented run is slower, and a few tests
-      # still assert on time
-      - name: Coverage summary
-        continue-on-error: true
-        run: npm run coverage
+  # the build that is published, tried in a real browser
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
 
       - name: Build as it is published (served from /linee-racer/)
         run: npx vite build --base=/linee-racer/
@@ -82,8 +90,28 @@ jobs:
         with:
           path: dist
 
+  # information only, and beside the checks: the instrumented run is slower,
+  # and a few tests still assert on time
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Coverage summary
+        continue-on-error: true
+        run: npm run coverage
+
   deploy:
-    needs: test
+    needs: [test, browser]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
