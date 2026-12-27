@@ -273,7 +273,8 @@ larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli
 ha la stessa carrozzeria ma 4 cm più bassa, e gli archi coprirebbero le gomme vere). Spoiler, fanali in sei parti e cerchi a cinque razze sono quelli
 delle fotografie della scheda FIA A-5020. `shape` rende tondi gli archi posteriori, che nel modello corrono molto dietro la ruota, e abbassa di 2 cm le
 estremità del tetto, che risulta bombato; la linea degli archi è `free`, perché seguendo gli spigoli ondeggiava. Fondo e pareti dietro le ruote sono
-`patch`; paraurti e specchietti sono rifatti in `extra`. La barra diagonale sulla mascherina non c'è: regge il marchio, e un disegno è uguale sui due lati.
+`patch`; paraurti e specchietti sono rifatti in `extra`. La barra
+diagonale della mascherina, senza il marchio che regge, è una linea non specchiata (`mirror` false in `extra`; `ONE_SIDE` in `tests/lineModels.test.ts`).
 
 ## A mano (`tools/carLines/build.ts`)
 

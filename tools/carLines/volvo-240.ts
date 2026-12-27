@@ -52,6 +52,8 @@ function bumper(c: HandMade, plan: P[], y0: number, y1: number, back: number): v
 function byHand(c: HandMade): void {
   bumper(c, [[0, 2.266], [0.32, 2.262], [0.69, 2.2], [0.785, 2.13], [0.822, 1.76]], 0.372, 0.506, 2.05);
   bumper(c, [[0, -2.518], [0.485, -2.5], [0.69, -2.44], [0.765, -2.33], [0.816, -2.01]], 0.4, 0.54, -2.3);
+  // the bar across the grille, from low on the car's right to high on its left, without the badge it carries
+  c.line([[-0.162, 0.542, 2.18], [0.138, 0.782, 2.18], [0.162, 0.782, 2.18], [-0.138, 0.542, 2.18], [-0.162, 0.542, 2.18]], 1, 'chrome', false);
   // the black mirror on the corner of the door
   const plate = (z: number): V3[] => [[0.735, 0.955, z], [0.87, 0.945, z - 0.04], [0.89, 0.97, z - 0.045], [0.89, 1.03, z - 0.045], [0.735, 1.03, z]];
   const m = new Panels(), behind = plate(0.43), front = plate(0.49);
@@ -110,11 +112,11 @@ export const VOLVO_240: Recipe = {
     { kind: 'laid', view: 'side', through: [[0.65, 0.905], [0.3, 1.355], [0, 1.375], [-0.63, 1.379], [-1.21, 1.329], [-1.65, 0.975]], rank: 1 },
     // shoulder, bright strip, sill
     { kind: 'laid', view: 'side', through: [[2.07, 0.783], [1.3, 0.85], [0.65, 0.905], [-0.3, 0.905], [-1.2, 0.909], [-1.85, 0.909], [-2.35, 0.839]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[1.81, 0.729], [1.2, 0.76], [0.67, 0.775], [-1.09, 0.779], [-2.3, 0.755]], rank: 2, tone: 'chrome' },
+    { kind: 'laid', view: 'side', through: [[1.81, 0.729], [1.2, 0.76], [0.67, 0.775], [-1.09, 0.779], [-2.2, 0.757]], rank: 2, tone: 'chrome' },
     { kind: 'laid', view: 'side', through: [[0.86, 0.395], [-0.93, 0.395]], rank: 2 },
     // arches and lower edge in one line
     { kind: 'trace', view: 'side', through: EDGE_LINE, rank: 1, rim: true, round: true, snap: 0, drawn: false },
-    { kind: 'free', through: EDGE_LINE.map(([z, y]): V3 => [flank(y), y, z]), rank: 1 },
+    { kind: 'free', through: EDGE_LINE.slice(0, -1).map(([z, y]): V3 => [flank(y), y, z]), rank: 1 },
     // doors
     { kind: 'laid', view: 'side', through: [[0.646, 0.899], [0.674, 0.769], [0.678, 0.619], [0.666, 0.399]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.297, 1.319], [-0.302, 0.943], [-0.256, 0.903], [-0.256, 0.399]], rank: 1 },
@@ -129,17 +131,19 @@ export const VOLVO_240: Recipe = {
     ...[0.73, 0.662, 0.594].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0, y], [0.295, y]], rank: 2, tone: 'trim' })),
     { kind: 'laid', view: 'front', through: [[0.32, 0.79], [0.66, 0.79], [0.73, 0.785]], rank: 1 },
     // the indicator, round the corner
-    { kind: 'free', through: [[0.665, 0.772, 2.13], [0.735, 0.768, 2.118], [0.768, 0.764, 2.07], [0.788, 0.76, 1.945], [0.792, 0.575, 1.945], [0.775, 0.572, 2.07], [0.742, 0.572, 2.118], [0.665, 0.572, 2.13], [0.665, 0.772, 2.13]], rank: 1, tone: 'chrome' },
+    { kind: 'free', through: [[0.665, 0.772, 2.11], [0.725, 0.77, 2.085], [0.747, 0.766, 2.04], [0.767, 0.762, 1.945], [0.785, 0.575, 1.945], [0.771, 0.572, 2.06], [0.742, 0.572, 2.115], [0.665, 0.572, 2.13], [0.665, 0.772, 2.11]], rank: 1, tone: 'chrome' },
     // the spoiler under the bumper
     { kind: 'laid', view: 'front', through: [[0, 0.255], [0.4, 0.255], [0.74, 0.262], [0.765, 0.3]], rank: 1 },
     // boot lid and the band of lamps
     { kind: 'laid', view: 'top', through: [[0.695, -1.6], [0.7, -1.844], [0.63, -2.36]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.893], [0.4, 0.892], [0.62, 0.887], [0.7, 0.78]], rank: 1 },
-    { kind: 'laid', view: 'rear', through: [[0, 0.76], [0.35, 0.76], [0.742, 0.76]], rank: 1 },
+    { kind: 'free', through: [[0, 0.76, -2.44], [0.2, 0.76, -2.45], [0.4, 0.76, -2.446], [0.6, 0.76, -2.42], [0.7, 0.76, -2.396], [0.722, 0.76, -2.33]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.735], [0.255, 0.735], [0.255, 0.605], [0, 0.605]], rank: 2, tone: 'trim' },
     // the lamps have six parts
     { kind: 'laid', view: 'rear', through: across(0.33, 0.7, 0.661), rank: 2, tone: 'chrome' },
     ...[0.455, 0.585].map((x): LineRule => ({ kind: 'laid', view: 'rear', through: [[x, 0.74], [x, 0.585]], rank: 2, tone: 'chrome' })),
+    // and end round the corner
+    { kind: 'free', through: [[0.7, 0.744, -2.398], [0.722, 0.744, -2.33], [0.752, 0.578, -2.33], [0.706, 0.578, -2.404]], rank: 2, tone: 'chrome' },
   ],
   extra: byHand,
   lamps: {

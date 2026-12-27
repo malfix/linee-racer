@@ -716,7 +716,7 @@ by Libau Media (https://sketchfab.com/robinmikart), licensed under CC BY 4.0
 cars used, wheels, badge, number plates and textures left out, reduced to a low-poly
 surface and a few lines, scaled to the published size and wheelbase of the car,
 rear arches rounded, roof slightly domed, underside closed, bumpers and mirrors
-redrawn (tools/carLines). The author does not endorse this game.
+redrawn, bar of the grille added (tools/carLines). The author does not endorse this game.
 
 The other line models are drawn for this game.
 
