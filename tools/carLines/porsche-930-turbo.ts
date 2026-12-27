@@ -5,7 +5,11 @@ type P2 = [number, number];
 
 const round = (x: number, y: number, r: number, n = 14): P2[] =>
   Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI)]);
+/** an arch from front to rear over the axle at z, so many metres wide on each side: pinned this close the line cannot step between the rings of the flare */
+const arch = (z: number, half: number, n = 24): P2[] =>
+  Array.from({ length: n + 1 }, (_, i) => [z + half * Math.cos((i / n) * Math.PI), 0.318 + 0.366 * Math.sin((i / n) * Math.PI)]);
 const shut = (p: P2[]): P2[] => [...p, p[0]];
+const shut3 = (p: V3[]): V3[] => [...p, p[0]];
 
 /** the headlamp, seen from the front: distance from the middle, height */
 const HEAD: P2 = [0.619, 0.652];
@@ -59,13 +63,13 @@ export const P930: Recipe = {
   wheel: { rim: 0.62, spokes: 5, grooves: 0 },
   lines: [
     // glass
-    { kind: 'outline', view: 'front', of: /^Circle\.041_19\/glass$/, smooth: 30, rank: 1, tone: 'glass', tol: 0.008 },
+    { kind: 'laid', view: 'front', through: [[0, 0.892], [0.272, 0.886], [0.462, 0.876], [0.598, 0.864], [0.632, 0.866], [0.64, 0.884], [0.536, 1.164], [0.506, 1.202], [0.452, 1.222], [0.29, 1.246], [0, 1.26]], rank: 1, tone: 'glass' },
     { kind: 'outline', view: 'top', of: /^Circle\.018_14\/glass$/, rank: 1, tone: 'glass', tol: 0.008 },
     { kind: 'laid', view: 'side', through: [[0.326, 0.858], [0.174, 1.024], [0.03, 1.174], [-0.106, 1.19], [-0.346, 1.178], [-0.666, 1.136], [-0.886, 1.072], [-1.066, 0.992], [-1.154, 0.932], [-1.142, 0.892], [-1.066, 0.87], [-0.866, 0.858], [-0.566, 0.854], [0.326, 0.858]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.654, 1.136], [-0.558, 0.858]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.036, 1.178], [0.07, 0.858]], rank: 3, tone: 'glass' },
     // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', snap: 0.004, through: [[1.514, 0.138], [1.504, 0.294], [1.474, 0.434], [1.424, 0.524], [1.334, 0.614], [1.234, 0.658], [1.134, 0.672], [1.034, 0.658], [0.934, 0.612], [0.844, 0.534], [0.79, 0.434], [0.76, 0.334], [0.734, 0.148], [-0.734, 0.164], [-0.742, 0.294], [-0.766, 0.414], [-0.816, 0.514], [-0.886, 0.594], [-0.986, 0.652], [-1.136, 0.678], [-1.266, 0.652], [-1.366, 0.602], [-1.442, 0.534], [-1.49, 0.454], [-1.516, 0.354], [-1.526, 0.242]], rank: 1, rim: true, round: true, tol: 0.006 },
+    { kind: 'trace', view: 'side', snap: 0.001, through: [[1.514, 0.138], [1.508, 0.24], ...arch(1.133, 0.362), [0.752, 0.24], [0.736, 0.15], [0.4, 0.154], [0, 0.158], [-0.4, 0.162], [-0.736, 0.166], [-0.748, 0.24], ...arch(-1.134, 0.374), [-1.526, 0.242]], rank: 1, rim: true, round: true, tol: 0.006 },
     // the black guard ahead of the rear wheel, and the strip along the sill
     { kind: 'laid', view: 'side', through: [[-0.842, 0.598], [-0.776, 0.592], [-0.716, 0.552], [-0.626, 0.436], [-0.546, 0.348], [-0.472, 0.294]], rank: 1, tone: 'trim' },
     { kind: 'laid', view: 'side', through: [[-0.73, 0.292], [0.762, 0.28]], rank: 2 },
@@ -78,16 +82,14 @@ export const P930: Recipe = {
     // nose: the edge of the body over the bumper, the bumper with its black strip, the black spoiler
     { kind: 'laid', view: 'front', through: [[0, 0.496], [0.4, 0.496], [0.644, 0.494], [0.748, 0.492]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.466], [0.331, 0.466], [0.644, 0.466], [0.765, 0.466]], rank: 1, tone: 'trim' },
-    { kind: 'laid', view: 'front', through: [[0, 0.43], [0.331, 0.43], [0.54, 0.43], [0.727, 0.43]], rank: 2, tone: 'trim' },
-    { kind: 'laid', view: 'front', through: [[0, 0.37], [0.331, 0.37], [0.54, 0.37], [0.727, 0.37]], rank: 2, tone: 'trim' },
+    { kind: 'free', through: [[0, 0.43, 2.062], [0.4, 0.43, 2.013], [0.54, 0.43, 1.987], [0.64, 0.43, 1.932], [0.728, 0.43, 1.855]], rank: 2, tone: 'trim' },
+    { kind: 'free', through: [[0, 0.37, 2.038], [0.33, 0.37, 2.026], [0.42, 0.37, 2.016], [0.52, 0.37, 1.987], [0.636, 0.37, 1.914], [0.728, 0.37, 1.84]], rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0.55, 0.43], [0.55, 0.37]], rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0, 0.338], [0.331, 0.338], [0.644, 0.338], [0.759, 0.338]], rank: 1 },
     { kind: 'free', through: [[0, 0.144, 1.925], [0.35, 0.144, 1.91], [0.49, 0.144, 1.888], [0.6, 0.144, 1.858], [0.67, 0.144, 1.815], [0.73, 0.144, 1.68], [0.79, 0.144, 1.54]], rank: 1 },
     // the bellows at the ends of both bumpers
     { kind: 'laid', view: 'side', through: shut([[1.554, 0.482], [1.666, 0.482], [1.702, 0.336], [1.586, 0.336]]), rank: 1, tone: 'trim' },
     { kind: 'laid', view: 'side', through: shut([[-1.914, 0.48], [-1.79, 0.48], [-1.79, 0.336], [-1.914, 0.336]]), rank: 1, tone: 'trim' },
-    // headlamps: the ring round the glass
-    { kind: 'laid', view: 'front', through: shut(round(...HEAD, 0.108)), rank: 1, tone: 'chrome' },
     // tail: lid, the band of the lamps from side to side, bumper with its two buffers
     { kind: 'laid', view: 'rear', through: [[0.452, 0.764], [0.44, 0.674], [0.436, 0.594]], rank: 2 },
     { kind: 'free', through: [...round3(TAIL_AT, 0.59), [0.735, 0.5, -1.79], ...round3(TAIL_AT.slice(2), 0.5).reverse(), [0.355, 0.506, -2.1], [0, 0.506, -2.125]], rank: 1 },
@@ -124,6 +126,14 @@ export const P930: Recipe = {
     // the two buffers of the rear bumper
     const buffer = (x: number, y: number): P2[] => [[0.335 + x, 0.3 + y], [0.425 - x, 0.3 + y], [0.44 - x, 0.488 - y], [0.335 + x, 0.488 - y]];
     c.loft([{ z: -2.0, p: buffer(0, 0) }, { z: -2.17, p: buffer(0, 0) }, { z: -2.228, p: buffer(0.008, 0.03) }], 'body', true).across(-2.17, 1, 0, 3, true);
+    // the headlamps: the chrome ring, flat and leaning back; the glass bulges a little, and hides the corner of the surface behind it
+    const lamp = (r: number, z: number, n: number): V3[] => round(...HEAD, r, n).map(([x, y]) => [x, y, z - 0.31 * (y - HEAD[1])]);
+    c.line(shut3(lamp(0.106, 1.756, 16)), 1, 'chrome');
+    const rim = lamp(0.088, 1.752, 12), glass = lamp(0.078, 1.761, 12);
+    c.shell({ v: [...rim, ...glass], t: rim.flatMap((_, k): [number, number, number][] => {
+      const n = (k + 1) % 12;
+      return [[k, n, 12 + k], [n, 12 + n, 12 + k], ...(k > 1 ? [[12, 11 + k, 12 + k] as [number, number, number]] : [])];
+    }) }, 'chrome');
     // the mirrors
     c.loft([{ z: 0.46, p: [[0.825, 0.85], [0.895, 0.85], [0.895, 0.915], [0.825, 0.92]] }, { z: 0.39, p: [[0.81, 0.833], [0.922, 0.833], [0.922, 0.93], [0.81, 0.936]] }], 'body', true).across(0.39, 2, 0, 3, true);
     c.line([[0.815, 0.85, 0.42], [0.75, 0.835, 0.45]], 2);
