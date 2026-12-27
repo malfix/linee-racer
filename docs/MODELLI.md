@@ -119,6 +119,9 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 chiude con `fill` e si ridisegna com'era nel 1992 (lente sottile, bocca larga e bassa) sulla
 base di fotografie; la targa rientra con `shape`, specchietti e alettone sono rifatti a facce piane con `patch`.
 
+`fiat-uno-turbo.ts`: la seconda serie (1989). Il rivestimento dei passaruota, più basso degli archi, lascia il posto a una
+parete piana (`patch`), e un'altra chiude la fessura sotto il paraurti. Il filo rosso dei paraurti è una linea del colore dell'auto.
+
 ## A mano (`tools/carLines/build.ts`)
 
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri

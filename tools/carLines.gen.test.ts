@@ -15,6 +15,7 @@ import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { CAMARO_ZL1 } from './carLines/camaro-zl1-1le';
 import { dodgeViperGts } from './carLines/dodge-viper-gts';
+import { UNO_TURBO } from './carLines/fiat-uno-turbo';
 import { F348 } from './carLines/ferrari-348-tb';
 import { detomasoPantera } from './carLines/detomaso-pantera';
 import { challengerRedeye } from './carLines/dodge-challenger-redeye';
@@ -88,6 +89,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: IMPREZA_22B, folder: '22b' },
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
+  { recipe: UNO_TURBO, folder: 'fiat-uno-turbo' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
