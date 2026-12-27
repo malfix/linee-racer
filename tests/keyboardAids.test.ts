@@ -78,7 +78,9 @@ describe('default setup on a keyboard, all the cars', () => {
     for (const e of CARS) {
       const r = launch(carWith(e, DEFAULT_SETUP, true), false);
       // 18 CV for 595 kg: 30 m is all the Fiat 500 has, with its tyres gripping all the way
-      if (r.spinMs > 500 || r.metres < (e.id === 'fiat-500' ? 28 : 40)) bad.push(`${e.id}: wheelspin ${r.spinMs} ms, ${r.metres.toFixed(0)} m in 6 s`);
+      // 29 CV for 660 kg, and a first gear that ends at 33 km/h: 37 m for the 2CV, with no wheelspin either
+      const least = e.id === 'fiat-500' ? 28 : e.id === 'citroen-2cv' ? 35 : 40;
+      if (r.spinMs > 500 || r.metres < least) bad.push(`${e.id}: wheelspin ${r.spinMs} ms, ${r.metres.toFixed(0)} m in 6 s`);
     }
     expect(bad).toEqual([]);
   });

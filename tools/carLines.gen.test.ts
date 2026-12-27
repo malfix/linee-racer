@@ -23,6 +23,7 @@ import { ferrariF2004 } from './carLines/ferrari-f2004';
 import { ferrariF40 } from './carLines/ferrari-f40';
 import { ferrariLaFerrari } from './carLines/ferrari-laferrari';
 import { FIAT_500 } from './carLines/fiat-500';
+import { CITROEN_2CV } from './carLines/citroen-2cv';
 import { GTO } from './carLines/ferrari-250-gto';
 import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
@@ -97,6 +98,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: DELOREAN, folder: 'delorean-dmc-12' },
   { recipe: FIAT_500, folder: 'fiat-500' },
   { recipe: AE86, folder: 'toyota-ae86' },
+  { recipe: CITROEN_2CV, folder: 'citroen-2cv' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
