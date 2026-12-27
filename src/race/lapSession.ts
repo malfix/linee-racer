@@ -237,6 +237,7 @@ export function createLapSession(deps: {
   function checkRecovery(): void {
     if (sim.recoveries !== recoveries) {
       recoveries = sim.recoveries;
+      state.placed = true;
       state.resetLines();
       if (!timer.voided && timer.lapStart !== null) timer.voidLap();
       sectors.invalidate();

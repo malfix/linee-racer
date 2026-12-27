@@ -115,6 +115,18 @@ describe('a driving frame', () => {
     expect(f.ground).toEqual([1, 1.1, 1.2, 1.3, 2, 2.1, 2.2, 2.3, 3, 3.1, 3.2, 3.3]);
   });
 
+  it('the first frame kept for the replay after the car was put somewhere says so, and only that one', () => {
+    const l = loop();
+    Object.assign(l.car, { x: 0, bodyY: 0, z: 0, heading: 0, pitch: 0, roll: 0, steerAngle: 0, wheels: [0, 1, 2, 3].map(() => ({ angle: 0, ground: 0 })) });
+    l.start();
+    l.state.placed = true;
+    l.frame(); // (no frame is due yet)
+    l.recording.on = true;
+    l.frame();
+    l.frame();
+    expect(l.recording.frames.map((f) => !!f.put)).toEqual([true, false]);
+  });
+
   it('hot keys act once per press', () => {
     const l = loop();
     l.start();

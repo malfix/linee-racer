@@ -197,8 +197,9 @@ export class AboveCamera {
     this.across.set(0);
     this.up.set(2 * ABOVE.place - 1);
     const way = car.reversing ? car.heading : Math.atan2(car.vx, car.vz);
-    if (cut) { this.yaw.set(speed < ABOVE.fullFrom ? car.heading : way); return; }
     const astray = Math.abs(wrap(way - car.heading)) / RAD;
+    // (a way it would not turn to is not one to start from either: the nose is where the car will go)
+    if (cut) { this.yaw.set(speed < ABOVE.fullFrom || astray > ABOVE.slideNone ? car.heading : way); return; }
     const heed = ramp(speed, ABOVE.stillBelow, ABOVE.fullFrom) * (1 - ramp(astray, ABOVE.slideFull, ABOVE.slideNone));
     this.yaw.follow(this.yaw.value + wrap(way - this.yaw.value) * heed, ABOVE.turnTime, dt, ABOVE.turnMost * RAD);
   }

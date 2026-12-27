@@ -77,7 +77,7 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
       help: 'Sullo schermo, trascinando o inclinando. Bassa: più corsa del pollice e più precisione. Alta: basta poco, ma si sbaglia di più. In ogni caso la corsa segue la velocità: da fermo a tutto sterzo, forte a quello che le gomme reggono.' }] : []),
     { label: 'CAMERA', group: 'grafica', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
       step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
-      help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad). Dall\'alto: l\'immagine segue la direzione dell\'auto, un attimo dopo di lei. Con il nord in alto resta ferma e gira solo l\'auto, come su una mappa.' },
+      help: 'Inquadratura iniziale. In gara: C, Y sul joypad o menu di pausa. Dall\'alto l\'immagine gira con l\'auto, un attimo dopo di lei; con il nord in alto resta ferma, come una mappa.' },
     { label: 'RILIEVO', group: 'grafica', value: () => ELEVATION_LABEL[s.elevation],
       step: (d) => (s.elevation = cycle(ELEVATION_STYLES, s.elevation, d)),
       help: () => ELEVATION_HELP[s.elevation] },

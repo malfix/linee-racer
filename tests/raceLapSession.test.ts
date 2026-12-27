@@ -207,6 +207,7 @@ describe('a lap that does not count', () => {
     s.laps.checkRecovery();
     s.laps.checkRecovery();
     expect(s.said.texts.filter((t) => t.startsWith('errore di calcolo'))).toHaveLength(1);
+    expect(s.state.placed).toBe(true); // a replay cuts there
     expect(s.laps.timer.voided).toBe(true);
   });
 });

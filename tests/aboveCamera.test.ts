@@ -507,6 +507,14 @@ it('a sign beyond a hairpin is not shown upside down, but once the car is round'
   }
 });
 
+it('chosen while the car rolls back in a forward gear, the picture starts from its nose, which is where it will go', () => {
+  const up = new AboveCamera(), back = (deg: number): AboveSubject => ({ x: 0, y: 0, z: 0, vx: 8 * Math.sin(deg / DEG), vz: 8 * Math.cos(deg / DEG), heading: 0, reversing: false });
+  up.place(lens(), back(178), 0, true);
+  expect(up.direction).toBe(0);
+  up.place(lens(), back(60), 0, true); // in a slide it is still the way
+  expect(up.direction * DEG).toBeCloseTo(60, 6);
+});
+
 describe('north up', () => {
   const at = (camera: THREE.PerspectiveCamera, car: AboveSubject): THREE.Vector3 => { camera.updateMatrixWorld(); return new THREE.Vector3(car.x, car.y, car.z).project(camera); };
   const going = (deg: number, v: number): AboveSubject => ({ x: 10, y: 3, z: -20, vx: v * Math.sin(deg / DEG), vz: v * Math.cos(deg / DEG), heading: deg / DEG, reversing: false });

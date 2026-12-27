@@ -177,8 +177,9 @@ export function createFrameLoop(deps: {
         // their wheels too: they turn and steer, and every wheel stands on its own bit of road, not level under a car on a slope
         othersWheels: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.steerAngle, r.car.wheels[2].angle]) : undefined,
         ground: [car, ...rivalCars.map(({ r }) => r.car)].flatMap((c) => c.wheels.map((w) => w.ground)),
-        lamps: state.lampBits,
+        lamps: state.lampBits, put: state.placed || undefined,
       });
+      state.placed = false;
     }
 
     const sLap = track.closest(car.x, car.z, state.trackHint).s;

@@ -23,6 +23,8 @@ export interface ReplayFrame {
   ground?: number[];
   /** brake and reverse lamps of every car (src/render/lightRules.ts packLamps); absent in old clips */
   lamps?: number;
+  /** the car was put here since the frame before (back on the track, a new start): it did not drive here */
+  put?: boolean;
 }
 
 const HZ = 30;
@@ -88,18 +90,48 @@ export class ReplayBuffer {
     return clip.frames.length >= 2 ? clip : null;
   }
 
-  /** interpolated frame at time t (clamped to the buffer) */
+  /** the last frame at or before time t (the first one, before them all) */
+  private indexAt(t: number): number {
+    const f = this.frames;
+    let lo = 0, hi = f.length;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (f[mid].t <= t) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  /** the car was put somewhere else between these two times, in either order */
+  jumps(t0: number, t1: number): boolean {
+    const f = this.frames, last = this.indexAt(Math.max(t0, t1));
+    for (let i = this.indexAt(Math.min(t0, t1)); i < last; i++) if (f[i + 1].put) return true;
+    return false;
+  }
+
+  /**
+   * The way the car went at time t, by components (m/s): from where it was up
+   * to `span` seconds before and after, never across a jump. In a slide it is
+   * not the way of the nose, which is all a frame keeps.
+   */
+  way(t: number, span: number): [number, number] {
+    const f = this.frames;
+    if (!f.length) return [0, 0];
+    const i = this.indexAt(t);
+    let from = i, to = i;
+    while (from > 0 && f[from].t > t - span && !f[from].put) from--;
+    while (to < f.length - 1 && f[to].t < t + span && !f[to + 1].put) to++;
+    const a = this.at(Math.max(f[from].t, t - span))!, b = this.at(Math.min(f[to].t, t + span))!, dt = b.t - a.t;
+    return dt > 1e-3 ? [(b.x - a.x) / dt, (b.z - a.z) / dt] : [0, 0];
+  }
+
+  /** interpolated frame at time t (clamped to the buffer); up to a jump, the last one before it */
   at(t: number): ReplayFrame | null {
     const f = this.frames;
     if (!f.length) return null;
     if (t <= f[0].t) return f[0];
     if (t >= f[f.length - 1].t) return f[f.length - 1];
-    let lo = 0, hi = f.length - 1;
-    while (hi - lo > 1) {
-      const mid = (lo + hi) >> 1;
-      if (f[mid].t <= t) lo = mid; else hi = mid;
-    }
-    const a = f[lo], b = f[hi];
+    const lo = this.indexAt(t), a = f[lo], b = f[lo + 1];
+    if (b.put) return a;
     const u = (t - a.t) / (b.t - a.t || 1);
     const L = (x: number, y: number) => x + (y - x) * u;
     let others: number[] | undefined;
