@@ -123,7 +123,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
   `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts`, `audi-r8.ts`,
-  `lada-niva.ts`, `pontiac-gto.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
+  `lada-niva.ts`, `pontiac-gto.ts`, `volvo-240.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -268,6 +268,12 @@ la coda dietro il paraurti. Gli sfoghi d’aria sul montante posteriore, che il 
 `pontiac-gto.ts`: è la coupé hardtop del 1965, con il finto sfogo sul cofano e i cerchi a feritoie. Il modello è corto di un decimo rispetto a
 larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli archi, poligoni bassi come la gomma vera, diventano tondi con
 `shape`, e `after` riporta sulla curva la linea posata, che lungo il bordo ondeggiava di 2 cm; la mascherina, che è un incavo, si chiude con un `patch` a filo della cornice. Lo specchietto, che l'auto ha solo a sinistra, non c'è.
+
+`volvo-240.ts`: è la 240 Turbo europea del 1982. Il file del modello contiene due auto: `strip` tiene la prima (la seconda, la Turbo dell'autore,
+ha la stessa carrozzeria ma 4 cm più bassa, e gli archi coprirebbero le gomme vere). Spoiler, fanali in sei parti e cerchi a cinque razze sono quelli
+delle fotografie della scheda FIA A-5020. `shape` rende tondi gli archi posteriori, che nel modello corrono molto dietro la ruota, e abbassa di 2 cm le
+estremità del tetto, che risulta bombato; la linea degli archi è `free`, perché seguendo gli spigoli ondeggiava. Fondo e pareti dietro le ruote sono
+`patch`; paraurti e specchietti sono rifatti in `extra`. La barra diagonale sulla mascherina non c'è: regge il marchio, e un disegno è uguale sui due lati.
 
 ## A mano (`tools/carLines/build.ts`)
 

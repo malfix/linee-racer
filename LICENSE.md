@@ -707,6 +707,17 @@ the car, windows and underside closed, arch lips lowered, roof slightly domed,
 bumpers and mirrors redrawn, air slots of the rear pillar added (tools/carLines).
 The author does not endorse this game.
 
+**Car drawing: "Volvo 240 styled sedan car downloadable" by Libau Media.** The line
+model of the Volvo 240 Turbo (`src/data/carLines/volvo-240.json`) is derived from
+the 3D model "Volvo 240 styled sedan car downloadable"
+(https://sketchfab.com/3d-models/volvo-240-styled-sedan-car-downloadable-66697669831b47cea7874fc8c4544e74)
+by Libau Media (https://sketchfab.com/robinmikart), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: only one of its two
+cars used, wheels, badge, number plates and textures left out, reduced to a low-poly
+surface and a few lines, scaled to the published size and wheelbase of the car,
+rear arches rounded, roof slightly domed, underside closed, bumpers and mirrors
+redrawn (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
