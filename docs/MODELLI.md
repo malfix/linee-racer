@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -140,6 +140,11 @@ sono quelle della scheda di omologazione FIA 625, senza paraurti.
 girandolo sulle cerniere; il fianco è quello destro (`fromRight`); con `patch` si chiudono il finestrino abbassato, la griglia e la
 parete dietro le ruote, perché gli archi sono più lunghi di quanto lo strumento chiuda da solo (dove si vede attraverso
 l'auto la superficie resta a fogli sottili e non si riduce). La doppia fascia sulla coda, che il modello non ha, è quella della R/T.
+
+`porsche-930-turbo.ts`: è la 3.0 del 1975. Nel modello i parafanghi sono troppo larghi per il resto dell'auto: `size` lo adatta
+a 1,85 m e `shape` riporta i soli parafanghi alla larghezza pubblicata. Alettone, specchietti e tamponi posteriori sono
+tolti con `split` e `discard` e rifatti a facce piane in `extra`; il cofano sotto l'alettone si chiude con `patch`.
+Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su sezioni orizzontali del modello.
 
 ## A mano (`tools/carLines/build.ts`)
 

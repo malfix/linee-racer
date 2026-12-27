@@ -376,6 +376,17 @@ engine, chassis, wheels, badges, lettering, number plate and textures left out,
 bonnet and door shut, reduced to a low-poly surface and a few lines, scaled to
 the published size of the car, stripes round the tail added.
 
+**Car drawing: "FREE 1975 Porsche 911 (930) Turbo" by Lionsharp Studios.** The
+line model of the Porsche 911 Turbo 3.0 (`src/data/carLines/porsche-930-turbo.json`)
+is derived from the 3D model "FREE 1975 Porsche 911 (930) Turbo"
+(https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e)
+by Lionsharp Studios (https://sketchfab.com/lionsharp), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, interior,
+badges, stickers, number plates, fog lamps, aerial, exhaust and textures left out,
+reduced to a low-poly surface and a few lines, scaled to the published size of the
+car with narrower wheel arches, and the rear wing, the mirrors, the headlamps and the buffers of
+the rear bumper redrawn (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
