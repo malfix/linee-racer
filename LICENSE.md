@@ -374,7 +374,8 @@ by Ilya_1392 (https://sketchfab.com/Ilya_1392), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 engine, chassis, wheels, badges, lettering, number plate and textures left out,
 bonnet and door shut, reduced to a low-poly surface and a few lines, scaled to
-the published size of the car, stripes round the tail added.
+the published size of the car, stripes round the tail added (tools/carLines). The author does not endorse this
+game.
 
 **Car drawing: "FREE 1975 Porsche 911 (930) Turbo" by Lionsharp Studios.** The
 line model of the Porsche 911 Turbo 3.0 (`src/data/carLines/porsche-930-turbo.json`)
