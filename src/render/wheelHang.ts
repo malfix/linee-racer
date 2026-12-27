@@ -34,7 +34,7 @@ export function axleGaps(p: CarParams, front: boolean, comp: ArrayLike<number>, 
     return x >= rubber ? x : (bar * other + rubberRate * end + (t ? rest + t * c : 0)) / (rubberRate + bar + t);
   };
   let up = comp[hi] + squeeze, down = 0;
-  for (let n = 0; n < 12; n++) {
+  for (let n = 0; n < 24; n++) {
     down = settle(up, 0, 0);
     up = settle(down, comp[hi], kt);
   }

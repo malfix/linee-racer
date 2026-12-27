@@ -13,7 +13,7 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     // the published 2.37 axle leaves out a constant gear: McLaren's own table gives 30 mph per 1,000 rpm in sixth
     gearbox: { gears: 6, type: 'manuale', ratios: [3.23, 2.19, 1.71, 1.39, 1.16, 0.93], topKmh: 372 },
-    suspension: { kind: 'midSuper', front: 47, rear: 1.24, up: 90, down: 80 }, ride: 1.41,
+    suspension: { kind: 'midSuper', rear: 1.24, up: 90, down: 80 }, ride: 1.41,
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 3.4, vmax: 372 },
     notes: '1.140 kg in ordine di marcia secondo McLaren (a secco 1.018 kg nel comunicato del 1992).',

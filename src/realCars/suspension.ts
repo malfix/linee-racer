@@ -21,11 +21,21 @@ import type { CarParams } from '../physics/car';
  * arms, 35 to 51% at the front. Its struts roll about a point some 9 cm off the road and its trailing arms about
  * one on it (ESTIMATES), so the front carries (0.61 * 0.09 + share * 0.485) / 0.54 of the whole: 42 to 56%.
  *
- * Within what is known, the share is the smallest one with which a car does not spin when it is only steered, at a
- * steady throttle, nor when the throttle is then lifted and nothing else is done, up to 130 km/h
- * (tests/suspensionKinds.test.ts): that is what makers set their cars up for. Not so for some old ones on
- * tyres narrow for their weight or their power (they are named there), which would need more than anybody gave
- * them. The tail comes out with the power, or with the brakes in a bend.
+ * So the ratio of two bars says little of the share by itself, and a car is given one of its own only for more than
+ * that: a Skyline with 56% at the front, from its bars alone, spun at 160 km/h on half a second of steering key.
+ *
+ * The rule, for every car that does not drive its front wheels alone: a share 12 points over that of the weight. 13 with
+ * a rigid rear axle (most had a bar at the front only), 10 before the war, 8 on racing saloons and the old
+ * prototypes, 5 on single-seaters. Within a point or two it is the least with which a car steered with a key, up to its
+ * top speed, at a steady throttle, at full throttle, lifting or braking in the bend, holds the road wherever it did
+ * before its wheels could lift (tests/keyBends.test.ts): makers set their cars up for that. Old ones on tyres narrow for
+ * their weight or their power spin all the same, as they did: they would need more than anybody gave them.
+ *
+ * Two do worse than that, and are known for it: with the throttle shut, or on the brakes, in a fast bend (from some 120
+ * km/h) the Golf GTI and the Mini Cooper S let their tail go. The Golf "cocks" an inside rear wheel and slides when lifted
+ * (CAR), its tail answers a shut throttle with a jerk (auto motor und sport, 1976); the Cooper S goes over to
+ * oversteer with "a snap change" (Wheels, February 1966, as quoted since). They keep the soft front that lifts that
+ * wheel. The Uno Turbo has as much at the front as still lifts it: no road test that says so was found for it.
  */
 export type SuspensionKind =
   | 'hatch' // front-wheel drive, soft at the front to pull out of a bend, held up by its stiff rear: known on three wheels
@@ -63,17 +73,17 @@ export const SUSPENSION_KINDS: Record<SuspensionKind, Kind> = {
   frontDrive: { over: -3, up: 85, down: 100, damping: 0.28 },
   longTravel: { over: -3, up: 150, down: 150, damping: 0.25 },
   frontEngine: { over: 12, up: 80, down: 80, damping: 0.3 },
-  liveAxle: { over: 12, up: 90, down: 100, damping: 0.27 },
+  liveAxle: { over: 13, up: 90, down: 100, damping: 0.27 },
   swingAxle: { over: 12, up: 80, down: 90, damping: 0.27 },
   midSport: { over: 12, up: 75, down: 70, damping: 0.3 },
-  midSuper: { over: 8, up: 65, down: 60, damping: 0.33, stop: 0.5 },
-  rearEngine: { over: 11, up: 80, down: 75, damping: 0.3 },
-  fourWheel: { over: 8, up: 80, down: 85, damping: 0.3 },
-  electric: { over: 6, up: 75, down: 75, damping: 0.32 },
-  offroad: { over: 11, up: 120, down: 140, damping: 0.27 },
-  raceGt: { over: 7, up: 65, down: 60, damping: 0.5, stop: 0.5 },
-  racer: { over: 6, up: 60, down: 55, damping: 0.55, stop: 0.5 },
-  prototype: { over: 5, up: 35, down: 25, damping: 0.6, stop: 0.5 },
+  midSuper: { over: 12, up: 65, down: 60, damping: 0.33, stop: 0.5 },
+  rearEngine: { over: 12, up: 80, down: 75, damping: 0.3 },
+  fourWheel: { over: 12, up: 80, down: 85, damping: 0.3 },
+  electric: { over: 12, up: 75, down: 75, damping: 0.32 },
+  offroad: { over: 12, up: 120, down: 140, damping: 0.27 },
+  raceGt: { over: 8, up: 65, down: 60, damping: 0.5, stop: 0.5 },
+  racer: { over: 8, up: 60, down: 55, damping: 0.55, stop: 0.5 },
+  prototype: { over: 12, up: 35, down: 25, damping: 0.6, stop: 0.5 },
   formula: { over: 5, up: 25, down: 15, damping: 0.6, stop: 0.5 },
   vintage: { over: 10, up: 80, down: 80, damping: 0.2 },
 };
@@ -122,8 +132,9 @@ export function buildSuspension(s: SuspensionSpec, c: {
   const tyreRateFront = tyreRate(c.widthF, c.restF + c.pressF, c.race), tyreRateRear = tyreRate(c.widthR, c.restR + c.pressR, c.race);
   // roll stiffness of the two axles together, in N per metre of difference between the two sides (a spring counts for
   // half its rate, a bar for all of it). Springs and bars together about twice the springs alone, as road cars have it,
-  // unless the lean of this car is known
-  const usual = (0.75 * kR) / (1 - Math.min(0.8, c.frontPct / 100 + (c.race ? 0.06 : 0.12)));
+  // unless the lean of this car is known. The rear bar is about half a spring at the usual share of the front; a
+  // prototype has that of a road car, and less stiffness than this would leave it no rear bar to set
+  const usual = (0.75 * kR) / (1 - Math.min(0.8, c.frontPct / 100 + (c.race && s.kind !== 'prototype' ? 0.06 : 0.12)));
   let total = s.roll ? c.lean / ((s.roll * Math.PI) / 180) / (c.track * c.track) : usual;
   // the lean of a road car is that of the car on the road, tyres included; a racing car leans on its tyres as much again
   if (c.race && !s.roll) total = 1 / (1 / total + 2 / (tyreRateFront + tyreRateRear));

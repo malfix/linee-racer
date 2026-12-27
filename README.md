@@ -435,7 +435,9 @@ pool 3 m) because the terrain model is not reliable in the city.
   below push it.
 - How the roll is shared between the axles goes by kind of car (`src/realCars/suspension.ts`:
   hatch, live axle, off-roader, prototype...). Little of it is published: most
-  are estimates, and are marked so.
+  are estimates, and are marked so. The front takes enough of it for a car steered with a
+  key at speed not to spin where it held before; the Golf GTI and the Mini Cooper S, known
+  for it, still let their tail go when the throttle is shut in a fast bend.
 - Gravity along the slope; open / limited-slip / locked differential: with an open one, a
   wheel that spins in the air takes the drive away from the other. Engine inertia.
 - Real TC and ABS acting on the wheel's slip ratio; steering assist that keeps the

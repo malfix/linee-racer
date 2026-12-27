@@ -24,7 +24,7 @@ export default {
     aero: { cd: 0.7, area: 2 },
     drive: 'RWD', diff: 'aperto',
     gearbox: { gears: 3, type: 'manuale', ratios: [2.665, 1.564, 1], finalDrive: 4.88, shiftTime: 0.4 },
-    suspension: { kind: 'offroad', front: 59, up: 90, down: 100 },
+    suspension: { kind: 'offroad', up: 90, down: 100 },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 105 },
     ride: 1.7,

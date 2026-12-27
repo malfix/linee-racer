@@ -13,7 +13,7 @@ export default {
     drive: 'RWD', diff: 'aperto',
     // one list gives a final drive of 4.00, the others 4.22 (9:38)
     gearbox: { gears: 4, type: 'manuale', ratios: [2.25, 1.304, 0.893, 0.656], finalDrive: 4.222 },
-    suspension: { kind: 'rearEngine', front: 51 },
+    suspension: { kind: 'rearEngine' },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.5, vmax: 250 },
     notes: 'Versione europea del 1975, la 3 litri senza intercooler. Porsche dichiara 1.140 kg, altre fonti 1.195-1.210: in simulazione 1.195. Coppia: 343 Nm (35 mkg) o 329 secondo la fonte. Altezza: 1,304 m, altre fonti 1,31-1,32. Carreggiata: media tra 1,435 davanti e circa 1,505 dietro. Differenziale aperto (l’autobloccante era a richiesta). Ponte: 4,22 (9:38) o 4,00 secondo la fonte; in simulazione 4,22. Regime massimo, Cx, area frontale, ripartizione dei pesi, sbalzo anteriore e altezza del baricentro: stima.',

@@ -12,7 +12,7 @@ export default {
     aero: { cd: 0.36, area: 2.0, cla: 0.1 },
     drive: 'AWD', awdFront: 0.3, diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', ratios: [3.827, 2.36, 1.685, 1.312, 1, 0.793], finalDrive: 3.545 },
-    suspension: { kind: 'fourWheel', front: 54 },
+    suspension: { kind: 'fourWheel' },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 4.9, vmax: 265 },
     notes: 'Senza il limitatore giapponese a 180 km/h.',

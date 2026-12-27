@@ -12,7 +12,7 @@ export default {
     aero: { cd: 0.32, area: 1.8 },
     drive: 'FWD', diff: 'aperto',
     gearbox: { gears: 5, type: 'manuale', ratios: [3.909, 2.267, 1.44, 1.029, 0.875], finalDrive: 3.352 },
-    suspension: { kind: 'hatch', front: 52 },
+    suspension: { kind: 'hatch', front: 58 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 7.7, vmax: 204 },
     notes: 'Seconda serie, motore 146 A8.000 da 1.372 cm³, senza catalizzatore. Misure, carreggiate (1351 e 1306 mm, qui la media), peso DIN senza conducente, Cx e prestazioni sono pubblicati; rapporti e finale da una scheda della versione venduta in Giappone, con lo stesso motore. L’antibloccaggio Antiskid era a richiesta: qui non c’è. Sbalzo anteriore (dal modello 3D), distribuzione dei pesi, regime massimo, area frontale e altezza del baricentro: stima.',

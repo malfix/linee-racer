@@ -23,7 +23,7 @@ export default {
     aero: { cd: 0.4, area: 1.95, cla: 0.1 },
     drive: 'AWD', awdFront: 0.3, diff: 'autobloccante',
     gearbox: { gears: 5, type: 'manuale', ratios: [3.214, 1.925, 1.302, 1, 0.752], finalDrive: 4.111 },
-    suspension: { kind: 'fourWheel', front: 56 },
+    suspension: { kind: 'fourWheel' },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 5.4, vmax: 251 },
     notes: 'BNR32 di serie del 1989, non la V-Spec né la N1, senza il limitatore giapponese a 180 km/h. Potenza reale misurata al volano da prove indipendenti; il dato ufficiale è 280 CV. Sono stime: sbalzo anteriore (preso dal modello 3D), regime massimo, altezza del baricentro, area frontale, portanza, regime in cui la coppia comincia a calare e quota di coppia all’anteriore. Il peso sull’asse anteriore viene da una sola fonte.',

@@ -444,7 +444,10 @@ fa fare all'autopilota un giro completo.
   strada, e in volo né le gomme né la pendenza sotto la spingono.
 - Come il rollio si divide fra gli assi dipende dal tipo di auto (`src/realCars/suspension.ts`:
   compatta sportiva, ponte rigido, fuoristrada, prototipo...). Di pubblicato c'è
-  poco: quasi tutte sono stime, e sono segnate come tali.
+  poco: quasi tutte sono stime, e sono segnate come tali. L'asse anteriore ne prende
+  abbastanza perché un'auto sterzata da tastiera in velocità non vada in testacoda dove
+  prima teneva; la Golf GTI e la Mini Cooper S, note per questo, perdono ancora la coda
+  se si chiude il gas in una curva veloce.
 - Gravità lungo la pendenza; differenziale aperto / autobloccante / bloccato: con quello
   aperto una ruota che gira a vuoto toglie la spinta all'altra. Inerzia del motore.
 - TC e ABS veri sullo slip ratio della ruota; sterzo assistito che tiene le gomme

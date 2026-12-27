@@ -13,7 +13,7 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     // two reductions one after the other: 1.160 in the gearbox and 4.100 at the axle
     gearbox: { gears: 6, type: 'manuale', ratios: [3.133, 2.045, 1.481, 1.161, 0.971, 0.811], finalDrive: 4.756 },
-    suspension: { kind: 'frontEngine', front: 57.5 },
+    suspension: { kind: 'frontEngine' },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 6.2, vmax: 241 },
     notes: 'Prima serie (AP1), versione europea del 1999, capote di tela chiusa. 240 CV e 208 Nm sono i dati per l’Europa; in Giappone 250 CV e 218 Nm. Peso, 0-100 e velocità massima dichiarati dalla Honda in Europa; altre fonti danno 1.220-1.300 kg e 240 km/h. Pesi 50:50 secondo la Honda in Europa, 49:51 secondo quella americana. Carreggiata: media tra 1,47 davanti e 1,51 dietro. Ponte 4,756: sono due riduzioni in serie, 1,160 e 4,100. Quinta e sesta: 0,971 e 0,811, altre fonti 0,97 e 0,81. Limitatore a 9.000 giri; la zona rossa comincia a 8.800 (una sola fonte). Stime: Cx (0,38 è il valore che gira tra i proprietari con la capote chiusa: non ne risulta uno della Honda), area frontale, altezza del baricentro, sbalzo anteriore.',

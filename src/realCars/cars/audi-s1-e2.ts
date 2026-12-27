@@ -12,7 +12,8 @@ export default {
     aero: { cd: 0.55, area: 1.95, cla: 0.6, aeroFront: 0.5 },
     drive: 'AWD', awdFront: 0.5, diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', ratios: [3.5, 2.273, 1.706, 1.318, 1.04, 0.889], finalDrive: 4.857, shiftTime: 0.15 },
-    suspension: { kind: 'raceGt', front: 58, up: 80, down: 90 },
+    // the share of a four-wheel drive car with its engine ahead of the axle (12 over the weight), as the Quattro it comes from
+    suspension: { kind: 'raceGt', front: 67, up: 80, down: 90 },
     brakes: 'corsa', aids: { abs: false, tc: false },
     real: { zeroTo100: 3.1, vmax: 225 },
     race: true, ride: 1.9,
