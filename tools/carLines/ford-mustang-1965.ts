@@ -4,7 +4,6 @@ import { ring, solid } from './shelby-cobra-427';
 import type { V3 } from './views';
 
 type P2 = [number, number];
-const shut = (p: P2[]): P2[] => [...p, p[0]];
 const lerp = (t: P2[], v: number): number => {
   const i = Math.max(1, Math.min(t.length - 1, t.findIndex(([a]) => a >= v)));
   const [a, b] = [t[i - 1], t[i]];
@@ -140,9 +139,8 @@ export const MUSTANG_65: Recipe = {
     { kind: 'laid', view: 'front', through: ring(HEAD[0], HEAD[1], 0.1), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'front', through: ring(0.64, 0.352, 0.036, 8), rank: 2, tone: 'chrome', filled: true },
     { kind: 'free', through: [[0, 0.26, 2.06], [0.3, 0.26, 2.04], [0.55, 0.264, 1.97], [0.68, 0.275, 1.85]], rank: 1 },
-    // tail: the panel with the three upright lenses at each end, the fuel cap, the lower edge
+    // tail: the panel, the fuel cap, the lower edge; the three upright lenses at each end are only lamps (below): a chrome line on the same edge hid their red
     { kind: 'laid', view: 'rear', through: [[0, 0.812], [0.3, 0.808], [0.6, 0.802], [0.7, 0.794]], rank: 1, filled: true },
-    ...LENS.map((l): LineRule => ({ kind: 'laid', view: 'rear', through: shut(lens(l)), rank: 1, tone: 'chrome', filled: true })),
     { kind: 'laid', view: 'rear', through: [[0, 0.672], [0.034, 0.686], [0.048, 0.72], [0.034, 0.754], [0, 0.768]], rank: 2, tone: 'chrome', filled: true },
     { kind: 'free', through: [[0, 0.27, -2.15], [0.35, 0.27, -2.14], [0.62, 0.272, -2.08]], rank: 1 },
   ],
