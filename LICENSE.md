@@ -575,6 +575,17 @@ few lines, scaled to the published size and wheelbase of the car, front arches
 raised, rear skirts widened, sills, mirrors, side lamps and roof flashers redrawn
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Porsche Taycan (Low Poly)" by Legendeniuss.** The line model of the
+Porsche Taycan Turbo S (`src/data/carLines/porsche-taycan.json`) is derived from the
+3D model "Porsche Taycan (Low Poly)"
+(https://sketchfab.com/3d-models/porsche-taycan-low-poly-ed49f9c9d9114debb30c302161c85dd2)
+by Legendeniuss (https://sketchfab.com/Legendeniuss), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels left out,
+reduced to a low-poly surface and a few lines, scaled to the published size and
+wheelbase of the car, the arches rounded, the roof slightly domed, the mouth, the
+headlamp lights, the light bar and the door handles redrawn, the mirrors added
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
