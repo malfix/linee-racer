@@ -5,7 +5,7 @@ import type { V3 } from './views';
 type P2 = [number, number];
 
 /** a closed circle: the last point repeats the first */
-const ring = (x: number, y: number, r: number, n = 14): P2[] =>
+export const ring = (x: number, y: number, r: number, n = 14): P2[] =>
   Array.from({ length: n + 1 }, (_, i) => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI)]);
 
 const AXLE = 1.143;
@@ -20,7 +20,7 @@ const lifted = (y: number, z: number): number => {
 const arch = (p: P2[]): P2[] => p.map(([z, y]) => [z, lifted(y, z)]);
 
 /** a closed surface through sections all round, on this side of the car only */
-function solid(c: HandMade, s: Section[], tone: 'second' | 'trim'): void {
+export function solid(c: HandMade, s: Section[], tone: 'second' | 'trim'): void {
   const n = s[0].p.length, t: V3[] = [];
   for (let i = 0; i + 1 < s.length; i++) for (let j = 0; j < n; j++) {
     const a = i * n + j, b = i * n + ((j + 1) % n);

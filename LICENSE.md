@@ -399,6 +399,17 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Porsche Spyder" by PapaX007.** The line model of the Porsche
+550 Spyder (`src/data/carLines/porsche-550-spyder.json`) is derived from the 3D
+model "Porsche Spyder"
+(https://sketchfab.com/3d-models/porsche-spyder-587f1072f5c94c18bcb3cc36c235e87b)
+by PapaX007 (https://sketchfab.com/PapaX007), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, chassis, badges, lettering and mirror left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, windscreen and
+lamps redrawn, a driver, seats, the tail pipe, the slots in the nose and the lamp of the
+number plate added (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

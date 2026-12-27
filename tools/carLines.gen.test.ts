@@ -59,6 +59,7 @@ import { R34 } from './carLines/nissan-skyline-r34';
 import { shelbyGt500 } from './carLines/shelby-gt500-1967';
 import { porsche959Dakar } from './carLines/porsche-959-dakar';
 import { peugeot905 } from './carLines/peugeot-905-evo1bis';
+import { P550 } from './carLines/porsche-550-spyder';
 import { P930 } from './carLines/porsche-930-turbo';
 import { porsche956 } from './carLines/porsche-956';
 import { teslaModelSPlaid } from './carLines/tesla-model-s-plaid';
@@ -105,6 +106,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CHARGER_RT, folder: 'dodge-charger-r-t-1969' },
   { recipe: P930, folder: 'porsche-911-turbo' },
   { recipe: BEETLE, folder: 'volkswagen-beetle' },
+  { recipe: P550, folder: 'porsche-550-spyder' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

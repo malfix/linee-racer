@@ -173,6 +173,7 @@ su quella pista.
   - Dodge Challenger Hellcat Redeye: passo (2,946 m), sbalzo anteriore (1,06 m, contro circa 0,98 sulle fotografie) e massa (2.030 kg);
   - Dodge Charger R/T: sbalzo anteriore (1,00 m);
   - Porsche 911 Turbo 3.0 (930): rapporto al ponte (4,22, contro 4,00 di una fonte);
+  - Porsche 550 Spyder: rapporti del cambio e massa in ordine di marcia (685 kg), da una fonte sola; Cd (0,40) e ponte (circa 4,5), stimati;
   - Peugeot 905 Evo 1 Bis: sbalzo anteriore (1,10 m);
   - Tesla Model S Plaid: sbalzo anteriore (0,98 m, contro 0,961 pubblicati).
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
