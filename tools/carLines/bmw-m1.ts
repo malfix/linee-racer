@@ -70,15 +70,15 @@ export const M1: Recipe = {
     { kind: 'laid', view: 'side', through: shut([GILLS[6][0], GILLS[6][1], GILLS[0][1], GILLS[0][0]]), rank: 2, tone: 'trim', filled: true },
     ...GILLS.slice(1, 6).map((g): LineRule => ({ kind: 'laid', view: 'side', through: g, rank: 3, tone: 'trim', filled: true })),
     // nose: edge of the bonnet, lifted over the two kidneys; the band of the lamps; the foot of the black spoiler
-    { kind: 'laid', view: 'front', through: [[0, 0.552], [0.115, 0.552], [0.155, 0.534], [0.4, 0.534], [0.7, 0.534], [0.78, 0.534]], rank: 1, filled: true },
+    { kind: 'laid', view: 'front', through: [[0, 0.552], [0.115, 0.552], [0.155, 0.534], [0.4, 0.534], [0.71, 0.534]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: shut([[0.01, 0.395], [0.01, 0.513], [0.02, 0.523], [0.092, 0.523], [0.105, 0.51], [0.103, 0.397], [0.092, 0.385], [0.02, 0.385]]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'front', through: [[0.057, 0.397], [0.057, 0.51]], rank: 3, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: shut([[0.137, 0.408], [0.14, 0.51], [0.7, 0.51], [0.695, 0.408]]), rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0.145, 0.46], [0.46, 0.46]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.142], [0.4, 0.142], [0.68, 0.142]], rank: 1, tone: 'trim' },
-    // bonnet: the two ribs, its lid, the lids of the lamps, the vents between the ribs
-    { kind: 'laid', view: 'top', through: [[0.19, 2.14], [0.27, 1.592], [0.355, 0.98]], rank: 1, filled: true },
-    { kind: 'laid', view: 'top', through: [[0, 1.966], [0.39, 1.956], [0.43, 1.93], [0.46, 1.2], [0.42, 1.128], [0.36, 1.13]], rank: 3, filled: true },
+    // bonnet: the two ribs, which end before the front edge of its lid, the lid, the lids of the lamps, the vents between the ribs
+    { kind: 'laid', view: 'top', through: [[0.232, 1.87], [0.27, 1.592], [0.355, 0.98]], rank: 1, filled: true },
+    { kind: 'laid', view: 'top', through: [[0, 1.966], [0.39, 1.956], [0.43, 1.93], [0.46, 1.2], [0.42, 1.128], [0.36, 1.13]], rank: 2, filled: true },
     { kind: 'laid', view: 'top', through: shut([[0.44, 2.146], [0.69, 2.12], [0.715, 1.94], [0.447, 1.97]]), rank: 1 },
     { kind: 'laid', view: 'top', through: [[0, 1.83], [0.235, 1.82], [0.275, 1.56], [0, 1.56]], rank: 2, tone: 'trim', filled: true },
     ...[1.74, 1.65].map((z): LineRule => ({ kind: 'laid', view: 'top', through: [[0, z], [0.25, z]], rank: 3, tone: 'trim', filled: true })),
@@ -86,9 +86,9 @@ export const M1: Recipe = {
     { kind: 'laid', view: 'top', through: [[0, -0.684], [0.61, -0.684]], rank: 1 },
     { kind: 'free', through: [[0.612, 1.084, -0.69], [0.64, 1.024, -1.17], [0.66, 0.978, -1.49], [0.674, 0.932, -1.72], [0.684, 0.882, -1.925]], rank: 1 },
     ...SLATS.map((z): LineRule => { const t = (z + 0.7) / -0.59; return { kind: 'free', through: [[0, 1.116 - 0.13 * t, z], [0.3, 1.106 - 0.12 * t, z], [0.59, 1.087 - 0.102 * t, z]], rank: 1 }; }),
-    { kind: 'laid', view: 'top', through: [[0, -1.965], [0.35, -1.96], [0.68, -1.94]], rank: 1, filled: true },
+    { kind: 'free', through: [[0, 0.862, -1.972], [0.35, 0.853, -1.966], [0.68, 0.828, -1.944]], rank: 1 },
     // the black panel with the lamps, the bumper with its black band
-    { kind: 'laid', view: 'rear', through: [[0, 0.776], [0.36, 0.776], [0.72, 0.772], [0.765, 0.586], [0.36, 0.586], [0, 0.586]], rank: 1, filled: true },
+    { kind: 'free', through: [[0, 0.778, -2], [0.41, 0.777, -1.984], [0.67, 0.776, -1.958], [0.726, 0.772, -1.934], [0.774, 0.588, -1.91], [0.756, 0.588, -1.95], [0.7, 0.588, -1.99], [0.62, 0.587, -2.012], [0.36, 0.586, -2.022], [0, 0.586, -2.048]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.508], [0.4, 0.508], [0.77, 0.508], [0.755, 0.436], [0.4, 0.436], [0, 0.436]], rank: 1, tone: 'trim' },
   ],
   lamps: {
