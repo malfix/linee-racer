@@ -231,6 +231,18 @@ number plate and lettering left out, spare wheel and roof windows added, and
 scaled to the published size of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Cybertruck" by Onur.** The line model of the Tesla Cybertruck
+(`src/data/carLines/tesla-cybertruck.json`) is derived from the 3D model
+"Cybertruck"
+(https://sketchfab.com/3d-models/cybertruck-558ea6c828e64a87ae25ade1531c4180)
+by Onur (https://sketchfab.com/onurpearl), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its measurements as a few flat panels and lines, narrowed and corrected
+to the car that was sold (shoulder line, arches, bumpers, lamps, bed cover),
+interior, wheels and door handles left out, mirrors added, and scaled to the
+published size of the car (tools/carLines). The author does not endorse this
+game.
+
 **Car drawing: "Renault 5 Turbo Low Poly" by Cosmo.** The line model of the
 Renault 5 Turbo 2 (`src/data/carLines/renault-5-turbo-2.json`) is derived from
 the 3D model "Renault 5 Turbo Low Poly"

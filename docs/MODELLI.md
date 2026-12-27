@@ -343,6 +343,11 @@ ha già la lunghezza e l'altezza vere; la larghezza è portata a 1,68 m. Da due 
 verso il parabrezza, le sei feritoie e le ruote: dodici razze di legno, affiancate al mozzo e sottili al cerchio (`star`, non `blades`).
 Il fanalino, che l'auto vera ha solo a sinistra, è su tutti e due i lati: un disegno è uguale a destra e a sinistra.
 
+`tesla-cybertruck.ts` fa lo stesso, con i piani della carrozzeria presi da un modello (e il suo `credit`). Il modello è del
+2022: né il prototipo del 2019 né l'auto venduta, e troppo largo del 18% rispetto al passo. Misure pubblicate e fotografie della AWD
+di serie lo correggono: spigolo del fianco che scende verso il muso, archi, paraurti, specchietti, fari nella fessura
+sotto la barra luminosa, cassone coperto. Il tergicristallo, che è da un lato solo, non c'è.
+
 `renault-5-turbo-2.ts` è un'altra auto a mano sulle misure di un modello (e il suo `credit`):
 le sfaccettature della carrozzeria allargata restano nette. Dalle fotografie vengono gli archi
 tondi, le ruote di due misure, i fanali e il cofano con le feritoie.
