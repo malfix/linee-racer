@@ -33,6 +33,8 @@ export const FIAT_500: Recipe = {
     // and the sills are thin lips under the doors: closed from side to side, as deep as they are
     ...[0.6, -0.6].map((z) => ({ as: 'sill', corners: [[0, 0.214, z], [0.65, 0.214, z], [0.65, 0.32, z], [0, 0.32, z]] as V3[] })),
   ],
+  // the roof is almost flat between the windscreen and the rear window, and few triangles make a hollow of it, where the outline breaks: domed by 1 cm, up to the published height
+  shape: ([x, y, z]) => [x, y + 0.01 * Math.max(0, Math.min(1, (y - 1.2) / 0.08)) * Math.max(0, 1 - (x / 0.45) ** 2) * Math.max(0, 1 - ((z + 0.13) / 0.45) ** 2), z],
   bodyTriangles: 335,
   tidy: 0.0025,
   fill: { side: 0.03, front: 0.03, rear: 0.04, top: 0.03 },
