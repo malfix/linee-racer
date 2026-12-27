@@ -502,6 +502,16 @@ made round, rear wings widened, roof edge, boot lid, shield and exhaust panel
 corrected, tail lamps and exhausts redrawn (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Lamborghini Murcielago" by CanberkYucekok.** The line model of the
+Lamborghini Murciélago (`src/data/carLines/lamborghini-murcielago.json`) is derived
+from the 3D model "Lamborghini Murcielago"
+(https://sketchfab.com/3d-models/lamborghini-murcielago-ed038ccfb8044acdaa781aac7e5ce7ef)
+by CanberkYucekok (https://sketchfab.com/CanberkYucekok), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, badge and
+lettering left out, reduced to a low-poly surface and a few lines, scaled to the
+published size of the car, the intakes in front of the rear wheels made narrower and
+redrawn, a gap in the sill closed (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

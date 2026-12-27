@@ -39,6 +39,7 @@ import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
 import { COUNTACH } from './carLines/lamborghini-countach';
 import { HURACAN } from './carLines/lamborghini-huracan';
+import { MURCIELAGO } from './carLines/lamborghini-murcielago';
 import { miuraSV } from './carLines/lamborghini-miura-sv';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
@@ -122,6 +123,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: QUATTRO, folder: 'audi-quattro-ur' },
   { recipe: CITROEN_2CV, folder: 'citroen-2cv' },
   { recipe: ALFA_8C, folder: 'alfa-romeo-8c' },
+  { recipe: MURCIELAGO, folder: 'lamborghini-murcielago' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
