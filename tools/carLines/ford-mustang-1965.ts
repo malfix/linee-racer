@@ -123,11 +123,11 @@ export const MUSTANG_65: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.708, 0.86], [-0.712, 0.6], [-0.71, 0.3], [-0.695, 0.215]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.67, 0.805], [-0.5, 0.812]], rank: 2, tone: 'chrome' },
     // the shoulder from lamp to lamp, the edge of the cockpit
-    { kind: 'laid', view: 'top', through: [[0.7, 1.9], [0.735, 1.6], [0.755, 1.25], [0.764, 0.5], [0.764, -0.1], [0.764, -0.7], [0.752, -1.3], [0.735, -1.75], [0.7, -2.25]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0.672, 2], [0.7, 1.9], [0.735, 1.6], [0.755, 1.25], [0.764, 0.5], [0.764, -0.1], [0.764, -0.7], [0.752, -1.3], [0.735, -1.75], [0.7, -2.25], [0.69, -2.34]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0.69, 0.44], [0.69, 0], [0.69, -0.5], [0.69, -0.96]], rank: 1 },
     // the folded roof under its cover
-    { kind: 'laid', view: 'top', through: [[0.6, -0.945], [0.655, -0.985], [0.685, -1.08], [0.69, -1.3], [0.685, -1.47], [0.65, -1.56], [0.57, -1.6], [0.3, -1.605], [0, -1.605]], rank: 1, tone: 'second' },
-    { kind: 'laid', view: 'top', through: [[0.6, -0.945], [0.53, -0.95], [0.51, -1.2], [0, -1.21]], rank: 2, tone: 'second' },
+    { kind: 'laid', view: 'top', through: [[0.6, -1.2], [0.67, -1.215], [0.69, -1.3], [0.685, -1.47], [0.65, -1.56], [0.57, -1.6], [0.3, -1.605], [0, -1.605]], rank: 1, tone: 'second' },
+    { kind: 'free', through: [[0.6, 0.955, -1.19], [0.5, 0.982, -1.19], [0, 0.99, -1.19]], rank: 1, tone: 'second' },
     // bonnet, boot lid
     { kind: 'laid', view: 'top', through: [[0, 2.115], [0.3, 2.09], [0.43, 2.055], [0.5, 1.98], [0.52, 1.6], [0.545, 1.2], [0.57, 0.76], [0.3, 0.8], [0, 0.81]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0, 2.1], [0, 1.6], [0, 1.2], [0, 0.82]], rank: 2 },
@@ -141,7 +141,7 @@ export const MUSTANG_65: Recipe = {
     { kind: 'laid', view: 'front', through: ring(0.64, 0.352, 0.036, 8), rank: 2, tone: 'chrome', filled: true },
     { kind: 'free', through: [[0, 0.26, 2.06], [0.3, 0.26, 2.04], [0.55, 0.264, 1.97], [0.68, 0.275, 1.85]], rank: 1 },
     // tail: the panel with the three upright lenses at each end, the fuel cap, the lower edge
-    { kind: 'laid', view: 'rear', through: [[0, 0.812], [0.3, 0.808], [0.6, 0.802], [0.682, 0.795]], rank: 1, filled: true },
+    { kind: 'laid', view: 'rear', through: [[0, 0.812], [0.3, 0.808], [0.6, 0.802], [0.7, 0.794]], rank: 1, filled: true },
     ...LENS.map((l): LineRule => ({ kind: 'laid', view: 'rear', through: shut(lens(l)), rank: 1, tone: 'chrome', filled: true })),
     { kind: 'laid', view: 'rear', through: [[0, 0.672], [0.034, 0.686], [0.048, 0.72], [0.034, 0.754], [0, 0.768]], rank: 2, tone: 'chrome', filled: true },
     { kind: 'free', through: [[0, 0.27, -2.15], [0.35, 0.27, -2.14], [0.62, 0.272, -2.08]], rank: 1 },

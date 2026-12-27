@@ -13,6 +13,11 @@ import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 
+/** the cars with no declared 0-100, though they pass 100 km/h, and why: a figure shown as declared is published, never an estimate */
+const NO_0_100: Record<string, string> = {
+  'ford-mustang-1965': 'for this version only times to 60 mph were found, and its notes say so',
+};
+
 describe('legendary cars', () => {
   it('every category has its cars, every car a file of its own and a silhouette', () => {
     const files = Object.keys(import.meta.glob('../src/realCars/cars/*.ts'));
@@ -63,8 +68,8 @@ describe('legendary cars', () => {
       const least = c.id === 'ford-gt40-mk2' ? 0.89 : 0.9;
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
-      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up
-      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100);
+      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up; nor for those of NO_0_100
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || c.id in NO_0_100);
       if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
