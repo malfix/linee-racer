@@ -31,7 +31,7 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, traces, particles, carModel, carEntry, aboveView, atmosphere } = deps.world;
+  const { track, car, sim, traces, particles, carModel, aboveView, atmosphere } = deps.world;
   /** the opponents' brake lights this frame (reused: no allocation while driving) */
   const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
@@ -63,10 +63,10 @@ export function createView(deps: {
     const debugView = state.debugView;
 
     // what the tyres leave on the track and in the air: the player's, and the opponents' (far away, only what stays)
-    traces.car(0, car, dt, true, carModel.floor, carEntry.size.droop);
+    traces.car(0, car, dt);
     for (let k = 0; k < rivalCars.length; k++) {
       const rc = rivalCars[k].r.car;
-      traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE, rivalCars[k].m.floor, rivalCars[k].r.entry.size.droop);
+      traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE);
     }
 
     carModel.update(car);

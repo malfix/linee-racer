@@ -21,6 +21,8 @@ export interface ReplayFrame {
   othersWheels?: number[];
   /** height of the road under the wheels of every car (m), four numbers each in the physics' order (FL, FR, RL, RR): the player's, then the others' */
   ground?: number[];
+  /** how far off the road each of those wheels is (m, 0 = on it), as the physics had it; absent in old clips */
+  off?: number[];
   /** brake and reverse lamps of every car (src/render/lightRules.ts packLamps); absent in old clips */
   lamps?: number;
 }
@@ -114,7 +116,7 @@ export class ReplayBuffer {
       t, x: L(a.x, b.x), y: L(a.y, b.y), z: L(a.z, b.z), h: turn(a.h, b.h, u), p: L(a.p, b.p), r: L(a.r, b.r),
       steer: L(a.steer, b.steer), wheel: L(a.wheel, b.wheel), rpm: L(a.rpm, b.rpm), throttle: L(a.throttle, b.throttle),
       gear: u < 0.5 ? a.gear : b.gear, shifting: u < 0.5 ? a.shifting : b.shifting, speed: L(a.speed, b.speed), slip: L(a.slip, b.slip), others,
-      othersWheels: list(a.othersWheels, b.othersWheels), ground: list(a.ground, b.ground),
+      othersWheels: list(a.othersWheels, b.othersWheels), ground: list(a.ground, b.ground), off: list(a.off, b.off),
       lamps: u < 0.5 ? a.lamps : b.lamps,
     };
   }

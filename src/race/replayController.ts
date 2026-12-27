@@ -127,7 +127,7 @@ export function createReplay(deps: {
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
     if (r.t >= r.t1 && ff > 0) { r.t = r.t0; chaseCut = true; } // loop
     const f = r.src.at(r.t)!;
-    carModel.updatePose({ ...f, ground: f.ground?.slice(0, 4) }, car.p.wheelRadius);
+    carModel.updatePose({ ...f, ground: f.ground?.slice(0, 4), off: f.off?.slice(0, 4) }, car.p.wheelRadius);
     // the lamps as they were (a clip recorded before they were kept shows them off)
     const lamps = f.lamps ?? 0;
     carModel.lamps.set(lampsPlayerBrake(lamps), lampsReverse(lamps));
@@ -139,7 +139,7 @@ export function createReplay(deps: {
         if (o.length >= i + 6) {
           m.updatePose({
             x: o[i], y: o[i + 1], z: o[i + 2], h: o[i + 3], p: o[i + 4], r: o[i + 5],
-            steer: w?.[2 * k], wheel: w?.[2 * k + 1], ground: f.ground?.slice(4 * k + 4, 4 * k + 8),
+            steer: w?.[2 * k], wheel: w?.[2 * k + 1], ground: f.ground?.slice(4 * k + 4, 4 * k + 8), off: f.off?.slice(4 * k + 4, 4 * k + 8),
           });
         }
         m.lamps.set(lampsRivalBrake(lamps, k));

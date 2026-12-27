@@ -59,12 +59,15 @@ export class CarModel {
   /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1); left and right in turn */
   private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; x: number; z: number; along: number; like: number }[] = [];
   /** of the two wheels of such an axle: the road under them, how near the body it is, how far off it they are */
+  private readonly late = [0, 0];
   private readonly pair = { level: [0, 0], comp: [0, 0], gap: [0, 0] };
   /** what it drops on the road under it when its wheels are in the air (src/render/carShadow.ts) */
   private readonly shadow: ShadowShape;
   /** height of the road under the four wheels, and how far off it each of them is (reused: no allocation while driving) */
   private readonly level = [0, 0, 0, 0];
   private readonly gaps = [0, 0, 0, 0];
+  /** the same as the physics has it */
+  private readonly off = [0, 0, 0, 0];
   /** the same of the wheels shown beside the nose in the bonnet view */
   private readonly noseGaps = [0, 0, 0, 0];
   private readonly comps = [0, 0, 0, 0];
@@ -204,13 +207,6 @@ export class CarModel {
   /** height of the road under the rear axle, whether the car is on it or in the air */
   get groundY(): number {
     return (this.level[2] + this.level[3]) / 2;
-  }
-
-  /** how high over the road the lowest part of the body is at rest (m) */
-  get floor(): number {
-    const g = this.skin.mesh.geometry;
-    if (!g.boundingBox) g.computeBoundingBox();
-    return g.boundingBox!.min.y;
   }
 
   /** wheel `i` (FL, FR, RL, RR) as it is drawn: how far off the road (m), 0 = standing on it */
@@ -358,35 +354,42 @@ export class CarModel {
   /**
    * Place the body and its wheels: the body at height `y` with slopes `pitch`
    * (nose up) and `roll` (left side up), over the road at `level` under the
-   * four wheels.
+   * four wheels. `off`: how far off it each wheel is, when that is known.
    */
-  private place(y: number, pitch: number, roll: number): void {
+  private place(y: number, pitch: number, roll: number, off: ArrayLike<number> | null): void {
     const { a, b, trackWidth } = this.car.p, [fl, fr, rl, rr] = this.level, road = this.road;
     road.fwd = (fl + fr - rl - rr) / (2 * (a + b));
     road.left = (fl + rl - fr - rr) / (2 * trackWidth);
     road.y = (b * (fl + fr) + a * (rl + rr)) / (2 * (a + b));
     this.body.position.y = y;
     this.body.rotation.set(-Math.atan(pitch), 0, Math.atan(roll));
-    this.hang(y, pitch, roll, this.body.quaternion, this.gaps, 4);
+    this.hang(y, pitch, roll, this.body.quaternion, this.gaps, off, 4);
   }
 
   /**
    * Hang the first `count` wheels (and with all four the axle of the drawing
    * alone) from a body with this attitude, `turn` as a rotation. A wheel
-   * stands on the road while the springs push it there and hangs from the body
-   * when they do not (src/render/wheelHang.ts). It is always under its arch,
+   * stands on the road or is off it as the physics says (`off`), or without that
+   * where its springs would have it (src/render/wheelHang.ts). It is always under its arch,
    * and leans with the line from one wheel of the axle to the other: the slope
    * of the road, the lean of the body, or something in between.
    */
-  private hang(y: number, pitch: number, roll: number, turn: THREE.Quaternion, gaps: number[], count: 2 | 4): void {
-    const { car, level, pair } = this, droop = this.size.droop, track = car.p.trackWidth;
-    wheelGaps(car.p, droop, wheelComps(car.wheels, y, pitch, roll, level, this.comps), gaps);
+  private hang(y: number, pitch: number, roll: number, turn: THREE.Quaternion, gaps: number[], off: ArrayLike<number> | null, count: 2 | 4): void {
+    const { car, level, pair } = this, track = car.p.trackWidth;
+    if (off) for (let i = 0; i < 4; i++) gaps[i] = off[i];
+    else wheelGaps(car.p, wheelComps(car.wheels, y, pitch, roll, level, this.comps), gaps);
     for (let i = 0; i < count; i++) {
       const l = i & 2, w = car.wheels[i];
       const lean = Math.atan((level[l] + gaps[l] - level[l + 1] - gaps[l + 1]) / track);
       this.stand(this.pivots[i], this.radii[i], w.y, w.x, level[i] + gaps[i], pitch, lean, turn);
     }
     if (count < 4) return;
+    if (off && this.extra.length) {
+      wheelComps(car.wheels, y, pitch, roll, level, this.comps);
+      pair.comp[0] = this.comps[2]; pair.comp[1] = this.comps[3];
+      axleGaps(car.p, false, pair.comp, pair.gap);
+      for (let j = 0; j < 2; j++) this.late[j] = off[2 + j] - pair.gap[j];
+    }
     // an axle of the drawing alone hangs by itself, as the rear one of the physics would there, over the line of the road from that one to the front
     for (let k = 0; k < this.extra.length; k += 2) {
       for (let j = 0; j < 2; j++) {
@@ -394,7 +397,9 @@ export class CarModel {
         pair.level[j] = level[e.like] + (level[e.like - 2] - level[e.like]) * e.along;
         pair.comp[j] = pair.level[j] - (y + pitch * e.z + roll * e.x);
       }
-      axleGaps(car.p, false, droop, pair.comp, pair.gap);
+      axleGaps(car.p, false, pair.comp, pair.gap);
+      // both wheels of a side come down as late as the one of the physics does
+      if (off) for (let j = 0; j < 2; j++) if (pair.gap[j] > 0) pair.gap[j] = Math.max(0, pair.gap[j] + this.late[j]);
       const lean = Math.atan((pair.level[0] + pair.gap[0] - pair.level[1] - pair.gap[1]) / track);
       for (let j = 0; j < 2; j++) {
         const e = this.extra[k + j];
@@ -435,16 +440,17 @@ export class CarModel {
   /**
    * Place the model from a recorded pose (ghost and replay playback).
    * `ground`: the road under the four wheels; without it (a clip from before
-   * it was kept) the road is where the car would stand on it at rest.
+   * it was kept) the road is where the car would stand on it at rest. `off`: how
+   * far off it each wheel was; without it, where its springs would have it.
    */
   updatePose(
-    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number; ground?: ArrayLike<number> },
+    pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number; ground?: ArrayLike<number>; off?: ArrayLike<number> },
     _wheelRadius?: number,
   ): void {
     this.root.position.set(pose.x, 0, pose.z);
     this.root.rotation.y = pose.h;
     this.car.wheels.forEach((w, i) => { this.level[i] = pose.ground ? pose.ground[i] : pose.y + pose.p * w.x + pose.r * w.y; });
-    this.place(pose.y, pose.p, pose.r);
+    this.place(pose.y, pose.p, pose.r, pose.off ?? null);
     if (pose.steer !== undefined) for (let i = 0; i < 2; i++) this.pivots[i].rotation.y = pose.steer;
     if (pose.wheel !== undefined) {
       for (const sp of this.spinners) sp.rotation.x = pose.wheel;
@@ -457,18 +463,19 @@ export class CarModel {
     this.root.rotation.y = car.heading;
     car.wheels.forEach((w, i) => {
       this.level[i] = w.ground;
+      this.off[i] = w.gap;
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
     // the attitude is drawn as it is, driving as in a replay: larger than life, the arches would leave the wheels
-    this.place(car.bodyY, car.pitch, car.roll);
+    this.place(car.bodyY, car.pitch, car.roll, this.off);
     // the front seen from the bonnet: the same, with what the springs add to the slope of the road kept in check
     const soft = (a: number): number => FRONT_LEAN * Math.tanh(a / FRONT_LEAN);
     const pitch = car.pitch - car.bodyPitch + soft(car.bodyPitch), roll = car.roll - car.bodyRoll + soft(car.bodyRoll);
     this.lean.turn.setFromEuler(this.lean.euler.set(-Math.atan(pitch), 0, Math.atan(roll)));
     this.frontHold.quaternion.copy(this.body.quaternion).invert().multiply(this.lean.turn);
     // and the wheels beside it hang from the nose that is shown
-    if (this.frontVisible && this.size.openWheel) this.hang(car.bodyY, pitch, roll, this.lean.turn, this.noseGaps, 2);
+    if (this.frontVisible && this.size.openWheel) this.hang(car.bodyY, pitch, roll, this.lean.turn, this.noseGaps, null, 2);
     for (const e of this.extra) e.spin.rotation.x = car.wheels[e.like].angle;
   }
 

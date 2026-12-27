@@ -1,11 +1,10 @@
-// How light the wheels get, and how far off the road they are drawn (src/render/wheelHang.ts): in a steady bend, over a crest, on whole laps.
+// How light the wheels get, and how far off the road they are (Wheel.gap): in a steady bend, over a crest, on whole laps.
 // Run: npm run wheels:measure   (WHEELS=1 npx vitest run --config tools/vitest.gen.config.ts --disableConsoleIntercept tools/wheelLift.gen.test.ts)
 // WHEEL_CARS, WHEEL_TRACKS: comma-separated; without tracks the laps are Monaco, Spielberg, Singapore, Spa.
 import { it } from 'vitest';
 import { AI_TICK_STEPS, Autopilot } from '../src/ai/autopilot';
 import { Car } from '../src/physics/car';
 import { carById } from '../src/realCars/catalogue';
-import { wheelGaps } from '../src/render/wheelHang';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
@@ -14,11 +13,11 @@ const IDS = (process.env.WHEEL_CARS ?? 'mini-cooper-s,vw-golf-gti-mk1,fiat-uno-t
 const KEYS = (process.env.WHEEL_TRACKS ?? 'monaco,spielberg,singapore,spa').split(',');
 const G = 9.81, NAMES = ['FL', 'FR', 'RL', 'RR'];
 const cm = (v: number) => (100 * v).toFixed(1).padStart(5);
-const gapsOf = (car: Car, droop: number, out: number[]) => wheelGaps(car.p, droop, car.wheels.map((w) => w.comp), out);
+const gapsOf = (car: Car, out: number[]) => car.wheels.forEach((w, i) => { out[i] = w.gap; });
 
 it.runIf(process.env.WHEELS)('steady bend to the left, 20 m/s, more and more lock: load of the inner wheels at the most grip', () => {
   for (const id of IDS) {
-    const { params, size } = carById(id);
+    const { params } = carById(id);
     const car = new Car(params), gaps = [0, 0, 0, 0];
     car.assists = { tc: false, abs: false };
     car.reset(0, 0, 0);
@@ -31,7 +30,7 @@ it.runIf(process.env.WHEELS)('steady bend to the left, 20 m/s, more and more loc
       car.step(0.001, { throttle: Math.max(0, Math.min(1, (20 - car.vx) * 0.6)), brake: 0, handbrake: 0, steer });
       if (Math.abs(car.vy) > 8) break;
       if (car.ay > best.ay) {
-        gapsOf(car, size.droop, gaps);
+        gapsOf(car, gaps);
         best = { ay: car.ay, text: `${(car.ay / G).toFixed(2)} g, roll ${(car.bodyRoll * 57.3).toFixed(1)} deg, load of rest: ${car.wheels.map((w, i) => `${NAMES[i]} ${((100 * w.Fz) / rest[i]).toFixed(0)}%`).join(' ')}, off the road cm ${gaps.map(cm).join('')}` };
       }
     }
@@ -41,7 +40,7 @@ it.runIf(process.env.WHEELS)('steady bend to the left, 20 m/s, more and more loc
 
 it.runIf(process.env.WHEELS)('a ramp 12 m long and 60 cm high with a drop behind it, at 25 m/s', () => {
   for (const id of IDS) {
-    const { params, size } = carById(id);
+    const { params } = carById(id);
     const car = new Car(params), gaps = [0, 0, 0, 0];
     car.ground = (_x, z) => (z > 30 && z < 42 ? 0.6 * (z - 30) / 12 : 0);
     car.reset(0, 0, 0);
@@ -50,7 +49,7 @@ it.runIf(process.env.WHEELS)('a ramp 12 m long and 60 cm high with a drop behind
     let air = 0, peak = 0, most = 0, early = 0, earlyGap = 0, nose = 0;
     for (let t = 0; t < 3; t += 0.001) {
       car.step(0.001, { throttle: 0.2, brake: 0, steer: 0, handbrake: 0 });
-      gapsOf(car, size.droop, gaps);
+      gapsOf(car, gaps);
       const load = car.wheels.reduce((s, w) => s + w.Fz, 0) / (params.mass * G);
       if (load === 0) { air++; nose = Math.min(nose, car.pitch); }
       else if (car.z > 42 + params.b) peak = Math.max(peak, load);
@@ -66,7 +65,7 @@ it.runIf(process.env.WHEELS)('laps of the autopilot', () => {
   for (const key of KEYS) {
     const track = new Track(TRACKS.find((t) => t.key === key)!.data);
     for (const id of IDS) {
-      const { params, size } = carById(id);
+      const { params } = carById(id);
       const car = new Car(params), sim = new Sim(car, track), gaps = [0, 0, 0, 0];
       sim.autoReverse = true;
       let hint = track.indexAtS(track.length - 40);
@@ -84,7 +83,7 @@ it.runIf(process.env.WHEELS)('laps of the autopilot', () => {
         }
         sim.step(0.001, ctl);
         steps++;
-        gapsOf(car, size.droop, gaps);
+        gapsOf(car, gaps);
         let light = 0;
         car.wheels.forEach((w, k) => {
           if (w.Fz === 0) { off[k]++; light++; if (gaps[k] === 0) unshown++; } else if (gaps[k] > 0.01) early++;

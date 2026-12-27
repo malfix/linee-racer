@@ -1,56 +1,51 @@
-import type { CarParams } from '../physics/car';
+import { axleSprings, type CarParams } from '../physics/car';
 
 /**
- * Where a wheel hangs when the road does not hold it up.
+ * Where a wheel hangs when the road does not hold it up, for a car known only
+ * by its attitude.
  *
- * The physics (src/physics/car.ts, suspension()) loads a wheel with what it
- * carries at rest plus the push of its spring and of the anti-roll bar: when
- * the two pull more than the wheel carries the load is zero and the wheel is
- * off the ground. The same sum gives how far off it is: the wheel stops where
- * the pull is even, and the road is that much lower. So a wheel is drawn
- * lifted when, and only when, its springs carry nothing: the inner one of an
- * axle in a bend, a light axle, all four over a crest.
- *
- * It never hangs lower than its travel. There the drawing knows better than
- * the physics, which has no end of travel: a wheel too far down to reach the
- * road is in the air, even while the physics still lets it push. Nor does the
- * anti-roll bar hold a wheel down by a road that the other end of it does not
- * touch: it ties the two wheels, not the road under them.
- *
- * Read from the attitude of the body and the height of the road under the
- * wheels alone, no history: the live car, a rival, a ghost and a replay (an
- * old one too: it holds both) are drawn by the same rule.
- *
- * The damper is left out. As a car lands it pushes before the wheel is down,
- * for some hundredths of a second (tools/wheelLift.gen.test.ts measures it).
+ * The physics (src/physics/car.ts, suspension()) knows where each wheel is: the
+ * live car, the opponents and the replays are drawn from its own figure
+ * (Wheel.gap). A ghost records only its body, a replay of an older version its
+ * body and the road, and the second rear axle of a 6x6 is in the drawing
+ * alone: for those the same springs, bars, tyres and ends of travel are solved here at rest,
+ * without the dampers, so a wheel comes down some hundredths of a second sooner.
  */
-
-/** what a wheel carries at rest (N), as in the physics */
-function restLoad(p: CarParams, front: boolean): number {
-  return (p.mass * 9.81 * (front ? p.b : p.a)) / (2 * (p.a + p.b)) + (p.suction * (front ? p.suctionFront : 1 - p.suctionFront)) / 2;
-}
 
 /**
  * How far off the road the two wheels of an axle are (m, 0 = it stands on it),
  * into `out` at `i` and `i + 1`. `comp`, at the same places: how much nearer
- * the body than at rest the road is under each (m, as Wheel.comp), left first.
- * `droop`: how far down the suspension lets a wheel go (m, CarSize.droop).
+ * the body than at rest the road is under each (m), left first.
  */
-export function axleGaps(p: CarParams, front: boolean, droop: number, comp: ArrayLike<number>, out: number[], i = 0): void {
-  const k = front ? p.springFront : p.springRear, bar = front ? p.arbFront : p.arbRear, rest = restLoad(p, front);
-  // as low as a wheel goes: the end of its travel, or where its spring has nothing left to push with
-  const end = -Math.min(droop, rest / k);
+export function axleGaps(p: CarParams, front: boolean, comp: ArrayLike<number>, out: number[], i = 0): void {
+  const { rest, end, rubber, rubberRate, squeeze } = axleSprings(p, front);
+  const k = front ? p.springFront : p.springRear, bar = front ? p.arbFront : p.arbRear, kt = front ? p.tyreRateFront : p.tyreRateRear;
+  // the wheel under which the road is higher, and the other
   const hi = comp[i] >= comp[i + 1] ? i : i + 1, lo = hi === i ? i + 1 : i;
-  // the wheel under which the road is higher has only that end; the other is also pulled up after it by the bar
-  const up = Math.max(comp[hi], end);
-  out[hi] = up - comp[hi];
-  out[lo] = Math.max(comp[lo], end, (bar * up - rest) / (k + bar)) - comp[lo];
+  // both hang: the bar has nothing to twist against
+  if (comp[hi] + squeeze <= end) {
+    out[hi] = end - comp[hi] - squeeze;
+    out[lo] = end - comp[lo] - squeeze;
+    return;
+  }
+  // where the spring's push, the bar's pull towards the other wheel (at `other`) and the tyre on a road at `c` are even (kt = 0: no road)
+  const settle = (other: number, c: number, t: number): number => {
+    const x = (bar * other + t * c - (t ? 0 : rest)) / (k + bar + t);
+    return x >= rubber ? x : (bar * other + rubberRate * end + (t ? rest + t * c : 0)) / (rubberRate + bar + t);
+  };
+  let up = comp[hi] + squeeze, down = 0;
+  for (let n = 0; n < 12; n++) {
+    down = settle(up, 0, 0);
+    up = settle(down, comp[hi], kt);
+  }
+  out[hi] = 0;
+  out[lo] = Math.max(0, down - comp[lo] - squeeze);
 }
 
 /** axleGaps of the four wheels of a car, in the order of the physics: FL, FR, RL, RR */
-export function wheelGaps(p: CarParams, droop: number, comp: ArrayLike<number>, out: number[]): number[] {
-  axleGaps(p, true, droop, comp, out, 0);
-  axleGaps(p, false, droop, comp, out, 2);
+export function wheelGaps(p: CarParams, comp: ArrayLike<number>, out: number[]): number[] {
+  axleGaps(p, true, comp, out, 0);
+  axleGaps(p, false, comp, out, 2);
   return out;
 }
 
