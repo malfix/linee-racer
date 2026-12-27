@@ -69,8 +69,8 @@ interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
 export type LineRule = LineLook & (
   /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
-  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line */
-  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line; `exact`: straight from point to point, whatever creases are near, and just outside the panel instead of raised off the surface, which would make an arch wavy */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean; exact?: boolean }
   /** straight from point to point, laid on the surface of the view (or of the given parts); `filled`: on the surface with its recesses closed as `fill` says, for a line across or round one of them */
   | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean; filled?: boolean }
   /** exactly where the points say, in the car's frame: for what stands clear of the surface */
@@ -300,8 +300,9 @@ function halves(a: number, b: number, c: number, m: number, n?: number, o?: numb
  * The edge of the wheel wells as the line of the arches says, not as few
  * triangles leave it: every corner of the surface near that line is moved on
  * to it, so that the roof of a well has no steps to show as stray outlines.
+ * `round`: an edge whose middle is within `reach` of the line is split to follow it.
  */
-export function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[], round = false): void {
+export function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number }[], line: V3[], round = false, reach = 0.06): void {
   const moved = new Set<number>();
   hull.v.forEach((p, i) => {
     const w = wheels.find((x) => Math.abs(p[2] - x.z) < x.r * 1.5);
@@ -319,7 +320,7 @@ export function toRim(hull: Mesh, wheels: { z: number; r: number; inner: number 
       const key = a < b ? `${a},${b}` : `${b},${a}`;
       if (cuts.has(key)) { const id = cuts.get(key)!; return id < 0 ? undefined : id; }
       const [, y, z] = hull.v[a].map((v, k) => (v + hull.v[b][k]) / 2);
-      let best = 0.06, to: V3 | null = null;
+      let best = reach, to: V3 | null = null;
       for (const q of line) { const d = Math.hypot(q[1] - y, q[2] - z); if (d < best) { best = d; to = q; } }
       const id = to && best > 0.007 ? hull.v.push([(hull.v[a][0] + hull.v[b][0]) / 2, to[1], to[2]]) - 1 : -1;
       cuts.set(key, id);
@@ -352,6 +353,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   /** the pixels a line runs through */
   const traced = (rule: Extract<LineRule, { kind: 'trace' }>): [number, number][] => {
     const v = s.views[rule.view], e = s.edges[rule.view];
+    if (rule.exact) return rule.through.map(([h, u]) => v.px(h, u));
     const pins = rule.through.map(([h, u]) => snap(e, v.w, v.height, v.px(h, u), (rule.snap ?? 0.02) / RES));
     if (rule.loop) pins.push(pins[0]);
     const path: [number, number][] = [];
@@ -374,7 +376,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     }
     return 'body';
   };
-  for (const rim of r.lines) if (rim.kind === 'trace' && rim.rim) toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round);
+  for (const rim of r.lines) if (rim.kind === 'trace' && rim.rim) toRim(hull, wheels, traced(rim).map((p) => s.views.side.point(p[0], p[1], 0)), rim.round, rim.exact ? 0.15 : undefined);
   const tones = hull.t.map(areaOf);
   const shells: CarDrawing['shells'] = [...new Set(tones)].map((tone) => ({ tone, mirror: true, mesh: { v: hull.v, t: hull.t.filter((_, i) => tones[i] === tone) } }));
   for (const x of r.shells) {
@@ -442,6 +444,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
           const near = [0.008, 0.014, 0.02].map((k) => lift(v, s.smooth[rule.view], v.px(q[2] + (dz / l) * k, q[1] + (dy / l) * k))[0]);
           return [Math.max(q[0], ...near), q[1], q[2]] as V3;
         });
+        if (rule.exact) { lines.push({ rank: rule.rank, tone, mirror: true, points: on.map(([x, y, z]) => [x + 0.004, y, z] as V3) }); continue; }
         const soft = smoothPath(on, 4, rule.loop);
         for (const h of leftHalf(soft)) add(simplify(h, tol));
       } else {

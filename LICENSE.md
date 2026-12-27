@@ -321,6 +321,17 @@ air boxes and mirrors redrawn, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "Lamborghini huracan" by jkazulyblanco.** The line model of the
+Lamborghini Huracán LP 610-4 (`src/data/carLines/lamborghini-huracan.json`) is
+derived from the 3D model "Lamborghini huracan"
+(https://sketchfab.com/3d-models/lamborghini-huracan-dc5d8c922ada44cc87d4bd4f7d147929)
+by jkazulyblanco (https://sketchfab.com/jkazulyblanco), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior, engine,
+wheels, grilles, badges and textures left out, reduced to a low-poly surface and a
+few lines, openings closed and drawn by their edges, wheel arches made round, lights
+inside the lamps redrawn, and scaled to the published size of the car
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Subaru Impreza 22B_v2" by Lukas Scheermann.** The line model of
 the Subaru Impreza 22B STI (`src/data/carLines/subaru-impreza-22b.json`) is
 derived from the 3D model "Subaru Impreza 22B_v2"

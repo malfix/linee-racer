@@ -153,6 +153,15 @@ describe('car lines tool: round arches', () => {
     expect(off(plain)).toBeGreaterThan(0.03);
     expect(off(round)).toBeLessThan(0.012);
   });
+  it('an edge too long to be near the line is split only with a longer reach', () => {
+    const at = (a: number): V3 => [0.9, 0.3 + 0.35 * Math.sin(a), 0.35 * Math.cos(a)];
+    const long = (): ReturnType<typeof panel> => ({ v: [at(0.05), at(1.5), [0.9, 0.9, 0.6]], t: [[0, 2, 1]] });
+    const near = long(), far = long();
+    toRim(near, wheels, line, true);
+    toRim(far, wheels, line, true, 0.15);
+    expect(near.t).toHaveLength(1);
+    expect(off(far)).toBeLessThan(0.012);
+  });
   it('no edge belongs to three triangles and no triangle is a line', () => {
     const m = panel();
     toRim(m, wheels, line, true);
