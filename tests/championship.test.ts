@@ -110,9 +110,12 @@ describe('the series', () => {
     expect(toOpen(4, GARAGE) / (GARAGE.length - FREE_CARS)).toBeLessThan(0.8);
   });
 
-  it('the same rule with up to 80 more cars, slower than all the others, among them or faster', () => {
+  // Up to 152 cars in all, whatever the garage holds today. The first class is a fifth of the
+  // garage, so its locked cars tend to 0.2 of all the locked ones: past 154 cars the 0.15 above
+  // and classes of equal size exclude each other.
+  it('the same rule in a garage of up to 152 cars, the new ones slower than all the others, among them or faster', () => {
     for (const at of [0, 5, GARAGE.findIndex((c) => c.id === 'bmw-m3-e30'), 30, GARAGE.length]) {
-      for (let more = 0; more <= 80; more++) checkClasses(grown(more, at), `${more} cars at ${at}`);
+      for (let more = 0; GARAGE.length + more <= 152; more++) checkClasses(grown(more, at), `${more} cars at ${at}`);
     }
   });
 
