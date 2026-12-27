@@ -39,6 +39,17 @@ wheels and textures left out, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "1987 Buick Grand National Regal GNX" by snafuj.** The line
+model of the Buick GNX (`src/data/carLines/buick-gnx.json`) is derived from the
+3D model "1987 Buick Grand National Regal GNX"
+(https://sketchfab.com/3d-models/1987-buick-grand-national-regal-gnx-4572494cd9cd432e8da50efb5c7a47c9)
+by snafuj (https://sketchfab.com/snafuj), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
+underbody, textures and the uprights of the rear bumper left out, boot spoiler
+added, headlamp recesses closed, reduced to a low-poly surface and a few lines,
+and scaled to the published size of the car (tools/carLines). The author does
+not endorse this game.
+
 **Car drawing: "Fiat 500 - 1970 Model" by Parsa Farvadian.** The line model of
 the Fiat 500 F (`src/data/carLines/fiat-500.json`) is derived from the 3D model
 "Fiat 500 - 1970 Model"

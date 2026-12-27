@@ -13,6 +13,7 @@ import { QUATTRO } from './carLines/audi-quattro';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
+import { GNX } from './carLines/buick-gnx';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
@@ -120,6 +121,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: R32, folder: 'nissan-skyline-r32-gt-r' },
   { recipe: QUATTRO, folder: 'audi-quattro-ur' },
   { recipe: CITROEN_2CV, folder: 'citroen-2cv' },
+  { recipe: GNX, folder: 'buick-gnx' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
