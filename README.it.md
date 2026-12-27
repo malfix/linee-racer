@@ -26,6 +26,7 @@ npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData/ (qu
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 npm run cars:lines  # ridisegna le auto con un modello a linee → src/data/carLines/ (docs/MODELLI.md)
 npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
+npm run touch:measure   # un pollice simulato sullo sterzo a schermo: corsia tenuta, sbandate riprese, giri
 ```
 
 Serve Node 24, la versione scritta in `.nvmrc` e usata anche dalla CI
@@ -192,7 +193,14 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | 1 / 2 / 3 | | TC / ABS / sterzo assistito |
 
 Su telefono o tablet i comandi sono sullo schermo: sterzo a sinistra
-(trascinando, o inclinando il dispositivo), pedali a destra.
+(trascinando, o inclinando il dispositivo), pedali a destra. La corsa segue la
+velocità dell'auto: a passo d'uomo il pollice ha tutto lo sterzo, in rettilineo
+solo quello che le gomme reggono, su circa un centimetro e mezzo. Un anello
+mostra lo sterzo che l'auto riceve davvero e una tacca dov'è il dritto; alzando
+il pollice le ruote si raddrizzano da sole; trascinando oltre, o in una sbandata,
+c'è lo sterzo per il controsterzo. **SENSIBILITÀ STERZO** (bassa, media, alta) è
+nel menu di pausa, con trascina / inclina e il lato dei pedali, e in *Guida e
+aiuti*.
 
 Il volante il browser lo vede come joypad: lo sterzo di solito funziona (asse 0),
 i pedali variano per marca. Niente force feedback nel browser.
@@ -427,6 +435,7 @@ src/
   opponents.ts difficulty.ts slipstream.ts   il gruppo in gara: avversari IA e i loro livelli, posizioni, scia
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
   input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione
+  touchSteer.ts steerSense.ts   dal pollice (o dall'inclinazione) allo sterzo, secondo la velocità dell'auto; la sensibilità
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   motore, gomme e vento sintetizzati
   rivalSound.ts rivalAudio.ts cues.ts   motori degli avversari (distanza, lato, Doppler), segnali degli eventi
   music.ts            musica composta mentre suona

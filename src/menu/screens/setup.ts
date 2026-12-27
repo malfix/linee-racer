@@ -9,6 +9,7 @@ import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
 import { QUALITY_CHOICES, QUALITY_LABEL } from '../../render/quality';
 import type { NavItem } from '../nav';
+import { loadSense, nextSense, saveSense } from '../../steerSense';
 import { sanitizeSetup } from '../safe';
 import { cueVolume, menuCues, menuMusic } from '../menuAudio';
 import { SECTIONS } from './settings';
@@ -68,6 +69,10 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
     { label: 'CURVA STICK', group: 'guida', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,
       step: (d) => (s.stickExp = cycle([1.0, 1.4, 1.8, 2.2], s.stickExp, d)),
       help: 'Joypad: valori alti = centro meno sensibile per correzioni fini, a fondo sterza comunque tutto.' },
+    // the on-screen steering, on a device that has a screen to touch (kept apart from the setup: the pause menu changes it too)
+    ...(matchMedia('(any-pointer: coarse)').matches || document.body.classList.contains('touch-mode') ? [{ label: 'SENSIBILITÀ STERZO', group: 'guida' as const, value: () => loadSense().toUpperCase(),
+      step: (d: number) => saveSense(nextSense(loadSense(), d)),
+      help: 'Sullo schermo, trascinando o inclinando. Bassa: più corsa del pollice e più precisione. Alta: basta poco, ma si sbaglia di più. In ogni caso la corsa segue la velocità: da fermo a tutto sterzo, forte a quello che le gomme reggono.' }] : []),
     { label: 'CAMERA', group: 'grafica', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
       step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),
       help: 'Inquadratura iniziale. In gara si cambia con C (tastiera) o Y (joypad).' },
