@@ -64,7 +64,7 @@ export const CITROEN_DS: Recipe = {
   heightOf: /^Object_10\//,
   tyres: /^Object_(162|169|188|191)\//,
   shells: [],
-  bodyTriangles: 480,
+  bodyTriangles: 488, // eight fewer and the outline of the roof broke into dashes from the side and from the chase camera
   tidy: 0.003,
   fill: { side: 0.03, front: 0.04, rear: 0.04, top: 0.03 },
   plugs: [

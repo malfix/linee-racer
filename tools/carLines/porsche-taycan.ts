@@ -1,5 +1,5 @@
 import type { HandMade } from './build';
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -56,7 +56,8 @@ export const TAYCAN: Recipe = {
   bodyTriangles: 305,
   // the roof is almost flat, and seen from behind its outline broke: domed by 3 cm in the middle
   // the underside steps up by 3.4 cm from half way along the rear door: level, or the sill was drawn twice there
-  shape: ([x, y, z]) => [x, y - (y < 0.215 && z < -0.47 && z > -1.05 ? 0.034 : 0) + 0.03 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z],
+  // the roof rounder by 1 cm: its outline broke into dashes
+  shape: crowned({ from: 1.31, side: 0.6, at: -0.45, half: 0.52 }, { down: 0.01 }, ([x, y, z]) => [x, y - (y < 0.215 && z < -0.47 && z > -1.05 ? 0.034 : 0) + 0.03 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z]),
   fill: { side: 0.06, front: 0.09, rear: 0.09, top: 0.05 },
   over: 0.01,
   tidy: 0.003,

@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -67,14 +67,15 @@ export const PONTIAC_GTO: Recipe = {
   },
   byPart: true,
   turned: -37.96,
-  shape: rounded,
+  // the roof rounder by 3 cm: its outline broke into dashes
+  shape: crowned({ from: 1.27, side: 0.64, at: -0.22, half: 0.76 }, { up: 0.03 }, rounded),
   after: onArch,
   // kept: body, bumpers, lamps, grilles, glass and its frames; the rest is wheels, wipers, badges, lettering, handles, mirror, aerial and exhausts
   discard: /^(?!lid$|Object_(4|7|16|19|25|31|37|40|43|52|70|73|79|88|91|115|136|139|142|145|148|151|157|160|163|166|169|172|175|178|184|259|262)\/)/,
   widthOf: /carpaint/,
   tyres: /tires/,
   shells: [],
-  bodyTriangles: 360,
+  bodyTriangles: 372,
   tidy: 0.003,
   over: 0.01,
   fill: { side: 0.05, front: 0.12, rear: 0.1, top: 0.05 },

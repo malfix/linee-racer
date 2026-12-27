@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -56,7 +56,8 @@ export const CHIRON: Recipe = {
   turned: 90,
   split: [{ of: /^Door-/, lo: [0.94, 0.8, 0.5], hi: [1.2, 1, 0.85], as: 'mirrors' }],
   patch: [...MIRROR, ...LID],
-  shape: settled,
+  // the roof rounder by 2 cm: its outline broke into dashes
+  shape: crowned({ from: 1.11, side: 0.68, at: -0.18, half: 0.7 }, { up: 0.02 }, settled),
   discard: /^(Interior|Wheel|Brake|Steering|Engine|Tail-light)|^mirrors$/,
   widthOf: /^Body\/Body$/,
   heightOf: /^(Body|Windshields)\//,

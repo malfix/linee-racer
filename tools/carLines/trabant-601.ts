@@ -1,5 +1,5 @@
 import type { HandMade } from './build';
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -57,7 +57,8 @@ export const TRABANT_601: Recipe = {
   turned: 'quarter',
   loose: true,
   // the roof, nearly flat, is domed by 1 cm: its far edge broke from the rear three-quarters
-  shape: ([x, y, z]) => [x, y + 0.01 * Math.max(0, Math.min(1, (y - 1.38) / 0.03)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.25) / 0.7) ** 2), z],
+  // the roof rounder by 2 cm: its outline broke into dashes
+  shape: crowned({ from: 1.35, side: 0.47, at: -0.41, half: 0.76 }, { down: 0.02 }, ([x, y, z]) => [x, y + 0.01 * Math.max(0, Math.min(1, (y - 1.38) / 0.03)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.25) / 0.7) ** 2), z]),
   fromRight: true,
   split: [
     // door handles, wipers

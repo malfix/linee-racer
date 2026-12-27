@@ -242,7 +242,7 @@ export function jaguarEType(): CarDrawing {
 
   // ---- tail: slim lamps over the blades, the hollow of the number plate, the two exhausts side by side
   const slim: P[] = [[0.4, 0.613], [0.385, 0.643], [0.4, 0.668], [0.5, 0.672], [0.6, 0.66], [0.655, 0.642], [0.63, 0.617]];
-  line(face(-1, slim, 0.022), 1, 'chrome', true);
+  // (the lamp draws its own edge, in red: a line of the car on it took the red away)
   line([[0, 0.62, -2.392], [0.35, 0.62, -2.362], [0.36, 0.49, -2.352], [0, 0.49, -2.392]], 2);
   line(oval(0.05, 0.335, 0.032, 0.032, 8).map(([x, y]): V3 => [x, y, -2.33]), 1, 'chrome', true);
   line([[0.082, 0.335, -2.33], [0.082, 0.31, -1.95]], 2, 'chrome');

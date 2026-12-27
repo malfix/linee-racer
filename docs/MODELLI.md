@@ -505,6 +505,25 @@ arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferi
 piatti, e poche facce grandi tengono interi i bordi. Il modello è l'HMMWV militare; dalle fotografie della Slant Back civile vengono
 porte lisce, finestrini nella coda, fari tondi accanto alla griglia, specchietti e paraurti. Il fungo della presa d'aria, solo a destra, non c'è.
 
+## Il contorno intero, e i fanali rossi
+
+`node tools/carGaps.mjs [auto,auto]` disegna ogni auto come in gara e la guarda di lato, da dietro, di tre quarti, da davanti
+e dalla camera di inseguimento, da vicino e da lontano: per ogni pixel del bordo cerca una linea che lo segua. Scrive la parte di contorno che manca
+(in %, e dopo la barra solo quella rivolta al cielo), le auto peggiori in cima. `--shots <cartella>` salva le immagini
+(quelle con `-1` sono come le misura, senza sfumatura), `--lines <cartella>` misura altri disegni, per il confronto prima e dopo.
+
+Le cause trovate, e le cure:
+
+- una superficie quasi piatta che fugge dallo sguardo (un tetto, un cofano, la lama di un'ala) copre a tratti la linea del suo bordo lontano:
+  la si bomba di 1-3 cm (`shape`; `crowned` di `fromModel.ts` lo fa dopo la forma della ricetta, alzando il centro o abbassando i bordi: tredici auto,
+  a volte oltre alla cupola che avevano già), le si dà una curva in più (`corvette-c8-z06.ts`), o si alza la linea di un centimetro (`land-rover-defender-90.ts`);
+- due superfici che si toccano senza avere gli stessi punti: il contorno si disegna solo sugli spigoli con una faccia per parte, e lì manca.
+  Nei disegni a mano `zip` (`tools/carLines/build.ts`) cuce due file di punti diversi (`mitsubishi-evo6-tme.ts`, `tesla-model-s-plaid.ts`: da dietro non avevano i fianchi);
+- qualche volta basta un numero di triangoli diverso (`bodyTriangles`): lo spigolo del tetto cade altrove.
+
+Un fanale posteriore disegna da solo il suo contorno, in rosso. Una linea dell'auto posata sullo stesso bordo lo copre, e il fanale
+diventa bianco o grigio: `tests/tailLamps.test.ts` lo controlla su tutte le auto. La cornice, se serve, sta staccata dalla lente.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
@@ -515,5 +534,6 @@ L'auto deve già esserci ([AUTO.md](AUTO.md)).
 3. Se viene da un modello altrui: licenza che permetta opere derivate, `credit`
    nella ricetta e la voce in `LICENSE.md`. La schermata CREDITI e la scheda
    dell'auto lo leggono dal file del disegno.
-4. `npm run cars:docs`. Il disegno si scarica solo con la sua auto: non c'è altro
+4. `node tools/carGaps.mjs <id>`, per vedere se il contorno è intero (qui sotto).
+5. `npm run cars:docs`. Il disegno si scarica solo con la sua auto: non c'è altro
    da registrare.

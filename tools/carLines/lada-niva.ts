@@ -1,5 +1,5 @@
 import type { HandMade } from './build';
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import { Panels } from './land-rover-defender-90';
 import type { V3 } from './views';
 
@@ -73,9 +73,10 @@ export const NIVA: Recipe = {
   // the lips of the arches stand 3 cm out of a flat flank: at this size the step is only stray outlines, so it is half as high
   // and the roof is almost flat between the pillars, where few triangles break its outline: domed by 3 cm
   // the body ends behind the rear bumper, not under it
-  shape: ([x, y, z]) => [
+  // the roof rounder by 3 cm: its outline broke into dashes
+  shape: crowned({ from: 1.57, side: 0.63, at: -0.59, half: 0.83 }, { down: 0.03 }, ([x, y, z]) => [
     y < 0.95 && Math.abs(x) > 0.805 ? Math.sign(x) * (0.805 + (Math.abs(x) - 0.805) * 0.4) : x,
-    (z < -1.72 ? Math.max(y, 0.52) : y) + 0.03 * Math.max(0, Math.min(1, (y - 1.52) / 0.08)) * Math.max(0, 1 - (x / 0.66) ** 2) * Math.max(0, 1 - ((z + 0.6) / 1) ** 2), z],
+    (z < -1.72 ? Math.max(y, 0.52) : y) + 0.03 * Math.max(0, Math.min(1, (y - 1.52) / 0.08)) * Math.max(0, 1 - (x / 0.66) ** 2) * Math.max(0, 1 - ((z + 0.6) / 1) ** 2), z]),
   shells: [],
   bodyTriangles: 470,
   fill: { side: 0.03, front: 0.05, rear: 0.05, top: 0.03 },

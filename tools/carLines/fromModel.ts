@@ -206,6 +206,20 @@ export function mirrored(s: Soup): Soup {
   return { ...s, pos };
 }
 
+/** a roof to round: from what height it begins, how far it goes to the side, its middle along the car, half its length (m) */
+export interface Roof { from: number; side: number; at: number; half: number }
+
+/**
+ * After the shape of a recipe, a roof a little rounder: the middle up by `up`
+ * or the rails down by `down` (m; then the height stays). On a flat roof the
+ * far edge is hidden by pieces by the face next to it, and looks dashed.
+ */
+export const crowned = (roof: Roof, { up = 0, down = 0 }: { up?: number; down?: number }, shape: (p: V3) => V3 = (p) => p) => (p: V3): V3 => {
+  const [x, y, z] = shape(p);
+  const f = Math.max(0, 1 - (x / roof.side) ** 2) * Math.max(0, 1 - ((z - roof.at) / roof.half) ** 2);
+  return [x, y + (up * f - down * (1 - f)) * Math.max(0, Math.min(1, (y - roof.from) / 0.05)), z];
+};
+
 /** the model with its shape corrected by the recipe */
 export function reshaped(s: Soup, shape: (p: V3) => V3): Soup {
   const pos = new Float32Array(s.pos.length);

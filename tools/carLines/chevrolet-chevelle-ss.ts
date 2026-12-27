@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -82,7 +82,8 @@ export const CHEVELLE_SS: Recipe = {
     licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
   },
   byPart: true,
-  shape: (p) => domed(flush(lowBonnet(rounded(p)))),
+  // the roof rounder by 3 cm: its outline broke into dashes
+  shape: crowned({ from: 1.27, side: 0.66, at: -0.48, half: 0.74 }, { up: 0.03 }, (p) => domed(flush(lowBonnet(rounded(p))))),
   after: onArch,
   // the mirror, which the car has on the driver's side alone, and the handles
   split: [

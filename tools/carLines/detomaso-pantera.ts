@@ -208,7 +208,8 @@ export function detomasoPantera(): CarDrawing {
   const BACK = TAIL - 0.01;
   const lens: V3[] = [[0.42, 0.728, BACK], [0.735, 0.725, BACK + 0.004], [0.742, 0.622, BACK + 0.004], [0.42, 0.62, BACK]];
   const cell = (a: number, b: number): V3[] => [lens[0], lens[1], lens[2], lens[3]].map((_, i): V3 => { const t = i === 1 || i === 2 ? b : a, u = i < 2 ? 0 : 1; return [mix(mix(lens[0][0], lens[1][0], t), mix(lens[3][0], lens[2][0], t), u), mix(mix(lens[0][1], lens[1][1], t), mix(lens[3][1], lens[2][1], t), u), mix(lens[0][2], lens[1][2], t)]; });
-  draw(lens, 1, 'chrome', true);
+  // the frame is drawn round the clear part alone: round the whole of it, it took the red away from the lamp
+  draw(cell(0, 0.23), 1, 'chrome', true);
   // two pairs of pipes
   for (const x of [0.4, 0.5]) {
     const mouth = circle(x, 0.44, -2.055, 0.04, 10), root = circle(x, 0.4, -1.8, 0.04, 10);
@@ -232,7 +233,7 @@ export function detomasoPantera(): CarDrawing {
     lamps: {
       // the pop-up lamps are shut: the light is in the lamps under the bumper
       head: [lamp.map(([x, y, z]): V3 => [mix(x, 0.565, 0.1), mix(y, 0.4, 0.1), z + 0.004])],
-      tail: [cell(0.27, 0.97)],
+      tail: [cell(0.27, 1)],
       reverse: [cell(0.03, 0.22)],
       beam: [0.45, 2.1],
     },

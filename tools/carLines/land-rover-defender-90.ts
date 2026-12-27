@@ -130,7 +130,8 @@ export function defender90(): CarDrawing {
   draw(R3, 1, 'second');
   draw(R4, 2, 'second');
   draw(R5, 1, 'second');
-  draw([[0, 1.892, 0.18], R5[2], R4[2], R3[2]], 1, 'second');
+  // a little proud: from the chase camera the roof falls away along the view, and hid this edge by pieces
+  draw([[0, 1.904, 0.18], [R5[2][0], 1.904, 0.18], R4[2], R3[2]], 1, 'second');
   draw([[0, 1.963, TAIL], R5[0], R4[0], R3[0]], 1, 'second');
   // the alpine windows
   const cant = (k: number, z: number): V3 => [0.678 - 0.091 * k + 0.003, 1.87 + 0.093 * k + 0.003, z];

@@ -1,5 +1,5 @@
 import type { Rank, Tone } from '../../src/render/lineModel';
-import { HandMade, type P2 } from './build';
+import { HandMade, zip, type P2 } from './build';
 import type { CarDrawing } from './encode';
 import { joined, touch } from './ferrari-f40';
 import type { Mesh } from './hull';
@@ -111,7 +111,8 @@ export function teslaModelSPlaid(): CarDrawing {
   ];
   const tail = joined(TAIL);
   c.shell(tail, 'body');
-  c.shell(joined([rows[rows.length - 1].map((p): V3 => [...p]), [TAIL[1][4], TAIL[2][4], TAIL[4][4], TAIL[6][4]]]), 'body');
+  // the corner has every point of the tail: the outline from behind runs down it
+  c.shell(zip(rows[rows.length - 1], TAIL.slice(1).map((q) => q[4])), 'body');
   c.shell(joined([[TOP[9][4], EDGE(-END), rows[rows.length - 1][0]], [TOP[10][4], TAIL[1][4], TAIL[1][4]]]), 'body');
   const behind = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): V3[] => {
     // seen from behind: the surface turned round
@@ -192,6 +193,8 @@ export function teslaModelSPlaid(): CarDrawing {
 
   // ---- lamps, the bar from one to the other, the shut line of the lid, the bumper
   const lens = behind([[0.41, 0.872], [0.44, 0.803], [0.62, 0.788], [0.84, 0.79], [0.93, 0.838], [0.9, 0.865], [0.79, 0.925], [0.6, 0.905]], 1, 'glass', true);
+  // the lamp draws its own edge, in red: a line of the glass on it took the red away
+  c.lines.pop();
   behind([[0.41, 0.86], [0, 0.868]], 1, 'trim');
   behind([[0.42, 0.825], [0, 0.832]], 1, 'trim');
   behind([[0.74, 0.918], [0.735, 0.788], [0.7, 0.66], [0.6, 0.62], [0, 0.605]], 1);

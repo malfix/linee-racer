@@ -231,6 +231,8 @@ export function ferrariF40(): CarDrawing {
   draw(moved(outer, WIDE - 0.004), 2);
   draw(moved([rear[3], rear[0]], WIDE - 0.004), 1);
   c.foil([0, 0.83].map((x) => ({ x, le: [-1.8, 1.095] as P2, te: [-2.07, 1.095] as P2, thick: 0.03 })), 1, 'body');
+  // from behind the far edge lies just under the crest of the blade: its line stands on the crest
+  draw([[0, 1.108, -1.85], [0.83, 1.108, -1.85]], 1);
 
   // ---- mirrors
   const glass: V3[] = [[0.835, 0.8, 0.52], [0.985, 0.805, 0.5], [0.99, 0.905, 0.5], [0.85, 0.91, 0.52]];
