@@ -11,6 +11,12 @@ import type { CarParams } from '../physics/car';
  * lifted when, and only when, its springs carry nothing: the inner one of an
  * axle in a bend, a light axle, all four over a crest.
  *
+ * It never hangs lower than its travel. There the drawing knows better than
+ * the physics, which has no end of travel: a wheel too far down to reach the
+ * road is in the air, even while the physics still lets it push. Nor does the
+ * anti-roll bar hold a wheel down by a road that the other end of it does not
+ * touch: it ties the two wheels, not the road under them.
+ *
  * Read from the attitude of the body and the height of the road under the
  * wheels alone, no history: the live car, a rival, a ghost and a replay (an
  * old one too: it holds both) are drawn by the same rule.
@@ -19,32 +25,32 @@ import type { CarParams } from '../physics/car';
  * for some hundredths of a second (tools/wheelLift.gen.test.ts measures it).
  */
 
-/** a wheel off the ground settles at the end of its travel as it rises, over about this much (m) */
-const SETTLE = 0.05;
-
 /** what a wheel carries at rest (N), as in the physics */
 function restLoad(p: CarParams, front: boolean): number {
   return (p.mass * 9.81 * (front ? p.b : p.a)) / (2 * (p.a + p.b)) + (p.suction * (front ? p.suctionFront : 1 - p.suctionFront)) / 2;
 }
 
 /**
- * How far off the road each wheel is (m, 0 = it stands on it), into `out`.
- * `comp`: how much nearer the body than at rest the road is under each wheel
- * (m, as Wheel.comp), in the order of the physics: FL, FR, RL, RR.
+ * How far off the road the two wheels of an axle are (m, 0 = it stands on it),
+ * into `out` at `i` and `i + 1`. `comp`, at the same places: how much nearer
+ * the body than at rest the road is under each (m, as Wheel.comp), left first.
  * `droop`: how far down the suspension lets a wheel go (m, CarSize.droop).
  */
+export function axleGaps(p: CarParams, front: boolean, droop: number, comp: ArrayLike<number>, out: number[], i = 0): void {
+  const k = front ? p.springFront : p.springRear, bar = front ? p.arbFront : p.arbRear, rest = restLoad(p, front);
+  // as low as a wheel goes: the end of its travel, or where its spring has nothing left to push with
+  const end = -Math.min(droop, rest / k);
+  const hi = comp[i] >= comp[i + 1] ? i : i + 1, lo = hi === i ? i + 1 : i;
+  // the wheel under which the road is higher has only that end; the other is also pulled up after it by the bar
+  const up = Math.max(comp[hi], end);
+  out[hi] = up - comp[hi];
+  out[lo] = Math.max(comp[lo], end, (bar * up - rest) / (k + bar)) - comp[lo];
+}
+
+/** axleGaps of the four wheels of a car, in the order of the physics: FL, FR, RL, RR */
 export function wheelGaps(p: CarParams, droop: number, comp: ArrayLike<number>, out: number[]): number[] {
-  for (let i = 0; i < 4; i++) {
-    const front = i < 2;
-    const k = front ? p.springFront : p.springRear, bar = front ? p.arbFront : p.arbRear;
-    const rest = restLoad(p, front), c = comp[i];
-    const push = rest + k * c + bar * (c - comp[i ^ 1]);
-    if (!(push < 0)) { out[i] = 0; continue; }
-    const gap = -push / (k + bar);
-    // how far down it hangs there; both wheels of the axle in the air, the bar lets go and the springs or the end of the travel hold them
-    const down = -c - gap, end = Math.min(droop, rest / k);
-    out[i] = down > end ? -c - end - (down - end) * Math.exp(-gap / SETTLE) : gap;
-  }
+  axleGaps(p, true, droop, comp, out, 0);
+  axleGaps(p, false, droop, comp, out, 2);
   return out;
 }
 

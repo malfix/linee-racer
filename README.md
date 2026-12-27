@@ -276,6 +276,11 @@ black asphalt: by day it is the faint grey ribs of a tread, at night a darker
 streak in the pool of the headlights, in the rain a dull streak in the sheen.
 The marks are a picture only: the grip is the same with or without them.
 
+**The wheels hang from the car.** A wheel whose springs push nothing onto the
+road leaves it with the body, once it is at the end of its travel: all four over
+a crest, the inner one on a kerb or in a hard bend. While it is up a grey outline
+on the road under it, the shadow of the car, shows from behind how high it is.
+
 ## Cars
 
 <!--n:cars-->107<!--/--> legendary real cars in 6 categories (Formula and racing, hypercars, sports,

@@ -4,6 +4,7 @@ import { Car } from '../src/physics/car';
 import { createGhostViews } from '../src/race/ghostViews';
 import { CARS, carById } from '../src/realCars/catalogue';
 import { CarModel } from '../src/render/carModel';
+import { CarShadows } from '../src/render/carShadow';
 import type { Particles } from '../src/render/particles';
 import { Spray } from '../src/render/spray';
 import { TyreMarks } from '../src/render/tyreMarks';
@@ -46,14 +47,59 @@ describe('where a wheel hangs', () => {
   it('it is off the road when its springs carry nothing, and only then', () => {
     for (const { params: p, size } of CARS) {
       const out = [0, 0, 0, 0], rest = (p.mass * 9.81 * p.b) / (2 * (p.a + p.b)) + (p.suction * p.suctionFront) / 2;
-      let wrong = 0;
+      const end = Math.min(size.droop, rest / p.springFront);
+      let wrong = 0, low = 0;
       for (let l = -0.5; l <= 0.2; l += 0.01) for (const r of [-0.3, -0.1, 0, 0.05, 0.15]) {
+        const road = [l, r];
         wheelGaps(p, size.droop, [l, r, 0, 0], out);
-        const load = rest + p.springFront * l + p.arbFront * (l - r);
-        if (out[0] > 0 !== load < 0) wrong++;
+        // what the spring and the bar push the two wheels down with, where they are drawn
+        const at = road.map((c, i) => c + out[i]);
+        const push = at.map((c, i) => rest + p.springFront * c + p.arbFront * (c - at[1 - i]));
+        for (const i of [0, 1]) {
+          // on the road: pushed onto it. Off it: held up by nothing but its springs, or at the end of its travel with something left to push
+          if (out[i] === 0 ? push[i] < -1e-6 : push[i] < -1e-6 || (push[i] > 1e-6 && at[i] > -end + 1e-9)) wrong++;
+          if (out[i] > 0 && at[i] < -end - 1e-9) low++;
+        }
+        // with the other wheel on the road this is the load of the physics, sign for sign
+        if (r >= 0 && l > -end && out[0] > 1e-9 !== rest + p.springFront * l + p.arbFront * (l - r) < -1e-6) wrong++;
       }
-      expect(wrong).toBe(0);
+      expect([wrong, low]).toEqual([0, 0]);
     }
+  });
+
+  it.each(['audi-r18', 'ferrari-f2004', 'vw-golf-gti-mk1', 'mini-cooper-s', 'ferrari-f40', 'porsche-911-gt3-rs', 'citroen-2cv', 'mercedes-g63-6x6'])('%s thrown up on one side: no wheel in the air hangs below its travel, nor jumps', (id) => {
+    const entry = carById(id), p = entry.params, car = new Car(p);
+    // a ramp under the left wheels alone: it flies rolled over to the right
+    car.ground = (x, z) => (x > 0 && z > 10 && z < 18 ? 0.08 * (z - 10) : 0);
+    car.reset(0, 0, 0);
+    car.setSpeed(25);
+    car.gear = 3;
+    const m = new CarModel(car, entry.size), was = [0, 0, 0, 0], had = [0, 0, 0, 0];
+    let below = 0, jumped = 0, flown = 0, sunk = 0;
+    for (let f = 0; f < 250; f++) {
+      for (let k = 0; k < 8; k++) car.step(DT, coast);
+      m.update(car);
+      if (Math.abs(car.roll) > 0.02 && car.wheels.some((w, i) => w.Fz === 0 && m.gap(i) > 0.02)) flown++;
+      car.wheels.forEach((w, i) => {
+        const l = p.a + p.b, share = w.front ? p.suctionFront : 1 - p.suctionFront;
+        const rest = (p.mass * 9.81 * (w.front ? p.b : p.a)) / (2 * l) + (p.suction * share) / 2;
+        const end = Math.min(entry.size.droop, rest / (w.front ? p.springFront : p.springRear));
+        const height = w.ground - (car.bodyY + car.pitch * w.x + car.roll * w.y);
+        if (m.gap(i) > 0) below = Math.max(below, -end - (height + m.gap(i)));
+        sunk = Math.min(sunk, m.gap(i));
+        // the gap moves no faster than body and road do under the two wheels of the axle
+        const moved = Math.abs(height - had[i]);
+        const other = i ^ 1, mate = car.wheels[other];
+        const pair = mate.ground - (car.bodyY + car.pitch * mate.x + car.roll * mate.y);
+        jumped = Math.max(jumped, Math.abs(m.gap(i) - was[i]) - moved - Math.abs(pair - had[other]));
+        was[i] = m.gap(i);
+      });
+      car.wheels.forEach((w, i) => { had[i] = w.ground - (car.bodyY + car.pitch * w.x + car.roll * w.y); });
+    }
+    expect(flown).toBeGreaterThan(3);
+    expect(below).toBeLessThan(1e-9);
+    expect(jumped).toBeLessThan(1e-3);
+    expect(sunk).toBe(0);
   });
 
   it('it follows the body without a jump, and high enough it hangs at the end of its travel', () => {
@@ -119,20 +165,92 @@ describe('a car that jumps', () => {
     expect(m.groundY).toBe(0);
   });
 
-  it('it strikes sparks where its floor comes down on the road, and none at rest or rolling', () => {
+  it('it strikes sparks where its floor comes down on the road, and none at rest, rolling or on the grass', () => {
     const sparks: number[] = [];
     const particles = new Proxy({}, { get: (_t, k) => (k === 'sparksAt' ? (...a: number[]) => { sparks.push(a[5]); } : () => undefined) }) as Particles;
     const traces = new TyreTraces(new TyreMarks(), particles);
-    let flown = false, early = 0;
-    jump('ferrari-f2004', (car, m) => {
+    let flown = false, early = 0, onGrass = true;
+    const land = (car: Car, m: CarModel): void => {
+      if (onGrass) for (const w of car.wheels) w.surfMu = 0.4;
       flown ||= car.wheels.every((w) => w.Fz === 0);
       traces.car(0, car, 1 / 60, true, 0.045); // the floor of a Formula 1 car
       expect(m.floor).toBeGreaterThan(0);
       if (!flown && car.z < 9) early += sparks.length;
-    });
+    };
+    jump('ferrari-f2004', land);
+    expect(sparks).toHaveLength(0);
+    onGrass = flown = false;
+    traces.moved();
+    jump('ferrari-f2004', land);
     expect(early).toBe(0);
     expect(sparks.length).toBeGreaterThan(0);
     expect(Math.max(...sparks)).toBeGreaterThan(1);
+  });
+});
+
+describe('the shadow it drops on the road, seen from behind the car', () => {
+  /** the lines drawn: ends (world) and how bright */
+  const drawn = (m: CarModel): { x: number; y: number; z: number; ink: number }[] => {
+    const s = new CarShadows();
+    s.begin();
+    m.castShadow(s);
+    s.end();
+    if (!s.lines.visible) return [];
+    const { position: p, color: c } = s.lines.geometry.attributes;
+    return Array.from({ length: s.lines.geometry.drawRange.count }, (_, i) => ({ x: p.getX(i), y: p.getY(i), z: p.getZ(i), ink: c.getX(i) }));
+  };
+
+  it('none on its four wheels; in the air it stays on the road under the car, at every heading', () => {
+    for (const { id, params, size } of CARS) {
+      const car = new Car(params), m = new CarModel(car, size);
+      car.reset(40, -30, 2);
+      m.update(car);
+      expect(drawn(m), id).toHaveLength(0);
+      car.bodyY = 0.5;
+      m.update(car);
+      const lines = drawn(m);
+      expect(lines.length, id).toBeGreaterThan(40);
+      for (const p of lines) {
+        expect(p.y).toBeCloseTo(0.03, 6);
+        expect(p.ink).toBeGreaterThan(0.3);
+        const fwd = Math.sin(2) * (p.x - 40) + Math.cos(2) * (p.z + 30);
+        expect(Math.hypot(p.x - 40, p.z + 30)).toBeLessThan(size.length);
+        expect(fwd).toBeLessThan(size.length * 0.7);
+      }
+    }
+  });
+
+  it('only by the wheel that is up, brighter the higher it is', () => {
+    const entry = carById('mercedes-g63-6x6'), car = new Car(entry.params), m = new CarModel(car, entry.size);
+    car.reset(0, 0, 0);
+    const lit = [0.115, 0.13].map((roll) => {
+      car.bodyY = 0.04; car.roll = roll;
+      m.update(car);
+      expect(m.gap(1)).toBe(0);
+      expect(m.gap(0)).toBeGreaterThan(0.01);
+      const lines = drawn(m);
+      for (const p of lines) if (p.x < -entry.size.track / 2) expect(p.ink).toBe(0); // the right side, whose wheels stand
+      return Math.max(...lines.map((p) => p.ink));
+    });
+    expect(lit[0]).toBeGreaterThan(0);
+    expect(lit[1]).toBeGreaterThan(lit[0]);
+  });
+
+  it('eight cars in the air at once have one each; a ghost has none, nor the car the camera sits in', () => {
+    const s = new CarShadows();
+    const entry = carById('mercedes-g63-6x6'), car = new Car(entry.params);
+    car.bodyY = 0.5;
+    const cars = Array.from({ length: 8 }, () => { const m = new CarModel(car, entry.size); m.update(car); return m; });
+    const one = drawn(cars[0]).length;
+    s.begin();
+    for (const m of cars) m.castShadow(s);
+    s.end();
+    expect(s.lines.geometry.drawRange.count).toBe(8 * one);
+    cars[0].setShellVisible(false);
+    expect(drawn(cars[0])).toHaveLength(0);
+    const ghost = new CarModel(car, entry.size).makeGhost();
+    ghost.update(car);
+    expect(drawn(ghost)).toHaveLength(0);
   });
 });
 

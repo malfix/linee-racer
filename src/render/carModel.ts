@@ -5,12 +5,13 @@ import type { Car } from '../physics/car';
 import { bodyOffset, type CarSize } from '../realCars/size';
 import { bonnetSeat, clipSegments, clipSurface, type BonnetSeat } from './bonnetView';
 import { CarLamps } from './carLights';
+import { shadowShape, type CarShadows, type ShadowShape } from './carShadow';
 import { lineBody, lineWheel, type LineBody } from './lineCar';
 import type { LineModel } from './lineModel';
 import { mirrored, REFLECTIONS } from './nightLight';
 import { SilhouetteMesh } from './silhouette';
 import { STAND_IN, standIn } from './standIn';
-import { wheelComps, wheelGaps } from './wheelHang';
+import { axleGaps, wheelComps, wheelGaps } from './wheelHang';
 
 /**
  * A car in the race: its line drawing (src/render/lineModel.ts) placed on the
@@ -55,8 +56,12 @@ export class CarModel {
   private tyreWalls: THREE.LineSegments[] = [];
   /** radius and width of each of them */
   private readonly tyres: [r: number, width: number][] = [];
-  /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1) */
+  /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1); left and right in turn */
   private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; x: number; z: number; along: number; like: number }[] = [];
+  /** of the two wheels of such an axle: the road under them, how near the body it is, how far off it they are */
+  private readonly pair = { level: [0, 0], comp: [0, 0], gap: [0, 0] };
+  /** what it drops on the road under it when its wheels are in the air (src/render/carShadow.ts) */
+  private readonly shadow: ShadowShape;
   /** height of the road under the four wheels, and how far off it each of them is (reused: no allocation while driving) */
   private readonly level = [0, 0, 0, 0];
   private readonly gaps = [0, 0, 0, 0];
@@ -153,6 +158,7 @@ export class CarModel {
       this.pivots.push(pivot);
       this.radii.push(r);
     }
+    this.shadow = shadowShape(size, car.p.a, -car.p.b);
     // visual-only axles (6x6), on the ground at rest
     for (const u of size.rears ?? []) for (const side of [1, -1]) {
       const like = car.wheels.findIndex((w) => !w.front && Math.sign(w.y) === side);
@@ -373,20 +379,36 @@ export class CarModel {
    * of the road, the lean of the body, or something in between.
    */
   private hang(y: number, pitch: number, roll: number, turn: THREE.Quaternion, gaps: number[], count: 2 | 4): void {
-    const { car, road, level, hub } = this;
-    wheelGaps(car.p, this.size.droop, wheelComps(car.wheels, y, pitch, roll, level, this.comps), gaps);
-    const stand = (pivot: THREE.Object3D, r: number, x: number, z: number, ground: number, gap: number, lean: number): void => {
-      hub.set(x, r, z).applyQuaternion(turn);
-      // over the point of the road it is above, not quite the one the physics reads: a car on a slope is shorter seen from above
-      pivot.position.set(hub.x, ground + gap + r + road.fwd * (hub.z - z) + road.left * (hub.x - x), hub.z);
-      pivot.rotation.set(-Math.atan(pitch), pivot.rotation.y, lean, 'XZY');
-    };
-    const leans = (i: number): number => Math.atan((level[i] + gaps[i] - level[i + 1] - gaps[i + 1]) / car.p.trackWidth);
-    const front = leans(0), rear = leans(2);
-    for (let i = 0; i < count; i++) stand(this.pivots[i], this.radii[i], car.wheels[i].y, car.wheels[i].x, level[i], gaps[i], i < 2 ? front : rear);
+    const { car, level, pair } = this, droop = this.size.droop, track = car.p.trackWidth;
+    wheelGaps(car.p, droop, wheelComps(car.wheels, y, pitch, roll, level, this.comps), gaps);
+    for (let i = 0; i < count; i++) {
+      const l = i & 2, w = car.wheels[i];
+      const lean = Math.atan((level[l] + gaps[l] - level[l + 1] - gaps[l + 1]) / track);
+      this.stand(this.pivots[i], this.radii[i], w.y, w.x, level[i] + gaps[i], pitch, lean, turn);
+    }
     if (count < 4) return;
-    // over the line of the road from the front wheel of its side to the physics' rear one, and as far off it as that one
-    for (const e of this.extra) stand(e.pivot, e.r, e.x, e.z, level[e.like] + (level[e.like - 2] - level[e.like]) * e.along, gaps[e.like], rear);
+    // an axle of the drawing alone hangs by itself, as the rear one of the physics would there, over the line of the road from that one to the front
+    for (let k = 0; k < this.extra.length; k += 2) {
+      for (let j = 0; j < 2; j++) {
+        const e = this.extra[k + j];
+        pair.level[j] = level[e.like] + (level[e.like - 2] - level[e.like]) * e.along;
+        pair.comp[j] = pair.level[j] - (y + pitch * e.z + roll * e.x);
+      }
+      axleGaps(car.p, false, droop, pair.comp, pair.gap);
+      const lean = Math.atan((pair.level[0] + pair.gap[0] - pair.level[1] - pair.gap[1]) / track);
+      for (let j = 0; j < 2; j++) {
+        const e = this.extra[k + j];
+        this.stand(e.pivot, e.r, e.x, e.z, pair.level[j] + pair.gap[j], pitch, lean, turn);
+      }
+    }
+  }
+
+  /** put a wheel of radius `r` with its foot at height `foot`, under the place (x, z) of a body turned by `turn` */
+  private stand(pivot: THREE.Object3D, r: number, x: number, z: number, foot: number, pitch: number, lean: number, turn: THREE.Quaternion): void {
+    const hub = this.hub.set(x, r, z).applyQuaternion(turn);
+    // over the point of the road it is above, not quite the one the physics reads: a car on a slope is shorter seen from above
+    pivot.position.set(hub.x, foot + r + this.road.fwd * (hub.z - z) + this.road.left * (hub.x - x), hub.z);
+    pivot.rotation.set(-Math.atan(pitch), pivot.rotation.y, lean, 'XZY');
   }
 
   /**
@@ -448,6 +470,11 @@ export class CarModel {
     // and the wheels beside it hang from the nose that is shown
     if (this.frontVisible && this.size.openWheel) this.hang(car.bodyY, pitch, roll, this.lean.turn, this.noseGaps, 2);
     for (const e of this.extra) e.spin.rotation.x = car.wheels[e.like].angle;
+  }
+
+  /** add what it drops on the road where its wheels are off it: nothing for a ghost, nor under the eye in the bonnet view */
+  castShadow(on: CarShadows): void {
+    if (!this.ghost && this.shell.visible) on.add(this.shadow, this.root.position.x, this.root.position.z, this.root.rotation.y, this.gaps, this.level);
   }
 
   /** where the headlights are and the way they point, in the world (after refresh): `out` = x, y, z, dx, dy, dz */

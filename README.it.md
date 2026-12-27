@@ -277,6 +277,12 @@ di un battistrada, di notte una striscia più scura nella chiazza dei fari,
 sotto la pioggia una striscia opaca nel riflesso. I segni sono solo disegno:
 l'aderenza è la stessa con o senza.
 
+**Le ruote sono appese all'auto.** Una ruota che le molle non spingono più sulla
+strada se ne stacca con la cassa, arrivata a fine corsa: tutte e quattro su un
+dosso, quella interna su un cordolo o in una curva forte. Finché è alzata, un
+contorno grigio sulla strada sotto di lei, l'ombra dell'auto, fa vedere anche da
+dietro quanto è in alto.
+
 ## Auto
 
 <!--n:cars-->107<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,

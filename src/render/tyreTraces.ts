@@ -32,9 +32,10 @@ export class TyreTraces {
    * Car number `c` (0 = the player) after its physics of this frame.
    * `airborne`: draw what passes too (smoke, grass); far from the camera only
    * the marks are worth the work. `floor`: how high the lowest part of the
-   * body is at rest (m): on a hard landing it strikes the road.
+   * body is at rest (m): on a hard landing it strikes the road. `droop`: how
+   * far down its wheels hang (m): one drawn in the air leaves nothing.
    */
-  car(c: number, car: Car, dt: number, airborne = true, floor = Infinity): void {
+  car(c: number, car: Car, dt: number, airborne = true, floor = Infinity, droop = Infinity): void {
     if (c >= TRACE_CARS) return;
     const p = car.p, marks = this.marks, particles = airborne ? this.particles : null;
     const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
@@ -51,14 +52,17 @@ export class TyreTraces {
     // the car's velocity over the ground
     const vx = car.vx * sh + car.vy * ch, vz = car.vx * ch - car.vy * sh;
     for (let i = 0; i < 4; i++) this.comps[i] = car.wheels[i].comp;
-    wheelGaps(p, Infinity, this.comps, this.gaps);
-    if (particles) for (const axle of [0, 1]) {
+    wheelGaps(p, droop, this.comps, this.gaps);
+    if (particles) for (let axle = 0; axle < 2; axle++) {
+      const left = car.wheels[axle * 2], right = car.wheels[axle * 2 + 1];
       const was = this.floors[c * 2 + axle], z = axle ? -p.b : p.a;
       const deep = (this.comps[axle * 2] + this.comps[axle * 2 + 1]) / 2 - floor;
       this.floors[c * 2 + axle] = deep;
       const fall = (deep - was) / dt;
-      if (deep > 0 && was <= 0 && fall > FLOOR_FALL && speed > FLOOR_SPEED) {
-        const y = (car.wheels[axle * 2].ground + car.wheels[axle * 2 + 1].ground) / 2;
+      // earth strikes none
+      const hard = surfaceOf(left.surfMu, left.kerb) !== GRASS || surfaceOf(right.surfMu, right.kerb) !== GRASS;
+      if (hard && deep > 0 && was <= 0 && fall > FLOOR_FALL && speed > FLOOR_SPEED) {
+        const y = (left.ground + right.ground) / 2;
         particles.sparksAt(car.x + sh * z, y + 0.03, car.z + ch * z, vx / speed, vz / speed, Math.min(8, 3 * fall), y);
       }
     }
