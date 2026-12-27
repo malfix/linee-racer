@@ -13,6 +13,9 @@ import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 
+/** faster than 100 km/h, but only their time to 60 mph is published: no 0-100 km/h is shown as declared (it is said in their notes) */
+const NOT_PUBLISHED = ['chevrolet-corvette-c1'];
+
 describe('legendary cars', () => {
   it('every category has its cars, every car a file of its own and a silhouette', () => {
     const files = Object.keys(import.meta.glob('../src/realCars/cars/*.ts'));
@@ -64,7 +67,7 @@ describe('legendary cars', () => {
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
       // a car whose maker gives less than 100 km/h has no such time, and nobody made one up
-      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100);
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || NOT_PUBLISHED.includes(c.id));
       if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
