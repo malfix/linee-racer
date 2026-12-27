@@ -59,54 +59,60 @@ describe('the series', () => {
     expect(en.get(RESTART_RULE)).toBeTruthy();
   });
 
-  it('the classes are the garage order in equal parts: every car is in one, the first holds the free cars', () => {
-    const all = CHAMPIONSHIPS.flatMap((_, i) => classCars(i, GARAGE));
-    expect(all).toEqual(GARAGE);
-    for (const id of FREE) expect(classCars(0, GARAGE).map((c) => c.id), id).toContain(id);
-    // balanced with any number of cars: one more or less, none left out, none twice
-    for (let n = 5; n <= 200; n++) {
-      const cars = Array.from({ length: n }, (_, i) => i);
-      const parts = CHAMPIONSHIPS.map((_, i) => classCars(i, cars));
-      expect(parts.flat(), `${n} cars`).toEqual(cars);
-      const sizes = parts.map((p) => p.length);
-      expect(Math.max(...sizes) - Math.min(...sizes), `${n} cars`).toBeLessThanOrEqual(1);
-    }
+  /** the garage today, with `more` simulated cars added at `at` of its order */
+  const grown = (more: number, at: number): CarInfo[] =>
+    [...GARAGE.slice(0, at), ...Array.from({ length: more }, (_, i): CarInfo => ({ ...GARAGE[0], id: `sim-${i}` })), ...GARAGE.slice(at)];
+  const lockedOf = (cars: readonly CarInfo[]): CarInfo[] => cars.filter((c) => !FREE.has(c.id));
+  /** how many cars the player opens, slowest first, before having one of class `k` */
+  const toOpen = (k: number, garage: readonly CarInfo[]): number => lockedOf(garage).indexOf(classCars(k, garage)[0]) + 1;
+
+  /** the rule of the classes, on any garage that holds the free cars */
+  const checkClasses = (garage: readonly CarInfo[], why: string): void => {
+    const parts = CHAMPIONSHIPS.map((_, i) => classCars(i, garage));
+    // every car in exactly one class, and the free ones all in the first
+    expect(parts.flat(), why).toHaveLength(garage.length);
+    expect(new Set(parts.flat()).size, why).toBe(garage.length);
+    expect(eligibleCars(0, garage, FREE), why).toHaveLength(FREE_CARS);
+    // equal sizes, one car more or less
+    const sizes = parts.map((p) => p.length);
+    expect(Math.max(...sizes) - Math.min(...sizes), why).toBeLessThanOrEqual(1);
+    // free cars aside, the classes one after the other are the garage order: slices of it, each at least as fast as the one before
+    expect(parts.flatMap(lockedOf).map((c) => c.id), why).toEqual(lockedOf(garage).map((c) => c.id));
+    // and in each the cars stand slowest first
+    const place = new Map(garage.map((c, i) => [c.id, i]));
+    for (const p of parts) for (let i = 1; i < p.length; i++) expect(place.get(p[i].id)!, why).toBeGreaterThan(place.get(p[i - 1].id)!);
+    // no championship but the first opens without unlocking a car
+    for (let k = 1; k < parts.length; k++) expect(eligibleCars(k, garage, FREE), why).toEqual([]);
+    // the second one opens as soon as the first class is full, and is near; the last leaves a fifth of the garage to come
+    expect(toOpen(1, garage), why).toBe(Math.floor(garage.length / CHAMPIONSHIPS.length) - FREE_CARS + 1);
+    expect(toOpen(1, garage) / lockedOf(garage).length, why).toBeLessThanOrEqual(0.15);
+    expect(toOpen(4, garage) / lockedOf(garage).length, why).toBeLessThan(0.8);
+  };
+
+  it('the classes: equal parts of the garage, the free cars and the slowest of the others in the first', () => {
+    checkClasses(GARAGE, 'today');
     expect(classCars(-1, GARAGE)).toEqual([]);
-    // each class is faster than the one before: its slowest car is at least as fast as the fastest of the class below
-    const pace = (id: string) => { const l = carRecord(carById(id)).laps; return l.monaco.lap! + l.monza.lap!; };
+    expect(classCars(CHAMPIONSHIPS.length, GARAGE)).toEqual([]);
+    // the pace says the same: free cars aside, the slowest car of a class is at least as fast as the fastest of the one below
+    const pace = (car: CarInfo) => { const l = carRecord(carById(car.id)).laps; return l.monaco.lap! + l.monza.lap!; };
     for (let i = 1; i < CHAMPIONSHIPS.length; i++) {
-      expect(pace(classCars(i, GARAGE)[0].id)).toBeLessThanOrEqual(pace(classCars(i - 1, GARAGE).slice(-1)[0].id));
+      expect(pace(classCars(i, GARAGE)[0])).toBeLessThanOrEqual(pace(lockedOf(classCars(i - 1, GARAGE)).slice(-1)[0]));
     }
   });
 
   it('a championship needs an open car of its class, and nothing else', () => {
-    const free = FREE;
-    expect(free.size).toBe(FREE_CARS);
-    expect(eligibleCars(0, GARAGE, free)).toHaveLength(FREE_CARS);
-    expect(eligibleCars(1, GARAGE, free)).toEqual([]);
+    expect(FREE.size).toBe(FREE_CARS);
+    expect(eligibleCars(0, GARAGE, FREE)).toHaveLength(FREE_CARS);
+    expect(eligibleCars(1, GARAGE, FREE)).toEqual([]);
     const first = classCars(1, GARAGE)[0].id;
-    expect(eligibleCars(1, GARAGE, new Set([...free, first])).map((c) => c.id)).toEqual([first]);
-    // the second one is near, and the last opens with a fifth of the garage still to come
-    const at = CHAMPIONSHIPS.map((_, k) => (GARAGE.indexOf(classCars(k, GARAGE)[0]) - FREE_CARS + 1) / (GARAGE.length - FREE_CARS));
-    expect(at[1]).toBeLessThan(0.15);
-    expect(at[4]).toBeLessThan(0.8);
+    expect(eligibleCars(1, GARAGE, new Set([...FREE, first])).map((c) => c.id)).toEqual([first]);
+    expect(toOpen(1, GARAGE) / (GARAGE.length - FREE_CARS)).toBeLessThan(0.15);
+    expect(toOpen(4, GARAGE) / (GARAGE.length - FREE_CARS)).toBeLessThan(0.8);
   });
 
-  it('the free cars are all in the first class, however many cars are added below, among or above them', () => {
-    const car = (i: number): CarInfo => ({ ...GARAGE[0], id: `sim-${i}` });
+  it('the same rule with up to 80 more cars, slower than all the others, among them or faster', () => {
     for (const at of [0, 5, GARAGE.findIndex((c) => c.id === 'bmw-m3-e30'), 30, GARAGE.length]) {
-      for (let more = 0; more <= 80; more++) {
-        const garage = [...GARAGE.slice(0, at), ...Array.from({ length: more }, (_, i) => car(i)), ...GARAGE.slice(at)];
-        const parts = CHAMPIONSHIPS.map((_, i) => classCars(i, garage)), why = `${more} cars at ${at}`;
-        expect(new Set(parts.flat()).size, why).toBe(garage.length);
-        expect(eligibleCars(0, garage, FREE), why).toHaveLength(FREE_CARS);
-        expect(eligibleCars(1, garage, FREE), why).toEqual([]);
-        // the first may be larger, never by more than half; the others are equal
-        expect(parts[0].length, why).toBeLessThanOrEqual(1.5 * (garage.length / parts.length));
-        const sizes = parts.slice(1).map((p) => p.length);
-        expect(Math.max(...sizes) - Math.min(...sizes), why).toBeLessThanOrEqual(1);
-        for (const p of parts) expect(p.map((c) => garage.indexOf(c)), why).toEqual(p.map((c) => garage.indexOf(c)).sort((a, b) => a - b));
-      }
+      for (let more = 0; more <= 80; more++) checkClasses(grown(more, at), `${more} cars at ${at}`);
     }
   });
 

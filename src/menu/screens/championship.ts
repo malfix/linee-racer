@@ -42,7 +42,8 @@ export function openChampionshipList(ctx: MenuContext, start?: number): void {
         <div class="desc">${s.def.description}</div>
         <table class="specs">
           <tr><td>GARE</td><td>${cal}</td></tr>
-          <tr><td>AUTO</td><td>${s.cars[0].name.toUpperCase()} → ${s.cars[s.cars.length - 1].name.toUpperCase()}</td></tr>
+          <tr><td>LA PIÙ LENTA</td><td>${s.cars[0].name.toUpperCase()}</td></tr>
+          <tr><td>LA PIÙ VELOCE</td><td>${s.cars[s.cars.length - 1].name.toUpperCase()}</td></tr>
           <tr><td>SBLOCCATE</td><td>${s.mine.length} / ${s.cars.length}</td></tr>
           <tr><td>MIGLIOR PIAZZAMENTO</td><td>${bestLine(record, s.def.id)}</td></tr>
           <tr><td>PUNTI A GARA</td><td>${ROUND_POINTS.join(' · ')}</td></tr>

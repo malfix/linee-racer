@@ -98,12 +98,13 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
 - **CAMPIONATO** (championship): five series of races with a points table,
-  from the slowest cars on the simplest tracks to the fastest on the hardest:
+  from the first cars of the garage on the simplest tracks to the fastest on the hardest:
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
   Cordoli**, **Caccia ai Trecento** and **Corona delle Linee** (5 rounds).
-  - Nothing is written by hand but the names. The **classes** are the garage
-    order cut in five about equal parts (some <!--n:classSize-->14<!--/--> cars each), with the
-    ten cars open from the start always in the first; the **calendars**
+  - Nothing is written by hand but the names. The **classes** are five
+    equal parts of the garage (some <!--n:classSize-->14<!--/--> cars each): the first holds the ten
+    cars open from the start and, to fill it, the slowest of the others; the
+    cars that remain, in garage order, make the other four. The **calendars**
     are the 23 tracks sorted by how much they ask of a driver (corners per km,
     width, walls, laps the autopilot cannot keep clean) and dealt out in that
     order: every track is raced once, each series ends on its hardest round and

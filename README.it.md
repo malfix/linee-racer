@@ -98,13 +98,14 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     Ci sono anche i
     tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
-- **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle auto
-  più lente sulle piste più semplici alle più veloci sulle più difficili:
+- **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle prime
+  auto del garage sulle piste più semplici alle più veloci sulle più difficili:
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
   **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
-  - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
-    del garage diviso in cinque parti quasi uguali (circa <!--n:classSize-->14<!--/--> auto l'una), con le
-    dieci auto aperte dall'inizio sempre nella prima; i **calendari**
+  - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono
+    cinque parti uguali del garage (circa <!--n:classSize-->14<!--/--> auto l'una): la prima ha le dieci
+    auto aperte dall'inizio e, per riempirla, le più lente delle altre; le auto
+    che restano, nell'ordine del garage, fanno le altre quattro. I **calendari**
     sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
     larghezza, muri, giri che il pilota automatico non tiene puliti) e
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
