@@ -63,9 +63,8 @@ describe('legendary cars', () => {
       const least = c.id === 'ford-gt40-mk2' ? 0.89 : 0.9;
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
-      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up;
-      // no source gives one for the Alpine 1600 SC either, only for its sisters
-      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || c.id === 'alpine-a110-1973');
+      // a car whose maker gives less than 100 km/h has no such time, and nobody made one up
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100);
       if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
