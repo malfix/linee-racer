@@ -37,6 +37,7 @@ import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, stripped, studio, turned, type Recipe } from './carLines/fromModel';
 import { GT40 } from './carLines/ford-gt40-mk2';
+import { SIERRA_RS500 } from './carLines/ford-sierra-rs500';
 import { readGltf } from './carLines/gltf';
 import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
@@ -130,6 +131,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MURCIELAGO, folder: 'lamborghini-murcielago' },
   { recipe: HUAYRA, folder: 'pagani-huayra' },
   { recipe: CHIRON, folder: 'bugatti-chiron' },
+  { recipe: SIERRA_RS500, folder: 'ford-sierra-rs500' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

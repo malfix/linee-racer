@@ -551,6 +551,16 @@ engine, wheels, textures, badges and wipers left out, reduced to a low-poly
 surface and a few lines, scaled to the published size of the car, front wheel
 arches narrowed, tail closed and its lamp redrawn, mirrors remade
 
+**Car drawing: "Ford Sierra Cosworth RS500" by TheTallOne.** The line model of
+the Ford Sierra RS500 Cosworth (`src/data/carLines/ford-sierra-rs500.json`) is
+derived from the 3D model "Ford Sierra Cosworth RS500"
+(https://sketchfab.com/3d-models/ford-sierra-cosworth-rs500-4ce93fca01c2461fa27a6dcab7b01aaf)
+by TheTallOne (https://sketchfab.com/TheTallOne), licensed under CC BY 4.0
+wheels, underside, badges, wipers, number plates and textures left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, the
+sills straightened, the rear wing and the mirrors redrawn (tools/carLines).
+The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
