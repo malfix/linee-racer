@@ -534,6 +534,6 @@ L'auto deve già esserci ([AUTO.md](AUTO.md)).
 3. Se viene da un modello altrui: licenza che permetta opere derivate, `credit`
    nella ricetta e la voce in `LICENSE.md`. La schermata CREDITI e la scheda
    dell'auto lo leggono dal file del disegno.
-4. `node tools/carGaps.mjs <id>`, per vedere se il contorno è intero (qui sotto).
+4. `node tools/carGaps.mjs <id>`, per vedere se il contorno è intero (qui sopra).
 5. `npm run cars:docs`. Il disegno si scarica solo con la sua auto: non c'è altro
    da registrare.
