@@ -9,6 +9,7 @@ import { encode, type CarDrawing } from './carLines/encode';
 import { GIULIA_GTA } from './carLines/alfa-giulia-gta';
 import { alpineA110 } from './carLines/alpine-a110';
 import { DB5 } from './carLines/aston-martin-db5';
+import { QUATTRO } from './carLines/audi-quattro';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
@@ -116,6 +117,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: DB5, folder: 'aston-martin-db5' },
   { recipe: T2000GT, folder: 'toyota-2000gt' },
   { recipe: R32, folder: 'nissan-skyline-r32-gt-r' },
+  { recipe: QUATTRO, folder: 'audi-quattro-ur' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

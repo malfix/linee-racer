@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -172,6 +172,11 @@ restano chiusi: di notte la luce parte da quelle accanto alla mascherina.
 
 `nissan-skyline-r32.ts`: è la GT-R di serie del 1989, con cerchi a cinque razze come l'auto vera (nel modello sono sei). Senza il
 fondo la superficie si apriva: una parete tra le ruote e una dietro ogni ruota (`patch`) la chiudono. L'alettone è rifatto a facce piane.
+
+`audi-quattro.ts`: è la prima serie del 1980-1982, con quattro fari quadrati. Il modello ha livrea, fari tondi e
+interni da rally sulla carrozzeria della stradale: restano fuori. Paraurti, fascia dei fari e spoiler sono rifatti con `patch`
+come poche facce piane con superfici proprie (`shells`): nel modello sono gusci sottili pieni di feritoie, e la
+riduzione vi spende quasi tutti i triangoli. Tolti i paraurti servono paratie interne, o davanti e dietro si vede attraverso l'auto.
 
 ## A mano (`tools/carLines/build.ts`)
 
