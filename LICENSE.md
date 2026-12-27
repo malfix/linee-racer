@@ -355,6 +355,16 @@ air boxes and mirrors redrawn, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "Audi R8" by jasonjliang.** The line model of the Audi R8 V10 plus
+(`src/data/carLines/audi-r8.json`) is derived from the 3D model "Audi R8"
+(https://sketchfab.com/3d-models/audi-r8-57c798d774004b38a1a08f62f9c76651)
+by jasonjliang (https://sketchfab.com/jasonjliang), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: ground, light
+beams, wheels, badges, number plates and textures left out, body set upright on
+its wheels, rear wing redrawn, wheel arches made round, openings closed and drawn
+by their edges, reduced to a low-poly surface and a few lines, and scaled to the
+published size of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Lamborghini huracan" by jkazulyblanco.** The line model of the
 Lamborghini Huracán LP 610-4 (`src/data/carLines/lamborghini-huracan.json`) is
 derived from the 3D model "Lamborghini huracan"

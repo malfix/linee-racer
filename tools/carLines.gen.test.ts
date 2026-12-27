@@ -89,6 +89,7 @@ import { porsche917K } from './carLines/porsche-917k';
 import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
 import { CHARGER_RT } from './carLines/dodge-charger-rt-1969';
 import { CITROEN_DS } from './carLines/citroen-ds';
+import { AUDI_R8 } from './carLines/audi-r8';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -134,6 +135,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CHIRON, folder: 'bugatti-chiron' },
   { recipe: SIERRA_RS500, folder: 'ford-sierra-rs500' },
   { recipe: CITROEN_DS, folder: 'citroen-ds' },
+  { recipe: AUDI_R8, folder: 'audi-r8' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
