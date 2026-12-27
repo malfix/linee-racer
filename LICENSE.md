@@ -55,7 +55,8 @@ Aston Martin DB5 (`src/data/carLines/aston-martin-db5.json`) is derived from the
 (https://sketchfab.com/3d-models/aston-martin-db5-007-ddaf22acac9a43e7831166609af26058)
 by OddPhish3D (https://sketchfab.com/oddphish3d), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels and
-mirrors left out, small lamps added, reduced to a low-poly surface and a few
+mirrors left out, bumpers redrawn, small lamps added, the rear arches raised and
+the lower edge of the tail straightened, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 

@@ -40,9 +40,14 @@ export const DB5: Recipe = {
   widthOf: /^FrontFender\.003/,
   tyres: /^(Front|Rear)Tyre/,
   shells: [],
-  bodyTriangles: 385,
-  // the rear arch is lower than the top of the real tyre: raised by 3 cm, less and less towards its feet
-  shape: ([x, y, z]) => { const near = 1 - Math.abs(z + 1.2445) / 0.56; return [x, near > 0 && y > 0.35 && y < 0.8 ? y + 0.034 * Math.sin(Math.min(1, near * 1.6) * Math.PI / 2) * Math.min(1, (y - 0.35) / 0.25, (0.8 - y) / 0.12) : y, z]; },
+  bodyTriangles: 390,
+  // the rear arch is lower than the top of the real tyre: raised by 3 cm, less and less towards its feet;
+  // the panel under the tail ends in small steps, which left a notch in the middle: one straight edge
+  shape: ([x, y, z]) => {
+    if (z < -2.1 && y < 0.3) return [x, 0.267, z];
+    const near = 1 - Math.abs(z + 1.2445) / 0.56;
+    return [x, near > 0 && y > 0.35 && y < 0.8 ? y + 0.034 * Math.sin(Math.min(1, near * 1.6) * Math.PI / 2) * Math.min(1, (y - 0.35) / 0.25, (0.8 - y) / 0.12) : y, z];
+  },
   // walls behind the wheels: these arches run well behind the tyres, and the surface would be open from side to side there
   patch: [{ as: 'well', corners: [[0.54, 0.2, 0.64], [0.54, 0.2, 1.68], [0.54, 0.74, 1.68], [0.54, 0.74, 0.64]] }, { as: 'well', corners: [[0.54, 0.2, -1.8], [0.54, 0.2, -0.8], [0.54, 0.7, -0.8], [0.54, 0.7, -1.8]] }],
   plugs: [{ view: 'front', lo: [0, 0.46], hi: [0.52, 0.74], width: 0.3 }],
@@ -77,7 +82,8 @@ export const DB5: Recipe = {
     { kind: 'free', through: shut(round(0, 0, 1, 16)).map(([x, y]) => [0.664 + 0.102 * x, 0.697 + 0.117 * y, 1.812 - 0.022 * x - 0.074 * y]), rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: shut(round(0.655, 0.53, 0.028, 8)), rank: 2, tone: 'chrome' },
     // tail: upper edge, lid of the boot, plate, handle, lamps in their upright frame
-    { kind: 'laid', view: 'rear', through: [[0, 0.854], [0.3, 0.854], [0.574, 0.854]], rank: 1 },
+    // (the edge is not laid on the surface: its few faces would make it wavy)
+    { kind: 'free', through: [[0, 0.862, -2.332], [0.3, 0.861, -2.332], [0.574, 0.854, -2.332]], rank: 1 },
     { kind: 'trace', view: 'rear', through: [[0.574, 0.85], [0.578, 0.56], [0.55, 0.542], [0, 0.542]], rank: 1 },
     { kind: 'trace', view: 'top', through: [[0.576, -2.46], [0.576, -1.9], [0.54, -1.85], [0, -1.876]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.7], [0.25, 0.7], [0.25, 0.59], [0, 0.59]], rank: 2, tone: 'trim' },
