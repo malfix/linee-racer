@@ -158,6 +158,8 @@ su quella pista.
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
   di propri. La velocità massima della scheda (280 km/h) è una stima; in simulazione 275.
+- **Trabant 601**: 111 km/h contro 105 (la fabbrica scriveva 100; altre fonti danno 107 e 108). L'unico 0-100 trovato, 21 s, non sta insieme ai
+  22,5 s pubblicati da 0 a 80 km/h, e la scheda mette un trattino: la simulazione dà 32,6 s. La ruota libera in quarta non è simulata.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
