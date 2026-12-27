@@ -53,7 +53,7 @@ const lowBonnet = ([x, y, z]: V3): V3 => {
 const flush = ([x, y, z]: V3): V3 => [Math.sign(x) * Math.min(Math.abs(x), (z > 0 ? 0.942 : 0.951) + Math.max(0, 0.76 - y) * 0.02) * 1.007, y, z];
 
 /** the roof a little more domed: nearly flat, its far edge came and went */
-const domed = ([x, y, z]: V3): V3 => [x, y > 1.27 && Math.abs(x) < 0.6 ? y + 0.014 * (1 - (x / 0.6) ** 2) : y, z];
+const domed = ([x, y, z]: V3): V3 => [x, y > 1.27 && Math.abs(x) < 0.6 ? y + 0.027 * (1 - (x / 0.6) ** 2) : y, z];
 
 /** what was laid along an arch put back on its curve */
 const onArch = ([x, y, z]: V3): V3 => {

@@ -1,8 +1,8 @@
 # Le auto
 
-Ci sono **<!--n:cars-->92<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->98<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
-10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->11<!--/--> punti
+10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->10<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
 secondo arrivo e difficoltà).
 Ogni auto è **un file**, `src/realCars/cars/<id>.ts`: la scheda tecnica (`spec`), che
@@ -49,14 +49,14 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di dieci auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86 e 2000GT), × 0,85 (stima) |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di undici auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86 e 2000GT), × 0,85 (stima) |
 | Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (61 auto; in altre 11 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (67 auto; in altre 11 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -178,11 +178,19 @@ su quella pista.
   trattino (`vmaxEstimated` nella scheda tecnica); in simulazione 275.
 - **Trabant 601**: 111 km/h contro 105 (la fabbrica scriveva 100; altre fonti danno 107 e 108). L'unico 0-100 trovato, 21 s, non sta insieme ai
   22,5 s pubblicati da 0 a 80 km/h, e la scheda mette un trattino: la simulazione dà 32,6 s. La ruota libera in quarta non è simulata.
+- **Porsche Taycan Turbo S**: 0-100 in 3,3 s contro 2,8. La simulazione ha un solo cambio per le quattro ruote e usa il rapporto lungo, 8,05:1:
+  manca la prima corta del motore posteriore, e la partenza è senza «rollout». I 761 CV, che la Porsche vera dà solo in partenza, qui restano sempre.
+- **Saab 99**: 0-100 in 12,9 s contro 15 e 162 km/h contro 153. I 15 s sono di una sola fonte, per la 99 L del 1973 con lo stesso motore, che dà
+  anche 160 km/h; un'altra dà 13,3 s da 0 a 60 mph (97 km/h). In simulazione la partenza è perfetta.
+- **Volvo 240 Turbo**: 198 km/h contro 190; per il museo della Volvo sono «quasi 200». Il Cx (0,44) e l'area frontale sono stime. Lo 0-100
+  torna: 9,0 s contro 9.
+- **Chevrolet Chevelle SS 396**: nessuno 0-100 è stato pubblicato, e la scheda mette un trattino: la simulazione dà 7,5 s; Car Life misurò 6,8 s da
+  0 a 60 mph (97 km/h) su un El Camino automatico con lo stesso motore. I 350 CV sono lordi, circa 298 netti.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar,
   e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO, Dodge Charger R/T,
-  Ford Mustang Convertible, Buick GNX, Toyota MR2 Turbo SW20, Lotus Seven S3 e Pontiac GTO; per la
-  Giulia Sprint GTA Corsa lo 0-100 era una stima.
+  Ford Mustang Convertible, Buick GNX, Toyota MR2 Turbo SW20, Lotus Seven S3, Pontiac GTO e Chevrolet Chevelle SS 396; per la
+  Trabant 601 l'unico dato trovato non sta insieme agli altri, e per la Giulia Sprint GTA Corsa lo 0-100 era una stima.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
@@ -299,9 +307,11 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 52 | 47 | 1:48.99 | 1:59.46 |
 | Porsche 911 Turbo 3.0 (930) | 1975 | 260 (260) | 1270 (1140) | 5.7 (5.5) | 248 (250) | 40 | 36 | 31 | 24 | 24 | 2:05.55 | 2:20.11 |
+| Porsche Taycan Turbo S | 2019 | 762 (761) | 2370 (2295) | 3.3 (2.8) | 262 (260) | 74 | 40 | 37 | 42 | 35 | 1:51.73 | 2:00.54 |
 | Toyota MR2 Turbo SW20 | 1993 | 203 (203) | 1385 (1310) | 6.7 (—) | 246 (229) | 30 | 35 | 41 | 30 | 29 | 2:05.06 | 2:22.61 |
 | Toyota Sprinter Trueno AE86 | 1983 | 111 (130) | 1015 (940) | 10.0 (8.5) | 196 (200) | 7 | 19 | 39 | 18 | 22 | 2:17.95 | 2:40.74 |
 | Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 36 | 31 | 29 | 2:02.00 | 2:15.66 |
+| Volvo 240 Turbo | 1982 | 155 (155) | 1380 (1305) | 9.0 (9) | 198 (190) | 10 | 19 | 30 | 23 | 21 | 2:15.33 | 2:37.54 |
 
 ### Muscle car e americane
 
@@ -309,6 +319,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Buick GNX | 1987 | 280 (280) | 1683 (1608) | 6.6 (—) | 196 (200) | 19 | 19 | 26 | 23 | 21 | 2:09.54 | 2:25.92 |
 | Chevrolet Camaro ZL1 1LE | 2018 | 659 (659) | 1825 (1750) | 4.2 (4) | 311 (306) | 62 | 56 | 44 | 45 | 40 | 1:50.06 | 2:00.18 |
+| Chevrolet Chevelle SS 396 | 1968 | 298 (350) | 1774 (1699) | 7.5 (—) | 196 (195) | 15 | 19 | 19 | 11 | 14 | 2:15.79 | 2:29.90 |
 | Chevrolet Corvette C1 | 1961 | 268 (315) | 1452 (1377) | 7.3 (—) | 218 (206) | 27 | 26 | 25 | 13 | 15 | 2:14.02 | 2:28.66 |
 | Dodge Challenger SRT Hellcat Redeye | 2019 | 808 (808) | 2105 (2030) | 5.3 (3.6) | 329 (327) | 54 | 61 | 34 | 39 | 32 | 1:57.04 | 2:04.45 |
 | Dodge Charger R/T | 1969 | 319 (375) | 1795 (1720) | 7.9 (—) | 188 (198) | 14 | 16 | 18 | 11 | 14 | 2:15.87 | 2:29.60 |
@@ -353,7 +364,10 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.3 (11.5) | 162 (157) | 6 | 8 | 42 | 17 | 14 | 2:25.44 | 2:51.54 |
 | Porsche 550 Spyder | 1955 | 110 (110) | 760 (590) | 8.6 (—) | 212 (220) | 11 | 24 | 42 | 6 | 15 | 2:16.77 | 2:35.34 |
 | Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 20 | 2:11.95 | 2:30.83 |
+| Saab 99 | 1972 | 88 (88) | 1172 (1097) | 12.9 (15) | 162 (153) | 1 | 8 | 34 | 25 | 22 | 2:24.34 | 2:51.12 |
 | Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.4 (2.1) | 321 (322) | 91 | 59 | 38 | 41 | 36 | 1:48.99 | 1:55.68 |
 | Toyota 2000GT | 1967 | 128 (150) | 1195 (1120) | 10.9 (8.6) | 213 (220) | 4 | 24 | 35 | 18 | 23 | 2:20.22 | 2:44.11 |
+| Trabant 601 | 1987 | 26 (26) | 690 (615) | 32.6 (—) | 111 (105) | 1 | 1 | 44 | 9 | 20 | 2:44.93 | 3:28.13 |
+| Triumph Spitfire Mk IV | 1972 | 63 (63) | 850 (775) | 14.7 (15.5) | 161 (153) | 1 | 8 | 40 | 18 | 23 | 2:24.69 | 2:55.87 |
 | Volkswagen Beetle 1500 | 1967 | 44 (44) | 880 (805) | 22.2 (23) | 128 (125) | 1 | 1 | 33 | 8 | 12 | 2:41.52 | 3:20.59 |
 | Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.2 (9) | 185 (182) | 9 | 15 | 43 | 25 | 22 | 2:18.14 | 2:40.94 |

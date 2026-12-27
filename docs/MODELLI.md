@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tutte le <!--n:cars-->92<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+Tutte le <!--n:cars-->98<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
 (`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
 un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
@@ -123,7 +123,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
   `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts`, `audi-r8.ts`,
-  `lada-niva.ts`, `pontiac-gto.ts`, `porsche-taycan.ts`, `saab-99.ts`, `chevrolet-chevelle-ss.ts`, `volvo-240.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
+  `lada-niva.ts`, `pontiac-gto.ts`, `triumph-spitfire.ts`, `trabant-601.ts`, `porsche-taycan.ts`, `saab-99.ts`, `chevrolet-chevelle-ss.ts`, `volvo-240.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -277,7 +277,7 @@ dall'abitacolo. Gli archi sono `exact` senza `round`, che piegava la superficie 
 `trabant-601.ts`: è la 601 S de luxe degli anni Ottanta, con i paraurti squadrati. Il modello ha già le proporzioni vere (scarto sotto
 il 2%), ma carrozzeria, vetri e interni sono un pezzo solo: `loose` serve a togliere ruote, specchietto e scarico, e i vetri sono linee
 `laid`. Il lunotto è un pezzo a parte: senza, da dietro si vede dentro l'auto. Paraurti e fari sono rifatti con `extra`, i
-fanali con `patch`; lo sfiato sul montante posteriore viene dalle fotografie.
+fanali con `patch`; lo sfiato sul montante posteriore viene dalle fotografie. `shape` bomba il tetto di 1 cm: di tre quarti da dietro il suo contorno si spezzava.
 
 `saab-99.ts`: è la due porte del 1972, con i paraurti cromati e le frecce piccole sotto i fari. `shape` porta gli archi, poligoni più bassi delle
 gomme vere, a una curva tonda, ne dimezza il labbro e bomba il tetto di 2 cm; la linea degli archi è `free` sulla stessa curva, perché posata
@@ -286,7 +286,7 @@ sul bordo seghettava. `round` qui non serve: aggiungeva 170 triangoli. Paraurti,
 `chevrolet-chevelle-ss.ts`: è la coupé hardtop del 1968, da un modello ricavato da una scansione (il file dei dati si chiama `e.bin`: va copiato come `scene.bin`).
 Il cofano del modello ha la presa alta verso il parabrezza, che è successiva: `shape` la abbassa, e le due gobbe basse del 1968 sono linee prese
 dalle fotografie. `shape` alza e arrotonda anche gli archi, spiana il loro labbro cromato (una mensola di 2 cm che si vedeva come un secondo contorno) e bomba
-il tetto di 1,4 cm. I quattro fari poggiano su un piano (`patch`); le estremità dei paraurti sono linee `free`.
+il tetto di 2,7 cm. I quattro fari poggiano su un piano (`patch`); le estremità dei paraurti sono linee `free`.
 
 `volvo-240.ts`: è la 240 Turbo europea del 1982. Il file del modello contiene due auto: `strip` tiene la prima (la seconda, la Turbo dell'autore,
 ha la stessa carrozzeria ma 4 cm più bassa, e gli archi coprirebbero le gomme vere). Spoiler, fanali in sei parti e cerchi a cinque razze sono quelli
@@ -424,6 +424,8 @@ fianco messa in scala sul passo, quelle dell'ala da tre foto di Donington 1992, 
 
 `porsche-taycan.ts`: è la Turbo S berlina del 2019. Gli archi del modello sono poligoni di pochi lati: qui sono cerchi. Il modello non ha
 specchietti, rifatti con `extra`; la bocca della Turbo S, le quattro luci di ogni faro e le maniglie vengono dalle fotografie.
+Il tetto è bombato di 3 cm (`shape`): di lato il suo contorno si spezzava. La barra di luce della coda ha un punto ogni 4 cm dove gira l'angolo,
+o la superficie ne nasconde un pezzo.
 
 `tesla-model-s-plaid.ts` è a mano, da misure pubblicate e cinque fotografie risolte insieme: una quarantina di punti,
 con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bordi in comune: sopra, fianco, muso, coda, abitacolo.

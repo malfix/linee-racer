@@ -730,7 +730,6 @@ surface and a few lines, scaled to the published size of the car, bumpers, winds
 frame and seats redrawn, a driver added (tools/carLines). The author does not endorse
 this game.
 
-
 **Car drawing: "Trabant" by Declan McCulloch.** The line model of the
 Trabant 601 (`src/data/carLines/trabant-601.json`) is derived from the 3D model
 "Trabant"
@@ -738,8 +737,8 @@ Trabant 601 (`src/data/carLines/trabant-601.json`) is derived from the 3D model
 by Declan McCulloch (https://sketchfab.com/DeclanMcCulloch), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
 wheels, mirror, exhaust, wipers, badge, number plate and textures left out, reduced to a
-low-poly surface and a few lines, scaled to the published size of the car,
-bumpers, headlamps and tail lamps redrawn, the vents on the rear pillars added
+low-poly surface and a few lines, scaled to the published size of the car, roof
+slightly domed, bumpers, headlamps and tail lamps redrawn, the vents on the rear pillars added
 (tools/carLines). The author does not endorse this game.
 
 **Car drawing: "Porsche Taycan (Low Poly)" by Legendeniuss.** The line model of the

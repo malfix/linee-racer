@@ -16,10 +16,10 @@ const FOUR: P2[][] = [
   [[0.77, 0.68], [0.825, 0.682], [0.82, 0.66], [0.77, 0.658]],
 ];
 /** the light bar of the tail: a thin line from side to side, that opens out at the ends */
-const BAR_X = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.72, 0.82];
+const BAR_X = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.64, 0.68, 0.72, 0.82];
 const BAR: P2[] = [
-  ...BAR_X.map((x, i): P2 => [x, [0.849, 0.849, 0.849, 0.848, 0.847, 0.847, 0.847, 0.853, 0.856][i]]),
-  ...BAR_X.map((x, i): P2 => [x, [0.841, 0.841, 0.841, 0.84, 0.838, 0.836, 0.833, 0.824, 0.822][i]]).reverse(),
+  ...BAR_X.map((x, i): P2 => [x, [0.849, 0.849, 0.849, 0.848, 0.847, 0.847, 0.847, 0.849, 0.851, 0.853, 0.856][i]]),
+  ...BAR_X.map((x, i): P2 => [x, [0.841, 0.841, 0.841, 0.84, 0.838, 0.836, 0.833, 0.83, 0.827, 0.824, 0.822][i]]).reverse(),
 ];
 
 /** a door mirror, which the model has not: its front face, its glass, and the arm to the door (published width with the mirrors 2144 mm) */
@@ -54,9 +54,9 @@ export const TAYCAN: Recipe = {
   tyres: /Material\.006$/,
   shells: [],
   bodyTriangles: 305,
-  // the roof is almost flat, and seen from behind its outline broke: domed by 1.6 cm in the middle
+  // the roof is almost flat, and seen from behind its outline broke: domed by 3 cm in the middle
   // the underside steps up by 3.4 cm from half way along the rear door: level, or the sill was drawn twice there
-  shape: ([x, y, z]) => [x, y - (y < 0.215 && z < -0.47 && z > -1.05 ? 0.034 : 0) + 0.016 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z],
+  shape: ([x, y, z]) => [x, y - (y < 0.215 && z < -0.47 && z > -1.05 ? 0.034 : 0) + 0.03 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z],
   fill: { side: 0.06, front: 0.09, rear: 0.09, top: 0.05 },
   over: 0.01,
   tidy: 0.003,

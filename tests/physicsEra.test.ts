@@ -87,12 +87,12 @@ describe('a save of the older physics', () => {
     expect(trackTotals('anello')).toMatchObject({ laps: 9, races: 3, wins: 1, bestFinish: 1, best: { lap: 35 } });
     const dry = tableOf(1, false);
     expect(withOlderDriving(loadStats(NOW), loadStats(dry.key))).toMatchObject({ laps: 5, topSpeed: 216, bestLap: 35, races: 3, bestFinish: 1 });
-    // a car costs less now that there are more of them (carCost), so the same points open one more, the slowest:
-    // it is written after the saved ones, and nothing else of the save changes
+    // a car costs less now that there are more of them (carCost), so the same points open two more, the slowest:
+    // they are written after the saved ones, and nothing else of the save changes
     const saved: string[] = JSON.parse(old.save['linee-racer:garage']).auto;
     const more = Math.floor(51.01 / CAR_COST) - (saved.length - FREE_CARS);
     const opened = GARAGE.filter((c) => !saved.includes(c.id)).slice(0, more).map((c) => c.id);
-    expect(opened).toEqual(['fiat-500']);
+    expect(opened).toEqual(['fiat-500', 'citroen-2cv']);
     untouched({ ...old.save, 'linee-racer:garage': JSON.stringify({ punti: 51.01, auto: [...saved, ...opened] }) });
   });
 });
@@ -141,7 +141,7 @@ describe('a save with times of both the older physics', () => {
     expect([...g.open].sort()).toEqual([...saved, ...opened].sort());
     both['linee-racer:garage'] = JSON.stringify({ punti: 58.35, auto: [...saved, ...opened] });
     allThere();
-    expect(g.next?.id).toBe('vw-beetle');
+    expect(g.next?.id).toBe('trabant-601');
     // its championship can still be entered with its car and with every free one
     const open = eligibleCars(0, GARAGE, g.open).map((c) => c.id);
     for (const id of g.open) if (isFreeCar(id)) expect(open, id).toContain(id);

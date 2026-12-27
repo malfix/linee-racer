@@ -56,6 +56,8 @@ export const TRABANT_601: Recipe = {
   },
   turned: 'quarter',
   loose: true,
+  // the roof, nearly flat, is domed by 1 cm: its far edge broke from the rear three-quarters
+  shape: ([x, y, z]) => [x, y + 0.01 * Math.max(0, Math.min(1, (y - 1.38) / 0.03)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.25) / 0.7) ** 2), z],
   fromRight: true,
   split: [
     // door handles, wipers
