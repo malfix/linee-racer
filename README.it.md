@@ -3,7 +3,7 @@
 *[Read in English](README.md)*
 
 Gioco di guida nel browser: linee bianche vettoriali su nero, fisica realistica,
-<!--n:cars-->64<!--/--> auto reali leggendarie e 23 circuiti reali.
+<!--n:cars-->68<!--/--> auto reali leggendarie e 23 circuiti reali.
 
 **▶ Gioca: <https://malfix.github.io/linee-racer/>**
 
@@ -79,7 +79,7 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     In una gara portata alla bandiera i km contano ancora secondo il risultato: ×2
     per la vittoria a FACILE; ×3 e ×2 per i primi due a MEDIO; ×4, ×3 e ×2 per il
     podio a DIFFICILE; ×5, ×4, ×3 e ×2 per i quattro posti a ESPERTO. Il garage
-    intero vale <!--n:total-->810<!--/--> punti: circa <!--n:laps-->157<!--/--> giri puliti da soli, o <!--n:wins-->18<!--/--> vittorie in gare da
+    intero vale <!--n:total-->870<!--/--> punti: circa <!--n:laps-->169<!--/--> giri puliti da soli, o <!--n:wins-->19<!--/--> vittorie in gare da
     tre giri a MEDIO. Le auto bloccate si vedono, con i punti che mancano.
     Sinistra e destra cambiano auto, su e giù la categoria (o solo le auto aperte),
     PagSu / PagGiù e LB / RB vanno di dieci in dieci; con il dito fa lo stesso la
@@ -103,14 +103,14 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
   **Caccia ai Trecento** e **Corona delle Linee** (5 gare).
   - Non c'è niente di scritto a mano oltre ai nomi. Le **classi** sono l'ordine
-    del garage diviso in cinque parti quasi uguali (circa <!--n:classSize-->13<!--/--> auto l'una), con le
+    del garage diviso in cinque parti quasi uguali (circa <!--n:classSize-->14<!--/--> auto l'una), con le
     dieci auto aperte dall'inizio sempre nella prima; i **calendari**
     sono le 23 piste ordinate per quanto chiedono a chi guida (curve per km,
     larghezza, muri, giri che il pilota automatico non tiene puliti) e
     distribuite in quell'ordine: ogni pista si corre una volta, ogni serie
     finisce sulla sua gara più dura e l'ultima a Monaco.
   - Per iscriverti a un campionato ti serve **un'auto aperta della sua
-    classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->105, 285, 465, 645<!--/-->
+    classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->135, 315, 510, 690<!--/-->
     punti per la prima auto delle classi dalla seconda alla quinta).
   - Le gare sono **monomarca**: i tre avversari guidano la tua stessa auto, e
     sono gli stessi tre piloti per tutta la serie. Ognuno ha la sua forza e la
@@ -256,7 +256,7 @@ l'aderenza è la stessa con o senza.
 
 ## Auto
 
-<!--n:cars-->64<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
+<!--n:cars-->68<!--/--> auto reali leggendarie in 6 categorie (Formula e competizioni, hypercar,
 sportive, muscle car, rally, classiche). Ognuna ha una scheda tecnica dai dati
 pubblicati (un file per auto, `src/realCars/cars/`) che `src/realCars/spec.ts` traduce in parametri
 fisici; niente è ritoccato per il gameplay: prestazioni, punteggi e tempi escono

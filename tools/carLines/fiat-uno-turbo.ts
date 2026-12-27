@@ -46,8 +46,9 @@ export const UNO_TURBO: Recipe = {
   tyres: /^Plan\.019_6\/pNEU$/,
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 22 }],
   bodyTriangles: 335,
+  // the roof is almost flat from side to side, and seen from behind its outline broke: domed by 2 cm in the middle;
   // the floor behind the rear bumper hung lower than its edge; the moulding of the rear arch, 1.5 cm less proud: its ledge showed as a stray line
-  shape: ([x, y, z]) => [z < -0.9 && y > 0.54 ? Math.min(x, 0.765) : x, z < -1.54 ? Math.max(y, 0.205) : y, z],
+  shape: ([x, y, z]) => [z < -0.9 && y > 0.54 ? Math.min(x, 0.765) : x, z < -1.54 ? Math.max(y, 0.205) : y + 0.02 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.55) ** 2) * Math.max(0, 1 - ((z + 0.6) / 0.95) ** 4), z],
   fill: { side: 0.05, front: 0.09, rear: 0.22, top: 0.06 },
   // four broad spokes
   wheel: { rim: 0.67, spokes: 4, grooves: 0, star: true },
@@ -57,9 +58,9 @@ export const UNO_TURBO: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[-0.394, 1.306], [0.088, 1.296], [0.186, 1.276], [0.522, 0.986], [0.61, 0.9], [-0.384, 0.892]]), rank: 1, tone: 'glass', filled: true },
     { kind: 'laid', view: 'side', through: shut([[-0.484, 1.316], [-1.114, 1.3], [-1.158, 1.276], [-1.344, 0.996], [-1.362, 0.95], [-1.324, 0.904], [-1.274, 0.892], [-0.474, 0.892]]), rank: 1, tone: 'glass', filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 1.33], [0.3, 1.326], [0.439, 1.317], [0.46, 1.29], [0.545, 0.973], [0.53, 0.923], [0.49, 0.911], [0, 0.905]], rank: 1, tone: 'glass', filled: true },
-    // roof: the black strips of the gutters, the edge of the tailgate, whose seam goes down the pillar to the bumper
+    // roof: the strips of the gutters (black on the car, here in its colour: seen from the side the far one is the outline of the roof, which showed as broken strokes of two colours), the edge of the tailgate, whose seam goes down the pillar to the bumper
     { kind: 'laid', view: 'top', through: [[0.466, 0.236], [0.47, -0.3], [0.466, -1.254], [0.25, -1.268], [0, -1.27]], rank: 1 },
-    { kind: 'laid', view: 'top', through: [[0.43, 0.22], [0.432, -0.3], [0.43, -1.25]], rank: 2, tone: 'trim' },
+    { kind: 'laid', view: 'top', through: [[0.43, 0.22], [0.432, -0.3], [0.43, -1.25]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.258, 1.346], [-1.36, 1.2], [-1.48, 1.03], [-1.554, 0.9], [-1.574, 0.82], [-1.58, 0.506]], rank: 1 },
     // arches and sill, one line from bumper to bumper
     { kind: 'trace', view: 'side', snap: 0.008, through: [[1.506, 0.17], ...arch(1.19, 0.291, 0.311, 2, 175), [0.876, 0.2], [-0.856, 0.206], ...REAR_ARCH, [-1.534, 0.21]], rank: 1, rim: true, round: true, tol: 0.004 },

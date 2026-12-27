@@ -105,6 +105,17 @@ describe('fitting to the real car', () => {
     expect(points()).toBe(3);
     expect(points(0.004)).toBe(2);
   });
+  it('lines lie 4 mm over the surface, or as far as the recipe says', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
+    const height = (over?: number): number => draw(readGltf(json, bin), {
+      id: 'over', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null }, over,
+      lines: [{ kind: 'laid', view: 'top', through: [[0.1, -0.5], [0.1, 0.5]], rank: 1 }],
+    }, []).lines[0].points[0][1];
+    const higher = height(0.012) - height();
+    expect(higher).toBeGreaterThan(0.006);
+    expect(higher).toBeLessThan(0.0085);
+  });
   it('an exact arch runs through its own points, just outside the panel', () => {
     const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
     const arch = Array.from({ length: 9 }, (_, i): [number, number] => [0.4 * Math.cos((i / 8) * Math.PI), 0.35 + 0.4 * Math.sin((i / 8) * Math.PI)]);

@@ -18,7 +18,7 @@ export default {
     gearbox: { gears: 7, type: 'doppia frizione', ratios: [13.969, 9.287, 6.746, 5.08, 4.003, 3.171, 2.343], finalDrive: 1 },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 3.2, vmax: 325 },
-    notes: 'La prima serie del 2014. 1.422 kg a secco: in simulazione 1.553 kg con i liquidi. Rapporti totali, ponte compreso, del cambio DL800 che usa anche l’Audi R8. Regime massimo, area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima; per il Cx le fonti danno 0,36 o 0,39.',
+    notes: 'La prima serie del 2014. 1.422 kg a secco: in simulazione 1.553 kg con i liquidi. Rapporti totali, ponte compreso, del cambio DL800 che usa anche l’Audi R8. Coppia alle ruote anteriori: 30%, da una sola fonte. Regime massimo, area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima; per il Cx le fonti danno 0,36 o 0,39.',
   },
   color: 0xff7f32, // Arancio Borealis
   shape: {
@@ -28,6 +28,6 @@ export default {
   en: {
     trait: 'Naturally aspirated V10, all-wheel drive',
     description: 'A naturally aspirated V10 revving to 8,500 rpm behind the seats, a dual-clutch gearbox and four driven wheels. The heir to the Gallardo: compact, taut, all edges and hexagons.',
-    notes: 'The first series of 2014. 1,422 kg dry: 1,553 kg with fluids in the simulation. Overall ratios, axle included, of the DL800 gearbox, shared with the Audi R8. Redline, frontal area, downforce, front overhang and centre of gravity height: estimated; for the drag coefficient the sources give 0.36 or 0.39.',
+    notes: 'The first series of 2014. 1,422 kg dry: 1,553 kg with fluids in the simulation. Overall ratios, axle included, of the DL800 gearbox, shared with the Audi R8. Torque to the front wheels: 30%, from a single source. Redline, frontal area, downforce, front overhang and centre of gravity height: estimated; for the drag coefficient the sources give 0.36 or 0.39.',
   },
 } satisfies CarSource;

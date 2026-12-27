@@ -58,6 +58,8 @@ export interface Recipe {
   wheel: WheelLook;
   /** points of a line less than this off the straight are left out after it is laid on the surface (m): for a surface of many small faces, that lift it a little at every step */
   tidy?: number;
+  /** how far over the surface the lines are laid (m, 0.004 by default): more for a car whose nearly flat panels are seen edge-on, where the next face hides the line here and there and it looks dashed */
+  over?: number;
   lines: LineRule[];
   /** surfaces and lines made by hand (build.ts) next to the model's: what it lacks, or what the car has on one side only (`mirror` false) */
   extra?: (c: HandMade) => void;
@@ -386,7 +388,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
   }
 
   /** just above the surface that hides what is behind: a line under it would come and go */
-  const lay = (p: V3[], over = 0.004): V3[] => {
+  const lay = (p: V3[], over = r.over ?? 0.004): V3[] => {
     const out: V3[] = [];
     const raise = (q: V3): V3 => {
       const { d, n } = distance(hull, q);

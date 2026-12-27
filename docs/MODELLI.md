@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tutte le <!--n:cars-->64<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+Tutte le <!--n:cars-->68<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
 (`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
 un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `aston-martin-db5`, `lamborghini-huracan`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -117,6 +117,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   prese e scarichi, e ne disegna i bordi.
 - `exact`, su una linea `trace`: va diritta da un punto all'altro, senza seguire gli spigoli vicini e senza essere alzata
   sulla superficie. Serve agli archi, se nel modello sono poligoni che li rendono ondulati (`lamborghini-huracan.ts`).
+- `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
+  taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -157,8 +159,10 @@ Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su s
 `vw-beetle.ts`: il modello si chiama «1969», ma mostra l'auto americana dell'anno-modello 1967: fari verticali
 scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme solo quell'anno. Paraurti, specchietti e
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
+
 `fiat-uno-turbo.ts`: la seconda serie (1989). Il rivestimento dei passaruota, più basso degli archi, lascia il posto a una
 parete piana (`patch`), e altre due chiudono la fessura sotto il paraurti e l'incavo della targa. Il filo rosso dei paraurti è una linea del colore dell'auto.
+Il tetto è bombato di 2 cm (`shape`) e i gocciolatoi neri sono del colore dell'auto: di lato quello lontano è il contorno del tetto, che appariva spezzato.
 
 ## A mano (`tools/carLines/build.ts`)
 

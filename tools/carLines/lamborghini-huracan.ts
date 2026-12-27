@@ -43,9 +43,14 @@ export const HURACAN: Recipe = {
     { as: 'lambert15SG', corners: [[0.93, 0.19, 0.94], [0.93, 0.19, -0.4], [0.908, 0.3, -0.2], [0.912, 0.3, 0.94]] },
     { as: 'lambert15SG', corners: [[0.652, 1.03, -0.45], [0.735, 0.915, -0.6], [0.815, 0.905, -1]] },
   ],
+  // the roof is almost flat, and seen from the side its outline broke: domed by 1.2 cm in the middle
+  shape: ([x, y, z]) => [x, y + 0.012 * Math.max(0, Math.min(1, (y - 1.06) / 0.06)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - (z / 0.5) ** 4), z],
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 26 }],
   bodyTriangles: 260,
   tidy: 0.006,
+  // a car this low is seen almost along its roof, its engine cover and its tail: at 4 mm over the surface the lines there went
+  // under the next face every few pixels, and looked dashed when the car was small
+  over: 0.012,
   // the slats and the slot behind them; the edges of what is closed are drawn as lines
   fill: { side: 0.05, front: 0.06, rear: 0.06, top: 0.05 },
   plugs: [
