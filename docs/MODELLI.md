@@ -364,6 +364,10 @@ molle stanno all'aria e le quattro viste di `fromModel.ts` li chiuderebbero in u
 compressore: nel cofano manca il foro della valvola. Pilota, parabrezza e leva sono solo a destra, il lato di guida; la ruota di
 scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l'auto da Gran Premio non ne aveva.
 
+`lotus-seven.ts` è a mano sulle sezioni di un modello altrui (e il suo `credit`), come la Type 35: ruote, parafanghi e fari stanno
+staccati dalla carrozzeria. È la terza serie del 1968: del modello restano corpo, parabrezza, scarico e guida a sinistra; dalle fotografie vengono
+i parafanghi anteriori lunghi fino all'abitacolo (il modello ha quelli piccoli sopra la ruota, a richiesta sull'auto vera), quelli posteriori larghi e la ruota di scorta.
+
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.

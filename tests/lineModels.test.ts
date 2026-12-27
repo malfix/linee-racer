@@ -92,6 +92,8 @@ const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-m
 const ONE_SIDE: Record<string, { side: 1 | -1; y: [number, number]; z: [number, number] }> = {
   'shelby-cobra-427': { side: 1, y: [0.44, 1.25], z: [-1.42, 0.02] },
   'bugatti-type-35': { side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] },
+  // the driver, and the exhaust under him
+  'lotus-seven': { side: 1, y: [0.19, 1.12], z: [-0.8, 0.4] },
 };
 
 describe.each(files)('line model of $id', ({ id, text }) => {
