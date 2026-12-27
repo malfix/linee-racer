@@ -277,10 +277,12 @@ ribs of a tread, nearly black, at night a darker streak in the pool of the
 headlights, in the rain a dull streak in the sheen.
 The marks are a picture only: the grip is the same with or without them.
 
-**The wheels hang from the car.** A wheel whose springs push nothing onto the
-road leaves it with the body, once it is at the end of its travel: all four over
-a crest, the inner one on a kerb or in a hard bend. While it is up, the
-shadow of the car on the road under it shows from behind how high it is.
+**The wheels hang from the car.** A wheel is drawn where the physics has it: it
+follows the road as far down as its travel allows, then leaves it with the body.
+All four do over a crest, one on a kerb or in a hard bend, and a hot hatch lifts
+its inner rear wheel. While it is up, the shadow of the car on the road under it
+shows from behind how high it is. Replays keep the place of every wheel; for
+ghosts and for replays of older versions it is worked out from the attitude of the car.
 
 ## Cars
 
@@ -423,9 +425,16 @@ pool 3 m) because the terrain model is not reliable in the city.
 
 - 4 independent wheels: own rotation, load, slip ratio and slip angle.
 - Tyres: Pacejka Magic Formula with combined slip, 3 compounds, temperature.
-- Suspension: spring + damper per wheel, anti-roll bars, body with dynamic
-  height/pitch/roll; loads come from the springs (dive, squat, roll, crests, dips).
-- Gravity along the slope; open / limited-slip / locked differential; engine inertia.
+- Suspension: spring, damper, bump stop and tyre in line for each wheel, anti-roll bars,
+  body with dynamic height/pitch/roll. The load of a wheel is what its tyre pushes on the
+  road with: none in the air, and none before it is down again. Each car has its own travel
+  up and down, its floor strikes the road, and in flight neither the tyres nor the slope
+  below push it.
+- How the roll is shared between the axles goes by kind of car (`src/realCars/suspension.ts`:
+  hatch, live axle, off-roader, prototype...). Little of it is published: most
+  are estimates, and are marked so.
+- Gravity along the slope; open / limited-slip / locked differential: with an open one, a
+  wheel that spins in the air takes the drive away from the other. Engine inertia.
 - Real TC and ABS acting on the wheel's slip ratio; steering assist that keeps the
   front tyres at peak slip; Ackermann steering.
 - Walls (impact with little bounce + scraping), grass, kerbs, aerodynamics with

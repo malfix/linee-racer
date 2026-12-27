@@ -278,11 +278,13 @@ di un battistrada, di notte una striscia più scura nella chiazza dei fari,
 sotto la pioggia una striscia opaca nel riflesso. I segni sono solo disegno:
 l'aderenza è la stessa con o senza.
 
-**Le ruote sono appese all'auto.** Una ruota che le molle non spingono più sulla
-strada se ne stacca con la cassa, arrivata a fine corsa: tutte e quattro su un
-dosso, quella interna su un cordolo o in una curva forte. Finché è alzata,
+**Le ruote sono appese all'auto.** Una ruota è disegnata dove la mette la fisica:
+segue la strada in giù finché ha corsa, poi se ne stacca con la cassa. Lo fanno
+tutte e quattro su un dosso, una su un cordolo o in una curva forte, e una
+sportiva a trazione anteriore alza la ruota interna dietro. Finché è alzata,
 l'ombra dell'auto sulla strada sotto di lei fa vedere anche da dietro quanto è in
-alto.
+alto. I replay tengono la posizione di ogni ruota; per i ghost e i replay delle
+versioni precedenti si ricava dall'assetto dell'auto.
 
 ## Auto
 
@@ -431,10 +433,16 @@ fa fare all'autopilota un giro completo.
 
 - 4 ruote indipendenti: rotazione propria, carico, slip ratio e slip angle.
 - Gomme: Magic Formula di Pacejka con slip combinato, 3 mescole, temperatura.
-- Sospensioni: molla + ammortizzatore per ruota, barre antirollio, cassa con altezza,
-  beccheggio e rollio dinamici; i carichi vengono dalle molle (affondamento,
-  accosciamento, rollio, creste, avvallamenti).
-- Gravità lungo la pendenza; differenziale aperto / autobloccante / bloccato; inerzia del motore.
+- Sospensioni: molla, ammortizzatore, tampone di fine corsa e gomma in fila per ogni ruota,
+  barre antirollio, cassa con altezza, beccheggio e rollio dinamici. Il carico di una
+  ruota è quanto la sua gomma preme sulla strada: niente in aria, e niente prima di
+  averla ritoccata. Ogni auto ha la sua corsa in su e in giù, il fondo batte sulla
+  strada, e in volo né le gomme né la pendenza sotto la spingono.
+- Come il rollio si divide fra gli assi dipende dal tipo di auto (`src/realCars/suspension.ts`:
+  compatta sportiva, ponte rigido, fuoristrada, prototipo...). Di pubblicato c'è
+  poco: quasi tutte sono stime, e sono segnate come tali.
+- Gravità lungo la pendenza; differenziale aperto / autobloccante / bloccato: con quello
+  aperto una ruota che gira a vuoto toglie la spinta all'altra. Inerzia del motore.
 - TC e ABS veri sullo slip ratio della ruota; sterzo assistito che tiene le gomme
   anteriori al picco di slip; sterzo Ackermann.
 - Muri (urto con poco rimbalzo + strisciata), erba, cordoli, aerodinamica con
