@@ -15,8 +15,12 @@ const FOUR: P2[][] = [
   [[0.64, 0.675], [0.69, 0.677], [0.69, 0.657], [0.64, 0.655]],
   [[0.77, 0.68], [0.825, 0.682], [0.82, 0.66], [0.77, 0.658]],
 ];
-/** the light bar of the tail: its lit part is a thin line from side to side */
-const BAR: P2[] = [[0, 0.858], [0.4, 0.856], [0.6, 0.852], [0.8, 0.846], [0.8, 0.826], [0.6, 0.828], [0.4, 0.832], [0, 0.834]];
+/** the light bar of the tail: a thin line from side to side, that opens out at the ends */
+const BAR_X = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.72, 0.82];
+const BAR: P2[] = [
+  ...BAR_X.map((x, i): P2 => [x, [0.849, 0.849, 0.849, 0.848, 0.847, 0.847, 0.847, 0.853, 0.856][i]]),
+  ...BAR_X.map((x, i): P2 => [x, [0.841, 0.841, 0.841, 0.84, 0.838, 0.836, 0.833, 0.824, 0.822][i]]).reverse(),
+];
 
 /** a door mirror, which the model has not: its front face, its glass, and the arm to the door (published width with the mirrors 2144 mm) */
 const FACE: V3[] = [[0.9, 0.985, 0.6], [1.02, 0.995, 0.565], [1.045, 1.045, 0.56], [1.0, 1.085, 0.565], [0.9, 1.075, 0.595]];
@@ -49,13 +53,14 @@ export const TAYCAN: Recipe = {
   widthBelow: 0.55,
   tyres: /Material\.006$/,
   shells: [],
-  bodyTriangles: 295,
+  bodyTriangles: 305,
   // the roof is almost flat, and seen from behind its outline broke: domed by 1.6 cm in the middle
-  shape: ([x, y, z]) => [x, y + 0.016 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z],
+  // the underside steps up by 3.4 cm from half way along the rear door: level, or the sill was drawn twice there
+  shape: ([x, y, z]) => [x, y - (y < 0.215 && z < -0.47 && z > -1.05 ? 0.034 : 0) + 0.016 * Math.max(0, Math.min(1, (y - 1.3) / 0.05)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.4) / 0.8) ** 4), z],
   fill: { side: 0.06, front: 0.09, rear: 0.09, top: 0.05 },
   over: 0.01,
   tidy: 0.003,
-  wheel: { rim: 0.76, spokes: 10, grooves: 0, twin: true },
+  wheel: { rim: 0.76, spokes: 5, grooves: 0, star: true, blades: true },
   lines: [
     // glass: windscreen, all the side windows in one frame, rear window; the glass of the roof between them
     { kind: 'laid', view: 'top', through: [[0, 1.14], [0.236, 1.12], [0.48, 1.054], [0.64, 0.97], [0.735, 0.88], [0.762, 0.82], [0.7, 0.58], [0.616, 0.29], [0.45, 0.32], [0.276, 0.346], [0, 0.368]], rank: 1, tone: 'glass', filled: true },
@@ -67,8 +72,8 @@ export const TAYCAN: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.616, 0.29], [0.59, 0], [0.582, -0.35], [0.572, -0.75], [0.55, -1.1], [0.52, -1.29]], rank: 1, filled: true },
     // arches, and the sill between them
     { kind: 'trace', view: 'side', snap: 0, through: [[1.86, 0.2], ...arch(1.45, 0.402, 0, 180), [1.046, 0.17]], rank: 1, rim: true, round: true, tol: 0.003 },
-    { kind: 'trace', view: 'side', snap: 0, through: [[-1.036, 0.2], ...arch(-1.45, 0.414, 0, 180), [-1.87, 0.295]], rank: 1, rim: true, round: true, tol: 0.003 },
-    { kind: 'free', through: [[0.962, 0.182, 1.046], [0.955, 0.178, 0.8], [0.952, 0.182, 0], [0.955, 0.19, -0.8], [0.962, 0.204, -1.036]], rank: 1 },
+    { kind: 'trace', view: 'side', snap: 0, through: [[-1.036, 0.182], ...arch(-1.45, 0.414, 0, 180), [-1.87, 0.295]], rank: 1, rim: true, round: true, tol: 0.003 },
+    { kind: 'free', through: [[0.962, 0.182, 1.046], [0.955, 0.178, 0.8], [0.952, 0.182, 0], [0.955, 0.176, -0.8], [0.962, 0.182, -1.036]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[1.03, 0.27], [0, 0.275], [-1.02, 0.285]], rank: 2, tone: 'trim' },
     // doors, flush handles, the blade behind the front wheel
     { kind: 'laid', view: 'side', through: [[0.83, 0.92], [0.9, 0.7], [0.91, 0.5], [0.87, 0.28]], rank: 2 },
@@ -77,8 +82,8 @@ export const TAYCAN: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[0.02, 0.872], [-0.17, 0.878], [-0.17, 0.85], [0.02, 0.844]]), rank: 2 },
     { kind: 'laid', view: 'side', through: shut([[-0.83, 0.89], [-1.01, 0.896], [-1.01, 0.868], [-0.83, 0.862]]), rank: 2 },
     { kind: 'laid', view: 'side', through: [[1.12, 0.84], [1.0, 0.838], [0.86, 0.818]], rank: 1, tone: 'trim' },
-    // the haunch, from the rear door to the lamp
-    { kind: 'laid', view: 'side', through: [[-0.95, 0.915], [-1.15, 0.925], [-1.35, 0.92], [-1.55, 0.905], [-1.75, 0.89], [-1.92, 0.885]], rank: 2 },
+    // the haunch, from the shut of the rear door to the lamp
+    { kind: 'laid', view: 'side', through: [[-1.133, 0.924], [-1.35, 0.92], [-1.55, 0.905], [-1.75, 0.89], [-1.92, 0.885]], rank: 2 },
     // bonnet: the two creases inside the high wings, its front edge
     { kind: 'laid', view: 'top', through: [[0.72, 1.15], [0.685, 1.35], [0.646, 1.57], [0.58, 1.84], [0.51, 2.12], [0.47, 2.24]], rank: 1, filled: true },
     { kind: 'laid', view: 'top', through: [[0.506, 2.21], [0.4, 2.29], [0.25, 2.33], [0, 2.35]], rank: 1, filled: true },
@@ -87,7 +92,8 @@ export const TAYCAN: Recipe = {
     ...FOUR.map((q): LineRule => ({ kind: 'laid', view: 'front', through: shut(q), rank: 3, tone: 'chrome', filled: true })),
     { kind: 'laid', view: 'front', through: [[0.872, 0.71], [0.876, 0.62], [0.87, 0.52], [0.84, 0.38], [0.805, 0.4], [0.818, 0.5], [0.818, 0.6], [0.79, 0.64]], rank: 1, filled: true },
     // mouth of the Turbo S: wide and low, a blade each side between the middle and the outer intakes; the lip under it
-    { kind: 'laid', view: 'front', through: [[0, 0.41], [0.3, 0.408], [0.5, 0.398], [0.62, 0.38], [0.69, 0.33], [0.735, 0.245], [0.5, 0.235], [0, 0.235]], rank: 1, tone: 'trim', filled: true },
+    { kind: 'laid', view: 'front', through: [[0, 0.41], [0.3, 0.408], [0.5, 0.398], [0.62, 0.38], [0.69, 0.33], [0.735, 0.245]], rank: 1, filled: true },
+    { kind: 'laid', view: 'front', through: [[0.735, 0.245], [0.5, 0.235], [0, 0.235]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0.38, 0.404], [0.31, 0.33], [0.24, 0.235]], rank: 1, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0.32, 0.34], [0.5, 0.335], [0.68, 0.335]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.2], [0.35, 0.2], [0.6, 0.2], [0.78, 0.2], [0.9, 0.2]], rank: 1, filled: true },
