@@ -99,6 +99,7 @@ import { CHARGER_RT } from './carLines/dodge-charger-rt-1969';
 import { CITROEN_DS } from './carLines/citroen-ds';
 import { A110_1973 } from './carLines/alpine-a110-1973';
 import { AUDI_R8 } from './carLines/audi-r8';
+import { NIVA } from './carLines/lada-niva';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -153,6 +154,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: MUSTANG_65, folder: 'ford-mustang-1965' },
   { recipe: GNX, folder: 'buick-gnx' },
   { recipe: AUDI_R8, folder: 'audi-r8' },
+  { recipe: NIVA, folder: 'lada-2101-or-niva' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

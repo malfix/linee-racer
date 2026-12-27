@@ -682,6 +682,17 @@ low-poly surface and a few lines, scaled to the published size of the car, side
 windows closed, roof smoothed into one dome, lamps and exhaust pipes redrawn
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Lada Niva" by Greg McKechnie.** The line model of the Lada Niva
+(`src/data/carLines/lada-niva.json`) is derived from the 3D model "Lada Niva"
+(https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2)
+by Greg McKechnie (https://sketchfab.com/mckechniegreg6), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, chassis, badges, wipers, number plate and textures left out, reduced to a
+low-poly surface and a few lines, scaled to the published size and wheelbase of
+the car, windows and underside closed, arch lips lowered, roof slightly domed,
+bumpers and mirrors redrawn, air slots of the rear pillar added (tools/carLines).
+The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
