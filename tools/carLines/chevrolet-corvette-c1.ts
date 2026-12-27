@@ -22,7 +22,7 @@ function byHand(c: HandMade): void {
     const edge = [...at(high, 0.003), ...at(low, 0.003).reverse()];
     c.line(out > 0 ? edge : [...edge, edge[0]], 1, 'chrome');
   }
-  c.plate([[0.112, 0.235, 2.1], [0.112, 0.43, 2.15], [0.134, 0.448, 2.15], [0.156, 0.43, 2.15], [0.156, 0.235, 2.1]], 2, 'chrome');
+  c.plate([[0.112, 0.285, 2.11], [0.112, 0.43, 2.15], [0.134, 0.448, 2.15], [0.156, 0.43, 2.15], [0.156, 0.285, 2.11]], 2, 'chrome');
   const frame: V3[] = [[0, 0.602, -2.325], [0.188, 0.602, -2.325], [0.188, 0.4, -2.305], [0, 0.4, -2.305]];
   c.plate(frame, 1, 'chrome', false).line(frame, 1, 'chrome');
   c.line([[0, 0.548, -2.328], [0.152, 0.548, -2.328], [0.152, 0.4, -2.312]], 2, 'chrome');
@@ -65,7 +65,7 @@ export const CORVETTE_C1: Recipe = {
   // the walls behind the wheels: the arches are longer than the tool closes by itself
   patch: [
     { as: 'wall', corners: [[0.6, 0.28, 0.75], [0.6, 0.28, 1.78], [0.6, 0.72, 1.78], [0.6, 0.72, 0.75]] },
-    { as: 'wall', corners: [[0.6, 0.3, -0.87], [0.6, 0.3, -1.86], [0.6, 0.72, -1.86], [0.6, 0.72, -0.87]] },
+    { as: 'wall', corners: [[0.64, 0.3, -0.87], [0.64, 0.3, -1.9], [0.64, 0.72, -1.9], [0.64, 0.72, -0.87]] },
     // and across the car between the wheels: the sill is a thin sheet with nothing inside
     ...[0.76, -0.88].map((z) => ({ as: 'wall', corners: [[0, 0.178, z], [0.79, 0.178, z], [0.83, 0.26, z], [0.85, 0.36, z], [0.85, 0.6, z], [0, 0.6, z]] as V3[] })),
   ],
@@ -75,7 +75,7 @@ export const CORVETTE_C1: Recipe = {
   shells: [],
   // the mouth and the two openings beside it: lids, with the edges drawn on them
   plugs: [{ view: 'front', lo: [0, 0.31], hi: [0.42, 0.6], width: 0.32 }, { view: 'front', lo: [0.47, 0.32], hi: [0.76, 0.57], width: 0.28 }],
-  bodyTriangles: 340,
+  bodyTriangles: 400,
   wheel: { rim: 0.62, spokes: 0, grooves: 0 },
   tidy: 0.0015,
   fill: { side: 0.03, front: 0.04, rear: 0.03, top: 0.03 },
@@ -96,14 +96,13 @@ export const CORVETTE_C1: Recipe = {
     { kind: 'laid', view: 'top', through: [[0, -1.212], [0.274, -1.202], [0.474, -1.178], [0.574, -1.098], [0.624, -0.978], [0.654, -0.778], [0.674, -0.678]], rank: 1, tone: 'chrome' },
     // windscreen
     { kind: 'laid', view: 'front', through: [[0, 0.955], [0.274, 0.944], [0.474, 0.924], [0.614, 0.894], [0.678, 0.886], [0.654, 0.986], [0.608, 1.116], [0.564, 1.166], [0.474, 1.202], [0.274, 1.218], [0, 1.222]], rank: 1, tone: 'glass' },
-    // wings: the bright strip on their crest, the valley beside the bonnet
+    // wings: the bright strip on their crest
     { kind: 'laid', view: 'top', through: [[0.633, 2.08], [0.634, 1.5], [0.634, 1], [0.634, 0.58]], rank: 1, tone: 'chrome' },
-    { kind: 'laid', view: 'top', through: [[0.454, 2.02], [0.46, 1.9], [0.518, 1.38]], rank: 2 },
     // bonnet and its two ridges
     { kind: 'laid', view: 'top', through: [[0, 1.816], [0.39, 1.812], [0.428, 1.77], [0.436, 1], [0.438, 0.6], [0.4, 0.556], [0, 0.554]], rank: 2 },
     { kind: 'laid', view: 'top', through: [[0.27, 0.6], [0.27, 1.56], [0.31, 1.63], [0.345, 1.56], [0.34, 0.6]], rank: 2 },
     // nose: rims of the lamps in pairs, mouth, the two smaller ones
-    { kind: 'laid', view: 'front', through: shut([[0.632, 0.785], [0.6, 0.802], [0.548, 0.808], [0.49, 0.785], [0.46, 0.73], [0.465, 0.67], [0.5, 0.63], [0.548, 0.614], [0.6, 0.622], [0.632, 0.64], [0.665, 0.622], [0.716, 0.614], [0.77, 0.635], [0.804, 0.69], [0.8, 0.75], [0.77, 0.795], [0.716, 0.808], [0.665, 0.802]]), rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'front', through: shut([[0.632, 0.785], [0.6, 0.802], [0.548, 0.808], [0.49, 0.785], [0.46, 0.73], [0.465, 0.67], [0.5, 0.638], [0.548, 0.626], [0.6, 0.632], [0.632, 0.646], [0.665, 0.632], [0.716, 0.626], [0.77, 0.642], [0.804, 0.69], [0.8, 0.75], [0.77, 0.795], [0.716, 0.808], [0.665, 0.802]]), rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: [[0, 0.586], [0.2, 0.584], [0.32, 0.576], [0.375, 0.555], [0.398, 0.515], [0.402, 0.44], [0.395, 0.38], [0.36, 0.342], [0.3, 0.328], [0, 0.322]], rank: 1, tone: 'chrome', filled: true },
     ...[0.548, 0.512, 0.375].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0, y], [0.36, y]], rank: 2, tone: 'trim', filled: true })),
     { kind: 'laid', view: 'front', through: shut([[0.488, 0.47], [0.5, 0.53], [0.56, 0.552], [0.64, 0.555], [0.695, 0.53], [0.73, 0.47], [0.73, 0.415], [0.7, 0.35], [0.64, 0.326], [0.56, 0.338], [0.5, 0.37]]), rank: 1, tone: 'chrome', filled: true },
