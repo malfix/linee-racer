@@ -76,6 +76,8 @@ export class Atmosphere {
   private windX = 0;
   private windZ = 0;
   private quality: QualityLevel | null = null;
+  /** the camera is high above the road: no plume between it and what it looks at */
+  above = false;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -183,7 +185,7 @@ export class Atmosphere {
       const amount = c.cover.at(ax, y + 1, az) ? 0 : sprayAmount(speed, true);
       if (forward && k < 8) this.spray!.emit(k, ax, y, az, vx, vz, fz, -fx, c.half, amount, dt);
       // what the plume of the cars ahead hides (not the player's own: the camera that follows it is not in the race)
-      if (k > 0) {
+      if (k > 0 && !this.above) {
         const rx = cam.x - ax, rz = cam.z - az;
         veil = Math.max(veil, sprayVeil(-(rx * fx + rz * fz), rx * fz - rz * fx, amount));
       }

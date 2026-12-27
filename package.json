@@ -29,6 +29,7 @@
     "cars:lines": "GEN_CAR_LINES=1 vitest run --config tools/vitest.gen.config.ts --disableConsoleIntercept tools/carLines.gen.test.ts",
     "cars:docs": "GEN_DOCS=1 vitest run --config tools/vitest.gen.config.ts tools/carDocs.gen.test.ts",
     "touch:measure": "TOUCH=1 vitest run --config tools/vitest.gen.config.ts --disableConsoleIntercept tools/touchSteer.gen.test.ts",
+    "camera:measure": "ABOVE=1 vitest run --config tools/vitest.gen.config.ts --disableConsoleIntercept tools/aboveCamera.gen.test.ts",
     "corners:data": "GEN_CORNERS=1 vitest run --config tools/vitest.gen.config.ts tools/corners.gen.test.ts"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ import { applyDriver, driverById } from '../drivers';
 import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
 import * as THREE from 'three';
+import { AboveView } from '../render/aboveView';
 import { buildTrackModelSteps } from '../render/trackModel';
 import type { StepsResult } from '../util/steps';
 import { TyreMarks } from '../render/tyreMarks';
@@ -110,11 +111,13 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
-  stage.watchQuality((q) => { atmosphere.setQuality(q); marks.setShare(q.marks); });
+  /** what the view from high above changes in the scene */
+  const aboveView = new AboveView(scene, camera, track, bloomPass);
+  stage.watchQuality((q) => { aboveView.under(() => atmosphere.setQuality(q)); marks.setShare(q.marks); });
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: CarModel[] = [carModel];
   const refreshModels = () => {
-    for (const m of models) if (m.root.visible) m.refresh(camera.position);
+    for (const m of models) if (m.root.visible) m.refresh(camera.position, aboveView.detail);
     sky?.position.copy(camera.position);
   };
 
@@ -123,7 +126,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
-    ownColor, carModel, models, refreshModels,
+    ownColor, carModel, models, refreshModels, aboveView,
   };
 }
 

@@ -31,7 +31,7 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, traces, particles, carModel } = deps.world;
+  const { track, car, sim, traces, particles, carModel, aboveView, atmosphere } = deps.world;
   /** the opponents' brake lights this frame (reused: no allocation while driving) */
   const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
@@ -92,6 +92,7 @@ export function createView(deps: {
       camera.up.set(0, 0, 1);
       camera.lookAt(aerial.x, 0, aerial.z);
     } else {
+      chase.viewHeight = aboveView.px = innerHeight;
       chase.update(car, dt);
       // the entrance: the camera on its way down from above the circuit
       if (state.intro && !state.intro(dt)) state.intro = null;
@@ -100,6 +101,9 @@ export function createView(deps: {
         camera.lookAt(debugView[3], debugView[4], debugView[5]);
       }
     }
+    // from high above the scene is dressed for it: nothing hides the road, the player's car wears a ring
+    atmosphere.above = chase.above && !aerial;
+    aboveView.frame(chase.above && !aerial, car.x, track.samples[trackHint].y, car.z, trackHint);
     // ghosts: faded where they would cover the car or cross the screen
     showGhost(ghostView, pose);
     showGhost(rivalView, rivalPose);

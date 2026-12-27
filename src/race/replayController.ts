@@ -13,6 +13,10 @@ import type { RaceState, Say } from './state';
 import type { World } from './world';
 import { lampsPlayerBrake, lampsReverse, lampsRivalBrake } from '../render/lightRules';
 
+/** the cameras of a replay: from beside the track, behind the car, and from high above for who drives from there */
+type ReplayView = 'tv' | 'chase' | 'above';
+const VIEW_NAME: Record<ReplayView, string> = { tv: 'TV', chase: 'INSEGUIMENTO', above: "DALL'ALTO" };
+
 /** the replay of the last lap or of the last minute: TV cameras, pause, fast forward and rewind */
 export function createReplay(deps: {
   world: World;
@@ -32,11 +36,11 @@ export function createReplay(deps: {
 }) {
   const { state, laps, overlay, audio, input, hud, chase, say, pause, showResults } = deps;
   const { camera } = deps.stage;
-  const { track, car, carModel, particles, atmosphere } = deps.world;
+  const { track, car, carModel, particles, atmosphere, aboveView } = deps.world;
   const { ghostView, rivalView } = deps.ghosts;
 
   const tvCams = tvCameras(track);
-  let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; tv: boolean; hint: number } | null = null;
+  let replay: { src: ReplayBuffer; t: number; t0: number; t1: number; playing: boolean; view: ReplayView; hint: number } | null = null;
   const replayCamPos = new THREE.Vector3();
   /** where the car was in the last frame of the chase camera, which is carried along with it */
   const carWas = new THREE.Vector3();
@@ -46,13 +50,19 @@ export function createReplay(deps: {
   let ghostsShown = [false, false];
   /** how fast the replay ran in its last frame: 1, ±4 when wound, 0 frozen */
   let rate = 0;
+  /** the scene as the view from high above needs it, or as every other does (src/render/aboveView.ts); the ring only among other cars */
+  function dressFor(above: boolean, x = 0, y = 0, z = 0, index = 0): void {
+    atmosphere.above = above;
+    if (above) aboveView.px = innerHeight;
+    aboveView.frame(above, x, y, z, index, state.rivalCars.length > 0);
+  }
   /** the last valid lap (kept whole), or the last minute of driving */
   function start(what: 'lap' | 'recent'): void {
     const src = what === 'lap' ? laps.lastLapClip : laps.replayBuf;
     if (!src || src.length < 30) { say('niente da rivedere'); return; }
     const t1 = src.end;
     const t0 = what === 'lap' ? src.start : Math.max(src.start, t1 - 60);
-    replay = { src, t: t0, t0, t1, playing: true, tv: true, hint: -1 };
+    replay = { src, t: t0, t0, t1, playing: true, view: 'tv', hint: -1 };
     overlay.closeMenu();
     document.body.classList.remove('results-mode');
     document.body.classList.add('replay-mode');
@@ -62,6 +72,7 @@ export function createReplay(deps: {
     ghostView.model.root.visible = false;
     rivalView.model.root.visible = false;
     carModel.setShellVisible(true);
+    dressFor(false);
     particles.clear(); // smoke hanging where the cars were when the replay was asked for is not part of it
     atmosphere.cut(); // nor is their spray
     audio.silenceRivals(); // a replay stores where the others were, not their engines
@@ -84,6 +95,11 @@ export function createReplay(deps: {
     });
     chase.snap(car);
     state.intro?.(0); // paused while the camera was still coming down from above the circuit: where it had got to
+    dressFor(false);
+    if (chase.above) { // with the ring
+      atmosphere.above = true;
+      aboveView.frame(true, car.x, car.bodyY, car.z, state.trackHint);
+    }
     carModel.setShellVisible(!chase.inside);
     [ghostView, rivalView].forEach((g, k) => { g.model.root.visible = ghostsShown[k]; });
     atmosphere.cut();
@@ -101,7 +117,7 @@ export function createReplay(deps: {
   function frame(dt: number): void {
     const r = replay!;
     if (input.consume('Escape')) { stop(); return; }
-    if (input.consume('KeyC')) { r.tv = !r.tv; chaseCut = true; }
+    if (input.consume('KeyC')) { r.view = r.view === 'tv' ? 'chase' : r.view === 'chase' && chase.above ? 'above' : 'tv'; chaseCut = true; }
     if (input.consume('Space')) {
       r.playing = !r.playing;
       audio.suspend(!r.playing); // a frozen picture has no engine note
@@ -129,7 +145,8 @@ export function createReplay(deps: {
         m.lamps.set(lampsRivalBrake(lamps, k));
       });
     }
-    if (r.tv) {
+    if (r.view !== 'above') dressFor(false);
+    if (r.view === 'tv') {
       const q = track.closest(f.x, f.z, r.hint);
       r.hint = q.index;
       const cam = tvCams[pickTvCamera(tvCams, q.s, track.length)];
@@ -137,6 +154,12 @@ export function createReplay(deps: {
       camera.up.set(0, 1, 0);
       camera.lookAt(f.x, f.y + 0.8, f.z);
       camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
+    } else if (r.view === 'above') {
+      const up = chase.overhead, dir = f.gear < 0 ? -1 : 1, v = Math.abs(f.speed) * dir;
+      if (chaseCut) up.index = track.closest(f.x, f.z).index;
+      up.place(camera, { x: f.x, y: f.y, z: f.z, vx: Math.sin(f.h) * v, vz: Math.cos(f.h) * v, heading: f.h, reversing: f.gear < 0 }, dt * Math.abs(ff), chaseCut, innerHeight);
+      chaseCut = false;
+      dressFor(true, f.x, track.samples[up.index].y, f.z, up.index);
     } else {
       const fx = Math.sin(f.h), fz = Math.cos(f.h);
       // carried with the car, then eased towards its place behind it, like the live one (src/render/chaseCamera.ts):
@@ -160,7 +183,7 @@ export function createReplay(deps: {
     const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
     // the caption sits in the HUD, which the page translator skips: translate here
     hud.setReplayInfo(
-      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(r.tv ? 'TV' : 'INSEGUIMENTO')}${r.playing ? '' : '  ❚❚'}\n` +
+      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(VIEW_NAME[r.view])}${r.playing ? '' : '  ❚❚'}\n` +
         tr('C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI'),
     );
   }

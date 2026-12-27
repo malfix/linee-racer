@@ -26,6 +26,7 @@ npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a few minutes; CARS=id,id only some)
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
+npm run camera:measure  # the camera from above: how much road shows at the braking points, size of the car
 npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps (over ten minutes)
 ```
 
@@ -147,7 +148,12 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     the device does not hold 60 frames a second, gives up the glow first, then resolution
     and the reflections on a wet road, then the trackside detail, most of the spray, the
     older tyre marks and the light on the asphalt, and puts them back when there is room again;
-    ALTA, MEDIA and BASSA stay fixed (BASSA draws the newest quarter of the tyre marks);
+    ALTA, MEDIA and BASSA stay fixed (BASSA draws the newest quarter of the tyre marks).
+    The DALL'ALTO **camera** (from above) looks down at 80°, with the road ahead towards the top
+    of the screen, and climbs with the speed: 55 m at a standstill, 220 m at 320 km/h. What would
+    cover the track (tunnel, bridges, buildings, trees) stays as an outline; a ring marks your
+    car, and amber signs on the ground (300, 200, 100 and an arrow) tell the next bend before it is
+    in the picture. Its numbers are at the top of `src/render/aboveCamera.ts`;
   - **AUDIO**: volume of the effects and of the music. The music is composed
     by the game as it plays, in 80s and 90s styles: outrun, eurobeat, italo
     disco, chiptune and big beat in a race (one piece per track), calmer in the menus;
@@ -181,7 +187,7 @@ ghosts and rivals are saved per track, car **and** driver.
 | R | Back | back on track |
 | F | X | ghost on/off |
 | N | | next track |
-| C | Y | change camera |
+| C | Y | change camera: high 40°, low, bonnet, from above |
 | E / Q | | gear up / down (with the manual gearbox) |
 | M | | sound on/off |
 | J | | next piece of music |
@@ -230,7 +236,7 @@ For debugging and screenshots:
 
 - `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
-- `?cam=1` camera preset · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
+- `?cam=1` camera preset (from 0; 3 = from above) · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova` · `?subito` builds the session in one go, without the entrance
 - `?nopad` ignores gamepads (the browser checks use it)
 

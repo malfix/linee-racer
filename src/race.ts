@@ -168,6 +168,7 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const chase = new ChaseCamera(stage.camera);
   chase.preset = cfg.camera;
   chase.seat = world.carModel.bonnet;
+  chase.follow(track, () => state.trackHint);
   const touch = new TouchControls((code) => input.press(code));
   touch.car = world.car;
   input.touch = touch.state;
@@ -213,6 +214,8 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   // the ghosts and the opponents were added after the world was built: at night they answer the headlights too
   world.atmosphere.adopt();
   const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say });
+  // the race starts from high above: the scene is dressed for it now, and its shaders are compiled with the others, not on the grid
+  if (chase.above) world.aboveView.frame(true, world.car.x, world.car.bodyY, world.car.z, Math.max(0, state.trackHint));
   yield 'rivals';
 
   // ---------- loop ----------
