@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import type { CarModel } from './carModel';
 import { floodMap, MAX_BEAMS, sprayAmount, sprayVeil } from './lightRules';
-import { beamOff, lit, REFLECTIONS, roadMaterial, setBeam, setFloodlights } from './nightLight';
+import { beamOff, lit, REFLECTIONS, roadFill, roadMaterial, setBeam, setFloodlights } from './nightLight';
 import { CIRCUIT_SCENERY } from './circuitScenery';
 import type { QualityLevel } from './quality';
 import { Spray, SprayVeil } from './spray';
-import { CoverProbe, ROAD_SURFACE } from './trackModel';
+import { CoverProbe, ROAD_COVERED, ROAD_SURFACE } from './trackModel';
 import { FILL } from './vector';
 import { Rain, skyHorizon } from './weather';
 
@@ -67,8 +67,8 @@ export class Atmosphere {
   private readonly veil: SprayVeil | null;
   private readonly cars: Lit[] = [];
   private readonly reflections: THREE.Object3D[] = [];
-  private readonly road: THREE.Mesh | null;
-  private readonly roadLit: THREE.Material | null;
+  /** the asphalt under the open sky and the one under a roof: how each is drawn, and the flat grey it falls back to */
+  private readonly roads: { mesh: THREE.Mesh; lit: THREE.Material | null; flat: THREE.Material }[] = [];
   private readonly rainCover: CoverProbe;
   private readonly beam = new Float32Array(6);
   private camX = NaN;
@@ -107,12 +107,15 @@ export class Atmosphere {
     if (this.veil) scene.add(this.veil.object);
 
     // the asphalt under the open sky: the pool of the headlights, the mirror of the sky
-    this.road = (scene.getObjectByName(ROAD_SURFACE) as THREE.Mesh | undefined) ?? null;
-    this.roadLit = roadMaterial({ night, wet, sky: sky ? skyHorizon(wet) : undefined });
-    if (this.road && this.roadLit) {
-      this.road.material = this.roadLit;
+    // (in a tunnel it is dry; at night the lamps of the tunnel light it)
+    for (const [name, rained] of [[ROAD_SURFACE, wet], [ROAD_COVERED, false]] as const) {
+      const mesh = scene.getObjectByName(name) as THREE.Mesh | undefined;
+      if (!mesh) continue;
+      const lit = roadMaterial({ night, wet: rained, sky: sky ? skyHorizon(wet) : undefined }), flat = roadFill({ night, wet: rained });
+      mesh.material = lit ?? flat;
       // after everything solid: the stencil it writes then marks exactly where the road shows
-      if (wet) this.road.renderOrder = 5;
+      if (rained) mesh.renderOrder = 5;
+      this.roads.push({ mesh, lit, flat });
     }
     this.adopt();
   }
@@ -142,7 +145,7 @@ export class Atmosphere {
     this.quality = q;
     for (const o of this.reflections) o.visible = q.mirror;
     if (this.spray) { this.spray.density = q.spray; this.spray.mist.visible = q.spray >= 1; }
-    if (this.road && this.roadLit) this.road.material = q.roadGlow ? this.roadLit : FILL;
+    for (const r of this.roads) r.mesh.material = (q.roadGlow && r.lit) || r.flat;
   }
 
   /**

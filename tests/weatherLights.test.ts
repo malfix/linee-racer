@@ -10,10 +10,9 @@ import {
 import { QUALITY_LEVELS } from '../src/render/quality';
 import { CarLamps, type LampOutlines } from '../src/render/carLights';
 import { Atmosphere } from '../src/render/atmosphere';
-import { BEAM_UNIFORMS, REFLECTIONS, lit, roadMaterial } from '../src/render/nightLight';
+import { BEAM_UNIFORMS, REFLECTIONS, lit, roadFill, roadMaterial } from '../src/render/nightLight';
 import { Spray, SprayVeil } from '../src/render/spray';
 import { buildTrackModel, ROAD_SURFACE } from '../src/render/trackModel';
-import { FILL } from '../src/render/vector';
 import { CarModel } from '../src/render/carModel';
 import { Car } from '../src/physics/car';
 import { carById } from '../src/realCars/catalogue';
@@ -295,7 +294,7 @@ describe('wet road', () => {
     for (let c = 0.05; c <= 1; c += 0.05) expect(wetMirror(c)).toBeLessThan(wetMirror(c - 0.05));
   });
 
-  it('the asphalt: the plain black fill on a dry day, a material of its own at night or in the rain', () => {
+  it('the asphalt: the flat grey on a dry day, a material of its own at night or in the rain', () => {
     expect(roadMaterial({ night: false, wet: false })).toBeNull();
     const night = roadMaterial({ night: true, wet: false })!;
     expect(night.uniforms.uNlBeamPos).toBe(BEAM_UNIFORMS.uNlBeamPos); // the cars' beams, shared
@@ -325,9 +324,9 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     return { scene, camera, car, model, air, road, reflections };
   };
 
-  it('a dry day is drawn as it always was: black asphalt, no rain, no reflections, nothing patched', () => {
+  it('a dry day: flat grey asphalt, no rain, no reflections, nothing patched', () => {
     const w = build(false, false);
-    expect(w.road.material).toBe(FILL);
+    expect(w.road.material).toBe(roadFill({ night: false, wet: false }));
     expect(w.air.rain).toBeNull();
     expect(w.reflections).toEqual([]);
     w.scene.traverse((o) => {
@@ -347,7 +346,7 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     });
     expect(litLines).toBeGreaterThan(5);
     expect(lamps).toBeGreaterThanOrEqual(2); // the car's lamps, the start lights
-    expect(w.road.material).not.toBe(FILL);
+    expect(w.road.material).not.toBe(roadFill({ night: true, wet: false }));
     // the beam follows the car
     w.car.x = 30; w.car.z = -12; w.car.heading = Math.PI / 2;
     w.model.update(w.car);
@@ -375,13 +374,13 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     for (const q of [alta, media]) {
       w.air.setQuality(q);
       expect(w.reflections.every((o) => o.visible)).toBe(true);
-      expect(w.road.material).not.toBe(FILL);
+      expect(w.road.material).not.toBe(roadFill({ night: false, wet: true }));
     }
     w.air.setQuality(lower);
     expect(w.reflections.some((o) => o.visible)).toBe(false);
-    expect(w.road.material).not.toBe(FILL);
+    expect(w.road.material).not.toBe(roadFill({ night: false, wet: true }));
     w.air.setQuality(bassa);
-    expect(w.road.material).toBe(FILL);
+    expect(w.road.material).toBe(roadFill({ night: false, wet: true }));
     w.air.setQuality(alta);
     expect(w.reflections.every((o) => o.visible)).toBe(true);
   });

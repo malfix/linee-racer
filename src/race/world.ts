@@ -77,7 +77,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
   const model = new THREE.Group();
   scene.add(model);
-  yield* buildTrackModelSteps(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night }, model);
+  yield* buildTrackModelSteps(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night, sky: skyOn }, model);
   // what the tyres leave: marks that stay on the track for the session, smoke and grass that pass
   const marks = new TyreMarks({ night, wet: rain });
   const particles = new Particles();

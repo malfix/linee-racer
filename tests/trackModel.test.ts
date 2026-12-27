@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Track } from '../src/track/track';
 import { TRACK_MONACO } from '../src/track/monaco';
 import { allTracks } from '../src/tracks';
-import { buildTrackModel, CoverProbe, HIDDEN_ROAD } from '../src/render/trackModel';
+import { buildTrackModel, CoverProbe, HIDDEN_ROAD, ROAD_COVERED } from '../src/render/trackModel';
 import { buildTerrain } from '../src/render/terrain';
 
 function bounds(t: Track) {
@@ -20,12 +20,13 @@ describe('Monaco tunnel', () => {
   const model = buildTrackModel(track, 'verde');
   const [t0, t1] = TRACK_MONACO.tunnels![1];
 
-  it('has a floor: between the road and the wall you see the tunnel, not the ground', () => {
+  it('has a floor: between the road and the wall you see asphalt, not the ground', () => {
     const tubes: THREE.Mesh[] = [];
     model.traverse((o) => {
       if (o.name === 'tunnel') for (const c of o.children) if (c instanceof THREE.Mesh) tubes.push(c);
     });
     expect(tubes.length).toBe(TRACK_MONACO.tunnels!.length);
+    const asphalt = model.getObjectByName(ROAD_COVERED)!;
     const ray = new THREE.Raycaster();
     const down = new THREE.Vector3(0, -1, 0);
     let checked = 0;
@@ -36,8 +37,9 @@ describe('Monaco tunnel', () => {
         // the middle of the half-metre strip between the barrier line and the tunnel wall
         const lat = side * (track.wallOffset(i) + 0.25);
         ray.set(new THREE.Vector3(smp.x + smp.nx * lat, smp.y + 2, smp.z + smp.nz * lat), down);
-        const hit = ray.intersectObjects(tubes)[0];
+        const hit = ray.intersectObjects([...tubes, asphalt])[0];
         expect(hit, `floor at s=${s}, side ${side}`).toBeDefined();
+        expect(hit.object).toBe(asphalt); // the same grey as the road
         // just under the asphalt, above the ground (which lies 0.25 m below the road)
         expect(hit.point.y).toBeLessThan(smp.y);
         expect(hit.point.y).toBeGreaterThan(smp.y - 0.2);

@@ -16,7 +16,12 @@ import { lit } from './nightLight';
 export type TimeOfDay = 'giorno' | 'notte';
 export type Weather = 'asciutto' | 'pioggia';
 /** what the scenery is built for: a wet road mirrors it, at night it answers the headlights */
-export interface Conditions { wet?: boolean; night?: boolean }
+export interface Conditions {
+  wet?: boolean;
+  night?: boolean;
+  /** the daytime sky is drawn: only what is nearly white glows (src/race/world.ts), and a solid thing may be lighter */
+  sky?: boolean;
+}
 
 const DROPS = 1400;
 /** half-size of the box of rain around the camera (m) */

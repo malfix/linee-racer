@@ -26,12 +26,14 @@ KERB_PAINT.userData.light = { gain: PAINT_GAIN, floor: PAINT_FLOOR };
 /** a tunnel has its own lamps: at night its lines are as bright as by day (src/render/nightLight.ts) */
 const TUNNEL_LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
 TUNNEL_LINE.userData.light = { emissive: true };
-/** barrier and post lines: grey, apart from the white road edges */
-const BARRIER_LINE = new THREE.LineBasicMaterial({ color: 0x8c8c8c });
+/** marker posts: grey, apart from the white road edges */
+const POST_LINES = new THREE.LineBasicMaterial({ color: POST_LINE });
 import { buildMonzaScenerySteps } from './monzaScenery';
 import { buildCircuitScenery } from './circuitScenery';
 import { buildTrackside } from './trackside';
-import { mirrored, REFLECTIONS } from './nightLight';
+import { mirrored, REFLECTIONS, roadFill } from './nightLight';
+import { RAIL_LINES, railFaces } from './rails';
+import { POST_LINE } from './surfaceColors';
 import type { Conditions } from './weather';
 import { PAINT_FLOOR, PAINT_GAIN } from './lightRules';
 
@@ -170,8 +172,8 @@ export function* buildTrackModelSteps(
     }
     g.add(hidden);
   }
-  if (posts.length) { const pl = segments(posts); pl.material = BARRIER_LINE; g.add(pl); }
-  g.add(...buildRoadSurface(track, spans));
+  if (posts.length) { const pl = segments(posts); pl.material = POST_LINES; g.add(pl); }
+  g.add(...buildRoadSurface(track, spans, conditions));
 
   if (track.hasWalls) g.add(buildBarriers(track, at, conditions));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
@@ -212,14 +214,14 @@ export function* buildTrackModelSteps(
     const terrain = yield* buildTerrainSteps(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     yield 'terrain';
-    g.add(tall(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt)));
+    g.add(tall(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt, conditions)));
     yield 'scenery';
     g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
   } else {
     const terrain = yield* buildTerrainSteps(track, bounds, { style, corridor });
     g.add(terrain.group);
     yield 'terrain';
-    if (spans.length) g.add(tall(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE)));
+    if (spans.length) g.add(tall(buildBridges(track, spans, terrain.heightAt, conditions)));
     if (track.data.scenery !== 'anello') g.add(tall(buildCircuitScenery(track, bounds, terrain.heightAt, conditions)));
     yield 'scenery';
     g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
@@ -293,12 +295,12 @@ export function* buildTrackModelSteps(
 }
 
 /**
- * Opaque black asphalt: a filled strip under the whole carriageway (out to the
+ * Opaque dark grey asphalt: a filled strip under the whole carriageway (out to the
  * barriers on street circuits, past the kerbs on open tracks). It writes depth,
  * so nothing below or behind the road shows through; lines and tyre marks are
  * drawn on top of it (the fill is pushed back with polygon offset).
  */
-function buildRoadSurface(track: Track, spans: BridgeSpan[]): THREE.Mesh[] {
+function buildRoadSurface(track: Track, spans: BridgeSpan[], conditions: Conditions): THREE.Mesh[] {
   const S = track.samples;
   const n = S.length;
   const open: number[] = [];
@@ -315,19 +317,31 @@ function buildRoadSurface(track: Track, spans: BridgeSpan[]): THREE.Mesh[] {
     const aL = edge(i, 1), aR = edge(i, -1), bL = edge(i + 1, 1), bR = edge(i + 1, -1);
     (track.inTunnel(S[i].s) ? covered : open).push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
   }
-  const mesh = (pos: number[], name: string): THREE.Mesh => {
+  // in a tunnel the road stops at the barriers, half a metre short of the walls: its floor, a little lower, closes the gap
+  for (const [a, b] of track.data.tunnels ?? []) {
+    const [i0, count] = tunnelSamples(track, a, b);
+    const foot = (i: number, side: number): V3 => {
+      const s = S[i % n], lat = side * (track.wallOffset(i % n) + TUNNEL_WALL_GAP);
+      return [s.x + s.nx * lat, s.y + TUNNEL_FLOOR, s.z + s.nz * lat];
+    };
+    for (let k = 0; k < count - 1; k++) {
+      const aL = foot(i0 + k, 1), aR = foot(i0 + k, -1), bL = foot(i0 + k + 1, 1), bR = foot(i0 + k + 1, -1);
+      covered.push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
+    }
+  }
+  const mesh = (pos: number[], name: string, look: Conditions): THREE.Mesh => {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    const m = new THREE.Mesh(geom, FILL);
+    const m = new THREE.Mesh(geom, roadFill(look));
     m.name = name;
     return m;
   };
-  const surface = mesh(open, ROAD_SURFACE);
+  const surface = mesh(open, ROAD_SURFACE, conditions);
   if (decks.length) surface.userData.decks = decks;
-  return covered.length ? [surface, mesh(covered, ROAD_COVERED)] : [surface];
+  return covered.length ? [surface, mesh(covered, ROAD_COVERED, { ...conditions, wet: false })] : [surface];
 }
 
-/** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
+/** Armco-style barriers: two rails + posts on a solid face (./rails). */
 function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3, conditions: Conditions = {}): THREE.Group {
   const g = new THREE.Group();
   const n = track.samples.length;
@@ -349,17 +363,15 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
       fill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
     }
   }
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.Float32BufferAttribute(fill, 3));
   // grey, so the barriers don't read as more road edges
   const railLines = segments(rails);
-  railLines.material = BARRIER_LINE;
-  g.add(new THREE.Mesh(geom, FILL), railLines);
+  railLines.material = RAIL_LINES;
+  g.add(railFaces(fill, conditions), railLines);
   if (wetRails.length) {
     const wg = new THREE.BufferGeometry();
     wg.setAttribute('position', new THREE.Float32BufferAttribute(wetRails, 3));
     wg.setAttribute('mirrorY', new THREE.Float32BufferAttribute(wetRoadY, 1));
-    const wet = new THREE.LineSegments(wg, mirrored(BARRIER_LINE, { night: conditions.night, mirror: 'attribute', mirrorLevel: BARRIER_MIRROR, mirrorFade: 1.4 }));
+    const wet = new THREE.LineSegments(wg, mirrored(RAIL_LINES, { night: conditions.night, mirror: 'attribute', mirrorLevel: BARRIER_MIRROR, mirrorFade: 1.4 }));
     wet.name = REFLECTIONS;
     wet.renderOrder = 20;
     g.add(wet);
@@ -370,9 +382,7 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
 /**
  * Tunnel: solid tube (black fill writes depth → from inside you only see the
  * tunnel), longitudinal lines along the profile corners, rings every 20 m,
- * ceiling lights. The tube is closed by a floor just under the asphalt (fill
- * only, no lines): the road fill stops at the barrier line, half a metre short
- * of the tunnel wall, and the ground would show in that gap.
+ * ceiling lights. Its floor is asphalt: buildRoadSurface.
  */
 function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => V3, s0: number, s1: number): THREE.Group {
   const g = new THREE.Group();
@@ -399,11 +409,6 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
       if (k % 10 === 0 || k === count - 1) lines.push(...a, ...b);
     }
     if (k < count - 1) {
-      // floor: from the foot of one wall to the foot of the other
-      const last = prof.length - 1;
-      const a = at(i, prof[last][0], prof[last][1]), b = at(i, prof[0][0], prof[0][1]);
-      const c = at(i + 1, next[last][0], next[last][1]), d = at(i + 1, next[0][0], next[0][1]);
-      tris.push(...a, ...c, ...d, ...a, ...d, ...b);
       for (let p = 1; p < prof.length - 1; p++) lines.push(...at(i, prof[p][0], prof[p][1]), ...at(i + 1, next[p][0], next[p][1]));
       // ceiling lights: short dash every 6 m
       if (k % 3 === 0) lines.push(...at(i, 0.8, 6.1), ...at(i, -0.8, 6.1));

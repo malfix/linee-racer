@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { asphaltGrey } from '../src/render/nightLight';
+import { ASPHALT_ALBEDO, roadGlow, WET_ASPHALT_ALBEDO } from '../src/render/lightRules';
 import * as THREE from 'three';
 import { Car, type CarInput } from '../src/physics/car';
 import { carById } from '../src/realCars/catalogue';
@@ -368,13 +370,21 @@ describe('tyre marks: the quality steps', () => {
     expect(u.uKeep.value).toBe(1000);
   });
 
-  it('by day the mark stays under the threshold of the glow; at night and in the rain it has its own look', () => {
+  it('the mark is darker than the asphalt in every weather; at night and in the rain it has its own look', () => {
     const rubber = (look: { night?: boolean; wet?: boolean }) => ((new TyreMarks(look, 8).object.material as THREE.ShaderMaterial).uniforms.uRubber.value as THREE.Vector4);
     const day = rubber({});
-    // body + ribs at their brightest, a full mark
-    expect(day.x * 1.4).toBeLessThan(0.1);
     expect(day.w).toBeGreaterThan(0.5); // it hides most of the road's own light under it
-    expect(rubber({ night: true }).x).toBeLessThan(day.x);
+    // at half ink and at a full mark (body + ribs at their brightest)
+    for (const a of [0.5, 1.4]) {
+      const over = (road: number, r: THREE.Vector4) => road * (1 - Math.min(1, r.w * a)) + r.x * a;
+      for (const wet of [false, true]) {
+        expect(over(asphaltGrey({ wet }), rubber({ wet }))).toBeLessThan(asphaltGrey({ wet }) * 0.75);
+        const pool = roadGlow(1, wet ? WET_ASPHALT_ALBEDO : ASPHALT_ALBEDO), r = rubber({ night: true, wet });
+        expect(over(pool, new THREE.Vector4(r.x * (1 - Math.exp(-1)), 0, 0, r.w))).toBeLessThan(pool * 0.75);
+      }
+    }
+    // not a painted black either
+    expect(day.x).toBeGreaterThan(0);
     expect(rubber({ night: true, wet: true }).x).toBeLessThan(rubber({ night: true }).x);
     const mat = new TyreMarks({ night: true }, 8).object.material as THREE.ShaderMaterial;
     expect(mat.uniforms.uNlBeamPos).toBeDefined(); // lit by the headlights

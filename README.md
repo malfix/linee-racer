@@ -242,8 +242,9 @@ For debugging and screenshots:
 
 ## Graphics
 
-Everything is solid black (asphalt, ground, walls, buildings) and shows only
-through its white lines, with hidden-line removal. Hills hide the track, so the
+Everything is solid black (cars, walls, buildings) and shows only through its
+lines, with hidden-line removal. The asphalt is dark grey and the guard rails
+are light grey (all their greys: `src/render/surfaceColors.ts`). Hills hide the track, so the
 ground is drawn dark green with a faint 20 m grid, and the stretches of track
 hidden behind a hill are drawn dashed ("x-ray"). Other terrain styles are in
 IMPOSTAZIONI → GRAFICA → RILIEVO; the gallery is in [docs/RILIEVO.md](docs/RILIEVO.md).
@@ -270,9 +271,9 @@ earth; a wheel sliding hard smokes, less in the rain. Where the cars slide lap
 after lap the marks add up. They stay through a pause and through a restart
 (RICOMINCIA puts the cars back, not the track), and a replay shows the track as
 it is now; they go when you leave the session. The last 16 000 pieces are kept,
-the oldest fading out. A mark is not a black line, which would not show on
-black asphalt: by day it is the faint grey ribs of a tread, at night a darker
-streak in the pool of the headlights, in the rain a dull streak in the sheen.
+the oldest fading out. Rubber is darker than the grey of the road: by day the
+ribs of a tread, nearly black, at night a darker streak in the pool of the
+headlights, in the rain a dull streak in the sheen.
 The marks are a picture only: the grip is the same with or without them.
 
 ## Cars

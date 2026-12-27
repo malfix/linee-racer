@@ -155,6 +155,8 @@ export function hiddenRoad(flat: number[]): THREE.LineSegments {
         #include <fog_fragment>
       }`,
     depthFunc: THREE.GreaterDepth,
+    // the brighter of the two: over a guard rail, lighter than they are, the dashes do not show
+    transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation,
     depthWrite: false,
   }));
   lines.computeLineDistances();

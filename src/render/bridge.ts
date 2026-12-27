@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { APPROACH, type BridgeSpan, DECK_DEPTH, PARAPET, PIER_SIDE, pierLateral, pierOffsets } from '../track/bridges';
+import { RAIL_LINES, railFaces } from './rails';
 import { FILL, segments } from './vector';
 import type { HeightAt } from './terrain';
+import type { Conditions } from './weather';
 
 // where a bridge is, is the track's business (the physics reads it too): this file draws it
 export { type BridgeSpan, besideRail, bridgeSpans, DECK_DEPTH, onBridge, overAir, pierOffsets } from '../track/bridges';
@@ -11,6 +13,8 @@ type V3 = [number, number, number];
 
 /** the rails of the approaches go this far into the ground: the shoulder sits a little under the asphalt (m) */
 const RAIL_FOOT = 0.5;
+/** the ends of the deck stop this far under the road (m) */
+const END_GAP = 0.1;
 
 /**
  * The bridges, in the line style: under the asphalt a deck with sides (its
@@ -19,11 +23,14 @@ const RAIL_FOOT = 0.5;
  * both ends of the deck, and piers down to the ground, clear of the road
  * below. Parapets, rails and piers are where the physics has them (Sim).
  */
-export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: HeightAt, rail: THREE.Material): THREE.Group {
+export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: HeightAt, conditions: Conditions = {}): THREE.Group {
   const g = new THREE.Group();
   g.name = 'bridges';
   const S = track.samples, n = S.length;
   const fill: number[] = [];
+  /** the parapets' faces */
+  const faces: number[] = [];
+  const feet: number[] = [];
   const white: number[] = [];
   const grey: number[] = [];
   const quad = (a: V3, b: V3, c: V3, d: V3): void => { fill.push(...a, ...b, ...c, ...a, ...c, ...d); };
@@ -38,7 +45,9 @@ export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: Height
     const parapet = (k: number, side: number, foot: number): void => {
       const w0 = half(k) * side, w1 = half(k + 1) * side;
       const a2 = at(k, w0, PARAPET), b2 = at(k + 1, w1, PARAPET);
-      quad(at(k, w0, foot), at(k + 1, w1, foot), b2, a2);
+      const a0 = at(k, w0, foot), b0 = at(k + 1, w1, foot);
+      feet.push(-foot / PARAPET);
+      faces.push(...a0, ...b0, ...b2, ...a0, ...b2, ...a2);
       grey.push(...a2, ...b2, ...at(k, w0, PARAPET / 2), ...at(k + 1, w1, PARAPET / 2));
       if (((k % 2) + 2) % 2 === 0) grey.push(...at(k, w0, 0), ...a2);
     };
@@ -55,10 +64,10 @@ export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: Height
       // underside
       quad(at(k, -w0, -DECK_DEPTH), at(k + 1, -w1, -DECK_DEPTH), at(k + 1, w1, -DECK_DEPTH), at(k, w0, -DECK_DEPTH));
     }
-    // both ends: the deck is closed
+    // both ends: the deck is closed, up to just under the asphalt (level with it, the black would show as a line across the road)
     for (const k of [0, span.count - 1]) {
       const w = half(k);
-      quad(at(k, -w, -DECK_DEPTH), at(k, w, -DECK_DEPTH), at(k, w, 0), at(k, -w, 0));
+      quad(at(k, -w, -DECK_DEPTH), at(k, w, -DECK_DEPTH), at(k, w, -END_GAP), at(k, -w, -END_GAP));
     }
     // the approaches: the parapet goes on as a rail beside the road, and ends on a post
     for (const side of [1, -1]) {
@@ -100,8 +109,8 @@ export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: Height
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(fill, 3));
     const railLines = segments(grey);
-    railLines.material = rail;
-    g.add(new THREE.Mesh(geom, FILL), segments(white), railLines);
+    railLines.material = RAIL_LINES;
+    g.add(new THREE.Mesh(geom, FILL), segments(white), railFaces(faces, conditions, feet), railLines);
   }
   return g;
 }
