@@ -15,6 +15,7 @@ export function createPlacer(deps: { world: World; state: RaceState; chase: Chas
     car.reset(smp.x, smp.z, track.headingAt(i));
     state.trackHint = i;
     chase.snap(car);
+    state.placed = true;
     state.resetLines();
   };
 }

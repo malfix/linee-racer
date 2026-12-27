@@ -11,6 +11,8 @@ export interface CameraPreset {
   lookAhead: number;
   /** seen from high above: a camera of its own, whose numbers are in ./aboveCamera (the three here are not used) */
   above?: boolean;
+  /** ...with north up, instead of turning with the car */
+  north?: boolean;
 }
 
 /** in the order of the C key; a saved choice is a place in this list: new ones go at the end */
@@ -19,4 +21,5 @@ export const CAMERA_PRESETS: CameraPreset[] = [
   { name: 'bassa', dist: 7, height: 2.8, lookAhead: 6 },
   { name: 'cofano', dist: -0.4, height: 1.25, lookAhead: 20 },
   { name: "dall'alto", dist: 0, height: 0, lookAhead: 0, above: true },
+  { name: "dall'alto, nord in alto", dist: 0, height: 0, lookAhead: 0, above: true, north: true },
 ];

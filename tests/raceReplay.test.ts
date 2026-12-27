@@ -70,7 +70,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   const ghost = { model: { root: { visible: true } } };
   const rival = { model: { root: { visible: true } } };
   const aboveView = { frame: (_on: boolean) => {} };
-  const chase = { inside: !!opts.bonnet, above: false, overhead: null as AboveCamera | null, snap: () => { calls.push('chase.snap'); } };
+  const chase = { inside: !!opts.bonnet, above: false, north: false, overhead: null as AboveCamera | null, snap: () => { calls.push('chase.snap'); } };
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
   const laps = { lastLapClip: opts.lap ?? null, replayBuf: opts.recent ?? recording(0) };
   const replay = createReplay({
@@ -90,7 +90,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
     dress(seen: (on: boolean) => void) {
       vi.stubGlobal('innerHeight', 720);
       chase.above = true;
-      (chase.overhead = new AboveCamera()).track = track;
+      chase.overhead = new AboveCamera();
       aboveView.frame = seen;
     },
     press(code: string) { keys.pressed.add(code); },
@@ -278,6 +278,87 @@ describe('a replay playing', () => {
     r.press('Escape');
     r.run(1 / 60);
     expect(dressed[dressed.length - 1]).toBe(true); // back under the pause menu, seen from above as it was left
+  });
+
+  it('from high above the picture follows the way the car went, not its nose, and is cut where the car was put back', () => {
+    // west at 30 m/s with the nose 40 degrees off the way; after 4 s back on the track 300 m away, facing north
+    const buf = new ReplayBuffer(120), rest = { p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000, throttle: 0.5, gear: 3, shifting: false, slip: 0 };
+    for (let t = 0; t <= 8 + 1e-9; t += 1 / 30) buf.push(t < 4 ? { ...rest, t, x: 30 * t, y: 0.3, z: 0, h: Math.PI / 2 - 0.7, speed: 30 } : { ...rest, t, x: -180, y: 0.3, z: 0, h: 0, speed: 0, put: t - 1 / 30 < 4 });
+    const r = replayOf({ recent: buf });
+    r.dress(() => {});
+    r.replay.start('recent');
+    r.press('KeyC'); r.run(1 / 60);
+    r.press('KeyC'); r.run(1);
+    const way = () => r.chase.overhead!.direction;
+    expect(way()).toBeCloseTo(Math.PI / 2, 2);
+    r.run(3.2);
+    expect(way()).toBeCloseTo(0, 6);
+    r.chase.north = true;
+    r.run(1 / 60);
+    expect(way()).toBe(0);
+    expect(r.chase.overhead!.north).toBe(true);
+  });
+
+  it.each([['played', null], ['wound', 'ArrowRight']] as const)('put back on the track in the middle of a clip (%s): one cut, to where it faces, seen from above and from behind', (_how, key) => {
+    // back to front, slowly, and still, then on the track 30 m away the other way round, and off at once
+    const buf = new ReplayBuffer(120), rest = { p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000, throttle: 0.5, gear: 3, shifting: false, slip: 0 };
+    for (let k = 0; k <= 240; k++) {
+      const t = k / 30, u = Math.max(0, t - 4);
+      buf.push(t < 4 ? { ...rest, t, x: 4 * Math.min(t, 3), y: 0.3, z: 0, h: -1.6, speed: t < 3 ? 4 : 0 } : { ...rest, t, x: 40 + 4 * u * u, y: 0.3, z: 0, h: Math.PI / 2, speed: 8 * u, put: k === 120 });
+    }
+    for (const above of [true, false]) {
+      const r = replayOf({ recent: buf });
+      r.dress(() => {});
+      r.replay.start('recent');
+      r.press('KeyC'); r.run(1 / 60);
+      if (above) { r.press('KeyC'); r.run(1 / 60); }
+      r.run(2);
+      if (key) r.keys.down.add(key);
+      const look = new THREE.Vector3(), seen: number[] = [], xs: number[] = [];
+      while (r.clock() < 5.5 && seen.length < 400) {
+        r.run(1 / 60);
+        r.camera.getWorldDirection(look);
+        seen.push(above ? r.chase.overhead!.direction : Math.atan2(look.x, look.z));
+        xs.push(r.poses[r.poses.length - 1].x);
+      }
+      const turned = seen.slice(1).map((a, i) => Math.abs(Math.atan2(Math.sin(a - seen[i]), Math.cos(a - seen[i]))));
+      expect(turned.filter((a) => a > 0.05), above ? 'above' : 'behind').toHaveLength(1);
+      expect(seen[turned.findIndex((a) => a > 0.05) + 1]).toBeCloseTo(Math.PI / 2, 3);
+      // the car is drawn at one place or at the other, never between them
+      expect(xs.filter((x) => x > 12.01 && x < 40)).toEqual([]);
+    }
+  });
+
+  it('a very hard hit is not taken for the car put back: the height does not drop at once', () => {
+    const buf = new ReplayBuffer(120), rest = { p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000, throttle: 0.5, gear: 3, shifting: false, slip: 0 };
+    for (let k = 0; k <= 180; k++) {
+      const t = k / 30; // (and it spins the car by a radian and a half between two frames)
+      buf.push({ ...rest, t, x: t < 3 ? 68 * t : 204 + 12 * (t - 3), y: 0.3, z: 0, h: t < 3 ? Math.PI / 2 : 3, speed: t < 3 ? 68 : 12 });
+    }
+    const r = replayOf({ recent: buf });
+    r.dress(() => {});
+    r.replay.start('recent');
+    r.press('KeyC'); r.run(1 / 60);
+    r.press('KeyC'); r.run(2.5);
+    let high = r.chase.overhead!.altitude, way = r.chase.overhead!.direction;
+    for (let k = 0; k < 60; k++) {
+      r.run(1 / 60);
+      expect(Math.abs(r.chase.overhead!.altitude - high)).toBeLessThan(3);
+      expect(Math.abs(r.chase.overhead!.direction - way)).toBeLessThan(0.02);
+      high = r.chase.overhead!.altitude; way = r.chase.overhead!.direction;
+    }
+  });
+
+  it('the caption tells which of the two views from above it is', () => {
+    const r = replayOf({ recent: recording(20) });
+    r.dress(() => {});
+    r.replay.start('recent');
+    r.press('KeyC'); r.run(1 / 60);
+    r.press('KeyC'); r.run(1 / 60);
+    expect(r.caption()).not.toContain('NORD');
+    r.chase.north = true;
+    r.run(1 / 60);
+    expect(r.caption()).toContain("DALL'ALTO, NORD IN ALTO");
   });
 
   it('▶ runs it four times as fast, ◀ back to the start and no further; at the end it starts again', () => {

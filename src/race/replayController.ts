@@ -15,7 +15,10 @@ import { lampsPlayerBrake, lampsReverse, lampsRivalBrake } from '../render/light
 
 /** the cameras of a replay: from beside the track, behind the car, and from high above for who drives from there */
 type ReplayView = 'tv' | 'chase' | 'above';
+/** the way of the car in a clip is read over this long before and after (s): one frame kept is a thirtieth */
+const WAY_SPAN = 0.05;
 const VIEW_NAME: Record<ReplayView, string> = { tv: 'TV', chase: 'INSEGUIMENTO', above: "DALL'ALTO" };
+const NORTH_UP = "DALL'ALTO, NORD IN ALTO";
 
 /** the replay of the last lap or of the last minute: TV cameras, pause, fast forward and rewind */
 export function createReplay(deps: {
@@ -124,8 +127,10 @@ export function createReplay(deps: {
     }
     const ff = input.isDown('ArrowRight') ? 4 : input.isDown('ArrowLeft') ? -4 : r.playing ? 1 : 0;
     rate = ff;
+    const was = r.t;
     r.t = Math.min(r.t1, Math.max(r.t0, r.t + dt * ff));
     if (r.t >= r.t1 && ff > 0) { r.t = r.t0; chaseCut = true; } // loop
+    else if (r.src.jumps(was, r.t)) chaseCut = true; // the car was put back on the track: the picture goes there in a cut
     const f = r.src.at(r.t)!;
     carModel.updatePose({ ...f, ground: f.ground?.slice(0, 4), off: f.off?.slice(0, 4) }, car.p.wheelRadius);
     // the lamps as they were (a clip recorded before they were kept shows them off)
@@ -155,11 +160,13 @@ export function createReplay(deps: {
       camera.lookAt(f.x, f.y + 0.8, f.z);
       camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
     } else if (r.view === 'above') {
-      const up = chase.overhead, dir = f.gear < 0 ? -1 : 1, v = Math.abs(f.speed) * dir;
-      if (chaseCut) up.index = track.closest(f.x, f.z).index;
-      up.place(camera, { x: f.x, y: f.y, z: f.z, vx: Math.sin(f.h) * v, vz: Math.cos(f.h) * v, heading: f.h, reversing: f.gear < 0 }, dt * Math.abs(ff), chaseCut, innerHeight);
+      const up = chase.overhead;
+      up.north = chase.north;
+      const [vx, vz] = r.src.way(r.t, WAY_SPAN);
+      r.hint = track.closest(f.x, f.z, chaseCut ? -1 : r.hint).index;
+      up.place(camera, { x: f.x, y: f.y, z: f.z, vx, vz, heading: f.h, reversing: f.gear < 0 }, dt * Math.abs(ff), chaseCut, innerHeight);
       chaseCut = false;
-      dressFor(true, f.x, track.samples[up.index].y, f.z, up.index);
+      dressFor(true, f.x, track.samples[r.hint].y, f.z, r.hint);
     } else {
       const fx = Math.sin(f.h), fz = Math.cos(f.h);
       // carried with the car, then eased towards its place behind it, like the live one (src/render/chaseCamera.ts):
@@ -183,7 +190,7 @@ export function createReplay(deps: {
     const lapT = r.t - r.t0, m = Math.floor(lapT / 60);
     // the caption sits in the HUD, which the page translator skips: translate here
     hud.setReplayInfo(
-      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(VIEW_NAME[r.view])}${r.playing ? '' : '  ❚❚'}\n` +
+      `REPLAY  ${m}:${(lapT - m * 60).toFixed(1).padStart(4, '0')}  ${Math.round(f.speed * 3.6)} KM/H  ${tr(r.view === 'above' && chase.north ? NORTH_UP : VIEW_NAME[r.view])}${r.playing ? '' : '  ❚❚'}\n` +
         tr('C CAMERA · SPAZIO PAUSA · ◀ ▶ VELOCE · ESC ESCI'),
     );
   }

@@ -64,6 +64,8 @@ export interface RaceState {
   finish: Finish | null;
   /** drives the player's car round after the flag */
   coolPilot: Autopilot | null;
+  /** the car was put somewhere (a start, back on the track) since the last frame kept for the replay */
+  placed: boolean;
   /** timing lines forget where the car was (after any teleport) */
   resetLines: () => void;
 }
@@ -89,6 +91,7 @@ export function newRaceState(): RaceState {
     lastCount: 99,
     finish: null,
     coolPilot: null,
+    placed: false,
     resetLines: () => {},
   };
 }

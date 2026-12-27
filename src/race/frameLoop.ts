@@ -178,8 +178,9 @@ export function createFrameLoop(deps: {
         othersWheels: rivalCars.length ? rivalCars.flatMap(({ r }) => [r.car.steerAngle, r.car.wheels[2].angle]) : undefined,
         ground: [car, ...rivalCars.map(({ r }) => r.car)].flatMap((c) => c.wheels.map((w) => w.ground)),
         off: [car, ...rivalCars.map(({ r }) => r.car)].flatMap((c) => c.wheels.map((w) => w.gap)),
-        lamps: state.lampBits,
+        lamps: state.lampBits, put: state.placed || undefined,
       });
+      state.placed = false;
     }
 
     const sLap = track.closest(car.x, car.z, state.trackHint).s;
