@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { loadCar } from '../src/carFiles';
 import { CAR_INDEX } from '../src/carIndex';
 import { Car } from '../src/physics/car';
-import { LoftCarModel } from '../src/render/carLoft';
+import { CarModel } from '../src/render/carModel';
 import { decodeLineModel } from '../src/render/lineModel';
 
 /**
@@ -42,7 +42,7 @@ const solid = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleS
 const camera = new THREE.PerspectiveCamera((2 * Math.atan(H / 2 / FOCAL) * 180) / Math.PI, W / H, 0.1, 8000);
 
 /** the picture with its lines, and the pixels the car covers (rows from the bottom) */
-function pictures(model: LoftCarModel, p: Place, nudge: number, target = hard): { ink: Uint8Array; on: Uint8Array } {
+function pictures(model: CarModel, p: Place, nudge: number, target = hard): { ink: Uint8Array; on: Uint8Array } {
   const scene = new THREE.Scene();
   scene.add(model.root);
   const a = (p.turn * Math.PI) / 180, d = p.dist * (1 + 0.04 * nudge);
@@ -108,11 +108,11 @@ function gapsOf({ ink, on }: { ink: Uint8Array; on: Uint8Array }): Gaps {
   return { dark: total / Math.max(1, edge), top: skyDark / Math.max(1, sky), gaps: at.length, longest: at[0]?.[2] ?? 0, at: at.slice(0, 8) };
 }
 
-async function modelOf(id: string, text: string, painted: boolean): Promise<LoftCarModel> {
+async function modelOf(id: string, text: string, painted: boolean): Promise<CarModel> {
   const entry = await loadCar(id), car = new Car(entry.params);
   car.reset(0, 0, 0);
   for (let i = 0; i < 400; i++) car.step(1 / 1000, { throttle: 0, brake: 0, steer: 0, handbrake: 1 });
-  const model = new LoftCarModel(car, entry.shape, { color: painted ? entry.color : undefined, lines: decodeLineModel(JSON.parse(text)) });
+  const model = new CarModel(car, entry.size, { color: painted ? entry.color : undefined, lines: decodeLineModel(JSON.parse(text)) });
   model.update(car);
   model.root.position.set(0, 0, 0);
   return model;
