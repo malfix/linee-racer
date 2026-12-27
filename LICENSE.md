@@ -314,6 +314,17 @@ added, windscreen, roll hoop, side pipes and bumpers redrawn, reduced to a
 low-poly surface and a few lines, and scaled to the size of the car
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "VW Beetle 1969" by Matej Ondra.** The line model of the
+Volkswagen Beetle 1500 (`src/data/carLines/vw-beetle.json`) is derived from the
+3D model "VW Beetle 1969"
+(https://sketchfab.com/3d-models/vw-beetle-1969-3d166ec739cb440984cbcd17608675e0)
+by Matej Ondra (https://sketchfab.com/mianted), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, rust and textures, badges, wipers and number plates left out, reduced to
+a low-poly surface and a few lines, scaled to the published size of the car,
+bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
+added (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

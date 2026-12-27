@@ -63,6 +63,7 @@ import { SUPRA } from './carLines/toyota-supra-mk4';
 import { viewSheet } from './carLines/png';
 import { renault5Turbo2 } from './carLines/renault-5-turbo-2';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
+import { BEETLE } from './carLines/vw-beetle';
 import { porsche917K } from './carLines/porsche-917k';
 import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
 
@@ -89,6 +90,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
+  { recipe: BEETLE, folder: 'volkswagen-beetle' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
