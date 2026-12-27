@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`, `saab-99-or-900-turbo`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -123,7 +123,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
   `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts`, `audi-r8.ts`,
-  `lada-niva.ts`, `pontiac-gto.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
+  `lada-niva.ts`, `pontiac-gto.ts`, `saab-99.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -268,6 +268,10 @@ la coda dietro il paraurti. Gli sfoghi d’aria sul montante posteriore, che il 
 `pontiac-gto.ts`: è la coupé hardtop del 1965, con il finto sfogo sul cofano e i cerchi a feritoie. Il modello è corto di un decimo rispetto a
 larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli archi, poligoni bassi come la gomma vera, diventano tondi con
 `shape`, e `after` riporta sulla curva la linea posata, che lungo il bordo ondeggiava di 2 cm; la mascherina, che è un incavo, si chiude con un `patch` a filo della cornice. Lo specchietto, che l'auto ha solo a sinistra, non c'è.
+
+`saab-99.ts`: è la due porte del 1972, con i paraurti cromati e le frecce piccole sotto i fari. `shape` porta gli archi, poligoni più bassi delle
+gomme vere, a una curva tonda, ne dimezza il labbro e bomba il tetto di 2 cm; la linea degli archi è `free` sulla stessa curva, perché posata
+sul bordo seghettava. `round` qui non serve: aggiungeva 170 triangoli. Paraurti e specchietti sono rifatti con `extra`, e i fari sono larghi come nelle fotografie.
 
 ## A mano (`tools/carLines/build.ts`)
 
