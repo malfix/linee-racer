@@ -24,6 +24,7 @@ const NO_0_100: Record<string, string> = {
   'ferrari-f1-75': 'no published figure was found for the racing car',
   'porsche-917k': 'no published figure was found for the racing car',
   'lotus-seven': 'only times to 60 mph were found, and its notes say so',
+  'chaparral-2j': 'no published figure was found for the racing car',
   'porsche-959-dakar': 'no published figure was found for the rally raid car',
   'chevrolet-corvette-c1': 'only times to 60 mph were found, and its notes give them',
   'porsche-550-spyder': 'only a time to 60 mph was found, and its notes give it',
@@ -97,7 +98,7 @@ describe('legendary cars', () => {
 
   it('a top speed that is an estimate is not shown as declared, and the notes say so in both languages', () => {
     const estimated = CARS.filter((c) => c.real?.real.vmaxEstimated);
-    expect(estimated.map((c) => c.id)).toEqual(['lotus-49']);
+    expect(estimated.map((c) => c.id).sort()).toEqual(['chaparral-2j', 'lotus-49']);
     for (const c of estimated) {
       expect(REAL_CARS.find((r) => r.id === c.id)!.notes, c.id).toMatch(/stima/);
       expect(CARS_EN[c.id].notes, c.id).toMatch(/estimate/);

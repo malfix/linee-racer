@@ -426,6 +426,11 @@ scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l
 staccati dalla carrozzeria. È la terza serie del 1968: del modello restano corpo, parabrezza, scarico e guida a sinistra; dalle fotografie vengono
 i parafanghi anteriori lunghi fino all'abitacolo (il modello ha quelli piccoli sopra la ruota, a richiesta sull'auto vera), quelli posteriori larghi e la ruota di scorta.
 
+`chaparral-2j.ts` è a mano: il modello (e il suo `credit`) dice com'è fatta ogni parte, ma è largo un decimo di troppo e ha la coda bassa, perciò
+posizioni e altezze vengono da fotografie di fianco, da dietro e da davanti. La scala è il passo di 84 pollici: i 95 di una fonte
+darebbero un'auto di 4 m. L'altezza (1 m, all'arco di protezione) non è pubblicata. Il pilota è a destra; le bandelle, che erano
+trasparenti, sono una superficie chiusa. Niente fari: l'auto non ne aveva.
+
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
