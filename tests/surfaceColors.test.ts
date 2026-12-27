@@ -7,7 +7,7 @@ import { RAIL_LINES, railProfile } from '../src/render/rails';
 import { ASPHALT_DRY, ASPHALT_WET, linearGrey, RAIL_FACE, RAIL_FACE_DARK_SKY, RAIL_LINE } from '../src/render/surfaceColors';
 import { buildTrackModel, ROAD_COVERED, ROAD_SURFACE } from '../src/render/trackModel';
 import { FILL } from '../src/render/vector';
-import { PARAPET } from '../src/track/bridges';
+import { bridgeSpans, PARAPET } from '../src/track/bridges';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 
@@ -77,6 +77,27 @@ describe('the road and the rails of a track', () => {
     expect(dry).toEqual([roadFill(), roadFill()]);
     expect(wet[0]).toBe(roadFill({ wet: true }));
     expect(wet[1]).toBe(roadFill());
+  });
+
+  it('nothing black comes up to the asphalt of a bridge: no line across the road where the deck ends', () => {
+    const t = track('suzuka');
+    const g = buildTrackModel(t, 'verde');
+    const [span] = bridgeSpans(t), n = t.samples.length;
+    const solid = (g.getObjectByName('bridges')!.children as THREE.Mesh[]).filter((o) => o.material === FILL);
+    expect(solid.length).toBe(1);
+    const p = solid[0].geometry.attributes.position;
+    for (const i of [span.first, (span.first + span.count - 1) % n]) {
+      const s = t.samples[i];
+      let across = 0;
+      for (let v = 0; v < p.count; v += 3) {
+        // the triangles that stand across the road at this sample
+        const at = [0, 1, 2].map((k) => ({ x: p.getX(v + k) - s.x, y: p.getY(v + k) - s.y, z: p.getZ(v + k) - s.z }));
+        if (at.some((q) => Math.abs(q.x * s.tx + q.z * s.tz) > 0.01 || Math.hypot(q.x, q.z) > 30)) continue;
+        across++;
+        for (const q of at) expect(q.y).toBeLessThan(-0.05);
+      }
+      expect(across).toBe(2);
+    }
   });
 
   it('the barriers of Monaco and the parapets of Suzuka wear the same rail: a light beam over a dark foot', () => {

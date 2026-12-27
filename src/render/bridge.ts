@@ -13,6 +13,8 @@ type V3 = [number, number, number];
 
 /** the rails of the approaches go this far into the ground: the shoulder sits a little under the asphalt (m) */
 const RAIL_FOOT = 0.5;
+/** the ends of the deck stop this far under the road (m) */
+const END_GAP = 0.1;
 
 /**
  * The bridges, in the line style: under the asphalt a deck with sides (its
@@ -62,10 +64,10 @@ export function buildBridges(track: Track, spans: BridgeSpan[], heightAt: Height
       // underside
       quad(at(k, -w0, -DECK_DEPTH), at(k + 1, -w1, -DECK_DEPTH), at(k + 1, w1, -DECK_DEPTH), at(k, w0, -DECK_DEPTH));
     }
-    // both ends: the deck is closed
+    // both ends: the deck is closed, up to just under the asphalt (level with it, the black would show as a line across the road)
     for (const k of [0, span.count - 1]) {
       const w = half(k);
-      quad(at(k, -w, -DECK_DEPTH), at(k, w, -DECK_DEPTH), at(k, w, 0), at(k, -w, 0));
+      quad(at(k, -w, -DECK_DEPTH), at(k, w, -DECK_DEPTH), at(k, w, -END_GAP), at(k, -w, -END_GAP));
     }
     // the approaches: the parapet goes on as a rail beside the road, and ends on a post
     for (const side of [1, -1]) {
