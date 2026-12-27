@@ -445,6 +445,11 @@ con uno scarto di 2-4 cm (5 agli angoli della coda). Cinque superfici con i bord
 insieme (una quarantina di punti, le ruote a dare la scala), con uno scarto di 1-3 cm. Le fotografie danno
 uno sbalzo anteriore di 0,88 m, come la scheda.
 
+`jaguar-xj220.ts` usa la stessa griglia, senza alcun modello: quello a disposizione era stato fatto per un gioco
+in commercio. Sette fotografie risolte insieme (una cinquantina di punti, le ruote a dare la scala): scarto di 2-5 cm su
+porte e coda, 5-8 sul muso. I coperchi dei fari sono chiusi, con la lente dentro; le stecche nere della coda si fermano
+prima dei fanali, o da lontano ne coprono il rosso. Il tappo del serbatoio, che sta da un lato solo, non c'è.
+
 `pagani-zonda-cinque.ts` usa la stessa griglia, con la giunta tra carbonio e vernice come linea che va dal muso alla
 coda. Le posizioni vengono da sei fotografie risolte insieme, con le gomme a dare la scala: lo scarto è di
 1-3 cm, di più agli angoli dello splitter e all'ala. Dei tre fanali tondi di coda il più alto è in realtà la
