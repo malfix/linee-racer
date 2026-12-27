@@ -105,6 +105,21 @@ describe('fitting to the real car', () => {
     expect(points()).toBe(3);
     expect(points(0.004)).toBe(2);
   });
+  it('an exact arch runs through its own points, just outside the panel', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
+    const arch = Array.from({ length: 9 }, (_, i): [number, number] => [0.4 * Math.cos((i / 8) * Math.PI), 0.35 + 0.4 * Math.sin((i / 8) * Math.PI)]);
+    const [line] = draw(readGltf(json, bin), {
+      id: 'arch', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null },
+      lines: [{ kind: 'trace', view: 'side', through: arch, rank: 1, rim: true, round: true, exact: true }],
+    }, [{ z: 0, r: 0.33, inner: 0.5 }]).lines;
+    expect(line.points).toHaveLength(9);
+    line.points.forEach(([x, y, z], i) => {
+      expect(Math.hypot(z - arch[i][0], y - arch[i][1])).toBeLessThan(0.003);
+      expect(x).toBeGreaterThan(0.8);
+      expect(x).toBeLessThan(0.81);
+    });
+  });
   it('what a recipe adds by hand goes with the rest as it is, on one side only when it says so', () => {
     const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
     const drawn = draw(readGltf(json, bin), {

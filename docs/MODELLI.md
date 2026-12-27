@@ -115,6 +115,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   con pezzi `patch` che hanno una superficie propria (`shells`).
   `lamborghini-huracan.ts` (la LP 610-4 del 2014: del modello resta solo la carrozzeria) chiude con `plugs` bocche, fanali,
   prese e scarichi, e ne disegna i bordi.
+- `exact`, su una linea `trace`: va diritta da un punto all'altro, senza seguire gli spigoli vicini e senza essere alzata
+  sulla superficie. Serve agli archi, se nel modello sono poligoni che li rendono ondulati (`lamborghini-huracan.ts`).
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `mazda-rx7-fd.ts`: il modello ha il muso del 1999, ruote larghe e una targa. Il muso si

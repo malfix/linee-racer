@@ -2,11 +2,11 @@ import type { LineRule, Recipe } from './fromModel';
 
 type P2 = [number, number];
 
-/** the wheel arches: axle, height of its centre, radius; the model's are polygons */
-const FRONT = [1.31, 0.343, 0.38] as const, REAR = [-1.31, 0.358, 0.4] as const;
-/** an arch in the side view, from its front foot to its back one, down to the sill */
-const arch = ([z, y, r]: typeof FRONT | typeof REAR, n = 12): P2[] => [[z + r, 0.17],
-  ...Array.from({ length: n + 1 }, (_, i): P2 => [z + r * Math.cos((i / n) * Math.PI), y + r * Math.sin((i / n) * Math.PI)]), [z - r, 0.17]];
+/** the wheel arches: centre along the car, its height, radius; the model's are polygons */
+const FRONT = [1.31, 0.343, 0.375] as const, REAR = [-1.305, 0.36, 0.392] as const;
+/** an arch in the side view, from its front foot to its back one, down to the sill; behind the rear wheel there is none */
+const arch = ([z, y, r]: typeof FRONT | typeof REAR, n = 18): P2[] => [[z + r + 0.008, 0.17], [z + r + 0.008, 0.27],
+  ...Array.from({ length: n + 1 }, (_, i): P2 => [z + r * Math.cos((i / n) * Math.PI), y + r * Math.sin((i / n) * Math.PI)]), ...(z > 0 ? [[z - r, 0.17] as P2] : [])];
 
 const shut = (p: P2[]): P2[] => [...p, p[0]];
 const round = (x: number, y: number, r: number, n = 9): P2[] =>
@@ -37,6 +37,12 @@ export const HURACAN: Recipe = {
   widthOf: /^lambert15SG$/,
   widthBelow: 0.6,
   tyres: /^lambert14SG$/,
+  // the groove under the door and the intake behind the side window, closed: their folds would show as broken strokes
+  patch: [
+    { as: 'lambert15SG', corners: [[0.93, 0.152, 0.94], [0.93, 0.152, -0.5], [0.93, 0.19, -0.5], [0.93, 0.19, 0.94]] },
+    { as: 'lambert15SG', corners: [[0.93, 0.19, 0.94], [0.93, 0.19, -0.4], [0.908, 0.3, -0.2], [0.912, 0.3, 0.94]] },
+    { as: 'lambert15SG', corners: [[0.652, 1.03, -0.45], [0.735, 0.915, -0.6], [0.815, 0.905, -1]] },
+  ],
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 26 }],
   bodyTriangles: 260,
   tidy: 0.006,
@@ -59,7 +65,7 @@ export const HURACAN: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[1.15, 0.822], [0.832, 0.948], [0.532, 1.046], [0.292, 1.08], [0.032, 1.09], [-0.308, 1.066], [-0.484, 1.02], [-0.628, 0.92], [-0.298, 0.856], [0.872, 0.752]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.17, 1.076], [-0.262, 0.862]], rank: 2, tone: 'glass' },
     // arches and sill
-    ...[FRONT, REAR].map((a): LineRule => ({ kind: 'trace', view: 'side', snap: 0, through: arch(a), rank: 1, rim: true, round: true, tol: 0.005 })),
+    ...[FRONT, REAR].map((a): LineRule => ({ kind: 'trace', view: 'side', snap: 0, through: arch(a), rank: 1, rim: true, round: true, exact: true })),
     { kind: 'laid', view: 'side', through: [[0.935, 0.17], [0, 0.17], [-0.915, 0.176]], rank: 1, filled: true },
     // the intake behind the side window, and the crease that runs from it to the front wheel
     { kind: 'laid', view: 'side', through: [[-0.484, 1.02], [-0.72, 0.968], [-0.99, 0.912], [-0.628, 0.92]], rank: 1, filled: true },
