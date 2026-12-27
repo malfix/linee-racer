@@ -100,6 +100,7 @@ import { CITROEN_DS } from './carLines/citroen-ds';
 import { A110_1973 } from './carLines/alpine-a110-1973';
 import { AUDI_R8 } from './carLines/audi-r8';
 import { NIVA } from './carLines/lada-niva';
+import { CHEVELLE_SS } from './carLines/chevrolet-chevelle-ss';
 import { PONTIAC_GTO } from './carLines/pontiac-gto';
 
 /**
@@ -157,6 +158,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: AUDI_R8, folder: 'audi-r8' },
   { recipe: NIVA, folder: 'lada-2101-or-niva' },
   { recipe: PONTIAC_GTO, folder: 'pontiac-gto' },
+  { recipe: CHEVELLE_SS, folder: 'chevrolet-chevelle-ss' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

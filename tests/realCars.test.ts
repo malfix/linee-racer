@@ -18,6 +18,7 @@ const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
 const NO_0_100: Record<string, string> = {
   'bugatti-type-35': 'a car of the 1920s: nobody measured it',
   'citroen-ds': 'for this version only times to 60 mph were found, and its notes say so',
+  'chevrolet-chevelle-ss': 'only a time to 60 mph, of the El Camino with the same engine, was found, and its notes give it',
   'pontiac-gto': 'for the Tri-Power engine only times to 60 mph were found, and its notes say so',
   'audi-r18': 'no published figure was found for the racing car',
   'lotus-49': 'no published figure was found for the racing car',
