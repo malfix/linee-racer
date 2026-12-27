@@ -20,6 +20,13 @@ const SPOILER: V3[][] = [
   [at(END, TOE), at(END, HEEL), at(END, TOP)],
 ];
 
+/** the front bumper: a bar with an upright face, seen on photographs; in the model it is a blade that makes a beak from the side */
+const BAR: [number, number][] = [[0, 2.503], [0.79, 2.413], [0.815, 2.3]];
+const [LOW, HIGH] = [0.478, 0.576];
+const along = (y: number, back = 0): V3[] => BAR.map(([x, z]) => [x, y, z - back]);
+const strip = (a: V3[], b: V3[]): V3[][] => a.slice(1).map((p, i) => [a[i], p, b[i + 1], b[i]]);
+const BUMPER: V3[][] = [...strip(along(LOW), along(HIGH)), ...[LOW, HIGH].map((y): V3[] => [...along(y), [0, y, 2.3]])];
+
 /** walls behind the wheels: the arches are longer than the tool closes by itself, and the car would be seen through */
 const WALLS: V3[][] = [[0.8, 1.86], [-1.82, -0.86]].map(([a, b]): V3[] => [[0.56, 0.29, a], [0.56, 0.29, b], [0.56, 0.8, b], [0.56, 0.8, a]]);
 
@@ -44,13 +51,13 @@ export const GNX: Recipe = {
   split: [{ of: /^Body$/, lo: [0.82, 0.962, 0.28], hi: [1.1, 1.12, 0.47], as: 'mirrors' },
     // the two uprights on the rear bumper, which leave a ragged surface
     { of: /^Body$/, lo: [0.375, 0.3, -2.7], hi: [0.442, 0.64, -2.49], as: 'gone' }],
-  patch: [...SPOILER.map((corners) => ({ as: 'spoiler', corners })), ...WALLS.map((corners) => ({ as: 'walls', corners }))],
+  patch: [...SPOILER.map((corners) => ({ as: 'spoiler', corners })), ...BUMPER.map((corners) => ({ as: 'bumper', corners })), ...WALLS.map((corners) => ({ as: 'walls', corners }))],
   discard: /^(Wheel|Undercarriage|Fake_inside|gone)$/,
   widthOf: /^Body$/,
   widthBelow: 0.6,
   tyres: /^Wheel$/,
-  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 30, weld: 0.001 }, { of: /^spoiler$/, tone: 'body', triangles: 20 }],
-  bodyTriangles: 410,
+  shells: [{ of: /^mirrors$/, tone: 'body', triangles: 30, weld: 0.001 }, { of: /^spoiler$/, tone: 'body', triangles: 20 }, { of: /^bumper$/, tone: 'body', triangles: 20 }],
+  bodyTriangles: 380,
   fill: { side: 0.05, front: 0.06, rear: 0.07, top: 0.04 },
   // the lamps are sunk between the grille and the wings: closed flush, and drawn on the lid
   plugs: [{ view: 'front', lo: [0.39, 0.645], hi: [0.82, 0.815], width: 0.22 }],
@@ -60,7 +67,7 @@ export const GNX: Recipe = {
   wheel: { rim: 0.64, spokes: 10, grooves: 0, twin: true },
   lines: [
     // glass
-    { kind: 'outline', view: 'front', of: /^Windows$/, rank: 1, tone: 'glass', tol: 0.006 },
+    { kind: 'outline', view: 'front', of: /^Windows$/, rank: 1, tone: 'glass', tol: 0.012 },
     { kind: 'outline', view: 'rear', of: /^Windows$/, rank: 1, tone: 'glass', tol: 0.006 },
     { kind: 'laid', view: 'side', through: shut([[-0.594, 0.964], [-0.594, 1.312], [0.086, 1.3], [0.156, 1.272], [0.626, 0.984]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: shut([[-0.9, 0.96], [-0.862, 1.33], [-0.692, 1.334], [-0.692, 0.968]]), rank: 1, tone: 'glass' },
@@ -94,22 +101,22 @@ export const GNX: Recipe = {
     { kind: 'laid', view: 'front', through: [[0, 0.866], [0.38, 0.862], [0.6, 0.85], [0.806, 0.838]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.812], [0.381, 0.81], [0.381, 0.608], [0, 0.608]], rank: 1 },
     ...[0.054, 0.108, 0.162, 0.216, 0.27, 0.324].map((x): LineRule => ({ kind: 'laid', view: 'front', filled: true, through: [[x, 0.806], [x, 0.614]], rank: 2, tone: 'trim' })),
-    { kind: 'laid', view: 'front', through: [[0, 0.568], [0.4, 0.568], [0.804, 0.566]], rank: 1 },
-    { kind: 'laid', view: 'front', through: [[0, 0.5], [0.16, 0.498], [0.2, 0.478], [0.5, 0.478], [0.8, 0.478]], rank: 1 },
+    { kind: 'free', through: along(HIGH), rank: 1 },
+    { kind: 'free', through: along(LOW), rank: 1 },
     { kind: 'laid', view: 'front', through: shut(lens(0.404, 0.75, 0.38, 0.45)), rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'front', through: [[0, 0.292], [0.4, 0.31], [0.75, 0.35]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[2.04, 0.89], [2.086, 0.66], [2.088, 0.352]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[2.052, 0.82], [2.086, 0.66], [2.088, 0.352]], rank: 2 },
     // the bumpers round the corners
-    { kind: 'laid', view: 'side', through: [[2.09, 0.566], [2.25, 0.566], [2.4, 0.566]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[2.09, 0.478], [2.25, 0.478], [2.4, 0.478]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[2.09, HIGH], [2.3, HIGH]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[2.09, LOW], [2.3, LOW]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-2.35, 0.558], [-2.45, 0.558]], rank: 1 },
     // tail: lamps from the corner to the plate, the bumper that dips under it
-    { kind: 'laid', view: 'rear', through: [[0, 0.808], [0.193, 0.808], [0.5, 0.808], [0.83, 0.808]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0, 0.808], [0.193, 0.808], [0.5, 0.808], [0.8, 0.808]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0.32, 0.744], [0.55, 0.744], [0.825, 0.744]], rank: 2 },
     { kind: 'laid', view: 'rear', filled: true, through: [[0.83, 0.68], [0.5, 0.68], [0.193, 0.678], [0.13, 0.606], [0, 0.606]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0.193, 0.808], [0.193, 0.678]], rank: 2 },
     { kind: 'laid', view: 'rear', filled: true, through: [[0.81, 0.558], [0.5, 0.558], [0.193, 0.558], [0.13, 0.506], [0, 0.506]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[-2.296, 0.93], [-2.34, 0.66], [-2.356, 0.41]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[-2.306, 0.88], [-2.34, 0.66], [-2.356, 0.41]], rank: 2 },
   ],
   lamps: {
     head: [lens(0.468, 0.6, 0.668, 0.78), lens(0.624, 0.765, 0.668, 0.78)],

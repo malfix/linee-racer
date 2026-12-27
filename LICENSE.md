@@ -46,7 +46,7 @@ model of the Buick GNX (`src/data/carLines/buick-gnx.json`) is derived from the
 by snafuj (https://sketchfab.com/snafuj), licensed under CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
 underbody, textures and the uprights of the rear bumper left out, boot spoiler
-added, headlamp recesses closed, reduced to a low-poly surface and a few lines,
+added, front bumper redrawn, headlamp recesses closed, reduced to a low-poly surface and a few lines,
 and scaled to the published size of the car (tools/carLines). The author does
 not endorse this game.
 

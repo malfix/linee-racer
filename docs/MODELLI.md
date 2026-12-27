@@ -185,7 +185,8 @@ riduzione vi spende quasi tutti i triangoli. Tolti i paraurti servono paratie in
 
 `buick-gnx.ts`: le feritoie sui parafanghi e gli archi allargati dicono che è la GNX, non la Grand National di serie. `size` dà la
 larghezza sopra gli archi, perché quella pubblicata (la Regal) è delle porte. Lo spoiler sul baule, che il modello non ha, viene dalle
-fotografie (`patch`); due pareti chiudono i passaruota, e i vani dei fari sono chiusi a filo con `plugs`.
+fotografie (`patch`); due pareti chiudono i passaruota, e i vani dei fari sono chiusi a filo con `plugs`. Il paraurti anteriore,
+che nel modello è una lama a becco, è rifatto come una barra dalla faccia verticale (`patch` e `shells`).
 
 ## A mano (`tools/carLines/build.ts`)
 
