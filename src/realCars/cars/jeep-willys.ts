@@ -14,8 +14,8 @@ import type { CarSource } from '../source';
 export default {
   spec: {
     id: 'jeep-willys', name: 'Willys MB Jeep', year: 1943, category: 'rally',
-    trait: 'La prima Jeep',
-    description: 'Lamiere piatte, parabrezza che si abbatte sul cofano, nessuna porta e la ruota di scorta appesa dietro: la capostipite di tutte le fuoristrada. Con 55 CV e tre marce arriva a 105 km/h. Le quattro ruote motrici servono sullo sterrato: su asfalto spinge solo il retrotreno.',
+    trait: 'La Jeep della guerra',
+    description: 'Lamiere piatte, parabrezza che si abbatte sul cofano, nessuna porta e la ruota di scorta appesa dietro: la capostipite delle fuoristrada moderne. Con 55 CV e tre marce arriva a 105 km/h. Le quattro ruote motrici servono sullo sterrato: su asfalto spinge solo il retrotreno.',
     engine: { desc: '4 cilindri 2,2 aspirato', liters: 2.199, kind: 'aspirato', position: 'anteriore', cv: 55, cvRpm: 4000, nm: 129, nmRpm: 2000, redline: 4000, idle: 600 },
     massKg: 1113, frontPct: 47,
     // height: to the top of the raised windscreen, as the car is drawn and driven
@@ -41,8 +41,8 @@ export default {
     ],
   },
   en: {
-    trait: 'The first Jeep',
-    description: 'Flat sheet metal, a windscreen that folds onto the bonnet, no doors and the spare wheel hung on the back: the forebear of every off-roader. With 55 PS and three gears it reaches 105 km/h. Four-wheel drive is for dirt: on tarmac only the rear axle pushes.',
+    trait: 'The wartime Jeep',
+    description: 'Flat sheet metal, a windscreen that folds onto the bonnet, no doors and the spare wheel hung on the back: the forebear of the modern off-roader. With 55 PS and three gears it reaches 105 km/h. Four-wheel drive is for dirt: on tarmac only the rear axle pushes.',
     notes: 'It is the Willys MB of the Second World War, not the civilian CJ of the years after it. Nearly all the figures are from the manual TM 9-803 of 1944, which covers the MB and the identical Ford GPW. The front axle is engaged by hand and there is no centre differential: on tarmac the wheels would fight each other in bends, so it is simulated as it is driven on the road, with rear-wheel drive only and the high range. Power and torque are net: 54 hp at 4,000 rpm (55 PS) and 95 lb ft (129 Nm); other sources give the gross ones, 60 hp and 105 lb ft at 2,000 rpm, and the torque’s engine speed is taken from these. Ratios, axle and dimensions are those of the manual; the magazine Motor Sport of 1945 confirms axle, length, width and 105 km/h (65 mph). Weight: 1,113 kg with water and fuel according to the manual, 1,050 kg according to Motor Sport. Track: 1,245 mm, against 1,226 in Motor Sport. Height: 1.60 m to the top of the raised windscreen, from Motor Sport alone; the manual gives 1.77 m with the hood up and 1.32 m with everything folded. The highest engine speed of 4,000 rpm comes from the same magazine, the idle speed from the manual. 0-100: no published figure was found, and the card shows a dash. The year 1943 is one of those of production (1941-1945). Estimates: weight distribution, height of the centre of gravity, front overhang, drag coefficient, frontal area, radius and width of the tyres, tyre compound, shift time, suspension frequency.',
   },
 } satisfies CarSource;
