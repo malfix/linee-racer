@@ -105,6 +105,16 @@ describe('fitting to the real car', () => {
     expect(points()).toBe(3);
     expect(points(0.004)).toBe(2);
   });
+  it('a rim that is not drawn leaves no line of its own', () => {
+    const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
+    const lines = (drawn?: false) => draw(readGltf(json, bin), {
+      id: 'box', credit: { title: '', author: '', source: '', licence: '', licenceUrl: '' }, discard: /^$/, widthOf: /Body/, tyres: /^$/, shells: [], bodyTriangles: 200,
+      wheel: { rim: 0.6, spokes: 0, grooves: 0 }, lamps: { head: null, tail: null, reverse: null },
+      lines: [{ kind: 'trace', view: 'side', through: [[1.5, 0.3], [1.2, 0.6], [0.9, 0.3]], rank: 1, rim: true, drawn }],
+    }, [{ z: 1.2, r: 0.3, inner: 0.5 }]).lines.length;
+    expect(lines()).toBe(1);
+    expect(lines(false)).toBe(0);
+  });
   it('what a recipe adds by hand goes with the rest as it is, on one side only when it says so', () => {
     const { json, bin } = boxes([{ name: 'Body', lo: [-0.8, 0.2, -2], hi: [0.8, 1, 2] }]);
     const drawn = draw(readGltf(json, bin), {

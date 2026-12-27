@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `alpine-a110-1973`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -83,6 +83,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
 - `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
+- `drawn: false`, su una linea `rim`: dà solo la forma agli archi della superficie, e la linea la scrive la ricetta con `free`
+  (`alpine-a110-1973.ts`).
 - `patch`: pezzi piani aggiunti su entrambi i lati, per chiudere un'apertura troppo larga
   per `fill` (i vani dei fari a scomparsa, che nel modello della 348 sono alzati).
   Con molti pezzi si rifà una zona intera: `bugatti-veyron-ss.ts` chiude così il cofano e la coda
@@ -149,6 +151,10 @@ Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su s
 `vw-beetle.ts`: il modello si chiama «1969», ma mostra l'auto americana dell'anno-modello 1967: fari verticali
 scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme solo quell'anno. Paraurti, specchietti e
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
+
+`alpine-a110-1973.ts`: è la Berlinette 1600 SC stradale, non la A110 del 2017. Il modello ha la livrea da rally, che non si
+usa; i quattro fari tondi e i paraurti in due pezzi sono anche quelli delle fotografie di un'auto del 1973. Gli archi
+posteriori, che nel modello coprono la gomma, sono alzati con `shape`; paraurti, fari tondi e specchietti sono rifatti con `extra`.
 
 ## A mano (`tools/carLines/build.ts`)
 

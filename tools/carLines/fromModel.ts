@@ -69,8 +69,8 @@ interface LineLook { rank: Rank; tone?: Tone; tol?: number; smooth?: number }
 export type LineRule = LineLook & (
   /** the outline of a part as seen from one side; `parts` = how many separate pieces to take on this half */
   | { kind: 'outline'; view: ViewName; of: RegExp; parts?: number; grow?: number; alone?: boolean }
-  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line */
-  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean }
+  /** the line that runs through the given points of a view (metres across, metres up): between them it follows the nearest groove or crease; `rim`: it is the edge of the wheel arches (side view); `clear`: an arch lower than this over the real tyre is raised to it (m); `round`: the surface gets corners of its own along the arches, so that its edge is as round as the line; `drawn` false: a rim that only shapes the surface, the line itself being given by the recipe */
+  | { kind: 'trace'; view: ViewName; through: [number, number][]; loop?: boolean; snap?: number; rim?: boolean; clear?: number; round?: boolean; drawn?: false }
   /** straight from point to point, laid on the surface of the view (or of the given parts); `filled`: on the surface with its recesses closed as `fill` says, for a line across or round one of them */
   | { kind: 'laid'; view: ViewName; through: [number, number][]; of?: RegExp; mirror?: boolean; filled?: boolean }
   /** exactly where the points say, in the car's frame: for what stands clear of the surface */
@@ -433,6 +433,7 @@ export function draw(soup: Soup, r: Recipe, wheels: { z: number; r: number; inne
     } else {
       const v = s.views[rule.view];
       if (rule.kind === 'trace') {
+        if (rule.drawn === false) continue;
         const on = traced(rule).map((p) => {
           const q = lift(v, s.smooth[rule.view], p);
           if (!rule.rim) return q;
