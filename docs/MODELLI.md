@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `honda-s2000`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -149,6 +149,10 @@ Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su s
 `vw-beetle.ts`: il modello si chiama «1969», ma mostra l'auto americana dell'anno-modello 1967: fari verticali
 scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme solo quell'anno. Paraurti, specchietti e
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
+
+`honda-s2000.ts`: è la prima serie (AP1) con la capote chiusa. Nel modello i finestrini sono aperti: li chiude un `patch`. Le prese
+ai lati della bocca si vedono anche di fianco, e vanno chiuse con `plugs` in tutte e due le viste. Il tetto è una cupola liscia, senza le stecche sotto la tela (`shape`):
+piatto, il suo contorno si spezzava.
 
 ## A mano (`tools/carLines/build.ts`)
 
