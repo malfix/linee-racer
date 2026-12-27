@@ -306,6 +306,11 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`tesla-cybertruck.ts` fa lo stesso, con i piani della carrozzeria presi da un modello (e il suo `credit`). Il modello è del
+2022: né il prototipo del 2019 né l'auto venduta, e troppo largo del 18% rispetto al passo. Misure pubblicate e fotografie della AWD
+di serie lo correggono: spigolo del fianco che scende verso il muso, archi, paraurti, specchietti, fari nella fessura
+sotto la barra luminosa, cassone coperto. Il tergicristallo, che è da un lato solo, non c'è.
+
 `renault-5-turbo-2.ts` è un'altra auto a mano sulle misure di un modello (e il suo `credit`):
 le sfaccettature della carrozzeria allargata restano nette. Dalle fotografie vengono gli archi
 tondi, le ruote di due misure, i fanali e il cofano con le feritoie.
