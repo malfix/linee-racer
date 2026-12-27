@@ -220,6 +220,18 @@ wheels, exhaust, badges and lettering left out, reduced to a low-poly surface an
 a few lines, scaled to the published size of the car, and the mirrors made
 narrower (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Fiat Uno Turbo I.E Mk2" by boitaloran.** The line model of the
+Fiat Uno Turbo i.e. (`src/data/carLines/fiat-uno-turbo.json`) is derived from the
+3D model "Fiat Uno Turbo I.E Mk2"
+(https://sketchfab.com/3d-models/fiat-uno-turbo-ie-mk2-56df35ff788e4c2a8ca59fcec5fe7158)
+by boitaloran (https://sketchfab.com/boitaloran), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, exhaust, aerial, wipers, textures, badges and lettering left out, the
+slot of the chin, the wheel wells and the recess of the plate closed, the lower
+edge of the tail raised and the moulding of the rear arches made less proud,
+reduced to a low-poly surface and a few lines, and scaled to the published size
+of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Toyota Supra MK4 (LowPoly)" by Mike Farrant.** The line model of
 the Toyota Supra MK4 (`src/data/carLines/toyota-supra-mk4.json`) is derived from
 the 3D model "Toyota Supra MK4 (LowPoly)"

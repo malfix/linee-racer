@@ -157,6 +157,8 @@ Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su s
 `vw-beetle.ts`: il modello si chiama «1969», ma mostra l'auto americana dell'anno-modello 1967: fari verticali
 scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme solo quell'anno. Paraurti, specchietti e
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
+`fiat-uno-turbo.ts`: la seconda serie (1989). Il rivestimento dei passaruota, più basso degli archi, lascia il posto a una
+parete piana (`patch`), e altre due chiudono la fessura sotto il paraurti e l'incavo della targa. Il filo rosso dei paraurti è una linea del colore dell'auto.
 
 ## A mano (`tools/carLines/build.ts`)
 
