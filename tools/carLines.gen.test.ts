@@ -18,6 +18,7 @@ import { audiS1E2 } from './carLines/audi-s1-e2';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
 import { bugattiType35 } from './carLines/bugatti-type-35';
+import { CHIRON } from './carLines/bugatti-chiron';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { CAMARO_ZL1 } from './carLines/camaro-zl1-1le';
 import { dodgeViperGts } from './carLines/dodge-viper-gts';
@@ -128,6 +129,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: ALFA_8C, folder: 'alfa-romeo-8c' },
   { recipe: MURCIELAGO, folder: 'lamborghini-murcielago' },
   { recipe: HUAYRA, folder: 'pagani-huayra' },
+  { recipe: CHIRON, folder: 'bugatti-chiron' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
