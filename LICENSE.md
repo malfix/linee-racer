@@ -634,6 +634,17 @@ to the published size of the car, numbers, badges, rivets, wheels and interior
 left out, and a driver added (tools/carLines). The author does not endorse this
 game.
 
+**Car drawing: "Mercedes SLR Mclaren 2003 Low Poly" by Iron Minecart2.** The line
+model of the Mercedes-Benz SLR McLaren (`src/data/carLines/mercedes-slr-mclaren.json`)
+is derived from the 3D model "Mercedes SLR Mclaren 2003 Low Poly"
+(https://sketchfab.com/3d-models/mercedes-slr-mclaren-2003-low-poly-263494ed4e1d4e5a8eff71a4f1486093)
+by Iron Minecart2 (https://sketchfab.com/iron_minecart2), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand on
+its cross-sections as a low-poly surface and a few lines, interior, wheels and badge
+left out, wheel arches and roof made round, windows closed, lamps, gills and shut lines
+moved to where photographs show them, mirrors added, and scaled to the published
+size of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "AUDI R18" by Godheim.** The line model of the Audi R18 e-tron
 quattro (`src/data/carLines/audi-r18.json`) is derived from the 3D model "AUDI R18"
 (https://sketchfab.com/3d-models/audi-r18-3a5f4938e662429b8633120aa62805a4)

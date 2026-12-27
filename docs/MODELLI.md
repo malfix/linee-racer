@@ -477,6 +477,10 @@ posizioni e altezze vengono da fotografie di fianco, da dietro e da davanti. La 
 darebbero un'auto di 4 m. L'altezza (1 m, all'arco di protezione) non è pubblicata. Il pilota è a destra; le bandelle, che erano
 trasparenti, sono una superficie chiusa. Niente fari: l'auto non ne aveva.
 
+`mercedes-slr-mclaren.ts` è a mano sulle sezioni di un modello altrui (e il suo `credit`): le proporzioni del modello sono giuste entro il 5%, ma
+le facce sono poche e grandi, gli archi poligoni e i finestrini vuoti. La carrozzeria usa la griglia di `koenigsegg-agera-rs.ts`; archi, tetto, vetri, fari,
+branchie e scarichi laterali vengono dalle fotografie, lette a occhio. È la coupé del 2003; l'anello sul muso c'è, la stella no.
+
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
