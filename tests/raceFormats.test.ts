@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRACKS } from '../src/tracks';
-import { FREE_CARS, GARAGE, garageProgress } from '../src/garage';
+import { FREE_CARS, garageProgress } from '../src/garage';
 import { carRecord } from '../src/carData';
 import { carById } from '../src/realCars/catalogue';
 import { lapsForMinutes, RACE_LAPS, raceMinutes, ROUND_MINUTES } from '../src/race/formats';
@@ -41,14 +41,17 @@ describe('race formats', () => {
     expect(Math.min(...three)).toBeGreaterThanOrEqual(9);
   });
 
-  it('no race is endless, not even with a locked car slower than the free ones (the Fiat 500)', () => {
-    for (const id of [GARAGE[0].id, 'land-rover-defender-90']) for (const t of TRACKS) {
-      const ref = carRecord(carById(id)).laps[t.key].lap!, defender = id !== GARAGE[0].id;
+  it('no race is endless, not even with a locked car slower than the free ones (the Fiat 500, and the Ford Model T slower still)', () => {
+    for (const id of ['ford-model-t', 'fiat-500', 'land-rover-defender-90']) for (const t of TRACKS) {
+      const ref = carRecord(carById(id)).laps[t.key].lap!;
+      const [shortest, longest, round] = id === 'ford-model-t' ? [9, 45, 9] : id === 'fiat-500' ? [7, 36, 8] : [6, 30, 8];
       // a lap of Spa is 5:21 in the Fiat 500: one lap, the shortest race there is, takes 7 minutes, and the longest 36
-      expect(raceMinutes(1, ref), t.key).toBeLessThanOrEqual(defender ? 6 : 7);
-      expect(raceMinutes(RACE_LAPS[RACE_LAPS.length - 1], ref), t.key).toBeLessThanOrEqual(defender ? 30 : 36);
+      // the Ford Model T has 20 CV and no more than 72 km/h: 6:44 for that lap, 9 minutes at the pace of a race, 45 for five laps.
+      // A round of a championship is already one lap there, and cannot be shorter
+      expect(raceMinutes(1, ref), t.key).toBeLessThanOrEqual(shortest);
+      expect(raceMinutes(RACE_LAPS[RACE_LAPS.length - 1], ref), t.key).toBeLessThanOrEqual(longest);
       // a round of a championship keeps its length: fewer laps, not more minutes
-      expect(raceMinutes(lapsForMinutes(ROUND_MINUTES, ref), ref), t.key).toBeLessThanOrEqual(8);
+      expect(raceMinutes(lapsForMinutes(ROUND_MINUTES, ref), ref), t.key).toBeLessThanOrEqual(round);
     }
   });
 });

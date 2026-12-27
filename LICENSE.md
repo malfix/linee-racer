@@ -707,6 +707,17 @@ the car, windows and underside closed, arch lips lowered, roof slightly domed,
 bumpers and mirrors redrawn, air slots of the rear pillar added (tools/carLines).
 The author does not endorse this game.
 
+**Car drawing: "Ford Model T v2 Downloadable" by Libau Media.** The line model of the
+Ford Model T (`src/data/carLines/ford-model-t.json`) is drawn on the measurements of
+the 3D model "Ford Model T v2 Downloadable"
+(https://sketchfab.com/3d-models/ford-model-t-v2-downloadable-028ff3c03a284216801eb05623c5b2a3)
+by Libau Media (https://sketchfab.com/robinmikart), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn as a few flat
+panels and lines, scaled to the published wheelbase and width of the car, lettering,
+interior, wheels and textures left out, bonnet widened towards the windscreen, louvres
+and the bar of the windscreen added, tail lamp on both sides (tools/carLines). The
+author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

@@ -1,4 +1,4 @@
-import { lsdTransfer, type CarParams } from '../physics/car';
+import { launchClutchRpm, lsdTransfer, type CarParams } from '../physics/car';
 
 /**
  * What a car can do at each speed, worked out from its parameters the way the
@@ -64,7 +64,7 @@ export function gearPull(p: CarParams, gear: number, v: number): number {
   let rpm = ((v / p.wheelRadius) * ratio * 60) / (2 * Math.PI);
   if (rpm > p.shiftUpRpm && gear < p.gears.length) return 0;
   if (rpm >= p.redlineRpm) return 0;
-  if (gear === 1) rpm = Math.max(rpm, p.idleRpm + 2500, p.launchRpm);
+  if (gear === 1) rpm = Math.max(rpm, launchClutchRpm(p, 1), p.launchRpm);
   const force = (torqueAt(p.torqueCurve, Math.max(rpm, p.idleRpm)) * ratio * p.drivetrainEff) / p.wheelRadius;
   const spinning = (4 * p.wheelInertia + p.engineInertia * ratio * ratio * p.drivetrainEff) / (p.wheelRadius * p.wheelRadius);
   return force / (p.mass + spinning);

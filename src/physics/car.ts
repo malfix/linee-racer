@@ -106,7 +106,7 @@ export interface CarParams {
   speedLimit: number;
   /** load sensitivity relative to each axle's static load (tyres sized for it) instead of the mean wheel load */
   axleLoadRef: boolean;
-  /** engine rpm held while the clutch slips at launch (launch control / skilled driver); 0 = idle + 2500 */
+  /** engine rpm held while the clutch slips at launch (launch control / skilled driver); 0 = launchClutchRpm */
   launchRpm: number;
 
   chassisTau: number;
@@ -307,6 +307,16 @@ export interface Telemetry {
   slideR: boolean;
   /** TC torque cut factor (1 = no cut) */
   tc: number;
+}
+
+/**
+ * Revs at which the clutch, slipping in first, holds the engine for a throttle.
+ * Never over 0.9 of the redline: an engine that ends below idle + 2500 (a Ford
+ * Model T) would be held where it gives no torque, and would never start. The
+ * AI's envelope (src/ai/envelope.ts) plans with the same revs.
+ */
+export function launchClutchRpm(p: Pick<CarParams, 'idleRpm' | 'redlineRpm'>, throttle: number): number {
+  return Math.min(p.idleRpm + throttle * 2500, 0.9 * p.redlineRpm);
 }
 
 const G = 9.81;
@@ -738,7 +748,7 @@ export class Car {
     }
 
     const launch = this.gear === 1 || this.gear === -1;
-    const clutchRpm = launch ? Math.max(p.idleRpm + throttle * 2500, throttle * p.launchRpm) : p.idleRpm;
+    const clutchRpm = launch ? Math.max(launchClutchRpm(p, throttle), throttle * p.launchRpm) : p.idleRpm;
     this.rpm = Math.max(wheelRpm, clutchRpm);
 
     let engineTorque = 0;

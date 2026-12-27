@@ -306,6 +306,12 @@ con i vertici presi dal modello (e il suo `credit`), più netti e più leggeri d
 superficie che le quattro viste fonderebbero. La ruota di scorta e i finestrini nel
 tetto non ci sono nel modello: vengono dalle fotografie.
 
+`ford-model-t.ts` è la berlina a quattro porte (Fordor) del 1923-1925, a mano sulle misure di un modello (e il suo `credit`):
+parafanghi sottili, pedane e assali scoperti, che le quattro viste chiuderebbero in un blocco. Al passo pubblicato il modello
+ha già la lunghezza e l'altezza vere; la larghezza è portata a 1,68 m. Da due fotografie (la prima Fordor, ripresa dal costruttore nel 1922, e una torpedo del 1924) vengono il cofano che si allarga
+verso il parabrezza, le sei feritoie e le ruote: dodici razze di legno, affiancate al mozzo e sottili al cerchio (`star`, non `blades`).
+Il fanalino, che l'auto vera ha solo a sinistra, è su tutti e due i lati: un disegno è uguale a destra e a sinistra.
+
 `renault-5-turbo-2.ts` è un'altra auto a mano sulle misure di un modello (e il suo `credit`):
 le sfaccettature della carrozzeria allargata restano nette. Dalle fotografie vengono gli archi
 tondi, le ruote di due misure, i fanali e il cofano con le feritoie.
