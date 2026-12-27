@@ -27,6 +27,7 @@ npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a fe
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
+npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps (over ten minutes)
 ```
 
 Requirements: Node 24, the version in `.nvmrc` that CI uses too (`nvm use`);
@@ -194,7 +195,14 @@ ghosts and rivals are saved per track, car **and** driver.
 | 1 / 2 / 3 | | TC / ABS / steering assist |
 
 On a phone or tablet the controls are on the screen: steer on the left (drag,
-or tilt the device), pedals on the right.
+or tilt the device), pedals on the right. The travel follows the speed of the
+car: at walking pace the whole lock is under the thumb, on a straight only what
+the tyres can hold, spread over about a centimetre and a half. A ring shows the
+steering the car is really given and a tick straight ahead, always where the
+thumb landed; lift the thumb and the wheels straighten by themselves; dragging further on, or in a
+slide, there is lock for the countersteer. **STEERING SENSITIVITY** (low, medium,
+high) is in the pause menu, with drag / tilt and the side of the pedals, and in
+*Driving and aids*.
 
 A steering wheel shows up as a gamepad: steering usually works (axis 0), pedals
 vary by brand. No force feedback in the browser.
@@ -418,6 +426,7 @@ src/
   opponents.ts difficulty.ts slipstream.ts   the race field: AI opponents and their levels, positions, slipstream
   hud.ts gauges.ts    race HUD, rev counter and minimap
   input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration
+  touchSteer.ts steerSense.ts   from the thumb (or the tilt) to the steering, by the speed of the car; its sensitivity
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   synthesised engine, tyres, wind
   rivalSound.ts rivalAudio.ts cues.ts   the rivals' engines (distance, side, Doppler), event cues
   music.ts            music composed as it plays

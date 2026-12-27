@@ -27,6 +27,8 @@ export const KEYS = {
   touchTilt: 'linee-racer-tilt',
   /** 'destra' | 'sinistra': side of the on-screen pedals (older name, without the colon) */
   touchPedals: 'linee-racer-pedali',
+  /** 'bassa' | 'media' | 'alta': sensitivity of the steering on a touch screen, by drag and by tilt */
+  touchSense: 'linee-racer:sterzo-touch',
 
   // ---------- tracks drawn by the player ----------
   /** [CustomTrack] as JSON */

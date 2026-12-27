@@ -5,9 +5,12 @@
  *   no text; analog by how far up the pedal the finger sits (bottom = light,
  *   top = full), so trail-braking works. A small handbrake above the brake.
  * - left thumb: steering, invisible until touched: drag sideways anywhere in
- *   the left half (relative to where the finger landed); a ring shows while
- *   steering. With tilt on (pause menu), hold the phone like a wheel: roll
- *   from gravity, zeroed when enabled; a tap in the left half re-centres.
+ *   the left half (relative to where the finger landed). While steering a tick
+ *   marks straight ahead and a ring the steering the car is really given: under
+ *   the thumb, or behind it when the tyres have no more. With tilt on (pause
+ *   menu), hold the phone like a wheel: roll from gravity, zeroed when enabled;
+ *   a tap in the left half re-centres. How much travel gives how much steering,
+ *   by the speed of the car: src/touchSteer.ts; SENSIBILITÀ STERZO scales it.
  * - left-handed (pause menu, PEDALI: A SINISTRA): the two sides swap, pedals
  *   under the left thumb with the gas still on the outside, steering on the
  *   right (body.touch-mirror; the styles are in index.html).
@@ -25,6 +28,8 @@
 import { pedalSide, SteerGrab, TouchModeSwitch, type DriveSource, type PedalSide } from './hudLogic';
 import { KEYS } from './storage/keys';
 import { browserStore, loadItem, putItem } from './storage/store';
+import { loadSense, nextSense, saveSense, type SteerSense } from './steerSense';
+import { TouchSteer, type SteeredCar } from './touchSteer';
 
 export interface TouchState {
   throttle: number;
@@ -32,14 +37,14 @@ export interface TouchState {
   /** -1..1, positive = left */
   steer: number;
   handbrake: number;
+  /** a frame of driving goes by: `steer` moves on */
+  frame?(dt: number): void;
+  /** the steering the car was given for it, after the steering assist */
+  limit?(applied: number): void;
 }
 
 const TILT_KEY = KEYS.touchTilt;
 const SIDE_KEY = KEYS.touchPedals;
-/** degrees of roll for full lock */
-const TILT_FULL = 32;
-/** drag distance for full lock, as a share of the screen width */
-const DRAG_FULL = 0.16;
 
 /** the layer on this page, for `noteDriveSource` */
 let current: TouchControls | null = null;
@@ -53,7 +58,17 @@ export function noteDriveSource(source: DriveSource | null, dt: number): void {
 }
 
 export class TouchControls {
-  readonly state: TouchState = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
+  readonly state: TouchState = {
+    throttle: 0, brake: 0, steer: 0, handbrake: 0,
+    frame: (dt) => {
+      this.drawRing();
+      this.state.steer = this.steering.frame(dt, this.car);
+    },
+    limit: (applied) => this.steering.limit(applied),
+  };
+  /** the car being steered: its speed sets what the travel is worth */
+  car: SteeredCar | null = null;
+  private steering = new TouchSteer();
   /** a finger has been on the controls since the page loaded */
   used = false;
   private root: HTMLElement;
@@ -62,6 +77,7 @@ export class TouchControls {
   /** ?touch in the URL: the controls stay whatever else is used */
   private forced = false;
   private knob: HTMLElement;
+  private zero: HTMLElement;
   private tilt = false;
   private tiltZero: number | null = null;
   private tiltAngle = 0;
@@ -73,7 +89,7 @@ export class TouchControls {
     this.root = document.createElement('div');
     this.root.id = 'touch';
     this.root.innerHTML = `
-      <div class="t-steer" data-zone="steer"><div class="t-knob"></div></div>
+      <div class="t-steer" data-zone="steer"><div class="t-zero"></div><div class="t-knob"></div></div>
       <div class="t-pedal t-brake" data-pedal="brake"><i>▼</i></div>
       <div class="t-pedal t-gas" data-pedal="throttle"><i>▲</i></div>
       <div class="t-pedal t-hand" data-pedal="handbrake"><i>HB</i></div>
@@ -86,6 +102,7 @@ export class TouchControls {
       <div class="t-rotate"><span>RUOTA IL TELEFONO</span></div>`;
     document.body.appendChild(this.root);
     this.knob = this.root.querySelector('.t-knob')!;
+    this.zero = this.root.querySelector('.t-zero')!;
     current = this;
 
     const coarse = matchMedia?.('(pointer: coarse)').matches;
@@ -110,6 +127,7 @@ export class TouchControls {
     // would still be pressed when the player comes back.
     addEventListener('blur', () => this.release());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
+    this.steering.sense = loadSense();
     const saved = browserStore();
     if (saved) { // storage disabled: the defaults
       this.applySide(pedalSide(loadItem(SIDE_KEY, saved)));
@@ -134,6 +152,17 @@ export class TouchControls {
     document.body.classList.toggle('touch-mirror', side === 'sinistra');
     // the hint names the pedals in the order they are on screen
     this.root.querySelector('.t-hint-pedals')!.textContent = side === 'sinistra' ? 'GAS · FRENO' : 'FRENO · GAS';
+  }
+
+  /** sensitivity of the steering, by drag and by tilt */
+  get sense(): SteerSense {
+    return this.steering.sense;
+  }
+
+  /** the next sensitivity (pause menu); kept for the next races */
+  cycleSense(): void {
+    this.steering.sense = nextSense(this.sense);
+    saveSense(this.sense);
   }
 
   /** steering by tilting the phone */
@@ -172,6 +201,7 @@ export class TouchControls {
   release(): void {
     for (const letGo of this.releases) letGo();
     this.state.throttle = this.state.brake = this.state.handbrake = 0;
+    this.steering.reset();
     this.state.steer = 0;
     this.root.querySelectorAll('.on').forEach((el) => el.classList.remove('on'));
   }
@@ -221,32 +251,37 @@ export class TouchControls {
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.touched();
-      if (this.tilt) { this.tiltZero = null; return; } // a tap re-centres the tilt
+      if (this.tilt) { this.tiltZero = null; this.steering.tilt(null); return; } // a tap re-centres the tilt
       // a palm or a second finger must not take the steering from the thumb
       if (!this.grab.down(e.pointerId, e.clientX)) return;
       try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       const r = el.getBoundingClientRect();
-      this.knob.style.left = `${e.clientX - r.left}px`;
-      this.knob.style.top = `${e.clientY - r.top}px`;
+      for (const mark of [this.knob, this.zero]) {
+        mark.style.left = `${e.clientX - r.left}px`;
+        mark.style.top = `${e.clientY - r.top}px`;
+      }
+      this.steering.down();
+      this.drawRing();
       el.classList.add('on');
     });
     el.addEventListener('pointermove', (e) => {
       const drag = this.grab.move(e.pointerId, e.clientX);
-      if (drag === null) return;
-      const dx = drag / (innerWidth * DRAG_FULL);
-      const s = Math.max(-1, Math.min(1, dx));
-      this.state.steer = -Math.sign(s) * Math.abs(s) ** 1.4;
-      this.knob.style.transform = `translate(calc(-50% + ${s * innerWidth * DRAG_FULL}px), -50%)`;
+      if (drag !== null) this.steering.move(drag);
     });
     const up = (e: PointerEvent) => {
       if (!this.grab.up(e.pointerId)) return;
-      if (!this.tilt) this.state.steer = 0;
-      this.knob.style.transform = 'translate(-50%, -50%)';
+      this.steering.up();
       el.classList.remove('on');
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
-    this.releases.push(() => { this.grab.cancel(); this.knob.style.transform = 'translate(-50%, -50%)'; });
+    this.releases.push(() => this.grab.cancel());
+  }
+
+  /** the ring where the steering is; the tick stays where the thumb landed, straight ahead */
+  private drawRing(): void {
+    if (!this.grab.active) return;
+    this.knob.style.transform = `translate(calc(-50% + ${this.steering.ring.toFixed(1)}px), -50%)`;
   }
 
   private onMotion = (e: DeviceMotionEvent): void => {
@@ -263,9 +298,8 @@ export class TouchControls {
     if (d > 180) d -= 360;
     if (d < -180) d += 360;
     this.tiltAngle = d;
-    const s = Math.max(-1, Math.min(1, d / TILT_FULL));
     // not while keys or a gamepad drive with the controls put away
-    if (this.tilt && this.mode.on) this.state.steer = Math.sign(s) * Math.abs(s) ** 1.3;
+    if (this.tilt && this.mode.on) this.steering.tilt(d);
   };
 
   private async setTilt(on: boolean): Promise<void> {
@@ -279,6 +313,7 @@ export class TouchControls {
       addEventListener('devicemotion', this.onMotion);
     } else {
       removeEventListener('devicemotion', this.onMotion);
+      this.steering.reset();
       this.state.steer = 0;
     }
     this.tilt = on;

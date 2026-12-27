@@ -56,6 +56,7 @@ describe('one way to the browser storage', () => {
       autoQuality: 'linee-racer:qualita-auto',
       touchTilt: 'linee-racer-tilt',
       touchPedals: 'linee-racer-pedali',
+      touchSense: 'linee-racer:sterzo-touch',
       customTracks: 'linee-racer:tracks',
       rejectedTracks: 'linee-racer:tracks-rejected',
       completed: 'linee-racer:completate-pista',

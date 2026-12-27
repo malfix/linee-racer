@@ -55,6 +55,8 @@ export class Input {
   private kbBrake = 0;
   /** the keyboard ramp was the steering sent out by the last read() */
   private kbSteerWon = false;
+  /** the on-screen steering was the one sent out by the last read() */
+  private touchSteerWon = false;
   private padPrev: boolean[] = [];
   /** on-screen controls (phones), merged like a gamepad */
   touch: TouchState | null = null;
@@ -96,15 +98,18 @@ export class Input {
   }
 
   /**
-   * Anti-windup for the keyboard steering ramp. The steering assist clamps the
-   * ramp to the slip-angle window, a small share of the lock at speed: without
-   * this the ramp keeps running behind the clamp and must unwind before the
-   * wheels move (up to 180 ms of dead time on release, 100 ms on a reversal).
+   * Anti-windup for the keyboard steering ramp (and for the on-screen steering,
+   * which has its own). The steering assist clamps the ramp to the slip-angle
+   * window, a small share of the lock at speed: without this the ramp keeps
+   * running behind the clamp and must unwind before the wheels move (up to
+   * 180 ms of dead time on release, 100 ms on a reversal).
    * Call it every frame with the steer really sent to the car, after
-   * `car.assistSteer`; it does nothing when a stick or a touch is steering.
+   * `car.assistSteer`; it does nothing when a stick is steering.
    */
   limitSteer(applied: number): void {
-    if (!this.kbSteerWon || !Number.isFinite(applied)) return;
+    if (!Number.isFinite(applied)) return;
+    if (this.touchSteerWon) this.touch?.limit?.(applied);
+    if (!this.kbSteerWon) return;
     this.kbSteer = Math.max(-1, Math.min(1, applied));
   }
 
@@ -122,6 +127,7 @@ export class Input {
     this.kbSteer = approach(this.kbSteer, target, rate, dt);
 
     this.kbSteerWon = true;
+    this.touchSteerWon = false;
     /** keys or gamepad driving this frame, null if neither (the touch layer puts itself away) */
     let active: DriveSource | null = up || dn || left || right ? 'tastiera' : null;
 
@@ -136,9 +142,10 @@ export class Input {
 
     // ---- touch ----
     const t = this.touch;
+    t?.frame?.(dt);
     if (t && (t.throttle > 0 || t.brake > 0 || t.steer !== 0 || t.handbrake > 0)) {
       out.source = 'touch';
-      if (Math.abs(t.steer) > Math.abs(out.steer)) { out.steer = t.steer; this.kbSteerWon = false; }
+      if (Math.abs(t.steer) > Math.abs(out.steer)) { out.steer = t.steer; this.kbSteerWon = false; this.touchSteerWon = true; }
       out.throttle = Math.max(out.throttle, t.throttle);
       out.brake = Math.max(out.brake, t.brake);
       out.handbrake = Math.max(out.handbrake, t.handbrake);
@@ -154,7 +161,7 @@ export class Input {
       if (Math.abs(steer) > 0 || thr > 0.02 || brk > 0.02 || hb) {
         out.source = 'gamepad';
         active = 'gamepad';
-        if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = steer; this.kbSteerWon = false; }
+        if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = steer; this.kbSteerWon = this.touchSteerWon = false; }
         if (thr > out.throttle || brk > out.brake) out.analogPedals = true;
         out.throttle = Math.max(out.throttle, thr);
         out.brake = Math.max(out.brake, brk);
