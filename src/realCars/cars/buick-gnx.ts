@@ -28,8 +28,8 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 4, type: 'automatico', ratios: [2.74, 1.57, 1, 0.67], finalDrive: 3.42 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
-    real: { zeroTo100: 4.7, vmax: 200, limiter: 200 },
-    notes: 'La GNX di ASC/McLaren, non la Grand National di serie. Potenza e coppia sono quelle dichiarate (276 hp, 360 lb-ft), notoriamente prudenti: più fonti parlano di oltre 300 hp reali, e la simulazione usa il dato dichiarato. I 4,7 s sono pubblicati per 0-60 mph (97 km/h), non per 0-100 km/h; i 200 km/h sono il limite elettronico. Larghezza (senza i passaruota allargati) e carreggiate sono quelle della Regal. Da una sola fonte: carreggiate, Cx, ripartizione dei pesi e limitatore. Sono stime: sbalzo anteriore (preso dal modello 3D), regime massimo, altezza del baricentro, area frontale e portanza.',
+    real: { zeroTo100: null, vmax: 200, limiter: 200 },
+    notes: 'La GNX di ASC/McLaren, non la Grand National di serie. Potenza e coppia sono quelle dichiarate (276 hp, 360 lb-ft), notoriamente prudenti: più fonti parlano di oltre 300 hp reali, e la simulazione usa il dato dichiarato. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; per 0-60 mph (97 km/h) Car and Driver misurò 4,7 s. I 200 km/h sono il limite elettronico. Larghezza (senza i passaruota allargati) e carreggiate sono quelle della Regal. Da una sola fonte: carreggiate, Cx, ripartizione dei pesi e limitatore. Sono stime: sbalzo anteriore (preso dal modello 3D), regime massimo, altezza del baricentro, area frontale e portanza.',
   },
   color: 0xe4e8ee, // black, the only colour it came in: drawn in its light tint
   shape: {
@@ -39,6 +39,6 @@ export default {
   en: {
     trait: 'All black, six cylinders and a turbo',
     description: 'The angriest Regal, 547 of them made: a turbocharged, intercooled V6, an automatic gearbox and a rear axle reworked to put the torque down. In 1987 it left the line with the supercars. It pulls hard from low revs on the straights; in corners it is wide, soft and heavy at the front.',
-    notes: 'The GNX by ASC/McLaren, not the standard Grand National. Power and torque are the declared ones (276 hp, 360 lb-ft), well known to be cautious: several sources speak of more than 300 real hp, and the simulation uses the declared figure. The 4.7 s time is published for 0-60 mph (97 km/h), not for 0-100 km/h; 200 km/h is the electronic limit. Width (without the flared arches) and tracks are those of the Regal. From a single source: tracks, Cd, weight distribution and the limiter. Estimates: front overhang (taken from the 3D model), redline, height of the centre of gravity, frontal area and lift.',
+    notes: 'The GNX by ASC/McLaren, not the standard Grand National. Power and torque are the declared ones (276 hp, 360 lb-ft), well known to be cautious: several sources speak of more than 300 real hp, and the simulation uses the declared figure. 0-100: no published figure was found, and the card shows a dash; for 0-60 mph (97 km/h) Car and Driver measured 4.7 s. 200 km/h is the electronic limit. Width (without the flared arches) and tracks are those of the Regal. From a single source: tracks, Cd, weight distribution and the limiter. Estimates: front overhang (taken from the 3D model), redline, height of the centre of gravity, frontal area and lift.',
   },
 } satisfies CarSource;

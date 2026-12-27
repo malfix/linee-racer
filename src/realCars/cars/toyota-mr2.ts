@@ -9,9 +9,10 @@ import type { CarSource } from '../source';
  * Tracks 1470/1450: Goo-net and Response.jp, for the Japanese car. Gears and final drive (gearbox E153): a table of the
  * Toyota E gearboxes, and Goo-net for the 1993 GT. 2888 lb: Motor Matchup (1993 Turbo T-bar) and the top of the range in
  * MR2 Wiki; Edmunds and CarSpecs give 2822 lb without saying which roof. Limited slip and ABS were options (MR2 Wiki).
- * One source only: 43% on the front (MR2 Wiki, "approx."); 0-100 in 6.3 s, "declared by factory" for the American Turbo of 1991
- * (automobile-catalog.com; Car and Driver, quoted by AutoZine, 0-60 mph in 6.3 s); 142 mph, Car and Driver's test quoted by
+ * One source only: 43% on the front (MR2 Wiki, "approx."); 142 mph, Car and Driver's test quoted by
  * AutoZine. Cd 0.31: AutoZine; MR2 Wiki 0.31-0.34.
+ * No 0-100 is declared: 6.3 s is Car and Driver's 0-60 mph (quoted by AutoZine), and the one list that gives the same number
+ * for 0-100 km/h (automobile-catalog.com, the American Turbo of 1991) could not be confirmed.
  * Estimates: redline (the RAC puts the limiter at 7250), end of the torque plateau, height of the centre of gravity,
  * frontal area, front overhang (from the 3D model).
  */
@@ -28,8 +29,8 @@ export default {
     drive: 'RWD', diff: 'aperto',
     gearbox: { gears: 5, type: 'manuale', ratios: [3.23, 1.913, 1.258, 0.918, 0.731], finalDrive: 4.285 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
-    real: { zeroTo100: 6.3, vmax: 229 },
-    notes: 'Versione nordamericana del 1993: 200 hp SAE, cioè 203 CV, contro i 225 CV della giapponese. Autobloccante e ABS erano a richiesta, qui non ci sono. Peso con il tetto a pannelli asportabili (altre schede danno 1.280 kg). Lo 0-100 e la velocità massima vengono ognuno da una sola fonte: il primo è indicato come dato della casa per l’auto del 1991, la seconda è di una prova di Car and Driver di cui non è detto l’anno. Da una sola fonte anche il peso sull’asse anteriore. Le carreggiate (1,47 davanti e 1,45 dietro, qui la media) sono pubblicate per l’auto giapponese. Sono stime: regime massimo, regime in cui la coppia comincia a calare, altezza del baricentro, area frontale e sbalzo anteriore (preso dal modello 3D).',
+    real: { zeroTo100: null, vmax: 229 },
+    notes: 'Versione nordamericana del 1993: 200 hp SAE, cioè 203 CV, contro i 225 CV della giapponese. Autobloccante e ABS erano a richiesta, qui non ci sono. Peso con il tetto a pannelli asportabili (altre schede danno 1.280 kg). 0-100: non ne è stato trovato uno sicuro, e la scheda mette un trattino; per 0-60 mph (97 km/h) Car and Driver misurò 6,3 s, e l’unica lista che dà 6,3 s da 0 a 100 km/h, per l’auto del 1991, ripete lo stesso numero. La velocità massima viene da una sola fonte: una prova di Car and Driver di cui non è detto l’anno. Da una sola fonte anche il peso sull’asse anteriore. Le carreggiate (1,47 davanti e 1,45 dietro, qui la media) sono pubblicate per l’auto giapponese. Sono stime: regime massimo, regime in cui la coppia comincia a calare, altezza del baricentro, area frontale e sbalzo anteriore (preso dal modello 3D).',
   },
   color: 0xff5148, // Super Red, brightened
   shape: {
@@ -40,6 +41,6 @@ export default {
   en: {
     trait: 'A mid-engined car for everyone',
     description: 'The Japanese car with the looks of a small Ferrari: two seats, a turbocharged four behind them, a roof with lift-out panels. For 1993, revised suspension and 15-inch tyres calmed a tail that was famous for letting go without warning.',
-    notes: 'North American version of 1993: 200 hp SAE, against 225 PS for the Japanese one. The limited-slip differential and ABS were options, and are not here. Weight with the lift-out roof panels (other sheets give 1,280 kg). The 0-100 time and the top speed come from one source each: the first is given as the maker’s figure for the car of 1991, the second is from a Car and Driver test whose year is not stated. The weight on the front axle has a single source too. The tracks (1.47 at the front and 1.45 at the rear, here the mean) are published for the Japanese car. Estimates: redline, the engine speed where the torque starts to fall, height of the centre of gravity, frontal area and front overhang (taken from the 3D model).',
+    notes: 'North American version of 1993: 200 hp SAE, against 225 PS for the Japanese one. The limited-slip differential and ABS were options, and are not here. Weight with the lift-out roof panels (other sheets give 1,280 kg). 0-100: no reliable published figure was found, and the card shows a dash; for 0-60 mph (97 km/h) Car and Driver measured 6.3 s, and the only list that gives 6.3 s from 0 to 100 km/h, for the car of 1991, repeats the same number. The top speed comes from a single source: a Car and Driver test whose year is not stated. The weight on the front axle has a single source too. The tracks (1.47 at the front and 1.45 at the rear, here the mean) are published for the Japanese car. Estimates: redline, the engine speed where the torque starts to fall, height of the centre of gravity, frontal area and front overhang (taken from the 3D model).',
   },
 } satisfies CarSource;

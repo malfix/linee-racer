@@ -41,6 +41,8 @@ export const M1: Recipe = {
   widthOf: /\/Lack$/,
   tyres: /Reifenflanke|Laufflaeche/,
   patch: [...DECK.map((corners) => ({ as: 'deck', corners })), ...MIRROR.map((corners) => ({ as: 'mirrors', corners }))],
+  // the flat roof domed by 1.2 cm: its outline broke, seen from behind
+  shape: ([x, y, z]) => [x, y + 0.012 * Math.max(0, Math.min(1, (y - 1.08) / 0.03)) * Math.max(0, 1 - (x / 0.62) ** 2) * Math.max(0, 1 - ((z + 0.15) / 0.55) ** 2), z],
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 28, weld: 0.001 }],
   bodyTriangles: 380,
   fill: { side: 0.04, front: 0.1, rear: 0.05, top: 0.04 },

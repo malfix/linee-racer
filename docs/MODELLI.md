@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tutte le <!--n:cars-->84<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+Tutte le <!--n:cars-->92<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
 (`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
 un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
@@ -123,7 +123,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
   `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts`, `audi-r8.ts`,
-  `lada-niva.ts` e `pontiac-gto.ts` 0,01.
+  `lada-niva.ts`, `pontiac-gto.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -241,6 +241,7 @@ piatto, il suo contorno si spezzava.
 
 `bmw-m1.ts`: è la stradale, dallo stesso modello della Procar. Gli specchietti sono rifatti a facce piane e le stecche
 sul motore poggiano su un piano (`patch`); gli scarichi, che l'auto ha solo a sinistra, non ci sono.
+Il tetto è bombato di 1,2 cm (`shape`): da dietro il suo contorno si spezzava.
 
 `ford-mustang-1965.ts`: è la convertibile, a tetto abbassato. Nel modello la metà bassa dell'auto è troppo vicina al suolo per le
 gomme vere: `shape` la alza tutta di 2-4 cm, e gli archi di altri 2-4. I due incavi del cofano, che l'auto non ha, si chiudono con
@@ -256,11 +257,12 @@ che nel modello è una lama a becco, è rifatto come una barra dalla faccia vert
 proporzioni vere (scarto sotto l'1%), ma la carrozzeria pende di 0,76 gradi sulle ruote: `shape` la raddrizza. Le due metà
 della lama sul fianco e il taglio anteriore della porta, che non ha o ha solo sulla texture, sono linee `laid` prese dalle fotografie;
 l'alettone è rifatto a facce piane in `extra`, e un `patch` chiude l'incavo sotto le porte.
+Il bordo del cofano sotto l'alettone è una linea `free` a 1,2 cm dalla superficie: posato, si vedeva a tratti nella camera di inseguimento.
 
 `lada-niva.ts` è la prima Niva, la VAZ-2121 del 1977: fanali orizzontali e portellone che finisce sopra la targa (la 21213 li ha
 verticali, con il portellone fino al paraurti). Il modello ha già le proporzioni vere (scarto sotto il 2%), ma i finestrini mezzi aperti e niente
 sotto la scocca: li chiudono vetri, fondo e pareti `patch`. Paraurti e specchietti sono rifatti con `extra`: gli specchietti
-piccoli e cromati delle fotografie al posto di quelli neri, più recenti. `shape` abbassa il labbro degli archi, bomba il tetto di 2 cm e fa finire
+piccoli e cromati delle fotografie al posto di quelli neri, più recenti. `shape` abbassa il labbro degli archi, bomba il tetto di 3 cm (di lato e nella camera di inseguimento il suo contorno si spezzava) e fa finire
 la coda dietro il paraurti. Gli sfoghi d’aria sul montante posteriore, che il modello non ha, sono presi dalle fotografie.
 
 `pontiac-gto.ts`: è la coupé hardtop del 1965, con il finto sfogo sul cofano e i cerchi a feritoie. Il modello è corto di un decimo rispetto a

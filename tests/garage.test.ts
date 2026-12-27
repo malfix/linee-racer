@@ -215,7 +215,10 @@ describe('garage', () => {
       awardPoints(CAR_COST * 20);
       const had = unlockedIds();
       const fresh = { ...ORDER[0], id: 'new-car', name: 'New car' };
-      for (const at of [0, 5, 25, 30, GARAGE.length]) {
+      // where the next car stands: one of the free ones is faster than it, so it is the 30th of the garage and not the 31st
+      const next = garageProgress().next!, frontier = GARAGE.indexOf(next);
+      expect([next.id, frontier]).toEqual(['buick-gnx', 29]);
+      for (const at of [0, 5, 25, frontier, frontier + 1, GARAGE.length]) {
         const g = [...GARAGE];
         g.splice(at, 0, fresh);
         const now = unlockedIds(g);
@@ -223,7 +226,7 @@ describe('garage', () => {
         // it opens with the points like the others, even among the free cars (which are a list): it is the next, or waits its turn
         if (carCost(g.length) !== CAR_COST) continue; // one car more brought the price down: more are open
         expect(now.has('new-car'), `at ${at}`).toBe(false);
-        if (at <= 30) expect(garageProgress(g).next?.id).toBe('new-car');
+        expect(garageProgress(g).next?.id, `at ${at}`).toBe(at <= frontier ? 'new-car' : next.id);
       }
     });
   });

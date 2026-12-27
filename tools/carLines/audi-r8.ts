@@ -93,8 +93,9 @@ export const AUDI_R8: Recipe = {
     ...[0.655, 0.745].map((x): LineRule => ({ kind: 'laid', view: 'front', through: [[x, 0.49], [x - 0.04, 0.265]], rank: 2, tone: 'trim', filled: true })),
     { kind: 'laid', view: 'front', through: [[0, 0.2], [0.34, 0.203], [0.62, 0.2], [0.88, 0.23]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.155], [0.2, 0.155], [0.4, 0.155], [0.6, 0.156], [0.75, 0.158], [0.885, 0.16]], rank: 1, filled: true },
-    // tail: the edge of the lid, the grilles under the lamps, the exhausts, the diffuser with its fins
-    { kind: 'laid', view: 'rear', through: [[0, 0.862], [0.3, 0.856], [0.56, 0.834], [0.83, 0.796]], rank: 1, filled: true },
+    // tail: the edge of the lid (1.2 cm clear of it: laid, it wavered over the small faces there and broke in the chase camera),
+    // the grilles under the lamps, the exhausts, the diffuser with its fins
+    { kind: 'free', through: [[0, 0.88, -1.978], [0.21, 0.871, -1.98], [0.516, 0.87, -1.928], [0.69, 0.855, -1.858], [0.845, 0.808, -1.764]], rank: 1 },
     { kind: 'laid', view: 'rear', through: shut([[0.4, 0.68], [0.836, 0.676], [0.828, 0.512], [0.48, 0.514]]), rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0.76, 0.676], [0.735, 0.512]], rank: 2, tone: 'trim', filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.514], [0.48, 0.514]], rank: 2, filled: true },

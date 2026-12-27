@@ -30,6 +30,8 @@ const NO_0_100: Record<string, string> = {
   'ferrari-250-gto': 'only a time to 60 mph was found, and its notes give it',
   'dodge-charger-rt-1969': 'only a time to 60 mph was found, and its notes give it',
   'alfa-giulia-gta': 'no published figure was found for the racing car',
+  'buick-gnx': 'only a time to 60 mph was found, and its notes give it',
+  'toyota-mr2': 'only a time to 60 mph is sure: the one 0-100 found repeats its number, and its notes say so',
   'ford-mustang-1965': 'for this version only times to 60 mph were found, and its notes say so',
 };
 

@@ -137,11 +137,11 @@ describe('a save with times of both the older physics', () => {
     const saved: string[] = JSON.parse(second.save['linee-racer:garage']).auto;
     const more = Math.floor(58.35 / CAR_COST) - (saved.length - FREE_CARS);
     const opened = GARAGE.filter((c) => !saved.includes(c.id)).slice(0, more).map((c) => c.id);
-    expect(opened).toEqual(['fiat-500']);
+    expect(opened).toEqual(['fiat-500', 'citroen-2cv']);
     expect([...g.open].sort()).toEqual([...saved, ...opened].sort());
     both['linee-racer:garage'] = JSON.stringify({ punti: 58.35, auto: [...saved, ...opened] });
     allThere();
-    expect(g.next?.id).toBe('citroen-2cv');
+    expect(g.next?.id).toBe('vw-beetle');
     // its championship can still be entered with its car and with every free one
     const open = eligibleCars(0, GARAGE, g.open).map((c) => c.id);
     for (const id of g.open) if (isFreeCar(id)) expect(open, id).toContain(id);
