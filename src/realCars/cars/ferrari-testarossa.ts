@@ -18,10 +18,6 @@ export default {
     notes: 'Versione europea del 1984, gomme Michelin TRX; il disegno ha i due specchietti bassi delle auto successive, non quello alto singolo. 1.506 kg a secco: in simulazione 1.700 kg in ordine di marcia. Area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xff3b30,
-  shape: {
-    b: [[0.0, 0.56], [0.02, 0.24], [0.06, 0.15], [0.97, 0.14], [1.0, 0.2], [0.99, 0.4], [0.86, 0.55], [0.7, 0.64], [0.3, 0.7], [0.02, 0.72], [0.01, 0.5]],
-    c: [[0.7, 0.64], [0.52, 0.97], [0.36, 1.0], [0.28, 0.95], [0.08, 0.72]], cw: 0.72,
-  },
   en: {
     trait: 'Torque and top speed',
     description: 'The strakes along the sides feed air to the radiators ahead of the rear wheels: that is why it is almost two metres wide. A flat-twelve behind the cabin, torque everywhere and a lot of weight high over the rear axle: in corners it asks for calm.',

@@ -29,11 +29,6 @@ export default {
     notes: 'La versione del 2015-2018, prima dell’aggiornamento estetico. 1.555 kg a vuoto senza conducente (1.454 a secco). Rapporti totali, ponte compreso, dal foglio tecnico Audi della R8 del 2020, che ha lo stesso cambio; così anche l’area frontale (2,01 m²): una rivista dà 1,96 con Cx 0,33. Deportanza dichiarata da Audi: 140 kg alla velocità massima, 100 dei quali dietro. Da una sola fonte: regime massimo (8.700 giri), ripartizione dei pesi (42:58) e sbalzo anteriore. La coppia si ripartisce in modo variabile, fino a tutta su un asse: qui il 30% va davanti, stima. Anche l’altezza del baricentro è una stima. Gomme di serie da 19 pollici.',
   },
   color: 0x3d8bff, // Ara blue, brightened
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.3], [0.05, 0.12], [0.96, 0.11], [1.0, 0.18], [0.99, 0.42], [0.88, 0.58], [0.74, 0.66], [0.3, 0.76], [0.04, 0.72]],
-    c: [[0.74, 0.66], [0.6, 0.94], [0.48, 1.0], [0.36, 0.96], [0.08, 0.74]], cw: 0.7,
-    wings: [{ x: 0.04, y: 0.78, c: 0.2, s: 1.5 }],
-  },
   en: {
     trait: 'Naturally aspirated V10, 8,700 rpm',
     description: 'The second R8 in its most powerful version: a naturally aspirated V10 behind the seats, a dual-clutch gearbox, four-wheel drive and a fixed rear wing. Engine and gearbox are those of the Lamborghini Huracán.',

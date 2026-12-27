@@ -17,10 +17,6 @@ export default {
     notes: 'La Turbo S berlina della prima serie. I 761 CV e i 1.050 Nm si hanno solo in partenza con il Launch Control, per circa 2,5 secondi (una sola fonte, non di Porsche); poi la Porsche vera scende a 625 CV: qui restano sempre. Una marcia sola, come dice la scheda: il motore posteriore ha anche una prima corta (circa 16:1, Porsche scrive circa 15) che la simulazione, con un solo cambio per le quattro ruote, non riproduce. Si usa il rapporto 8,05:1, uguale per il motore anteriore e per la seconda di quello posteriore; in partenza la coppia alle ruote posteriori è quindi minore del vero. Niente recupero di energia, ruote posteriori sterzanti e sospensioni attive. Quota di coppia davanti 36%, baricentro e sbalzo anteriore: stime. Ripartizione dei pesi 49:51: una sola fonte, non di Porsche. Carreggiata: media tra 1.690 e 1.655 mm.',
   },
   color: 0xbfdcee,
-  shape: {
-    b: [[0.0, 0.56], [0.01, 0.24], [0.04, 0.13], [0.97, 0.12], [1.0, 0.2], [0.99, 0.4], [0.93, 0.52], [0.8, 0.62], [0.66, 0.63], [0.2, 0.68], [0.03, 0.68]],
-    c: [[0.68, 0.63], [0.5, 0.97], [0.4, 1.0], [0.28, 0.95], [0.06, 0.68]], cw: 0.76,
-  },
   en: {
     trait: 'Low electric saloon',
     description: 'The first electric Porsche: a low four-door saloon with two motors and 761 PS off the line. On the real car the rear motor has two gears, here there is a single one. It weighs almost 2.3 tonnes, but the battery lies under the floor and keeps the centre of gravity low.',

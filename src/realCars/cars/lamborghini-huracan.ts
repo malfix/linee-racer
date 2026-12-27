@@ -21,10 +21,6 @@ export default {
     notes: 'La prima serie del 2014. 1.422 kg a secco: in simulazione 1.553 kg con i liquidi. Rapporti totali, ponte compreso, del cambio DL800 che usa anche l’Audi R8. Coppia alle ruote anteriori: 30%, da una sola fonte. Regime massimo, area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima; per il Cx le fonti danno 0,36 o 0,39.',
   },
   color: 0xff7f32, // Arancio Borealis
-  shape: {
-    b: [[0.0, 0.7], [0.0, 0.3], [0.05, 0.14], [0.96, 0.11], [1.0, 0.2], [0.98, 0.33], [0.84, 0.55], [0.72, 0.66], [0.3, 0.8], [0.03, 0.84]],
-    c: [[0.76, 0.64], [0.56, 1.06], [0.44, 1.165], [0.34, 1.13], [0.1, 0.86]], cw: 0.66,
-  },
   en: {
     trait: 'Naturally aspirated V10, all-wheel drive',
     description: 'A naturally aspirated V10 revving to 8,500 rpm behind the seats, a dual-clutch gearbox and four driven wheels. The heir to the Gallardo: compact, taut, all edges and hexagons.',

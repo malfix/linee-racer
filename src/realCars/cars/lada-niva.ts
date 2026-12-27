@@ -25,10 +25,6 @@ export default {
     notes: 'È la prima Niva, la 2121 del 1977, con i fanali orizzontali e la soglia di carico alta. Rapporti reali, con il riduttore in marce alte (1,2) e gli assali a 4,3; ponte e riduttore da una sola fonte (una rivista del 1979), e un’altra dà alle prime tre marce 3,67, 2,10 e 1,36. Potenza: altre fonti danno 80 CV. Coppia: una sola fonte, un’altra dà 116 Nm a 3.400 giri. Lo 0-100 è 23 s in due fonti, 20 in un’altra. Lunghezza: altre fonti danno 3,74 m. Cx da una sola fonte. Carreggiata: media tra 1,43 davanti e 1,40 dietro. Differenziale centrale simulato senza blocco. Stime: area frontale, ripartizione dei pesi, altezza del baricentro, sbalzo anteriore, regime massimo e minimo, raggio e larghezza delle gomme, frequenza delle sospensioni.',
   },
   color: 0xffb03a, // the orange-yellow of many cars of the 1970s
-  shape: {
-    b: [[0, 0.33], [0.05, 0.27], [0.95, 0.27], [1, 0.33], [0.985, 0.6], [0.95, 0.64], [0.66, 0.68], [0.03, 0.68], [0.02, 0.45]],
-    c: [[0.66, 0.68], [0.56, 0.97], [0.45, 1], [0.17, 0.98], [0.12, 0.93], [0.03, 0.68]], cw: 0.84,
-  },
   en: {
     trait: 'Off-roader with a unitary body',
     description: 'Round headlamps, indicators above the grille, three doors and plenty of air under the body: a unitary shell, coil springs and permanent four-wheel drive, when most off-roaders had a chassis and leaf springs. With 78 PS, what matters on track is never losing momentum.',

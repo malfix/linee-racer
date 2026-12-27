@@ -28,11 +28,6 @@ export default {
     notes: 'BNR32 di serie del 1989, non la V-Spec né la N1, senza il limitatore giapponese a 180 km/h. Potenza reale misurata al volano da prove indipendenti; il dato ufficiale è 280 CV. Sono stime: sbalzo anteriore (preso dal modello 3D), regime massimo, altezza del baricentro, area frontale, portanza, regime in cui la coppia comincia a calare e quota di coppia all’anteriore. Il peso sull’asse anteriore viene da una sola fonte.',
   },
   color: 0xb9c3d2, // gun grey metallic, lightened
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.16], [0.03, 0.12], [0.97, 0.1], [1.0, 0.18], [1.0, 0.42], [0.97, 0.5], [0.7, 0.62], [0.2, 0.68], [0.01, 0.68]],
-    c: [[0.7, 0.62], [0.55, 0.97], [0.34, 0.98], [0.17, 0.68]], cw: 0.8,
-    wings: [{ x: 0.05, y: 0.82, c: 0.22, s: 1.35 }],
-  },
   en: {
     trait: 'The first Godzilla',
     description: 'It brought the GT-R name back after 16 years, with the RB26 twin-turbo straight six and all-wheel drive that sends torque to the front only when needed. It won so much on track that Australia named it Godzilla. Rated at 280 PS, really about 330.',

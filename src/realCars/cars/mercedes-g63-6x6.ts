@@ -20,11 +20,6 @@ export default {
     notes: 'Passo simulato 3,67 m, dall’asse anteriore al centro dei due posteriori (3,12 + 1,10 m: 4,22 m in tutto). 0-100 reale: valore incerto.',
   },
   color: 0xe6c98a, // desert sand
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.32], [0.02, 0.28], [0.98, 0.28], [1.0, 0.34], [1.0, 0.56], [0.97, 0.6], [0.8, 0.62], [0.5, 0.62], [0.5, 0.67], [0.02, 0.67]],
-    c: [[0.8, 0.62], [0.78, 0.98], [0.52, 0.98], [0.5, 0.62]], cw: 0.92,
-    parts: [{ p: [[0.56, 0.98], [0.76, 0.98], [0.76, 1.0], [0.56, 1.0]], w: 1.6 }],
-  },
   en: {
     trait: 'Mass and extreme traction',
     description: 'Six driven wheels, portal axles, 37-inch tyres, almost four tonnes. On track it is a fast truck: brake late at your own risk.',

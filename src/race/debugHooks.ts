@@ -38,7 +38,7 @@ export function installPerfMeter(renderer: THREE.WebGLRenderer) {
 /** window.__lineeDebug: what the browser tests (tools/*.mjs) read and drive */
 export function installDebugHook(deps: { world: World; stage: Stage; state: RaceState; input: Input; timer: LapTimer; audio: CarAudio }): void {
   const { stage, state, input, timer, audio } = deps;
-  const { car, track, sim, marks, carModel } = deps.world;
+  const { car, track, sim, marks, carModel, models } = deps.world;
   (window as unknown as Record<string, unknown>).__lineeDebug = {
     car, track, sim, input, timer,
     get field() { return state.field; },
@@ -58,6 +58,8 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     get carShown() { return carModel.shellVisible; },
     /** only the front of the player's car is drawn: what is seen of it from the bonnet */
     get frontShown() { return carModel.frontVisible; },
+    /** how many cars are drawn as the stand-in of a drawing that has not arrived (src/render/standIn.ts) */
+    get standIns() { return models.filter((m) => m.provisional).length; },
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */
     set warp(n: number) { state.debugWarp = n; },
     get finish() { return state.finish; },

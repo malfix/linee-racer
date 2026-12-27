@@ -8,13 +8,13 @@ import {
   roadGlow, sprayAmount, sprayVeil, wetMirror,
 } from '../src/render/lightRules';
 import { QUALITY_LEVELS } from '../src/render/quality';
-import { CarLamps, type LampQuads } from '../src/render/carLights';
+import { CarLamps, type LampOutlines } from '../src/render/carLights';
 import { Atmosphere } from '../src/render/atmosphere';
 import { BEAM_UNIFORMS, REFLECTIONS, lit, roadMaterial } from '../src/render/nightLight';
 import { Spray, SprayVeil } from '../src/render/spray';
 import { buildTrackModel, ROAD_SURFACE } from '../src/render/trackModel';
 import { FILL } from '../src/render/vector';
-import { LoftCarModel } from '../src/render/carLoft';
+import { CarModel } from '../src/render/carModel';
 import { Car } from '../src/physics/car';
 import { carById } from '../src/realCars/catalogue';
 import { Track, TRACK_ANELLO } from '../src/track/track';
@@ -161,7 +161,7 @@ describe('brake lights', () => {
 
   it('the lenses: red at the tail by day, lit at night, brighter than white and filled under braking, a white lamp in reverse', () => {
     const quad = (x: number, z: number): [number, number, number][] => [[x, 0.4, z], [x, 0.6, z], [x, 0.6, z + 0.1], [x, 0.4, z + 0.1]];
-    const quads: LampQuads = { head: [quad(-0.8, 2), quad(0.8, 2)], tail: [quad(-0.8, -2), quad(0.8, -2)] };
+    const lenses: LampOutlines = { head: [quad(-0.8, 2), quad(0.8, 2)], tail: [quad(-0.8, -2), quad(0.8, -2)], reverse: [quad(0, -2)], beam: { y: 0.5, z: 2.1 } };
     const drawn = (l: CarLamps): { segments: number; maxRed: number; maxWhite: number } => {
       const p = l.object.geometry.attributes.position.array, c = l.object.geometry.attributes.color.array;
       let segments = 0, maxRed = 0, maxWhite = 0;
@@ -172,7 +172,7 @@ describe('brake lights', () => {
       }
       return { segments, maxRed, maxWhite };
     };
-    const day = new CarLamps(quads, false), night = new CarLamps(quads, true);
+    const day = new CarLamps(lenses, false), night = new CarLamps(lenses, true);
     const dayOff = drawn(day), nightOff = drawn(night);
     expect(dayOff.segments).toBe(16); // four lenses, outlined
     expect(dayOff.maxRed).toBeLessThan(0.6);
@@ -184,12 +184,12 @@ describe('brake lights', () => {
     night.set(true);
     const dayBrake = drawn(day), nightBrake = drawn(night);
     expect(dayBrake.maxRed).toBeGreaterThan(2);
-    expect(dayBrake.segments).toBe(dayOff.segments + 7); // three strokes a lens and the third lamp
+    expect(dayBrake.segments).toBe(dayOff.segments + 14); // seven strokes a lens
     expect(nightBrake.maxRed).toBeGreaterThan(nightOff.maxRed * 1.5);
     day.set(false);
     expect(drawn(day)).toEqual(dayOff);
     day.set(false, true);
-    expect(drawn(day).segments).toBe(dayOff.segments + 1);
+    expect(drawn(day).segments).toBe(dayOff.segments + 7); // the one lens of the reverse, filled
     expect(day.headY).toBeCloseTo(0.5, 6);
     expect(day.frontZ).toBeCloseTo(2.1, 6);
   });
@@ -315,7 +315,7 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     const camera = new THREE.PerspectiveCamera();
     const entry = carById('ferrari-f2004');
     const car = new Car(entry.params);
-    const model = new LoftCarModel(car, entry.shape, { night });
+    const model = new CarModel(car, entry.size, { night });
     scene.add(model.root);
     const air = new Atmosphere(scene, camera, track, night, wet, !night);
     air.addCar(model, car.p.b, car.p.trackWidth / 2);

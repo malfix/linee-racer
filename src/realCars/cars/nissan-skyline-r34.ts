@@ -17,11 +17,6 @@ export default {
     notes: 'Senza il limitatore giapponese a 180 km/h.',
   },
   color: 0x6fa8ff, // Bayside blue
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.42], [0.96, 0.5], [0.68, 0.54], [0.2, 0.56], [0.02, 0.56]],
-    c: [[0.68, 0.54], [0.55, 0.94], [0.32, 0.95], [0.18, 0.56]], cw: 0.82,
-    wings: [{ x: 0.05, y: 0.7, c: 0.3, s: 1.5 }],
-  },
   en: {
     trait: 'All-wheel drive and turbo',
     description: 'Twin-turbo RB26 and ATTESA all-wheel drive that sends torque to the front only when needed: it is rear-driven at heart. Rated at 280 PS by a makers’ agreement, really about 330.',

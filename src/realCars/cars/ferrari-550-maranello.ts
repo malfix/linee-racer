@@ -17,10 +17,6 @@ export default {
     notes: '1.690 kg DIN, già in ordine di marcia. ASR disinseribile. Area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xff3b30, // rosso corsa
-  shape: {
-    b: [[0.0, 0.52], [0.01, 0.2], [0.05, 0.13], [0.97, 0.13], [1.0, 0.24], [0.99, 0.39], [0.9, 0.54], [0.78, 0.63], [0.64, 0.68], [0.2, 0.72], [0.015, 0.71]],
-    c: [[0.66, 0.68], [0.5, 0.96], [0.4, 1.0], [0.29, 0.97], [0.07, 0.72]], cw: 0.72,
-  },
   en: {
     trait: 'Front-engined grand tourer',
     description: 'The return of the front-engined twelve-cylinder Ferrari berlinetta after the Daytona. A 485 PS V12, a manual gearbox at the rear axle and the weight split in half: fast and stable, but with almost 1,700 kg to stop.',

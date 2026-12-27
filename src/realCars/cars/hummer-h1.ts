@@ -32,10 +32,6 @@ export default {
     notes: 'È la Hummer civile del 2000 con la carrozzeria Slant Back a quattro porte, venduta solo quell’anno; il nome H1 è arrivato dopo. Rapporti reali: il finale comprende gli assali (2,73) e i mozzi a riduttore (1,92), con il ripartitore in marce alte. 0-100 non pubblicato per questa versione: si trova solo lo 0-60 mph (96,6 km/h), 18 s per la turbodiesel secondo una fonte, 16 s secondo un’altra. Peso della Slant Back: 3.216 kg; per la gamma un’altra fonte dà 3.468 kg. Da una sola fonte: Cx, regime massimo, rapporti di assali e mozzi, ripartizione dei pesi; la misura delle gomme è quella delle Hummer di qualche anno prima. Area frontale, altezza del baricentro, sbalzo anteriore, raggio della gomma sotto carico, regime minimo, classe dei freni e frequenza delle sospensioni: stima.',
   },
   color: 0xe8b45a, // the desert yellow of many of them, lightened
-  shape: {
-    b: [[0, 0.4], [0.03, 0.34], [0.12, 0.4], [0.25, 0.42], [0.3, 0.27], [0.67, 0.27], [0.74, 0.44], [0.98, 0.44], [1, 0.5], [0.97, 0.64], [0.7, 0.72], [0.0, 0.7]],
-    c: [[0.7, 0.72], [0.67, 1], [0.27, 1], [0.0, 0.82], [0.0, 0.7]], cw: 0.86,
-  },
   en: {
     trait: 'Geared hubs, 16 inches off the ground',
     description: 'Over seven feet wide, low, with a sloping bonnet and a slanted tail: the civilian version of the American army’s off-roader. Geared hubs, permanent four-wheel drive and 40 centimetres of ground clearance. With 3.2 tonnes and 198 PS, on track every braking point is a loss: what matters is never stopping.',

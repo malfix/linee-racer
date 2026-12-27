@@ -18,15 +18,6 @@ export default {
     notes: 'È la terza serie (1968-1970) con il Ford 1600 crossflow della Cortina GT, non la Twin Cam SS, la quarta serie né una Caterham. Potenza: 84 bhp a 5.500 giri (85 CV) per più fonti. Coppia: 102 lb ft (138 Nm) per due fonti, il regime di 4.000 giri da una sola. Velocità massima: 101 miglia orarie (163 km/h) per due fonti. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; per 0-60 mph (97 km/h) la stessa fonte dà 7,7 s nel testo e 8,3 s in tabella. Peso: 549 kg per Lotus; la scheda di Motorsport Australia dà 547-570 kg a secco e una rivista 579-590 kg, da cui i 580 kg in ordine di marcia usati nella simulazione (stima). Passo 2.260 mm, lunghezza 3.378 mm e carreggiate 1.244 e 1.321 mm (qui la media) dalla sola scheda di Motorsport Australia; altre fonti danno un passo di 2.236 o 2.286 mm e una lunghezza di 3.670 mm. Larghezza 1.532 mm per due fonti, altezza 1.110 mm da una sola. Rapporti del cambio: quelli pubblicati per la Cortina GT, da cui vengono motore e cambio, non per la Seven. Ponte 3,77, quello di serie secondo Bonhams; un’altra inserzione dà 3,7. Gomme: 145 SR13, le radiali a richiesta tra quelle di primo equipaggiamento; di serie erano 5.20-13 a tele incrociate, che rotolano quasi con lo stesso raggio. Un rivenditore dà 165 R13 e la scheda australiana 185/60 13. Il raggio di rotolamento (277 mm) è ricavato dal diametro della misura. Cx tra 0,65 e 0,75 da una sola fonte per tutte le Seven: qui 0,70. Freni a disco davanti, a tamburo dietro. Stime: ripartizione dei pesi, altezza del baricentro, area frontale, sbalzo anteriore, regime massimo, mescola, rigidezza delle sospensioni (quella della categoria), differenziale aperto. Il disegno ha la guida a sinistra, come il modello 3D da cui viene.',
   },
   color: 0xff8a3a, // orange nose and wings on a bare aluminium body
-  shape: {
-    b: [[0.06, 0.66], [0.06, 0.24], [0.12, 0.18], [0.9, 0.18], [1.0, 0.25], [1.0, 0.53], [0.93, 0.63], [0.84, 0.68], [0.48, 0.72], [0.45, 0.48], [0.29, 0.46], [0.26, 0.68]],
-    bw: 1.0,
-    parts: [
-      { p: [[0.47, 0.72], [0.485, 0.72], [0.44, 1.0], [0.425, 1.0]], w: 0.94 },
-      { p: [[0.3, 0.46], [0.38, 0.46], [0.37, 0.98], [0.32, 0.98]], w: 0.3 },
-      { p: [[0.52, 0.32], [0.74, 0.53], [0.86, 0.62], [0.96, 0.5], [0.95, 0.54], [0.86, 0.65], [0.74, 0.57]], w: 1.53 },
-    ],
-  },
   en: {
     trait: 'Only the essentials',
     description: 'A frame of tubes, aluminium panels, two seats and no doors: 549 kg. The engine is the 1600 of the Ford Cortina GT, 85 PS. Few cars jump off the line or change direction like it, but the upright windscreen and the wheels out in the air stop it at 163 km/h.',

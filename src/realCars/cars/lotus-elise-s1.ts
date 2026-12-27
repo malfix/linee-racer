@@ -17,10 +17,6 @@ export default {
     notes: 'CdA 0,59 m² pubblicato da Autocar nel 1996; area frontale: stima.',
   },
   color: 0xffd23f,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.18], [0.04, 0.12], [0.96, 0.12], [1.0, 0.22], [0.98, 0.38], [0.86, 0.48], [0.68, 0.54], [0.3, 0.58], [0.03, 0.58]],
-    c: [[0.68, 0.54], [0.58, 0.92], [0.5, 0.93], [0.38, 0.8], [0.3, 0.6]], cw: 0.8,
-  },
   en: {
     trait: 'Extreme lightness',
     description: 'Bonded aluminium chassis, 725 kg, 120 PS. Unassisted steering and no aids: very slow on the straights, but hard to keep up with in tight corners.',

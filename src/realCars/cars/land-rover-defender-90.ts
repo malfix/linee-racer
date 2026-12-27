@@ -23,12 +23,6 @@ export default {
     notes: '1.718 kg con il pieno, senza conducente: il manuale d’officina ne dà 1.793 con 75 kg di conducente (Station Wagon). Rapporti reali, con il riduttore in marce alte (1,41) e gli assali a 3,54. 4.600 giri: regime massimo a vuoto. Differenziale centrale simulato senza blocco. Cx, area frontale, ripartizione dei pesi, altezza del baricentro, sbalzo anteriore e frequenza delle sospensioni: stima.',
   },
   color: 0x54b4c8, // petrol blue, lightened, under a white roof
-  shape: {
-    b: [[0.055, 0.56], [0.055, 0.32], [0.07, 0.25], [0.98, 0.25], [1.0, 0.27], [1.0, 0.31], [0.97, 0.32], [0.97, 0.56], [0.95, 0.59], [0.68, 0.63], [0.055, 0.63]],
-    bw: 1.67,
-    c: [[0.68, 0.63], [0.6, 0.95], [0.43, 1.0], [0.055, 1.0], [0.055, 0.63]], cw: 0.86,
-    parts: [{ p: [[0.0, 0.37], [0.045, 0.37], [0.045, 0.74], [0.0, 0.74]], w: 0.7 }],
-  },
   en: {
     trait: 'Pure off-roader',
     description: 'Flat panels, exposed hinges, the spare wheel on the door: a design that stayed almost the same for decades. A 113 PS turbodiesel, permanent four-wheel drive and rigid axles. On track it is slow and tall: speed lost in a corner never comes back.',

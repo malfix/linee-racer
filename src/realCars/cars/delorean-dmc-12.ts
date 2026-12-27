@@ -18,10 +18,6 @@ export default {
     notes: 'Versione americana del 1981 con catalizzatore e cambio manuale: 130 hp SAE netti e 153 lb-ft; le poche auto europee senza catalizzatore ne avevano circa 155. 1.233 kg dichiarati, 1.288 kg in ordine di marcia nella prova di Road & Track del dicembre 1981. Velocità massima dichiarata: la stessa prova misurò 175 km/h, e circa 10,5 s da 0 a 60 mph. Regime massimo da una sola fonte. Area frontale, sbalzo anteriore, altezza del baricentro e differenziale aperto: stima.',
   },
   color: 0xd3dde8, // bare brushed stainless steel, a cold grey
-  shape: {
-    b: [[0.0, 0.62], [0.01, 0.3], [0.05, 0.17], [0.95, 0.15], [1.0, 0.26], [1.0, 0.44], [0.98, 0.52], [0.7, 0.67], [0.3, 0.76], [0.02, 0.74]],
-    c: [[0.7, 0.67], [0.48, 0.97], [0.38, 1.0], [0.28, 0.97], [0.04, 0.74]], cw: 0.7,
-  },
   en: {
     trait: 'Bare steel, engine behind the axle',
     description: 'Gullwing doors and panels of brushed stainless steel, with no paint. The V6 sits behind the rear axle, with almost two thirds of the weight: traction is good, power is modest. In corners the nose is light, and if you lift off suddenly the tail comes round.',

@@ -23,7 +23,6 @@ npm run typecheck   # il gioco e i suoi test, poi gli strumenti e la configurazi
 npm run lint        # oxlint: poche regole contro gli errori, non sullo stile (.oxlintrc.json)
 npm run build       # controllo dei tipi + build di produzione in dist/
 npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData/ (qualche minuto; CARS=id,id solo alcune)
-npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 npm run cars:lines  # ridisegna le auto con un modello a linee → src/data/carLines/ (docs/MODELLI.md)
 npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
 ```
@@ -185,7 +184,6 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | J | | brano successivo |
 | T | | telemetria |
 | B | | glow on/off |
-| V | | aspetto dell'auto (quando ne ha più di uno) |
 | G | | gomme: strada / sportiva / semi-slick |
 | L | | differenziale: aperto / autobloccante / bloccato |
 | K | | curva stick: 1.0 lineare … 2.2 (default 1.8) |
@@ -215,7 +213,7 @@ Per il debug e le schermate:
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
 - `?cam=1` preset camera · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
-- `?nopad` ignora i joypad (lo usano i controlli nel browser) · `?vetrina` la vetrina delle forme delle auto
+- `?nopad` ignora i joypad (lo usano i controlli nel browser)
 
 ## Grafica
 
@@ -417,7 +415,7 @@ src/
   sim.ts              auto + pista: quota del suolo, erba, muri, ponti
   track/              formato pista, Monaco, Monza, sopraelevata, circuiti F1, curve, coordinate
   ai/                 pilota automatico (demo, avversari, classifiche): traiettoria, inviluppo di grip dell'auto, profilo di velocità del giro, guida
-  realCars/           schede reali → parametri fisici, sagome laterali
+  realCars/           schede reali → parametri fisici e misure
   cars.ts garage.ts   catalogo auto, ordine del garage, punti e sblocchi
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
@@ -439,7 +437,7 @@ src/
   menu/ editor/ photo/  menu (un modulo per schermata in menu/screens/), editor piste, pista da foto
 public/               icone, manifest web, modello del service worker (sw.js), script del contatore
 tests/                realismo della fisica, auto, piste, piloti, dati del menu, sessione di gara, build e service worker
-tools/                script OSM → pista, generatori dei dati auto, controlli nel browser, galleria 3D
+tools/                script OSM → pista, generatori dei dati auto, controlli nel browser
 docs/                 auto (AUTO.md) e stili del rilievo (RILIEVO.md)
 vite.config.ts        build di produzione: politica della pagina, anteprima del link, service worker, licenze
 ```

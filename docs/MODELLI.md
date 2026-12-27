@@ -1,11 +1,9 @@
 # Le linee delle auto
 
 Tutte le <!--n:cars-->107<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
-tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
-(`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
-un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
-mostra l'auto in gara, nei replay, i fantasmi, gli avversari e la scheda del
-menu.
+tre dimensioni, un file per auto in `src/data/carLines/` (`tests/lineModels.test.ts` lo
+pretende). Lo stesso file mostra l'auto in gara, nei replay, i fantasmi, gli
+avversari e la scheda del menu.
 
 ## Il formato
 
@@ -28,8 +26,20 @@ speculari si scrivono per un lato solo. Limite: 6 kB compressi per auto
 
 Il file si scarica quando l'auto sta per essere mostrata; il service worker lo
 conserva con il resto della build. In gara la costruzione della pista lo aspetta
-prima di fare le auto. Se non arriva entro 6 secondi, o non si legge, l'auto ha
-la forma di prima.
+prima di fare le auto.
+
+## Se il disegno non arriva
+
+Passati 6 secondi in gara (3 nel menu), o se il file manca o non si legge, al suo posto
+c'è una forma provvisoria (`src/render/standIn.ts`): due scatole semplici fatte solo con
+le misure pubblicate (lunghezza, larghezza, altezza, passo), le ruote vere al loro posto e i
+fanali. Non finge di essere l'auto: serve a correre e a vedere gli avversari. È un modello a
+linee come gli altri, quindi vale anche per i fantasmi, la notte, la pioggia e la visuale dal cofano.
+
+Intanto il gioco richiede il file altre cinque volte, a distanze crescenti (da 3 a 90
+secondi), senza dire nulla. Quando arriva, ogni auto in pista prende il suo disegno dov'è,
+una per fotogramma (`src/race/lateDrawing.ts`); se si guida dal cofano la visuale va al
+suo posto in mezzo secondo. Nel garage la scheda si aggiorna da sola.
 
 ## Rifare i file
 
@@ -510,8 +520,8 @@ porte lisce, finestrini nella coda, fari tondi accanto alla griglia, specchietti
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
 
 1. Il file in `tools/carLines/`, e la riga in `tools/carLines.gen.test.ts`.
-2. `npm run cars:lines`, poi `?vetrina=<id>&solo=nuovo` e `&solo=attuale` per il
-   confronto.
+2. `npm run cars:lines`, poi si guarda l'auto nel garage (`?schermata=auto`) e in gara
+   (`?pista=monaco&auto=<id>`).
 3. Se viene da un modello altrui: licenza che permetta opere derivate, `credit`
    nella ricetta e la voce in `LICENSE.md`. La schermata CREDITI e la scheda
    dell'auto lo leggono dal file del disegno.

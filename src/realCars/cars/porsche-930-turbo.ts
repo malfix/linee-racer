@@ -18,11 +18,6 @@ export default {
     notes: 'Versione europea del 1975, la 3 litri senza intercooler. Porsche dichiara 1.140 kg, altre fonti 1.195-1.210: in simulazione 1.195. Coppia: 343 Nm (35 mkg) o 329 secondo la fonte. Altezza: 1,304 m, altre fonti 1,31-1,32. Carreggiata: media tra 1,435 davanti e circa 1,505 dietro. Differenziale aperto (l’autobloccante era a richiesta). Ponte: 4,22 (9:38) o 4,00 secondo la fonte; in simulazione 4,22. Regime massimo, Cx, area frontale, ripartizione dei pesi, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0x8ff0c4,
-  shape: {
-    b: [[0.0, 0.42], [0.01, 0.28], [0.08, 0.16], [0.95, 0.12], [1.0, 0.3], [0.99, 0.42], [0.93, 0.6], [0.7, 0.69], [0.3, 0.72], [0.12, 0.68], [0.02, 0.52]],
-    c: [[0.7, 0.69], [0.56, 0.97], [0.45, 1.0], [0.33, 0.95], [0.12, 0.68]], cw: 0.72,
-    wings: [{ x: 0.07, y: 0.73, c: 0.42, s: 1.2 }],
-  },
   en: {
     trait: 'The turbo comes late, and all at once',
     description: 'The first 911 with a turbo, shown in Paris in the autumn of 1974. Engine behind the rear axle, four long gears and wide arches under the whale-tail wing. Up to 3,000 rpm it feels docile, then the push arrives all at once: throttle with the wheels straight, and never lift in the middle of a corner.',

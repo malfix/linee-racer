@@ -1,7 +1,7 @@
 /**
  * The bonnet view: where the camera stands on a car, and what of the car is
- * drawn from there. Worked out from the car's own drawing (or from the old
- * lofted shape when there is none), never from a table of cars.
+ * drawn from there. Worked out from the drawing of the car (or from its
+ * stand-in when that has not arrived), never from a table of cars.
  *
  *  - the cut: a plane across the car where the bonnet ends, at the base of
  *    the windscreen or at the rim of an open cockpit. Only what is ahead of
@@ -120,11 +120,10 @@ function kink(z: readonly number[], y: readonly number[]): number | null {
 /**
  * The place of the bonnet camera on a car with this surface.
  * `glass`: the lines drawn on its windows; `open`: a single-seater, whose
- * windscreen, if any, is a deflector on the nose; `screen`: the base of the
- * windscreen, where the shape itself says it; `height`: the published height
- * of the car (m).
+ * windscreen, if any, is a deflector on the nose; `height`: the published
+ * height of the car (m).
  */
-export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]; open?: boolean; screen?: number; height?: number } = {}): BonnetSeat {
+export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]; open?: boolean; height?: number } = {}): BonnetSeat {
   let front = -Infinity, roof = -Infinity;
   for (let i = 0; i < s.pos.length; i += 3) { roof = Math.max(roof, s.pos[i + 1]); front = Math.max(front, s.pos[i + 2]); }
   const z: number[] = [], y: number[] = [];
@@ -132,7 +131,7 @@ export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]
   for (let at = front - STEP; at > front - 3.2; at -= STEP) { z.push(at); y.push(topAt(s, 1e-4, at)); }
 
   const rim = cockpitRim(z, y), turn = kink(z, y);
-  let screen = how.screen ?? screenBase(how.glass ?? []);
+  let screen = screenBase(how.glass ?? []);
   if (!how.open && screen !== null && turn !== null && turn > screen && topAt(s, 1e-4, screen) - topAt(s, 1e-4, turn) > CLIMB) screen = turn;
   const base = (how.open ? rim ?? screen ?? turn : screen ?? turn ?? rim) ?? front - 1.4;
   const cut = base + CUT_AHEAD;
@@ -143,7 +142,7 @@ export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]
   for (let i = 0; i < s.pos.length; i += 3) if (s.pos[i + 2] > cut && !(how.open && Math.abs(s.pos[i]) > NOSE_HALF)) ahead.push([s.pos[i + 1], s.pos[i + 2]]);
 
   const tall = (how.height ?? Infinity) + OVER_HEIGHT;
-  // (the plain shape of a single-seater has no driver and no roll bar: how high it is does not say how tall the car is)
+  // (the stand-in of a single-seater has no driver and no roll bar: how high it is does not say how tall the car is)
   const most = how.open && how.height ? tall : Math.min(roof + OVER_ROOF, tall);
   let eye = cowl + CLEARANCE, back = 0;
   // the eye moves back as it goes up, and up as it moves back: a few rounds settle it

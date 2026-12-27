@@ -18,12 +18,13 @@ import { installDebugHook, installPerfMeter } from './race/debugHooks';
 import { createFrameLoop } from './race/frameLoop';
 import { createGhostViews } from './race/ghostViews';
 import { createHotkeys } from './race/hotkeys';
+import { awaitDrawing } from './race/lateDrawing';
 import { createLapSession } from './race/lapSession';
 import { createOverlay } from './race/overlay';
 import { createPauseMenu } from './race/pauseMenu';
 import { createPlacer } from './race/placement';
 import { loadCar } from './carFiles';
-import { loadLineModel } from './render/lineModels';
+import { lineModelWithin } from './render/lineModels';
 import { dressForNight } from './render/atmosphere';
 import { createEntrance, type Entrance } from './race/entrance';
 import { DESCENT_FREE, DESCENT_RACE } from './race/entranceView';
@@ -79,9 +80,10 @@ export function startRace(params: URLSearchParams): Promise<void> {
 
   const course = openCourse(params);
   // the car and what it looks like, downloaded while the track is built (the opponents and the ghosts drive the same car);
-  // without its drawing it has the plain one, without its data there is no race: the start-up panel says so (src/boot.ts)
+  // without its data there is no race, and the start-up panel says so (src/boot.ts); without its drawing the race goes on
+  // with a stand-in, and the drawing takes its place when it comes (src/race/lateDrawing.ts)
   const { id } = sessionCar(params.get('auto')).car;
-  const look = Promise.all([loadCar(id), loadLineModel(id)]);
+  const look = Promise.all([loadCar(id), lineModelWithin(id, DRAWING_PATIENCE)]);
   look.catch(() => { /* reported where it is waited for */ });
   // in one go, as it was before the entrance: debug, and the views that have no use for it
   if (params.has('subito') || params.has('mappa')) {
@@ -103,7 +105,7 @@ export function startRace(params: URLSearchParams): Promise<void> {
     onStep: (part, work) => {
       noteStep(part, work);
       entrance.step(part);
-      // the last part before the cars: they are built with their look, never changed after
+      // the last part before the cars: they are built with their look
       return part === BEFORE_CARS ? look.then(() => undefined) : undefined;
     },
   }).then(async (begin) => {
@@ -124,6 +126,9 @@ export function startRace(params: URLSearchParams): Promise<void> {
  * ends within the 50 ms after which a task counts as long.
  */
 const SLICE_MS = 8;
+
+/** the drawing of the car is waited for this long (ms), while the circuit is built and a little after: then the race begins without it */
+const DRAWING_PATIENCE = 6000;
 
 /** the part of the build after which the cars come (src/render/trackModel.ts, src/race/world.ts) */
 const BEFORE_CARS = 'horizon';
@@ -222,6 +227,7 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
     state.intro = entrance?.open(state.field ? DESCENT_RACE : DESCENT_FREE) ?? null;
     if (params.has('pausa') || (paused && !demo)) pause(); // (?pausa: debug, open the pause menu at start)
     // debug hook for browser tests: there from the moment the session runs
+    awaitDrawing({ world, chase });
     installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
     requestAnimationFrame(tick);
   };

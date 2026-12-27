@@ -18,14 +18,6 @@ export default {
     notes: 'È la prima Type 35, la due litri senza compressore, non la 35B, la 35C o la 35T. Potenza: circa 90 bhp secondo il Bugatti Trust; un’altra fonte dà 100 CV a 5.000 giri. Regime massimo: 5.500 giri, il limite prudente del Bugatti Trust. Velocità massima: 110 miglia orarie (177 km/h) per due fonti. Rapporti del cambio da una sola fonte, che scrive 1,84 per la seconda (altrove, per la 35B, 1,85); ponte 3,86, quello normale, con 3,6 e 4,15 a richiesta. Lo 0-100 non è pubblicato e quindi manca. Lunghezza e larghezza da una sola fonte. Gomme a tallone 710 x 90: nessuna mescola del gioco è così vecchia e quella a tele incrociate è generosa; anche i tamburi, comandati a cavo, frenano meglio dei veri. Stime: coppia, ripartizione dei pesi, altezza dell’auto e del baricentro, Cx e area frontale, raggio delle gomme, sbalzo anteriore, tempo di cambiata, rigidezza delle sospensioni, differenziale aperto.',
   },
   color: 0x5aa9ff, // French racing blue, lightened
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.34], [0.26, 0.19], [0.86, 0.19], [0.86, 0.75], [0.48, 0.82], [0.47, 0.56], [0.3, 0.56], [0.28, 0.81], [0.12, 0.73]],
-    bw: 0.8,
-    parts: [
-      { p: [[0.84, 0.3], [0.97, 0.3], [0.97, 0.36], [0.84, 0.38]], w: 0.55 },
-      { p: [[0.34, 0.56], [0.42, 0.56], [0.41, 1.0], [0.35, 1.0]], w: 0.3 },
-    ],
-  },
   en: {
     trait: 'The queen of the Grands Prix',
     description: 'The Grand Prix Bugatti, first raced at Lyon in 1924: a two-litre straight eight, alloy wheels cast in one piece with their drums, a pointed tail. Ninety horsepower is enough to brush 180 km/h, but the tyres are nine centimetres wide: brake early and turn in slowly.',

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
-import type { LoftCarModel } from './carLoft';
+import type { CarModel } from './carModel';
 import { floodMap, MAX_BEAMS, sprayAmount, sprayVeil } from './lightRules';
 import { beamOff, lit, REFLECTIONS, roadMaterial, setBeam, setFloodlights } from './nightLight';
 import { CIRCUIT_SCENERY } from './circuitScenery';
@@ -25,7 +25,7 @@ import { Rain, skyHorizon } from './weather';
 
 /** a car that lights the road and lifts spray */
 interface Lit {
-  model: LoftCarModel;
+  model: CarModel;
   /** rear axle behind the model's origin, and half the rear track (m) */
   back: number;
   half: number;
@@ -116,7 +116,7 @@ export class Atmosphere {
   }
 
   /** a car on track: it has headlights, and on a wet road a reflection and a plume */
-  addCar(model: LoftCarModel, back: number, half: number): void {
+  addCar(model: CarModel, back: number, half: number): void {
     if (this.wet) model.addReflection(this.night);
     this.cars.push({ model, back, half, x: NaN, z: NaN, cover: new CoverProbe(this.track) });
     this.adopt();

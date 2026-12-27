@@ -379,7 +379,7 @@ describe('controls table', () => {
     const html = controlsTableHtml();
     for (const r of CONTROLS) expect(html).toContain(r.label);
     expect((html.match(/<tr>/g) ?? []).length).toBe(CONTROLS.length + 1);
-    for (const it of ['CONTROLLO TRAZIONE ON/OFF', 'STERZO ASSISTITO ON/OFF', 'CAMBIA GOMME', 'CAMBIA DIFFERENZIALE', 'MODELLO AUTO', 'PISTA SUCCESSIVA']) {
+    for (const it of ['CONTROLLO TRAZIONE ON/OFF', 'STERZO ASSISTITO ON/OFF', 'CAMBIA GOMME', 'CAMBIA DIFFERENZIALE', 'PISTA SUCCESSIVA']) {
       expect(translateText(it), it).not.toBe(it);
     }
   });

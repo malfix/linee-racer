@@ -40,6 +40,8 @@ export function fovForAspect(fov: number, aspect: number): number {
 const BONNET_DIP = 0.25;
 /** the bonnet camera further than this from its place on the car (it is still coming down from above the circuit) sees the car from outside (m) */
 const BONNET_NEAR = 3;
+/** moving to another place on the car takes the bonnet camera this long (s), from at least so far off the metal (m) */
+const SEAT_EASE = 0.5, SEAT_CLEAR = 0.2;
 
 function wrapAngle(a: number): number {
   while (a > Math.PI) a -= 2 * Math.PI;
@@ -66,7 +68,29 @@ export class ChaseCamera {
   /** where the bonnet view stands on this car (src/render/bonnetView.ts); without it, where the preset says */
   seat: BonnetSeat | null = null;
 
+  /** where the eye was when its place changed under way, and how long ago (s) */
+  private moved: { from: BonnetSeat; t: number } | null = null;
+
   constructor(readonly camera: THREE.PerspectiveCamera) {}
+
+  /**
+   * The drawing of the car arrived while it was being driven, and with it the
+   * place of the bonnet camera: the eye goes there in SEAT_EASE seconds,
+   * starting from where it does not touch the new bonnet.
+   */
+  moveSeat(to: BonnetSeat): void {
+    const from = this.seat;
+    this.seat = to;
+    this.moved = from && { from: { ...to, y: Math.max(from.y, to.cowl + SEAT_CLEAR), z: Math.min(from.z, to.cut - SEAT_CLEAR) }, t: 0 };
+  }
+
+  /** where the bonnet camera is now */
+  private seatNow(dt: number): BonnetSeat | null {
+    if (!this.moved || !this.seat) return this.seat;
+    const { from } = this.moved, k = Math.min(1, (this.moved.t += dt) / SEAT_EASE), s = k * k * (3 - 2 * k);
+    if (k === 1) this.moved = null;
+    return { ...this.seat, y: from.y + (this.seat.y - from.y) * s, z: from.z + (this.seat.z - from.z) * s };
+  }
 
   cycle(): string {
     this.preset = (this.preset + 1) % CAMERA_PRESETS.length;
@@ -107,7 +131,7 @@ export class ChaseCamera {
     // follow the road up and down: base height = body height, look along the slope
     const baseY = car.bodyY;
     const slope = car.pitch - car.bodyPitch; // ground slope only, not the dive/squat
-    const seat = hood ? this.seat : null;
+    const seat = hood ? this.seatNow(dt) : null;
     const height = Math.min(seat ? seat.y : p.height, this.ceiling);
     // on a slope the car leans with the road, and the eye above it leans with the car
     const dist = seat ? height * slope - seat.z : hood ? p.dist : p.dist + Math.min(PULL_BACK_MAX, car.speed * PULL_BACK_PER_SPEED);

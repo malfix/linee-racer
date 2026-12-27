@@ -17,10 +17,6 @@ export default {
     notes: 'È la 1600 SC del 1973 (tipo 1600 VD), a carburatori: non la A110 del 2017, né la 1800 Gruppo 4 da rally. 127 CV DIN, cioè 140 SAE a 6.250 giri. Coppia: 147 Nm da una sola fonte; altre danno 137 e 142 Nm, che non bastano per 127 CV, e in SAE sono circa 157 a 5.450. 710 kg è il dato pubblicato, in ordine di marcia secondo una fonte e a vuoto secondo un’altra; una terza dà 800 kg. Velocità massima dichiarata dalla casa, 209 km/h (una sola fonte; altre dicono da 200 a 230). 0-100 in circa 8 s: una sola fonte, la rivista Auto Zeitung. Rapporti e ponte: una sola fonte, che li dà per la 1600 S; potrebbero essere quelli dell’auto di Gruppo 4. Carreggiate: 1,315 davanti e 1,346 dietro, qui la media. Stime: ripartizione dei pesi, altezza del baricentro, regime massimo, giri della coppia DIN, sbalzo anteriore, raggio delle gomme, Cx, area frontale, differenziale aperto.',
   },
   color: 0x5b8cff, // Alpine blue, lightened
-  shape: {
-    b: [[0.0, 0.4], [0.01, 0.26], [0.06, 0.16], [0.94, 0.16], [1.0, 0.3], [0.99, 0.55], [0.9, 0.62], [0.7, 0.67], [0.28, 0.66], [0.1, 0.56], [0.02, 0.48]],
-    c: [[0.7, 0.67], [0.57, 0.96], [0.46, 1.0], [0.34, 0.96], [0.14, 0.64]], cw: 0.74,
-  },
   en: {
     trait: 'Light, low, all tail',
     description: 'The French fibreglass coupé that won the first World Rally Championship for manufacturers in 1973. This is the road-going 1600 SC: 710 kg, a Renault engine hung out behind the axle, five gears. It darts into a corner and lets its tail slide: early throttle and a light hand on the wheel.',

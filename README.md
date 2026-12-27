@@ -24,7 +24,6 @@ npm run typecheck   # the game and its tests, then the tools and build configura
 npm run lint        # oxlint: a small set of rules for mistakes, not style (.oxlintrc.json)
 npm run build       # typecheck + production build in dist/
 npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a few minutes; CARS=id,id only some)
-npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
 ```
@@ -187,7 +186,6 @@ ghosts and rivals are saved per track, car **and** driver.
 | J | | next piece of music |
 | T | | telemetry |
 | B | | glow on/off |
-| V | | car look (when the car has more than one) |
 | G | | tyres: road / sport / semi-slick |
 | L | | differential: open / limited-slip / locked |
 | K | | stick curve: 1.0 linear … 2.2 (default 1.8) |
@@ -217,7 +215,7 @@ For debugging and screenshots:
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
 - `?cam=1` camera preset · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova` · `?subito` builds the session in one go, without the entrance
-- `?nopad` ignores gamepads (the browser checks use it) · `?vetrina` the car-shape showroom
+- `?nopad` ignores gamepads (the browser checks use it)
 
 ## Graphics
 
@@ -408,7 +406,7 @@ src/
   sim.ts              car + track: ground height, grass, walls, bridges
   track/              track format, Monaco, Monza, banking, F1 circuits, corners, coordinates
   ai/                 autopilot (demo, opponents, rankings): racing line, grip envelope of a car, speed profile of a lap, driver
-  realCars/           real spec sheets → physics parameters, side silhouettes
+  realCars/           real spec sheets → physics parameters and sizes
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
   drivers.ts          drivers: traits and car bonus
   championship/       championships: classes, calendars, points, table, the rivals' form, the save
@@ -430,7 +428,7 @@ src/
   menu/ editor/ photo/  menus (one module per screen in menu/screens/), track editor, track from photo
 public/               icons, web manifest, service worker template (sw.js), counter script
 tests/                physics realism, cars, tracks, drivers, menu data, the race session, build and service worker
-tools/                OSM → track scripts, car data generators, browser checks, 3D car gallery
+tools/                OSM → track scripts, car data generators, browser checks
 docs/                 cars (AUTO.md) and terrain styles (RILIEVO.md), in Italian
 vite.config.ts        production build: page policy, link preview, service worker, notices
 ```

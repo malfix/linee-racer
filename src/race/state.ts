@@ -1,6 +1,6 @@
 import type { Autopilot } from '../ai/autopilot';
 import type { RaceField, Racer } from '../opponents';
-import type { LoftCarModel } from '../render/carLoft';
+import type { CarModel } from '../render/carModel';
 import type { ChampionshipRace } from './championship';
 import type { Called } from './results';
 
@@ -16,7 +16,7 @@ export interface Finish {
 }
 
 /** an opponent and the model that draws it */
-export interface RivalCar { r: Racer; m: LoftCarModel }
+export interface RivalCar { r: Racer; m: CarModel }
 
 /** a centre message; a tag says what it is about (src/race/flashQueue.ts) */
 export type Say = (text: string, tag?: string) => void;

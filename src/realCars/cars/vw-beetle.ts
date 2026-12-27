@@ -18,10 +18,6 @@ export default {
     notes: 'Versione americana dell’anno-modello 1967: fari verticali scoperti, ma ancora i paraurti con i tubi e i fanali piccoli. 44 CV a 4.000 giri e 100 Nm a 2.000 sono DIN; in America si dichiaravano 53 hp a 4.200 e 106 Nm a 2.600, SAE. 0-100 e velocità massima dichiarati dalla casa per il 1500; un’altra fonte dà 25 s. In Europa il 1500 aveva i dischi davanti, qui no. Carreggiate 1,305 davanti e 1,358 dietro: qui la media. Stime: ripartizione dei pesi, altezza del baricentro, regime massimo, raggio delle gomme, sbalzo anteriore. I semiassi oscillanti non sono simulati.',
   },
   color: 0x9cc9e8, // Zenith blue, lightened
-  shape: {
-    b: [[0.0, 0.3], [0.03, 0.2], [0.97, 0.2], [1.0, 0.32], [0.94, 0.42], [0.87, 0.6], [0.68, 0.72], [0.22, 0.74], [0.09, 0.52]],
-    c: [[0.68, 0.71], [0.6, 0.94], [0.48, 1.0], [0.36, 0.98], [0.24, 0.85], [0.13, 0.6]], cw: 0.8,
-  },
   en: {
     trait: 'Little power, all of it at the back',
     description: 'The 1967 Beetle for the United States: an air-cooled 1.5 hung out behind the axle, 44 PS, drums all round. One of the slowest cars in the garage: the only way to be quick is never to lose speed.',

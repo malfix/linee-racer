@@ -16,12 +16,6 @@ export default {
     real: { zeroTo100: 7.0, vmax: 200 },
   },
   color: 0x6f9bff,
-  shape: {
-    b: [[0.0, 0.46], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.42], [0.96, 0.48], [0.7, 0.54], [0.04, 0.6]],
-    bw: 1.55,
-    c: [[0.7, 0.54], [0.56, 0.96], [0.12, 0.97], [0.04, 0.6]], cw: 0.86,
-    parts: [{ p: [[0.06, 0.14], [0.44, 0.14], [0.48, 0.5], [0.3, 0.6], [0.06, 0.6]], w: 1.75 }],
-  },
   en: {
     trait: 'Mid engine and rear-wheel drive',
     description: 'A city car with a turbo engine where the rear seats were and blistered flanks. Short wheelbase, 80s turbo that comes in all at once: oversteer guaranteed.',

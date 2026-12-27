@@ -18,10 +18,6 @@ export default {
     notes: 'Differenziale aperto: l’autobloccante era un optional. Peso in ordine di marcia e portanza anteriore: stima.',
   },
   color: 0xff9a3c,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.18], [0.04, 0.12], [0.96, 0.12], [1.0, 0.2], [0.98, 0.34], [0.84, 0.46], [0.66, 0.54], [0.32, 0.58], [0.04, 0.58]],
-    c: [[0.66, 0.54], [0.52, 0.97], [0.4, 0.98], [0.14, 0.6]], cw: 0.74,
-  },
   en: {
     trait: 'Mid engine and power',
     description: 'The first mid-engined supercar: transverse V12, one metre tall. Famous for its nose going light at high speed.',

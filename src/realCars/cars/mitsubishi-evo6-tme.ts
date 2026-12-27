@@ -17,11 +17,6 @@ export default {
     notes: 'Senza il limitatore giapponese a 180 km/h.',
   },
   color: 0xff5a4a,
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.42], [0.96, 0.48], [0.7, 0.52], [0.22, 0.54], [0.02, 0.54]],
-    c: [[0.7, 0.52], [0.56, 0.95], [0.32, 0.96], [0.18, 0.54]], cw: 0.84,
-    wings: [{ x: 0.05, y: 0.72, c: 0.3, s: 1.5 }],
-  },
   en: {
     trait: 'Traction and precision',
     description: 'Dedicated to Tommi Mäkinen: quick-response turbo, all-wheel drive with AYC splitting the torque between the rear wheels. Precise and easy to rotate.',

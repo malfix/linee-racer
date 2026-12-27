@@ -18,11 +18,6 @@ export default {
     notes: 'Versione europea del 1990: 115 CV (85 kW) a 6.500 giri; alcune fonti scrivono 114 bhp, cioè 116 CV, la potenza netta SAE dell’auto americana è 116 hp, e dal 1994 in Europa il 1.6 scese a 90 CV. 0-100: 8,8 s per due schede; evo attribuisce alla Mazda 8,75 s da 0 a 62 mph (100 km/h), altre fonti danno 8,7 e 8,5 s. 195 km/h per due schede, e 121 mph per due riviste inglesi; altre fonti danno 185 km/h, e la Mazda in America 188. Peso in ordine di marcia: 955 kg da tre fonti; evo dà 971 kg. Lunghezza: 3,975 m da una sola fonte per l’auto europea, 3,97 per un’altra, 3,948 per l’americana. Altezza 1,23 m con la capote; nel disegno il parabrezza arriva a 1,20 m, letto su fotografie. Carreggiate 1,41 davanti e 1,43 dietro: qui la media. Regime massimo 7.200 giri da una sola fonte; un’altra dà 7.000. Rapporto al ponte 4,30 da una sola fonte, sull’auto americana del 1992, che ha gli stessi rapporti del cambio. Cx a capote abbassata 0,44 dalla stessa fonte; con la capote 0,38, da tre fonti. Pesi 50/50: una fonte lo dà a carico, un’altra non lo dice. Differenziale aperto, come sulle auto inglesi: l’autobloccante viscoso era a richiesta in America e in Giappone. Stime: altezza del baricentro, area frontale, sbalzo anteriore (da fotografie), regime minimo, tempo di cambiata.',
   },
   color: 0xff4a3c, // Classic Red, brightened
-  shape: {
-    b: [[0.0, 0.42], [0.02, 0.24], [0.12, 0.14], [0.94, 0.16], [0.99, 0.26], [1.0, 0.41], [0.95, 0.54], [0.85, 0.62], [0.68, 0.67], [0.34, 0.67], [0.2, 0.7], [0.05, 0.64], [0.03, 0.46]],
-    c: [[0.65, 0.67], [0.51, 0.97], [0.49, 0.97], [0.52, 0.67]], cw: 0.8,
-    parts: [{ p: [[0.33, 0.67], [0.38, 0.67], [0.37, 0.83], [0.33, 0.83]], w: 0.3 }],
-  },
   en: {
     trait: 'The light roadster is back',
     description: 'Engine in front, drive at the back, two seats and nothing else: Mazda takes the recipe of the British roadsters of the Sixties and makes it work. 1.6 litres, 115 PS and less than a tonne: it is not fast, but it is precise, balanced and happy to be driven flat out.',

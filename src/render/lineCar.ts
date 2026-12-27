@@ -4,8 +4,7 @@ import { tyreMesh, wheelLines } from './wheelLines';
 
 /**
  * The geometry of a car drawn from its line model (src/render/lineModel.ts),
- * for LoftCarModel (src/render/carLoft.ts), which places and lights it like
- * any other car. Few draw calls: all the surfaces are one mesh, all the lines
+ * for CarModel (src/render/carModel.ts), which places and lights it. Few draw calls: all the surfaces are one mesh, all the lines
  * of the body one set of segments sorted by importance, so that a car far
  * away draws fewer of them by drawing a shorter range.
  */

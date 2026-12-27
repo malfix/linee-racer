@@ -17,12 +17,6 @@ export default {
     notes: 'Coppia combinata e deportanza: stima.',
   },
   color: 0xd9dde3,
-  shape: {
-    b: [[0.0, 0.55], [0.0, 0.16], [0.04, 0.08], [0.97, 0.08], [1.0, 0.16], [0.98, 0.3], [0.84, 0.42], [0.66, 0.48], [0.3, 0.5], [0.04, 0.52]],
-    c: [[0.66, 0.48], [0.52, 0.84], [0.4, 0.86], [0.26, 0.52]], cw: 0.62,
-    parts: [{ p: [[0.38, 0.82], [0.46, 0.84], [0.43, 1.0], [0.36, 1.0], [0.1, 0.62], [0.12, 0.52]], w: 0.12 }],
-    wings: [{ x: 0.04, y: 0.8, c: 0.42, s: 1.9 }],
-  },
   en: {
     trait: 'F1-derived technology',
     description: 'The F1 hybrid turbo V6 in a road-legal car: 11,000 rpm, four electric motors, electric front axle. Prototype-level downforce.',

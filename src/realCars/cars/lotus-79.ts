@@ -18,15 +18,6 @@ export default {
     notes: 'Gomme 1978: grip inferiore alle slick moderne (stima). Aerodinamica: stima.',
   },
   color: 0xe8c35a, // JPS black and gold: the gold
-  shape: {
-    b: [[0.06, 0.12], [0.97, 0.12], [1.0, 0.18], [0.94, 0.25], [0.7, 0.4], [0.6, 0.48], [0.54, 0.5], [0.52, 0.62], [0.47, 0.62], [0.45, 0.96], [0.4, 0.96], [0.38, 0.6], [0.15, 0.48], [0.06, 0.35]],
-    bw: 0.55,
-    parts: [
-      { p: [[0.24, 0.07], [0.68, 0.07], [0.7, 0.3], [0.62, 0.42], [0.3, 0.42], [0.24, 0.3]], w: 1.6 },
-      { p: [[0.52, 0.6], [0.57, 0.6], [0.56, 0.74], [0.52, 0.76]], w: 0.26 },
-    ],
-    wings: [{ x: 0.98, y: 0.12, c: 0.3, s: 1.5 }, { x: 0.02, y: 0.86, c: 0.36, s: 1.05 }],
-  },
   en: {
     trait: 'Ground effect',
     description: 'The first ground-effect F1 to win the world championship: the sidepods are upside-down wings sealed by skirts. Cosworth DFV, little power but huge downforce for 1978.',

@@ -33,11 +33,6 @@ export default {
     notes: 'Versione nordamericana del 1993: 200 hp SAE, cioè 203 CV, contro i 225 CV della giapponese. Autobloccante e ABS erano a richiesta, qui non ci sono. Peso con il tetto a pannelli asportabili (altre schede danno 1.280 kg). 0-100: non ne è stato trovato uno sicuro, e la scheda mette un trattino; per 0-60 mph (97 km/h) Car and Driver misurò 6,3 s, e l’unica lista che dà 6,3 s da 0 a 100 km/h, per l’auto del 1991, ripete lo stesso numero. La velocità massima viene da una sola fonte: una prova di Car and Driver di cui non è detto l’anno. Da una sola fonte anche il peso sull’asse anteriore. Le carreggiate (1,47 davanti e 1,45 dietro, qui la media) sono pubblicate per l’auto giapponese. Sono stime: regime massimo, regime in cui la coppia comincia a calare, altezza del baricentro, area frontale e sbalzo anteriore (preso dal modello 3D).',
   },
   color: 0xff5148, // Super Red, brightened
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.26], [0.04, 0.16], [0.95, 0.13], [1.0, 0.2], [0.99, 0.36], [0.92, 0.5], [0.72, 0.62], [0.6, 0.66], [0.2, 0.68], [0.02, 0.66]],
-    c: [[0.7, 0.63], [0.53, 0.97], [0.42, 1.0], [0.32, 0.95], [0.12, 0.68]], cw: 0.78,
-    wings: [{ x: 0.05, y: 0.76, c: 0.2, s: 1.3 }],
-  },
   en: {
     trait: 'A mid-engined car for everyone',
     description: 'The Japanese car with the looks of a small Ferrari: two seats, a turbocharged four behind them, a roof with lift-out panels. For 1993, revised suspension and 15-inch tyres calmed a tail that was famous for letting go without warning.',

@@ -18,12 +18,6 @@ export default {
     notes: '1.260 kg a secco: in simulazione 1.450 kg (stima). Coppia: stima. 0-100: non ne ho trovato uno pubblicato, e la scheda mette un trattino. Gomme tassellate su asfalto.',
   },
   color: 0xf2f2f2,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.28], [0.04, 0.22], [0.96, 0.22], [1.0, 0.3], [0.99, 0.42], [0.88, 0.48], [0.7, 0.54], [0.32, 0.56], [0.04, 0.56]],
-    c: [[0.66, 0.54], [0.52, 0.9], [0.38, 0.9], [0.14, 0.58]], cw: 0.78,
-    parts: [{ p: [[0.5, 0.9], [0.6, 0.9], [0.6, 0.97], [0.5, 0.97]], w: 1.0 }],
-    wings: [{ x: 0.05, y: 0.62, c: 0.3, s: 1.6 }],
-  },
   en: {
     trait: 'Technology and all-wheel drive',
     description: 'Won the Paris-Dakar 1986: the 959 twin-turbo detuned for desert fuel, all-wheel drive with variable split, raised suspension and knobbly tyres.',

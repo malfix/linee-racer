@@ -20,10 +20,6 @@ export default {
     notes: 'Misure, peso, cambio e ponte dalla scheda FIA 625: senza paraurti, 760 kg in ordine di marcia ma senza carburante. Autobloccante a richiesta. Potenza pubblicata tra 160 e 170 CV. Misura delle gomme, coppia, regime massimo, ripartizione dei pesi, aerodinamica, sbalzo anteriore e altezza del baricentro: stima. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino.',
   },
   color: 0xff3b30, // rosso Alfa
-  shape: {
-    b: [[0.0, 0.5], [0.01, 0.3], [0.05, 0.2], [0.94, 0.2], [0.99, 0.32], [1.0, 0.5], [0.98, 0.6], [0.66, 0.68], [0.2, 0.66], [0.02, 0.62]],
-    c: [[0.7, 0.67], [0.57, 0.98], [0.42, 1.0], [0.29, 0.96], [0.14, 0.66]], cw: 0.82,
-  },
   en: {
     trait: 'Lightness and agility',
     description: 'The “A” stands for alleggerita, lightened: aluminium body, two spark plugs per cylinder and 760 kg. This is the racing one, prepared by Autodelta, European touring car champion. Little torque and an engine that lives at high revs: the time is made in the corners.',

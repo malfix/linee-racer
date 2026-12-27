@@ -16,10 +16,6 @@ export default {
     real: { zeroTo100: 4.1, vmax: 298 },
   },
   color: 0x7fa0ff, // blue with white stripes
-  shape: {
-    b: [[0.0, 0.52], [0.0, 0.16], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.98, 0.36], [0.8, 0.48], [0.52, 0.54], [0.18, 0.58], [0.02, 0.6]],
-    c: [[0.52, 0.54], [0.42, 0.96], [0.3, 0.97], [0.12, 0.6]], cw: 0.68,
-  },
   en: {
     trait: 'Brutal torque and power',
     description: '8-litre V10 with 664 Nm, no traction control, no ABS. The torque comes low in the revs: out of slow corners the rear needs a careful right foot.',

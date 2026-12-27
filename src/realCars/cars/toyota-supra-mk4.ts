@@ -17,11 +17,6 @@ export default {
     notes: 'Versione europea da 330 CV, limitata a 250 km/h.',
   },
   color: 0xff9a3c, // orange
-  shape: {
-    b: [[0.0, 0.52], [0.0, 0.16], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.34], [0.9, 0.44], [0.68, 0.52], [0.22, 0.56], [0.03, 0.58]],
-    c: [[0.68, 0.52], [0.52, 0.95], [0.38, 0.96], [0.2, 0.57]], cw: 0.8,
-    wings: [{ x: 0.05, y: 0.76, c: 0.26, s: 1.6 }],
-  },
   en: {
     trait: '2JZ engine and tuning potential',
     description: 'The sequential twin-turbo 2JZ, practically indestructible. A rear-wheel-drive grand tourer: stable, plenty of torque, a bit heavy in quick direction changes.',

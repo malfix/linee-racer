@@ -21,10 +21,6 @@ export default {
     notes: 'Motore di serie, non il Vantage. Potenza e coppia dichiarate lorde (la potenza netta pubblicata è 210 bhp). Cambio ZF a cinque marce e ponte 3,77. Stime: ripartizione dei pesi, altezza del baricentro, Cx e area frontale, zona rossa a 6.000 giri, raggio delle gomme, sbalzo anteriore misurato sul modello 3D. Il differenziale autobloccante era a richiesta: qui è aperto.',
   },
   color: 0xc9d6e2, // Silver Birch
-  shape: {
-    b: [[0.0, 0.4], [0.0, 0.26], [0.04, 0.16], [0.96, 0.16], [1.0, 0.3], [0.99, 0.46], [0.94, 0.56], [0.6, 0.66], [0.3, 0.66], [0.08, 0.6], [0.01, 0.52]],
-    c: [[0.61, 0.66], [0.5, 0.97], [0.4, 1.0], [0.3, 0.95], [0.13, 0.62]], cw: 0.76,
-  },
   en: {
     trait: 'British grand tourer',
     description: 'Superleggera aluminium bodywork styled by Touring of Milan, a four-litre twin-cam straight six and a five-speed ZF gearbox. Since 1964 it has also been one of the most famous cars in cinema.',

@@ -17,11 +17,6 @@ export default {
     real: { zeroTo100: 6.8, vmax: 232 },
   },
   color: 0x7fd36a, // Alitalia green-white-red: the green
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.16], [0.04, 0.12], [0.96, 0.12], [1.0, 0.22], [0.98, 0.34], [0.8, 0.48], [0.68, 0.54], [0.3, 0.6], [0.02, 0.66]],
-    c: [[0.72, 0.52], [0.55, 0.98], [0.4, 0.98], [0.32, 0.6]], cw: 0.82,
-    wings: [{ x: 0.34, y: 1.0, c: 0.18, s: 1.35 }],
-  },
   en: {
     trait: 'Short wheelbase and agility',
     description: 'Born to win rallies: mid-mounted Dino V6, 2.18 m wheelbase, visor windscreen. It spins around in an instant; even when you don’t want it to.',

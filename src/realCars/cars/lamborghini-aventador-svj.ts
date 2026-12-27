@@ -18,11 +18,6 @@ export default {
     notes: '1.525 kg a secco: in simulazione 1.700 kg.',
   },
   color: 0xb6ff4a, // verde
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.2], [0.04, 0.1], [0.97, 0.1], [1.0, 0.18], [0.99, 0.3], [0.72, 0.52], [0.6, 0.55], [0.2, 0.62], [0.03, 0.66]],
-    c: [[0.68, 0.53], [0.48, 0.97], [0.36, 0.98], [0.14, 0.64]], cw: 0.64,
-    wings: [{ x: 0.05, y: 0.92, c: 0.4, s: 1.9 }],
-  },
   en: {
     trait: 'Active aerodynamics',
     description: 'Naturally aspirated V12 revving to 8,700 rpm, all-wheel drive, ALA active aerodynamics. Nürburgring record in 2018: big, wide and planted.',

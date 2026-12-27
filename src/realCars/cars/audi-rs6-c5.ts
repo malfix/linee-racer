@@ -17,10 +17,6 @@ export default {
     notes: 'Velocità massima limitata elettronicamente. Rapporti e finale dalla scheda tecnica Audi. Differenziale centrale Torsen; davanti e dietro differenziali aperti, frenati dall’elettronica. Potenza costante fino a 6.400 giri. Distribuzione dei pesi, regime massimo, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xc9d3e0, // Avus silver
-  shape: {
-    b: [[0.0, 0.42], [0.01, 0.24], [0.04, 0.2], [0.18, 0.13], [0.83, 0.12], [0.99, 0.17], [1.0, 0.4], [0.97, 0.52], [0.9, 0.59], [0.72, 0.65], [0.14, 0.72], [0.03, 0.69]],
-    c: [[0.74, 0.65], [0.6, 0.95], [0.46, 1.0], [0.3, 0.96], [0.12, 0.72]], cw: 0.78,
-  },
   en: {
     trait: 'Twin-turbo all-wheel-drive saloon',
     description: 'A four-door saloon with a 450 PS twin-turbo V8, quattro all-wheel drive and a tiptronic automatic gearbox. Full torque arrives at 1,950 rpm and always finds grip; the 1,840 kg, more than half of them at the front, are felt under braking and on turn-in.',

@@ -26,10 +26,6 @@ export default {
     notes: 'Berlina europea del 1982, senza intercooler: è l’auto della scheda di omologazione FIA A-5020, da cui vengono lunghezza, larghezza, passo, sbalzo anteriore, rapporti e ponte (3,73). La quinta è l’overdrive (0,798), che si inserisce sulla quarta. Potenza, coppia, 0-100 (9 s) e velocità massima (190 km/h) sono i dati della Volvo riportati da Teknikens Värld nel 1980; per il museo della casa la velocità è «quasi 200 km/h». Peso: la rivista dà circa 1.380 kg in ordine di marcia, che in Svezia comprendono un guidatore di 75 kg, qui tolto; altre fonti danno 1.289 e 1.330 kg. Altezza: 1,43 m secondo due fonti, un’altra dà 1,46. Da una sola fonte, la prova di Car and Driver della versione americana: carreggiata (media tra 1,430 davanti e 1,359 dietro), peso sull’asse anteriore (54,3%), regime massimo (6.000 giri). Gomme: misura di Ultimate Specs, la stessa di quella prova. Sono stime: Cx 0,44 (per la 240 del 1974, senza spoiler e con paraurti più grandi, è pubblicato 0,47), area frontale, altezza del baricentro, differenziale aperto, tempo di cambiata.',
   },
   color: 0x7fa6d9, // a light metallic blue
-  shape: {
-    b: [[0.0, 0.46], [0.01, 0.3], [0.08, 0.2], [0.94, 0.17], [1.0, 0.3], [1.0, 0.42], [0.98, 0.56], [0.72, 0.65], [0.08, 0.64], [0.02, 0.6]],
-    c: [[0.7, 0.65], [0.59, 0.94], [0.45, 1.0], [0.3, 0.96], [0.19, 0.65]], cw: 0.82,
-  },
   en: {
     trait: 'A brick, but with a turbo',
     description: 'The square saloon of careful families, with a turbo under the bonnet: 155 PS, four gears plus overdrive, and drive to the rear wheels. In corners the nose runs wide, then at full throttle the tail moves. Three years later, prepared for racing, it won the European touring car championship.',

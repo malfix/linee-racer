@@ -16,11 +16,6 @@ export default {
     real: { zeroTo100: 5.7, vmax: 220 },
   },
   color: 0x7fb3ff, // Martini blue
-  shape: {
-    b: [[0.0, 0.2], [0.02, 0.1], [0.98, 0.1], [1.0, 0.18], [1.0, 0.48], [0.97, 0.56], [0.64, 0.62], [0.03, 0.64], [0.0, 0.6]],
-    c: [[0.64, 0.62], [0.48, 0.95], [0.08, 0.96], [0.03, 0.64]], cw: 0.84,
-    wings: [{ x: 0.06, y: 0.97, c: 0.25, s: 1.3 }],
-  },
   en: {
     trait: 'Agility and all-wheel drive',
     description: 'The road version of the Delta, six times world rally champion. All-wheel drive with a rear Torsen, compact and precise: little power, but it never loses traction.',

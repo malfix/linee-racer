@@ -18,11 +18,6 @@ export default {
     notes: 'Potenza SAE lorda.',
   },
   color: 0xff9a3c, // grabber orange
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.16], [0.03, 0.12], [0.97, 0.12], [1.0, 0.2], [1.0, 0.48], [0.96, 0.54], [0.62, 0.56], [0.06, 0.6]],
-    c: [[0.62, 0.56], [0.52, 0.96], [0.38, 0.97], [0.04, 0.6]], cw: 0.82,
-    wings: [{ x: 0.03, y: 0.66, c: 0.2, s: 1.5 }],
-  },
   en: {
     trait: 'V8 engine and sporty driving',
     description: 'Born for the Trans-Am: a small, high-revving V8, stiff suspension for its time, spoilers and rear window louvres. The Mustang that can also turn.',

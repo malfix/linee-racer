@@ -17,12 +17,6 @@ export default {
     notes: 'Senza il limitatore giapponese a 180 km/h.',
   },
   color: 0x6f9bff, // WRC blue
-  shape: {
-    b: [[0.0, 0.46], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.42], [0.96, 0.48], [0.68, 0.54], [0.2, 0.56], [0.02, 0.56]],
-    c: [[0.68, 0.54], [0.56, 0.92], [0.34, 0.93], [0.2, 0.56]], cw: 0.82,
-    parts: [{ p: [[0.76, 0.53], [0.86, 0.51], [0.83, 0.58], [0.77, 0.58]], w: 0.5 }],
-    wings: [{ x: 0.05, y: 0.74, c: 0.3, s: 1.5 }],
-  },
   en: {
     trait: 'All-wheel drive',
     description: '400 made to celebrate the world rally titles: turbo flat-four, widened tracks, adjustable wing. Permanent all-wheel drive, always composed.',

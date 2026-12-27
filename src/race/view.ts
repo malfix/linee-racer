@@ -31,7 +31,7 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, traces, particles, carModel, looks } = deps.world;
+  const { track, car, sim, traces, particles, carModel } = deps.world;
   /** the opponents' brake lights this frame (reused: no allocation while driving) */
   const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
@@ -105,7 +105,6 @@ export function createView(deps: {
     showGhost(rivalView, rivalPose);
     // bonnet view: the camera sits inside the body, which would black out the road: only the front of the car is drawn
     carModel.setShellVisible(!chase.inside || !!aerial);
-    looks?.frame();
 
     // sparks: a burst on each wall hit, a trickle while grinding along the barrier
     if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }

@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Car } from '../src/physics/car';
 import { carById } from '../src/realCars/catalogue';
-import { LoftCarModel } from '../src/render/carLoft';
+import { CarModel } from '../src/render/carModel';
+import { decodeLineModel } from '../src/render/lineModel';
+import f40 from '../src/data/carLines/ferrari-f40.json';
 
 type Sil = { lines: THREE.LineSegments };
-const silsOf = (m: LoftCarModel): Sil[] => (m as unknown as { sils: Sil[] }).sils;
+const silsOf = (m: CarModel): Sil[] => (m as unknown as { sils: Sil[] }).sils;
 
 /** the outline segments drawn by each part, as sorted text (order does not matter) */
-function outlines(m: LoftCarModel): { count: number; key: string }[] {
+function outlines(m: CarModel): { count: number; key: string }[] {
   return silsOf(m).map((s) => {
     const g = s.lines.geometry;
     const n = g.drawRange.count;
@@ -19,7 +21,7 @@ function outlines(m: LoftCarModel): { count: number; key: string }[] {
   });
 }
 
-const entry = carById('ferrari-f40');
+const entry = carById('ferrari-f40'), lines = decodeLineModel(f40);
 const pose = { x: 300, y: 0.1, z: -800, h: 2.1, p: 0, r: 0 };
 // where the chase camera sits: 7 m behind, 2.8 m up
 const eye = new THREE.Vector3(pose.x - Math.sin(pose.h) * 7, 2.8, pose.z - Math.cos(pose.h) * 7);
@@ -33,11 +35,11 @@ describe('the car placed from a recording', () => {
     // a road climbing 10% and leaning to one side
     for (const w of car.wheels) w.ground = 5 + 0.1 * w.x + 0.04 * w.y;
     car.bodyY = 5; car.pitch = 0.1; car.roll = 0.04;
-    const heights = (m: LoftCarModel) => {
+    const heights = (m: CarModel) => {
       const parts = m as unknown as { pivots: THREE.Object3D[]; extra: { pivot: THREE.Object3D }[] };
       return [...parts.pivots, ...parts.extra.map((x) => x.pivot)].map((o) => o.position.y);
     };
-    const live = new LoftCarModel(car, e.shape), replayed = new LoftCarModel(car, e.shape);
+    const live = new CarModel(car, e.size), replayed = new CarModel(car, e.size);
     live.update(car);
     replayed.updatePose({ x: 0, y: car.bodyY, z: 0, h: 0, p: car.pitch, r: car.roll, ground: car.wheels.map((w) => w.ground) });
     const want = heights(live);
@@ -49,10 +51,10 @@ describe('the car placed from a recording', () => {
 
 describe('car silhouette', () => {
   it('a ghost draws the same outline as the solid car in the same pose', () => {
-    const solid = new LoftCarModel(newCar(), entry.shape);
+    const solid = new CarModel(newCar(), entry.size, { lines });
     solid.updatePose(pose);
     solid.refresh(eye);
-    const ghost = new LoftCarModel(newCar(), entry.shape).makeGhost();
+    const ghost = new CarModel(newCar(), entry.size, { lines }).makeGhost();
     ghost.updatePose(pose);
     ghost.refresh(eye);
     const a = outlines(solid), b = outlines(ghost);
@@ -65,7 +67,7 @@ describe('car silhouette', () => {
   });
 
   it('a ghost keeps its buffers from frame to frame, with the dash distances of what is drawn', () => {
-    const ghost = new LoftCarModel(newCar(), entry.shape).makeGhost();
+    const ghost = new CarModel(newCar(), entry.size, { lines }).makeGhost();
     ghost.updatePose(pose);
     ghost.refresh(eye);
     const before = silsOf(ghost).map((s) => [s.lines.geometry.attributes.position, s.lines.geometry.attributes.lineDistance]);
@@ -92,7 +94,7 @@ describe('car silhouette', () => {
   });
 
   it('uploads only the edges it draws', () => {
-    const solid = new LoftCarModel(newCar(), entry.shape);
+    const solid = new CarModel(newCar(), entry.size, { lines });
     solid.updatePose(pose);
     solid.refresh(eye);
     const g = silsOf(solid)[0].lines.geometry;

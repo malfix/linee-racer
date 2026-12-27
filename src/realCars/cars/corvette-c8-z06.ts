@@ -17,11 +17,6 @@ export default {
     notes: '1.560 kg a secco: in simulazione 1.660 kg.',
   },
   color: 0xffd23f, // accelerate yellow
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.32], [0.8, 0.44], [0.66, 0.5], [0.28, 0.56], [0.02, 0.6]],
-    c: [[0.66, 0.5], [0.53, 0.95], [0.4, 0.96], [0.18, 0.6]], cw: 0.72,
-    wings: [{ x: 0.04, y: 0.74, c: 0.3, s: 1.7 }],
-  },
   en: {
     trait: 'Naturally aspirated performance',
     description: 'Flat-plane V8 revving to 8,600 rpm, the most powerful naturally aspirated production V8. Mid-engined, dual-clutch gearbox: American with a European soul.',

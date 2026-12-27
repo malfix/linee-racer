@@ -17,10 +17,6 @@ export default {
     notes: 'Potenza SAE lorda.',
   },
   color: 0xffd23f,
-  shape: {
-    b: [[0.0, 0.6], [0.0, 0.18], [0.04, 0.12], [0.96, 0.12], [1.0, 0.24], [0.99, 0.34], [0.66, 0.52], [0.3, 0.6], [0.02, 0.62]],
-    c: [[0.66, 0.52], [0.53, 0.97], [0.4, 0.98], [0.22, 0.6]], cw: 0.78,
-  },
   en: {
     trait: 'American engine and Italian chassis',
     description: 'Ghia design, mid-mounted Ford Cleveland V8, ZF gearbox. American torque and a low centre of gravity: abrupt but effective.',

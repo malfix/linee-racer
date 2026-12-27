@@ -18,11 +18,6 @@ export default {
     notes: 'Potenza SAE lorda (circa 300 CV netti). Peso misurato dalla stampa d’epoca ~1.600 kg.',
   },
   color: 0xd9dde3,
-  shape: {
-    b: [[0.0, 0.58], [0.0, 0.16], [0.03, 0.12], [0.97, 0.12], [1.0, 0.2], [1.0, 0.46], [0.96, 0.54], [0.62, 0.56], [0.1, 0.58], [0.02, 0.62]],
-    c: [[0.62, 0.56], [0.52, 0.95], [0.38, 0.96], [0.08, 0.6]], cw: 0.82,
-    parts: [{ p: [[0.74, 0.55], [0.88, 0.55], [0.86, 0.61], [0.76, 0.61]], w: 0.5 }],
-  },
   en: {
     trait: 'Power and torque',
     description: 'The 428 Police Interceptor in the fastback Mustang. Huge torque, 1967 tyres, rear drum brakes and slow steering: fast in a straight line, a challenge in corners.',

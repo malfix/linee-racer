@@ -478,7 +478,6 @@ export const UI_EN: [string, string][] = [
   ['STERZO ASSISTITO ON/OFF', 'STEERING ASSIST ON/OFF'],
   ['CAMBIA GOMME', 'CHANGE TYRES'],
   ['CAMBIA DIFFERENZIALE', 'CHANGE DIFFERENTIAL'],
-  ['MODELLO AUTO', 'CAR MODEL'],
   ['PISTA SUCCESSIVA', 'NEXT TRACK'],
 
   // ---- pause / results ----

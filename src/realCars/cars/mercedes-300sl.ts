@@ -19,10 +19,6 @@ export default {
     notes: 'Potenza DIN (240 hp SAE lordi). Semiassi oscillanti: grip posteriore ridotto. Ponte 3,64 di serie: a 6.400 giri in quarta sono circa 225 km/h.',
   },
   color: 0xd9dde3,
-  shape: {
-    b: [[0.0, 0.36], [0.0, 0.18], [0.04, 0.12], [0.96, 0.12], [1.0, 0.24], [0.98, 0.38], [0.84, 0.48], [0.6, 0.54], [0.3, 0.55], [0.06, 0.46]],
-    c: [[0.6, 0.54], [0.5, 0.95], [0.33, 0.96], [0.16, 0.52]], cw: 0.78,
-  },
   en: {
     trait: 'Innovation and speed',
     description: 'The first four-stroke production car with direct injection, a spaceframe chassis and gullwing doors. Drum brakes and a swing-axle rear: at the limit the rear lets go.',

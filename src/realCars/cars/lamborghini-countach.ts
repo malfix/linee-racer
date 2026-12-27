@@ -19,10 +19,6 @@ export default {
     notes: 'Prima serie, 1974-1978. 1.065 kg a secco: in simulazione 1.300 kg in ordine di marcia. Velocità massima misurata su strada: Lamborghini dichiarava 315 km/h. Gomme posteriori: una fonte dà 205/70. Resistenza, area frontale, regime massimo e altezza del baricentro: stima.',
   },
   color: 0xffd21f,
-  shape: {
-    b: [[0.0, 0.5], [0.03, 0.24], [0.06, 0.14], [0.96, 0.14], [1.0, 0.24], [0.99, 0.32], [0.8, 0.5], [0.64, 0.64], [0.3, 0.76], [0.02, 0.72], [0.01, 0.6]],
-    c: [[0.7, 0.58], [0.47, 0.98], [0.36, 1.0], [0.28, 0.97], [0.05, 0.72]], cw: 0.66,
-  },
   en: {
     trait: 'A V12 that sings high up',
     description: 'The first production Countach and the cleanest: a wedge one metre seven tall, with no wing and no added arches. The doors open upwards, the V12 sits behind the seats with its gearbox pointing forward. The tyres are narrow: feed the throttle in gently out of corners.',

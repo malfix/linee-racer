@@ -19,10 +19,6 @@ export default {
     notes: 'Peso a secco 880 kg; in ordine di marcia incerto, 950-1.100 kg. Aderenza delle gomme del 1962: stima. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; per 0-60 mph (97 km/h) sono pubblicati 6,1 s.',
   },
   color: 0xff3b30,
-  shape: {
-    b: [[0.0, 0.58], [0.0, 0.18], [0.04, 0.12], [0.96, 0.12], [1.0, 0.24], [0.98, 0.38], [0.8, 0.48], [0.55, 0.54], [0.2, 0.58], [0.03, 0.64]],
-    c: [[0.55, 0.54], [0.45, 0.96], [0.3, 0.97], [0.12, 0.6]], cw: 0.76,
-  },
   en: {
     trait: 'Balance and racing tradition',
     description: 'A racing grand tourer: Colombo V12 with six carburettors, 950 kg, Kamm tail. Balanced and communicative, on 1962 racing tyres.',

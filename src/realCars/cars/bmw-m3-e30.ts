@@ -16,11 +16,6 @@ export default {
     real: { zeroTo100: 6.7, vmax: 235 },
   },
   color: 0xf2f2f2, // alpine white
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.16], [1.0, 0.42], [0.97, 0.48], [0.72, 0.52], [0.22, 0.56], [0.03, 0.58]],
-    c: [[0.72, 0.52], [0.6, 0.95], [0.32, 0.96], [0.2, 0.56]], cw: 0.86,
-    wings: [{ x: 0.04, y: 0.62, c: 0.2, s: 1.45 }],
-  },
   en: {
     trait: 'Agility and predictable handling',
     description: 'Born to homologate the touring car: a racing four-cylinder, limited-slip differential, dog-leg first gear. Little power, but you can use all of it.',
