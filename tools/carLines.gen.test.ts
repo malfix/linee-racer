@@ -43,6 +43,7 @@ import { mercedes300SL } from './carLines/mercedes-300sl';
 import { mercedesClkGtr } from './carLines/mercedes-clk-gtr';
 import { mercedesG636x6 } from './carLines/mercedes-g63-6x6';
 import { IMPREZA_22B } from './carLines/subaru-impreza-22b';
+import { lotus49 } from './carLines/lotus-49';
 import { lotus79 } from './carLines/lotus-79';
 import { mclarenF1 } from './carLines/mclaren-f1';
 import { RX7 } from './carLines/mazda-rx7-fd';
@@ -94,7 +95,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
   mercedesG636x6, mustangBoss302, shelbyGt500, porsche959Dakar, ferrariF40, ferrariLaFerrari,
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
-  miuraSV, audiS1E2, dodgeViperGts, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
+  miuraSV, audiS1E2, dodgeViperGts, lotus49, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs, paganiZondaCinque,
   porsche911Gt3Rs, porsche918,
 ];
