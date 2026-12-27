@@ -121,7 +121,7 @@ export function nissanGtrR35(): CarDrawing {
   c.shell(joined([level(LOW, front[8]), level(0.34, front[7]), level(0.45, front[6]), level(0.55, between(front[5], front[6], 0.5)), front.slice(0, 6)]), 'body'); // upwards, or it faces back
   // the dark frame of the grille and the mouth, one shape
   draw(onNose([[0, 0.69], [0.3, 0.687], [0.365, 0.672], [0.43, 0.605], [0.458, 0.54], [0.466, 0.42], [0.462, 0.305], [0.3, 0.282], [0, 0.27]], 0.014), 1);
-  draw(onNose([[0, 0.552], [0.25, 0.556], [0.31, 0.578], [0.352, 0.65]], 0.014), 1, 'chrome');
+  draw(onNose([[0, 0.552], [0.25, 0.556], [0.31, 0.578], [0.372, 0.665]], 0.014), 1, 'chrome');
   draw(onNose([[0, 0.445], [0.3, 0.45], [0.464, 0.465]], 0.014), 1, 'trim');
   draw(onNose([[0.31, 0.45], [0.345, 0.32], [0.46, 0.305]], 0.014), 2, 'trim');
   draw(onNose([[0.58, 0.345], [0.67, 0.385], [0.84, 0.4]]), 2);
@@ -183,7 +183,7 @@ export function nissanGtrR35(): CarDrawing {
   c.shell(joined([[...cup, cup[0]], [...glass, glass[0]]]), 'body');
   c.plate(glass, 1, 'body');
   c.shell({ v: cup, t: [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4]] }, 'body');
-  draw([[0.93, 0.965, 0.33], [0.875, 0.885, 0.36], [0.89, 0.88, 0.27], [0.95, 0.962, 0.24]], 2);
+  draw([[0.94, 0.965, 0.3], [0.893, 0.905, 0.32]], 2); // the arm, down to the door
 
   // ---- tail: the face, two round lamps a side, lid, recess of the number plate, exhausts by twos
   const ts = [0, 0.3, 0.5, 0.64];
@@ -216,7 +216,7 @@ export function nissanGtrR35(): CarDrawing {
   const foot: V3[] = [[0.555, 1.076, -2.025], [0.635, 1, -2], [0.675, 1.008, -1.76], [0.555, 1.072, -1.85]];
   c.plate(foot, 1, 'body');
   c.plate([[0.635, 1, -2], [0.36, 0.985, -2.03], [0.38, 0.985, -1.96], [0.655, 1, -1.86]], 1, 'body');
-  draw([[0.018, 1.064, -1.99], [0.02, 1.01, -1.99], [0.04, 0.992, -1.99]], 2);
+  draw([[0.03, 1.064, -1.99], [0.03, 0.998, -1.99]], 2);
 
   // ---- floor and wheel wells: dark
   const dark: Mesh = { v: [], t: [] }, FLOOR = 0.15, IN = 0.58;
