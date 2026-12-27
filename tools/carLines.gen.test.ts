@@ -63,6 +63,7 @@ import { teslaModelSPlaid } from './carLines/tesla-model-s-plaid';
 import { porsche911Gt3Rs } from './carLines/porsche-911-gt3-rs';
 import { porsche918 } from './carLines/porsche-918';
 import { AE86 } from './carLines/toyota-ae86';
+import { T2000GT } from './carLines/toyota-2000gt';
 import { SUPRA } from './carLines/toyota-supra-mk4';
 import { viewSheet } from './carLines/png';
 import { renault5Turbo2 } from './carLines/renault-5-turbo-2';
@@ -97,6 +98,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: DELOREAN, folder: 'delorean-dmc-12' },
   { recipe: FIAT_500, folder: 'fiat-500' },
   { recipe: AE86, folder: 'toyota-ae86' },
+  { recipe: T2000GT, folder: 'toyota-2000gt' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

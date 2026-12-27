@@ -344,6 +344,18 @@ reduced to a low-poly surface and a few lines, scaled to the published size of
 the car, and raised headlamps, door mirrors and the ends of the rear bumper
 redrawn (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Toyota 2000GT" by AudreyGroneck.** The line model of the Toyota
+2000GT (`src/data/carLines/toyota-2000gt.json`) is derived from the 3D model
+"Toyota 2000GT"
+(https://sketchfab.com/3d-models/toyota-2000gt-3e6a48df80e242fcb9ff8d07c2ac86fa)
+by AudreyGroneck (https://sketchfab.com/AudreyGroneck), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, exhausts and textures left out, reduced to a low-poly surface and a few
+lines, scaled to the published size of the car, the groove in the roof closed,
+the rear arches raised, the tail moved back to its overriders, and shut lines,
+headlamp lids, lamps, grille and rear window drawn anew after photographs
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Shelby Cobra 427" by dmitry04.** The line model of the Shelby
 Cobra 427 (`src/data/carLines/shelby-cobra-427.json`) is derived from the 3D
 model "Shelby Cobra 427"
