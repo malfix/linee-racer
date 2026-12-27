@@ -574,6 +574,17 @@ wheels, spare wheel, exhaust and brake cables left out, a driver added, and
 scaled to the published wheelbase of the car (tools/carLines). The author does
 not endorse this game.
 
+**Car drawing: "Lotus- Seven" by perceval-66.** The line model of the Lotus
+Seven S3 (`src/data/carLines/lotus-seven.json`) is derived from the 3D model
+"Lotus- Seven"
+(https://sketchfab.com/3d-models/lotus-seven-d4d94af953134786851eec3ce6ca3061)
+by perceval-66 (https://sketchfab.com/perceval-66), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand
+on its cross-sections as a low-poly surface and a few lines, interior, wheels and
+hood left out, front and rear wings replaced by those of the 1968-1970 cars, a
+spare wheel, a grille and a driver added, and scaled to the published wheelbase
+of the car (tools/carLines). The author does not endorse this game.
+
 **Car drawing: "AUDI R18" by Godheim.** The line model of the Audi R18 e-tron
 quattro (`src/data/carLines/audi-r18.json`) is derived from the 3D model "AUDI R18"
 (https://sketchfab.com/3d-models/audi-r18-3a5f4938e662429b8633120aa62805a4)

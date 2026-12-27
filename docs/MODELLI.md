@@ -122,9 +122,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
-  `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts` e `porsche-550-spyder.ts` 0,01.
-
-  `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts` e `audi-r8.ts` 0,01.
+  `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts` e `audi-r8.ts` 0,01.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -410,6 +408,10 @@ come in velocità: sotto si vedono i fanali.
 molle stanno all'aria e le quattro viste di `fromModel.ts` li chiuderebbero in un blocco. È la prima Type 35, senza
 compressore: nel cofano manca il foro della valvola. Pilota, parabrezza e leva sono solo a destra, il lato di guida; la ruota di
 scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l'auto da Gran Premio non ne aveva.
+
+`lotus-seven.ts` è a mano sulle sezioni di un modello altrui (e il suo `credit`), come la Type 35: ruote, parafanghi e fari stanno
+staccati dalla carrozzeria. È la terza serie del 1968: del modello restano corpo, parabrezza, scarico e guida a sinistra; dalle fotografie vengono
+i parafanghi anteriori lunghi fino all'abitacolo (il modello ha quelli piccoli sopra la ruota, a richiesta sull'auto vera), quelli posteriori larghi e la ruota di scorta.
 
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna

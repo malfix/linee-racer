@@ -94,6 +94,8 @@ const ONE_SIDE: Record<string, { side: 1 | -1; y: [number, number]; z: [number, 
   'bugatti-type-35': { side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] },
   'porsche-550-spyder': { side: 1, y: [0.44, 1.07], z: [-0.3, 0.32] },
   'ford-mustang-1965': { side: 1, y: [0.51, 1.26], z: [-0.39, 0.36] },
+  // the driver, and the exhaust under him
+  'lotus-seven': { side: 1, y: [0.19, 1.12], z: [-0.8, 0.4] },
 };
 
 describe.each(files)('line model of $id', ({ id, text }) => {
