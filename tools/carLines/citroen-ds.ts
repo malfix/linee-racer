@@ -80,7 +80,7 @@ export const CITROEN_DS: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 1.306], [0.2, 1.298], [0.38, 1.268], [0.53, 1.212]], rank: 2, tone: 'chrome' },
     // the panel behind the rear door, and the end of its bright foot on the wing
     { kind: 'laid', view: 'side', through: [[-1.032, 1.18], [-1.138, 0.896]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[-1.386, 1.074], [-1.452, 0.956], [-1.552, 0.916], [-1.752, 0.864], [-1.752, 0.824], [-1.6, 0.854]], rank: 1, tone: 'chrome' },
+    { kind: 'laid', view: 'side', through: [[-1.386, 1.074], [-1.452, 0.956], [-1.552, 0.916], [-1.752, 0.858]], rank: 1, tone: 'chrome' },
     // doors, and the lower edge from the skirt over the rear wheel to the front arch
     { kind: 'laid', view: 'side', through: [[0.708, 0.976], [0.818, 0.92], [0.878, 0.86], [0.92, 0.76], [0.938, 0.66], [0.938, 0.58], [0.908, 0.42], [0.834, 0.276]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.212, 0.936], [-0.194, 0.8], [-0.186, 0.62], [-0.192, 0.44], [-0.216, 0.276]], rank: 1 },
@@ -97,7 +97,7 @@ export const CITROEN_DS: Recipe = {
     { kind: 'laid', view: 'front', through: [[0, 0.642], [0.374, 0.636], [0.41, 0.56], [0.45, 0.505], [0.41, 0.488], [0.36, 0.51], [0.374, 0.57], [0.35, 0.614], [0.32, 0.622], [0, 0.626]], rank: 1, tone: 'chrome' },
     // the front bumper, the intake under it
     { kind: 'laid', view: 'top', through: [[0.44, 2.41], [0.57, 2.32], [0.68, 2.21], [0.76, 2.1], [0.82, 1.97], [0.86, 1.86]], rank: 2, tone: 'chrome' },
-    { kind: 'laid', view: 'front', through: [[0, 0.516], [0.1, 0.516], [0.2, 0.516], [0.28, 0.516], [0.36, 0.512]], rank: 1, tone: 'chrome' },
+    { kind: 'free', through: [[0, 0.532, 2.532], [0.18, 0.53, 2.514], [0.3, 0.524, 2.488], [0.36, 0.516, 2.474]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: [[0, 0.468], [0.12, 0.468], [0.274, 0.468], [0.454, 0.468], [0.594, 0.468], [0.7, 0.468]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'side', through: [[2.295, 0.468], [2.16, 0.468], [2.0, 0.468], [1.862, 0.468]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: [[0, 0.4], [0.394, 0.4], [0.394, 0.306], [0, 0.306]], rank: 2, tone: 'trim' },
