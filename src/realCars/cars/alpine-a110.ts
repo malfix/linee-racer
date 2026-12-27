@@ -18,10 +18,6 @@ export default {
     real: { zeroTo100: 4.5, vmax: 250, limiter: 250 },
   },
   color: 0x6f9bff, // Alpine blue
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.16], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.34], [0.84, 0.46], [0.66, 0.52], [0.22, 0.56], [0.02, 0.56]],
-    c: [[0.66, 0.52], [0.52, 0.96], [0.38, 0.97], [0.1, 0.56]], cw: 0.76,
-  },
   en: {
     trait: 'Agility and lightness',
     description: 'Aluminium, mid engine and just over a tonne. Soft springs and narrow tyres: it slides early but progressively, and changes direction in a flash.',

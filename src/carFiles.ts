@@ -7,7 +7,7 @@ import type { CarData } from './realCars/source';
 /**
  * What the pages download about the cars, when they need it (the build writes
  * the files, tools/carPlugin.ts):
- *  - a car: specs, silhouette, colour, texts in both languages, measures (about 1.5 kB)
+ *  - a car: specs, colour, texts in both languages, measures (about 1.5 kB)
  *  - the lap table: every car on every circuit, for the rankings and the championships
  *  - the credits of the 3D models
  *

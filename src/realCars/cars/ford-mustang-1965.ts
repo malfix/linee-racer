@@ -29,10 +29,6 @@ export default {
     notes: 'Motore 289 High Performance: 271 hp e 312 lb-ft, lordi (SAE). La velocità massima (116 mph) è della prova di Autocar del 1964, su una convertibile con questo motore, che fece 0-60 mph (97 km/h) in 8,2 s. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino. Con il ponte 3,89 Car Life arrivò a 120 mph a 6.500 giri. Rapporti del cambio da una sola fonte, come il 56% sull’asse anteriore (Car Life). Peso di spedizione 2.760 lb: è il più alto di una tabella delle Mustang V8 del 1965, che non dice la carrozzeria; la convertibile a sei cilindri è data a 2.650, e un’altra scheda dà 2.742 per la convertibile senza dire il motore. L’altezza è a tetto alzato. Freni a tamburo e differenziale aperto, di serie: dischi anteriori e autobloccante erano a richiesta. Sono stime: peso in ordine di marcia (1.360 kg), Cx 0,50 a tetto aperto, area frontale, altezza del baricentro, raggio delle gomme, sbalzo anteriore.',
   },
   color: 0xff5f45, // Poppy red
-  shape: {
-    b: [[0.0, 0.6], [0.0, 0.3], [0.04, 0.2], [0.96, 0.18], [1.0, 0.4], [1.0, 0.6], [0.93, 0.66], [0.6, 0.72], [0.1, 0.72], [0.02, 0.7]],
-    c: [[0.62, 0.72], [0.53, 1.0], [0.515, 1.0], [0.56, 0.72]], cw: 0.8,
-  },
   en: {
     trait: 'The first Mustang, open to the sky',
     description: 'The car that gave pony cars their name: long nose, short tail and a price for the many. Here it is open, with the hottest 289 V8, four gears and a short axle. It leaps forward gladly, but the nose is heavy, the tyres are narrow and the drum brakes tire soon.',

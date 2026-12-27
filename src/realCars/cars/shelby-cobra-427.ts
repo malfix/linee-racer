@@ -18,11 +18,6 @@ export default {
     notes: 'Potenza SAE lorda. Cd di una spider aperta: stima. Differenziale autobloccante: scheda di omologazione FIA n. 220 (1965).',
   },
   color: 0x7fa0ff, // Guardsman blue
-  shape: {
-    b: [[0.0, 0.48], [0.0, 0.2], [0.04, 0.14], [0.96, 0.14], [1.0, 0.24], [0.99, 0.44], [0.86, 0.58], [0.64, 0.66], [0.3, 0.66], [0.12, 0.64], [0.03, 0.58]],
-    c: [[0.64, 0.66], [0.58, 0.96], [0.555, 0.96], [0.6, 0.66]], cw: 0.62,
-    parts: [{ p: [[0.36, 0.66], [0.42, 0.66], [0.42, 0.88], [0.38, 0.88]], w: 0.3 }],
-  },
   en: {
     trait: 'Explosive power-to-weight ratio',
     description: 'A 7-litre in a one-tonne English roadster. Brick aerodynamics, narrow tyres, endless torque: the hardest one to keep on the road.',

@@ -73,7 +73,7 @@ describe('what the title screen downloads', () => {
 
   it('the cars are downloaded when they are needed: no page reaches the list of them all', () => {
     const lazy = Object.keys(sources).filter((f) => /import\((['"])[^'"]+\1\)/.test(sources[f])).map((f) => f.slice(3));
-    for (const entry of ['src/main.ts', 'src/menu/menu.ts', 'src/race.ts', 'src/vetrina.ts', ...lazy]) {
+    for (const entry of ['src/main.ts', 'src/menu/menu.ts', 'src/race.ts', ...lazy]) {
       const all = reached(entry);
       for (const list of ['src/realCars/pack.ts', 'src/realCars/catalogue.ts']) expect(all.has(list), `${entry} -> ${list}`).toBe(false);
       expect([...all].filter((f) => f.startsWith('src/realCars/cars/')), entry).toEqual([]);

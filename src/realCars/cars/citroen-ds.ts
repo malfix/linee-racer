@@ -18,10 +18,6 @@ export default {
     notes: 'È la prima serie del muso (fino al settembre 1962) con i parafanghi posteriori del 1959 e il motore potenziato del 1961. 80 CV a 4.250 giri sono DIN; la casa dichiarava 83 CV a 4.500, SAE. 142 Nm a 3.000 giri: la cifra pubblicata, forse SAE, usata così com’è. Velocità massima: 150 km/h per due fonti, 158 per un’altra. Nessuno 0-100 pubblicato per questa versione: da 0 a 60 mph (97 km/h) Car and Driver misurò 16,8 s nel 1962, Motor Sport 18,5 s nel 1961. Rapporti: quelli totali di Car and Driver, con il ponte compreso nella quarta; per la seconda Motor Sport dà 7,35 invece di 6,96, su un’auto del 1958. Lunghezza 4,80 m; altre fonti danno 4,84. Da una sola fonte: Cx, ripartizione dei pesi e regime massimo (il limite d’uso della prova). Massa: 1.220 kg dichiarati, 1.252 con il pieno nella prova, usati in simulazione. Carreggiate 1,50 davanti e 1,30 dietro: qui la media, uguale sui due assi. Stime: altezza del baricentro, area frontale, sbalzo anteriore (dal modello 3D), regime minimo, tempo di cambiata, raggio delle gomme (davanti ricavato dalla velocità a 1.000 giri), grip delle Michelin X, qui quello di radiali più recenti. Non simulati: le sospensioni idropneumatiche, che tengono costante l’altezza e si induriscono con il carico (qui molle normali, molto morbide, 0,9 Hz stimati), l’altezza regolabile, il servosterzo, la frenata ripartita secondo il carico e il cambio idraulico senza pedale della frizione (qui un cambio robotizzato).',
   },
   color: 0xb9e3b4, // the pale green of the first cars, lightened
-  shape: {
-    b: [[0.0, 0.32], [0.02, 0.2], [0.96, 0.17], [1.0, 0.3], [0.93, 0.5], [0.83, 0.55], [0.66, 0.63], [0.25, 0.62], [0.08, 0.5]],
-    c: [[0.67, 0.62], [0.57, 0.93], [0.47, 1.0], [0.36, 0.97], [0.25, 0.86], [0.14, 0.58]], cw: 0.82,
-  },
   en: {
     trait: 'Held up by oil and gas',
     description: 'The DS of 1961, with round headlamps and the first nose: 80 PS, front-wheel drive, a wheelbase of over three metres and a roof that slopes down to the tail. It is in no hurry and runs wide in corners: brake early and hold a steady throttle.',

@@ -18,10 +18,6 @@ export default {
     notes: 'Gomme a tele incrociate 5.20-10; in alternativa c’erano le radiali 145 R10.',
   },
   color: 0xff5a4a, // red with a white roof
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.18], [0.03, 0.13], [0.97, 0.13], [1.0, 0.2], [1.0, 0.46], [0.94, 0.52], [0.78, 0.54], [0.02, 0.56]],
-    c: [[0.78, 0.54], [0.7, 0.97], [0.08, 0.98], [0.04, 0.56]], cw: 0.9,
-  },
   en: {
     trait: 'Agility and lightness',
     description: '10-inch wheels at the corners, 635 kg, front-wheel drive. Won the Monte Carlo: very slow on the straights, irresistible on hairpins.',

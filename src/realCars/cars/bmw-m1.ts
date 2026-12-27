@@ -27,10 +27,6 @@ export default {
     notes: 'La stradale, non la Procar. Misure, pesi per asse, altezza del baricentro, rapporti e 0-100 sono quelli di BMW; una rivista tedesca nel 1979 misurò 264,7 km/h, e una prova di Auto Bild (una sola fonte) dà 7,1 s da 0 a 100 con 1430 kg. Carreggiate: 1550 mm davanti e 1576 dietro. Cx da una sola fonte. Area frontale e sbalzo anteriore sono stime.',
   },
   color: 0xff6a2a, // the orange of many of them
-  shape: {
-    b: [[0.0, 0.62], [0.01, 0.25], [0.05, 0.16], [0.95, 0.16], [1.0, 0.3], [0.99, 0.44], [0.72, 0.62], [0.62, 0.68], [0.3, 0.77], [0.01, 0.73]],
-    c: [[0.66, 0.67], [0.5, 0.97], [0.39, 1.0], [0.28, 0.94], [0.12, 0.76]], cw: 0.8,
-  },
   en: {
     trait: 'Born to race, with number plates',
     description: 'BMW’s first mid-engined road car, built so that it could go racing: a 277 PS straight-six with 24 valves, a tubular frame and a shape by Giorgetto Giugiaro. Fewer than five hundred were made, racing cars included. With 56% of the weight at the rear it drives hard out of corners, but it does not like a sudden lift.',

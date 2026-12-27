@@ -18,10 +18,6 @@ export default {
     notes: 'È la 2CV6 Charleston con i fari tondi cromati e i freni a disco davanti (dal 1981). Peso: una scheda dà 585 kg, un’altra 560. 0-100: una scheda dà 33,5 s, un’altra 35; Autocar nel 1975, con 26 CV, misurò 32,7 s da 0 a 97 km/h. Rapporti, ponte e ripartizione dei pesi (59,1% davanti) vengono da quella prova di una 2CV6 precedente; la scheda di una 2CV6 del 1990, pubblicata da un proprietario, li conferma (343 kg davanti su 585, 20,35 km/h ogni 1000 giri in quarta). Cx 0,51: altre fonti danno 0,52 e 0,55; area frontale 1,65 m² da una fonte sola. Stime: sbalzo anteriore (dal modello 3D), altezza del baricentro, regime massimo (Autocar arrivò a 6750 giri), frequenza di molleggio di 1 Hz (non ne ho trovata una pubblicata), angolo di sterzo, raggio di rotolamento (quello dei 20 km/h ogni 1000 giri in quarta della prova).',
   },
   color: 0xf0607a, // Delage red, over black
-  shape: {
-    b: [[0.0, 0.3], [0.02, 0.24], [0.9, 0.2], [1.0, 0.26], [0.97, 0.46], [0.9, 0.56], [0.68, 0.66], [0.1, 0.62], [0.03, 0.42]],
-    c: [[0.68, 0.66], [0.6, 0.94], [0.45, 1.0], [0.28, 0.95], [0.16, 0.8], [0.08, 0.6]], cw: 0.86,
-  },
   en: {
     trait: 'Very soft suspension and 29 horsepower',
     description: 'Two air-cooled cylinders, front-wheel drive and a canvas roof. In a corner it lies down on its side and keeps going: speed comes slowly, so never throw it away.',

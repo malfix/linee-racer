@@ -16,12 +16,6 @@ export default {
     real: { zeroTo100: 3.6, vmax: 327 },
   },
   color: 0xc58bff, // plum crazy
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.16], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.5], [0.96, 0.58], [0.66, 0.62], [0.18, 0.64], [0.02, 0.64]],
-    c: [[0.66, 0.62], [0.54, 0.96], [0.32, 0.97], [0.16, 0.64]], cw: 0.82,
-    parts: [{ p: [[0.74, 0.6], [0.86, 0.6], [0.85, 0.65], [0.76, 0.66]], w: 0.4 }],
-    wings: [{ x: 0.02, y: 0.66, c: 0.14, s: 1.6 }],
-  },
   en: {
     trait: 'Acceleration and power',
     description: 'Supercharged Hemi V8 with 808 PS in a two-tonne coupé. Accelerates like a supercar, brakes and corners like… a two-tonne coupé.',

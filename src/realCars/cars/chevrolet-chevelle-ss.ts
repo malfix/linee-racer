@@ -20,10 +20,6 @@ export default {
     notes: 'Coupé hardtop con il motore L34 a richiesta. Misure, peso, potenza e coppia SAE lorde (350 hp, 415 lb-ft), ponte 3,55, gomme e freni vengono dalla scheda che Chevrolet depositò nell’ottobre 1967 (AMA). Peso: 1.690 kg della coupé SS 396 in ordine di marcia, più motore e cambio di questa versione. Cambio a rapporti ravvicinati: la prima (2,20) è nella scheda, le altre in due elenchi, uno dei quali dà 1,27 per la terza. Velocità massima da una sola fonte, non d’epoca: 121 mph (195 km/h) per la SS 396 da 350 hp, senza dire anno né ponte. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; Car Life (luglio 1968) misurò 6,8 s da 0 a 60 mph (97 km/h) con lo stesso motore su un El Camino automatico. Freni a tamburo di serie (dischi anteriori a richiesta); autobloccante a richiesta. Cx, area frontale, portanza, regime massimo, larghezza delle gomme, tempo di cambiata e altezza del baricentro: stima.',
   },
   color: 0xffe08a, // Butternut Yellow
-  shape: {
-    b: [[0.0, 0.52], [0.0, 0.42], [0.04, 0.24], [0.96, 0.22], [0.99, 0.34], [1.0, 0.44], [0.985, 0.6], [0.75, 0.66], [0.3, 0.68], [0.02, 0.64]],
-    c: [[0.66, 0.67], [0.52, 0.96], [0.45, 1.0], [0.33, 0.97], [0.13, 0.68]], cw: 0.78,
-  },
   en: {
     trait: 'Long nose, plenty of torque',
     description: 'The family Chevelle with the 6.5-litre V8: long nose, short tail and a push that starts at once, in any gear. In corners the engine weighs on the front and the tyres are narrow; with four drum brakes and 1,700 kg to stop, brake early.',

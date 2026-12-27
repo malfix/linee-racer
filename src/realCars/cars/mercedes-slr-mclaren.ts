@@ -17,10 +17,6 @@ export default {
     notes: 'È la coupé del 2003-2004, non la 722 né la Roadster. 1.768 kg in ordine di marcia, 1.693 senza il conducente (75 kg); altre fonti danno 1.743 e 1.668 kg. Larghezza senza specchietti. Carreggiate 1.638 e 1.569 mm: qui la media. Da una fonte sola: carreggiate, sbalzo anteriore, rapporti del cambio (altri danno 3,59 per la prima dello stesso cambio Mercedes). Rapporto al ponte non trovato: ricavato dalla velocità a fondo scala in quinta, stima. Differenziale aperto, con il controllo elettronico della trazione: nessuna fonte letta parla di autobloccante, stima. Area frontale, deportanza e altezza del baricentro: stima. L’alettone mobile non è simulato.',
   },
   color: 0xdce3ea, // silver
-  shape: {
-    b: [[0.0, 0.6], [0.02, 0.27], [0.06, 0.16], [0.94, 0.11], [0.98, 0.16], [1.0, 0.42], [0.965, 0.53], [0.85, 0.63], [0.7, 0.7], [0.56, 0.74], [0.3, 0.76], [0.1, 0.78], [0.02, 0.74]],
-    c: [[0.55, 0.73], [0.42, 0.95], [0.34, 1.0], [0.26, 0.97], [0.08, 0.77]], cw: 0.74,
-  },
   en: {
     trait: 'Endless nose, supercharged V8',
     description: 'A Mercedes built by McLaren in England, with a carbon-fibre body shell. The 626 PS supercharged V8 sits behind the front wheels and the exhausts come out of the sides, ahead of the doors. It has torque at any speed and carbon-ceramic brakes, but also a five-speed automatic gearbox and almost 1,700 kg.',

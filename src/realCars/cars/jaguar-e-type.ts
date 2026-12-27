@@ -19,10 +19,6 @@ export default {
     notes: 'Potenza SAE lorda. Ponte 3,31 di serie: a 6.000 giri in quarta sono circa 225 km/h.',
   },
   color: 0x7fd36a, // British racing green, lightened
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.2], [0.04, 0.12], [0.96, 0.12], [1.0, 0.24], [0.98, 0.38], [0.82, 0.48], [0.6, 0.54], [0.42, 0.56], [0.14, 0.58], [0.02, 0.52]],
-    c: [[0.44, 0.56], [0.36, 0.96], [0.24, 0.97], [0.05, 0.52]], cw: 0.76,
-  },
   en: {
     trait: 'Elegance and speed',
     description: 'Enzo Ferrari is said to have called it “the most beautiful car in the world”. XK six-cylinder, disc brakes and independent rear suspension: very modern in 1961, on 1961 tyres.',

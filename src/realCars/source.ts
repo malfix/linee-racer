@@ -6,8 +6,8 @@ import type { RealCarSpec } from './spec';
 /**
  * A car as it is written by hand: one file per car, src/realCars/cars/<id>.ts,
  * and nothing else to edit. What the physics measures of it is in
- * src/data/carData/<id>.json (npm run cars:data); its line drawing, when it
- * has one, in src/data/carLines/<id>.json.
+ * src/data/carData/<id>.json (npm run cars:data); its line drawing
+ * is in src/data/carLines/<id>.json.
  *
  * Values marked "stima" in `spec.notes` are estimates (CoG height, Cd of old
  * cars, downforce, racing-engine torque): the rest is as published.
@@ -28,30 +28,8 @@ export interface CarSource {
    * white cars stay white). ASSETTO → COLORE AUTO: BIANCO draws every car white
    */
   color: number;
-  /** side silhouette (src/realCars/shapes.ts turns it into metres) */
-  shape: Silhouette;
   /** the English texts */
   en: { trait: string; description: string; notes?: string };
-}
-
-type P = [number, number][];
-/**
- * Side silhouette in the game's line style. Points are normalised: x = 0 tail
- * … 1 nose (of the real length), y = 0 ground … 1 roof (of the real height).
- */
-export interface Silhouette {
-  /** lower body (full width) */
-  b: P;
-  /** body width (m), default 97% of the real width */
-  bw?: number;
-  /** greenhouse / cockpit */
-  c?: P;
-  /** cabin width as a fraction of the body width */
-  cw?: number;
-  /** extra parts: sidepods, scoops, roll hoops (absolute width, m) */
-  parts?: { p: P; w: number }[];
-  /** wings: x, y normalised; chord and span in metres */
-  wings?: { x: number; y: number; c: number; s: number }[];
 }
 
 /** src/data/carData/<id>.json: what `npm run cars:data` measured (null where a figure does not exist) */
@@ -73,7 +51,6 @@ export interface ModelCredit { title: string; author: string; source: string; li
 export interface CarData {
   spec: RealCarSpec;
   color: number;
-  shape: Silhouette;
   en: { trait: string; description: string };
   /** missing for a car not measured yet: it is measured on the spot */
   perf?: CarMeasures['perf'];

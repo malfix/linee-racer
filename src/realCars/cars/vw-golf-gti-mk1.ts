@@ -16,10 +16,6 @@ export default {
     real: { zeroTo100: 9.0, vmax: 182 },
   },
   color: 0xff5a4a,
-  shape: {
-    b: [[0.0, 0.52], [0.0, 0.14], [0.03, 0.1], [0.97, 0.1], [1.0, 0.18], [1.0, 0.44], [0.96, 0.5], [0.72, 0.54], [0.02, 0.58]],
-    c: [[0.72, 0.54], [0.58, 0.96], [0.2, 0.97], [0.04, 0.58]], cw: 0.86,
-  },
   en: {
     trait: 'Front-wheel drive and versatility',
     description: 'The founder of the hot hatches: 1.6 with injection, 810 kg, four gears. Honest understeer and a rear that helps if you lift off.',

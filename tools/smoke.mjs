@@ -185,6 +185,44 @@ await step('GARA RAPIDA: one press from the title to the grid of a one-lap race'
   if (await page.locator('#mode-help').count()) throw new Error('the mode screen opened instead of the race');
   await page.goto('about:blank'); // the race is not left running under the steps that follow
 });
+await step('the drawing of a car does not arrive: a race and a garage with the plain stand-in, then the true one in its place', async () => {
+  // its own page: every request that fails is written to the console by the browser itself
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' });
+  await hermetic(ctx);
+  const DRAWINGS = /\/assets\/(?!car-|laps-|credits-)[^/]+\.json$/;
+  const block = () => ctx.route(DRAWINGS, (route) => route.abort());
+  await block();
+  const p = await ctx.newPage();
+  const pageErrors = [];
+  p.on('pageerror', (e) => pageErrors.push(e.message));
+  const debug = (key) => p.evaluate((k) => window.__lineeDebug[k], key);
+  try {
+    await p.goto(`${base}?${RACE}&gara=3&cam=2`);
+    await p.waitForFunction(() => window.__lineeDebug && !document.body.classList.contains('entering'), null, { timeout: 30000 });
+    if ((await debug('standIns')) !== 6) throw new Error(`${await debug('standIns')} stand-ins: the four cars of the race and the two ghosts were expected`);
+    await driveOff(p);
+    await p.waitForFunction(() => window.__lineeDebug.frontShown, null, { timeout: 10000 });
+    await p.screenshot({ path: `${out}/smoke_standin_bonnet.png` });
+    await ctx.unroute(DRAWINGS);
+    await p.waitForFunction(() => window.__lineeDebug.standIns === 0, null, { timeout: 120000, polling: 250 });
+    await driveOff(p);
+    if (!(await debug('frontShown')) || (await debug('carShown'))) throw new Error('the bonnet view lost the front of the car');
+    if (await p.locator('#fatal').count()) throw new Error('an error panel is on screen');
+    await p.screenshot({ path: `${out}/smoke_standin_replaced.png` });
+
+    await block();
+    await p.goto(`${base}?nopad&schermata=auto`);
+    const card = '.car-card.focus .car-draw';
+    await p.waitForSelector(`${card} [data-line-car] path[d^="M"]`, { timeout: 20000 });
+    await p.waitForSelector('.car-card.focus .car-cols', { timeout: 10000 });
+    await p.screenshot({ path: `${out}/smoke_standin_garage.png` });
+    await ctx.unroute(DRAWINGS);
+    await p.waitForSelector(`${card} > svg.car-lines path[d^="M"]`, { timeout: 60000 });
+    if (pageErrors.length) throw new Error(`page errors: ${pageErrors.join(' | ')}`);
+  } finally {
+    await ctx.close();
+  }
+});
 await step('without WebGL: a readable panel and the way back to the menu', async () => {
   // its own page: the failure is logged to the console on purpose
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });

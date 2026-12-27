@@ -18,11 +18,6 @@ export default {
     notes: 'Aerodinamica: stima per la versione Le Mans (1.050 kg di deportanza a 322 km/h).',
   },
   color: 0xf2f2f2, // Rothmans white
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.14], [0.03, 0.1], [0.96, 0.1], [1.0, 0.18], [0.98, 0.32], [0.86, 0.44], [0.7, 0.5], [0.35, 0.55], [0.08, 0.58]],
-    c: [[0.68, 0.5], [0.56, 0.97], [0.42, 0.98], [0.3, 0.56]], cw: 0.62,
-    wings: [{ x: 0.03, y: 0.7, c: 0.42, s: 1.9 }],
-  },
   en: {
     trait: 'Ground effect and cornering speed',
     description: 'The first ground-effect Porsche prototype: twin-turbo flat-six, aluminium chassis. Dominated Le Mans for years; the boost arrives all at once.',

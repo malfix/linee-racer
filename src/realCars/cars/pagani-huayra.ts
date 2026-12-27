@@ -19,10 +19,6 @@ export default {
     notes: 'Stime: massa in ordine di marcia (1.450 kg), carreggiata, sbalzo anteriore (dal modello 3D), baricentro, area frontale, deportanza e rapporti del cambio, che Pagani non pubblica. Il Cx varia con le alette da 0,31 a 0,37: qui 0,34 fisso, e le alette non si muovono. Regime massimo di 6.500 giri da una sola fonte. Velocità: fonti da 360 a 383 km/h. Coppia massima da 2.600 a 4.200 giri, come dice il sito di Pagani; Wikipedia scrive da 2.250 a 4.500. Ripartizione della deportanza e aderenza delle gomme sono scelte nostre.',
   },
   color: 0xc9d3e0, // silver
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.3], [0.04, 0.12], [0.96, 0.1], [1.0, 0.24], [0.98, 0.36], [0.84, 0.54], [0.68, 0.62], [0.25, 0.68], [0.04, 0.68]],
-    c: [[0.7, 0.6], [0.54, 0.96], [0.4, 0.97], [0.12, 0.68]], cw: 0.62,
-  },
   en: {
     trait: 'Active aerodynamics',
     description: 'The first Huayra, with the AMG twin-turbo V12: 730 PS and 1,000 Nm. Four moving flaps, two at the front and two at the rear, rise under braking and keep it flat in corners. It weighs 1,350 kg dry and has rear-wheel drive: go easy on the throttle out of corners.',

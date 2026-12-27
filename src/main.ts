@@ -9,7 +9,7 @@ import { languageReady, watchTranslate } from './i18n';
  * Entry point: ?pista=… starts a race directly (the menu links there);
  * otherwise show the menus.
  *
- * The menu, the race and the showroom are separate chunks loaded on demand,
+ * The menu and the race are separate chunks loaded on demand,
  * so a page downloads only what it shows. Until the chosen one is up the
  * page shows the loading mark of index.html (a race takes over from it as
  * soon as its chunk runs, and shows the circuit while it builds it); if it can
@@ -23,7 +23,7 @@ watchTranslate(document.body);
 const texts = languageReady();
 
 const params = new URLSearchParams(location.search);
-const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race' : 'menu';
+const target: BootTarget = params.has('pista') ? 'race' : 'menu';
 
 // a race takes a moment to build: the loading mark says which track is coming
 if (params.has('pista')) {
@@ -57,11 +57,7 @@ addEventListener('vite:preloadError', (e) => {
 const withTexts = <T>(page: Promise<T>): Promise<T> => Promise.all([page, texts]).then(([m]) => m);
 
 async function start(): Promise<void> {
-  if (params.has('vetrina')) {
-    // prototype: old vs lofted vs sprite car shapes
-    document.body.classList.add('race-mode');
-    (await withTexts(import('./vetrina'))).startShowroom(params);
-  } else if (params.has('pista')) {
+  if (params.has('pista')) {
     document.body.classList.add('race-mode');
     // resolves when the session is built and running: until then the entrance of the race is on screen (src/race/entrance.ts)
     await (await withTexts(import('./race'))).startRace(params);

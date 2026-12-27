@@ -19,10 +19,6 @@ export default {
     notes: 'Prima serie, la 6.2 del 2001-2006. 1.650 kg dichiarati: in simulazione 1.841 kg in ordine di marcia, da una sola fonte. 0-100: altre fonti danno da 3,6 a 3,9 s. Seconda marcia: 2,056 in una fonte e 2,256 in un’altra, le cui velocità per marcia però danno 2,056. Ripartizione dei pesi, ripartizione della coppia (30:70) e Cx da una sola fonte; il Cx sale a 0,36 con prese d’aria e alettone aperti, che nel gioco restano chiusi. Stime: area frontale, regime massimo, altezza del baricentro, sbalzo anteriore, velocità a fondo scala in sesta.',
   },
   color: 0xff8a1e, // orange
-  shape: {
-    b: [[0.0, 0.48], [0.03, 0.24], [0.06, 0.14], [0.96, 0.12], [1.0, 0.2], [0.99, 0.34], [0.84, 0.62], [0.72, 0.71], [0.3, 0.76], [0.06, 0.75], [0.02, 0.6]],
-    c: [[0.74, 0.71], [0.56, 0.95], [0.45, 1.0], [0.36, 0.97], [0.06, 0.78]], cw: 0.62,
-  },
   en: {
     trait: 'Heir to the Diablo',
     description: 'The first Lamborghini developed under Audi: a 6.2-litre V12 behind the seats, a six-speed manual, four-wheel drive through a viscous coupling. Two metres wide and heavy: steady in fast corners, needs early braking for hairpins.',

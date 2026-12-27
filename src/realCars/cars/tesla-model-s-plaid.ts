@@ -17,11 +17,6 @@ export default {
     notes: 'Coppia combinata: stima. Due motori dietro, uno per ruota: nessun differenziale da bloccare.',
   },
   color: 0xf2f2f2,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.16], [0.03, 0.1], [0.97, 0.1], [1.0, 0.2], [0.99, 0.38], [0.86, 0.48], [0.7, 0.54], [0.18, 0.58], [0.02, 0.56]],
-    c: [[0.7, 0.54], [0.56, 0.96], [0.38, 0.97], [0.08, 0.58]], cw: 0.8,
-    wings: [{ x: 0.02, y: 0.58, c: 0.1, s: 1.5 }],
-  },
   en: {
     trait: 'Electric acceleration',
     description: 'A family saloon with three electric motors and 1,034 PS: 0 to 100 like an F1. Over two tonnes: in corners and under braking you feel the mass.',

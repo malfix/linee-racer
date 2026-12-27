@@ -20,15 +20,6 @@ export default {
     notes: 'Aerodinamica: stima. Coppia pubblicata: 424 Nm a 10.000 giri, oltre 400 da 8.000 a 12.000.',
   },
   color: 0xff5a4a, // Marlboro red and white
-  shape: {
-    b: [[0.06, 0.12], [0.96, 0.14], [1.0, 0.2], [0.95, 0.28], [0.7, 0.42], [0.58, 0.52], [0.52, 0.56], [0.47, 0.98], [0.42, 0.98], [0.37, 0.58], [0.12, 0.44], [0.05, 0.32]],
-    bw: 0.6,
-    parts: [
-      { p: [[0.16, 0.09], [0.58, 0.09], [0.62, 0.3], [0.55, 0.42], [0.3, 0.42], [0.16, 0.26]], w: 1.45 },
-      { p: [[0.5, 0.56], [0.56, 0.56], [0.55, 0.7], [0.5, 0.72]], w: 0.26 },
-    ],
-    wings: [{ x: 0.97, y: 0.1, c: 0.28, s: 1.5 }, { x: 0.03, y: 0.85, c: 0.42, s: 1.0 }],
-  },
   en: {
     trait: 'Efficiency and agility',
     description: 'Won 15 races out of 16 with Senna and Prost. Honda turbo V6 limited to 2.5 bar: lag low down, a violent push above 8,000 rpm. Very low, manual H-pattern gearbox.',

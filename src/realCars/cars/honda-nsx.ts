@@ -17,11 +17,6 @@ export default {
     notes: 'Versione giapponese del 1990. L’autobloccante vero è più blando di quello simulato: al massimo 157 Nm.',
   },
   color: 0xff5a4a, // Formula red
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.3], [0.78, 0.44], [0.66, 0.48], [0.3, 0.54], [0.02, 0.6]],
-    c: [[0.68, 0.47], [0.54, 0.96], [0.42, 0.97], [0.24, 0.56]], cw: 0.76,
-    wings: [{ x: 0.03, y: 0.66, c: 0.24, s: 1.7 }],
-  },
   en: {
     trait: 'Balance and mid engine',
     description: 'The supercar for every day, with Senna among its testers. Mid-mounted VTEC V6, aluminium monocoque: balanced and predictable at the limit.',

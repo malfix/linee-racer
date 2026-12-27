@@ -8,7 +8,7 @@ import { lineModelSvg } from '../src/menu/carDrawing';
 import { drawCar } from '../src/render/lineDrawing';
 import { Car } from '../src/physics/car';
 import { packCars } from '../src/realCars/pack';
-import { LoftCarModel } from '../src/render/carLoft';
+import { CarModel } from '../src/render/carModel';
 import { decodeLineModel, segmentsOf, type LineModelFile, type P3 } from '../src/render/lineModel';
 import { wheelLines } from '../src/render/wheelLines';
 import { hasLineModel, lineModelOf, loadLineModel } from '../src/render/lineModels';
@@ -220,10 +220,10 @@ describe('line models in the race', () => {
   const make = (id: string, lines: ReturnType<typeof model> | null) => {
     const c = carById(id), car = new Car(c.params);
     car.reset(0, 0, 0);
-    return new LoftCarModel(car, c.shape, { lines });
+    return new CarModel(car, c.size, { lines });
   };
   /** objects drawn, and segments of all the lines */
-  const cost = (m: LoftCarModel): { objects: number; segments: number } => {
+  const cost = (m: CarModel): { objects: number; segments: number } => {
     let objects = 0, segments = 0;
     m.root.traverse((o) => {
       if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) objects++;
@@ -234,9 +234,9 @@ describe('line models in the race', () => {
     return { objects, segments };
   };
 
-  it.each(files)('$id: fewer lines from far away, no more objects than the old look, and it can be a ghost', ({ id }) => {
-    const m = make(id, model(id)), old = make(id, null);
-    expect(cost(m).objects).toBeLessThanOrEqual(cost(old).objects);
+  it.each(files)('$id: fewer lines from far away, four objects and three a wheel, and it can be a ghost', ({ id }) => {
+    const m = make(id, model(id));
+    expect(cost(m).objects).toBe(4 + 3 * (id === 'mercedes-g63-6x6' ? 6 : 4));
     m.refresh(new THREE.Vector3(3, 2, 7));
     const near = cost(m).segments;
     m.refresh(new THREE.Vector3(20, 8, 60));
@@ -254,7 +254,7 @@ describe('line models in the race', () => {
   describe('six wheels (mercedes-g63-6x6)', () => {
     const id = 'mercedes-g63-6x6', c = carById(id);
     /** centre (world), turn and lines of the wheels that are seen */
-    const wheels = (m: LoftCarModel) => {
+    const wheels = (m: CarModel) => {
       m.root.updateMatrixWorld(true);
       return m.root.children.filter((o) => o.visible && o.children[0]?.type === 'Group' && o.children[0].children[0]?.type === 'Group')
         .map((o) => ({ at: o.position, angle: o.children[0].rotation.x }));
@@ -262,7 +262,7 @@ describe('line models in the race', () => {
     it.each([['drawn from its model', true], ['before its model arrives', false]])('%s: three axles where the real ones are, on the ground, all turning', (_, drawn) => {
       const car = new Car(c.params);
       car.reset(0, 0, 0);
-      const m = new LoftCarModel(car, c.shape, { lines: drawn ? model(id) : null });
+      const m = new CarModel(car, c.size, { lines: drawn ? model(id) : null });
       const w = wheels(m).filter((x) => Math.abs(x.at.x) > 0.5);
       expect(w).toHaveLength(6);
       const z = [...new Set(w.map((x) => +x.at.z.toFixed(3)))].sort((a, b) => b - a);
@@ -274,7 +274,7 @@ describe('line models in the race', () => {
       m.update(car);
       for (const q of wheels(m).filter((x) => Math.abs(x.at.x) > 0.5)) {
         expect(q.angle).toBe(1.3);
-        expect(q.at.y).toBeCloseTo(0.1 * q.at.z + 0.05 * q.at.x + c.shape.wheels!.rR, 5);
+        expect(q.at.y).toBeCloseTo(0.1 * q.at.z + 0.05 * q.at.x + c.size.wheels.rR, 5);
       }
       m.updatePose({ x: 0, y: 0, z: 0, h: 0, p: 0, r: 0, wheel: 2.1 });
       for (const q of wheels(m)) expect(q.angle).toBe(2.1);
@@ -287,10 +287,5 @@ describe('line models in the race', () => {
       expect(spans([-1.3, -2.4])[0]).toBeCloseTo(-2.4 - 0.47, 1);
       expect(spans([-1.3, -2.4])[1]).toBeCloseTo(-1.3 + 0.47, 1);
     });
-  });
-  it('a car whose model did not arrive is drawn as before', () => {
-    const m = make('mini-cooper-s', null);
-    m.refresh(new THREE.Vector3(3, 2, 7));
-    expect(cost(m).segments).toBeGreaterThan(50);
   });
 });

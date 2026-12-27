@@ -18,11 +18,6 @@ export default {
     notes: 'Aerodinamica: stima.',
   },
   color: 0xf2f2f2,
-  shape: {
-    b: [[0.0, 0.54], [0.0, 0.14], [0.04, 0.07], [0.97, 0.07], [1.0, 0.16], [0.99, 0.3], [0.72, 0.46], [0.6, 0.5], [0.28, 0.56], [0.03, 0.58]],
-    c: [[0.6, 0.5], [0.48, 0.96], [0.36, 0.97], [0.2, 0.58]], cw: 0.76,
-    wings: [{ x: 0.04, y: 0.8, c: 0.4, s: 1.8 }],
-  },
   en: {
     trait: 'Racing DNA',
     description: 'The one-make series before the F1 Grands Prix, with Lauda, Piquet and Stuck. A 9,000 rpm six-cylinder, slicks, big wing: a real race car.',

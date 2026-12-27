@@ -42,12 +42,11 @@ const NO_0_100: Record<string, string> = {
 };
 
 describe('legendary cars', () => {
-  it('every category has its cars, every car a file of its own and a silhouette', () => {
+  it('every category has its cars, every car a file of its own', () => {
     const files = Object.keys(import.meta.glob('../src/realCars/cars/*.ts'));
     expect(REAL_CARS).toHaveLength(files.length);
     for (const { key } of CATEGORIES) expect(REAL_CARS.filter((c) => c.category === key).length, key).toBeGreaterThanOrEqual(5);
     expect(new Set(CARS.map((c) => c.id)).size).toBe(files.length);
-    for (const c of CARS) expect(c.data.shape.b.length, c.id).toBeGreaterThan(3);
   });
 
   it('precomputed data covers every car (npm run cars:data)', () => {

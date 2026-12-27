@@ -17,11 +17,6 @@ export default {
     notes: 'Velocità massima dichiarata: 190 mph (306 km/h); 287 km/h misurati su una pista di 2,7 miglia.',
   },
   color: 0xffd23f,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.16], [0.03, 0.08], [0.97, 0.08], [1.0, 0.18], [1.0, 0.44], [0.96, 0.54], [0.68, 0.6], [0.16, 0.64], [0.02, 0.62]],
-    c: [[0.68, 0.6], [0.56, 0.93], [0.36, 0.94], [0.14, 0.64]], cw: 0.8,
-    wings: [{ x: 0.04, y: 0.82, c: 0.34, s: 1.7 }],
-  },
   en: {
     trait: 'Aerodynamics and grip',
     description: 'The muscle car made for the track: supercharger, racing dampers, wing and semi-slick tyres. Heavy, but quick around a lap.',

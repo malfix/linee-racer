@@ -32,10 +32,6 @@ export default {
     notes: 'La GNX di ASC/McLaren, non la Grand National di serie. Potenza e coppia sono quelle dichiarate (276 hp, 360 lb-ft), notoriamente prudenti: più fonti parlano di oltre 300 hp reali, e la simulazione usa il dato dichiarato. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; per 0-60 mph (97 km/h) Car and Driver misurò 4,7 s. I 200 km/h sono il limite elettronico. Larghezza (senza i passaruota allargati) e carreggiate sono quelle della Regal. Da una sola fonte: carreggiate, Cx, ripartizione dei pesi e limitatore. Sono stime: sbalzo anteriore (preso dal modello 3D), regime massimo, altezza del baricentro, area frontale e portanza.',
   },
   color: 0xe4e8ee, // black, the only colour it came in: drawn in its light tint
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.3], [0.03, 0.2], [0.96, 0.17], [0.985, 0.3], [1.0, 0.36], [0.985, 0.6], [0.7, 0.71], [0.24, 0.7], [0.01, 0.69]],
-    c: [[0.68, 0.71], [0.52, 0.98], [0.32, 1.0], [0.235, 0.71]], cw: 0.8,
-  },
   en: {
     trait: 'All black, six cylinders and a turbo',
     description: 'The angriest Regal, 547 of them made: a turbocharged, intercooled V6, an automatic gearbox and a rear axle reworked to put the torque down. In 1987 it left the line with the supercars. It pulls hard from low revs on the straights; in corners it is wide, soft and heavy at the front.',

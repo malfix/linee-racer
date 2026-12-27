@@ -16,11 +16,6 @@ export default {
     real: { zeroTo100: 3.2, vmax: 296 },
   },
   color: 0xb6ff4a, // lizard green
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.16], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.32], [0.9, 0.4], [0.72, 0.44], [0.62, 0.48], [0.3, 0.5], [0.04, 0.48]],
-    c: [[0.62, 0.48], [0.48, 0.92], [0.36, 0.93], [0.1, 0.5]], cw: 0.78,
-    wings: [{ x: 0.08, y: 1.0, c: 0.44, s: 1.8 }],
-  },
   en: {
     trait: 'Cornering precision',
     description: 'A 9,000 rpm naturally aspirated flat-six behind the rear wheels and a wing higher than the roof: 860 kg of downforce at 285 km/h. Superb traction, light nose.',

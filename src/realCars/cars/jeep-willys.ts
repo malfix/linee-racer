@@ -30,16 +30,6 @@ export default {
     notes: 'È la Willys MB della Seconda guerra mondiale, non la CJ civile del dopoguerra. Quasi tutti i dati sono del manuale TM 9-803 del 1944, che vale per la MB e per la Ford GPW, identica. La trazione anteriore si innesta a mano e non c’è un differenziale centrale: su asfalto le ruote si contrasterebbero nelle curve, quindi qui è simulata come si guida su strada, con la sola trazione posteriore e le marce alte. Potenza e coppia sono nette: 54 hp a 4.000 giri (55 CV) e 95 lb ft (129 Nm); altre fonti danno i valori lordi, 60 hp e 105 lb ft a 2.000 giri, ed è da questi che viene il regime di coppia. Rapporti, ponte e misure sono quelli del manuale; la rivista Motor Sport del 1945 conferma ponte, lunghezza, larghezza e 105 km/h (65 miglia orarie). Peso: 1.113 kg con acqua e benzina secondo il manuale, 1.050 kg secondo Motor Sport. Carreggiata: 1.245 mm, contro i 1.226 di Motor Sport. Altezza: 1,60 m fino al bordo del parabrezza alzato, dalla sola Motor Sport; il manuale dà 1,77 m con la capote e 1,32 m con tutto abbassato. Il regime massimo di 4.000 giri viene dalla stessa rivista, il minimo dal manuale. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino. L’anno 1943 è uno di quelli di produzione (1941-1945). Stime: ripartizione dei pesi, altezza del baricentro, sbalzo anteriore, Cx, area frontale, raggio e larghezza delle gomme, mescola, tempo di cambiata, frequenza delle sospensioni.',
   },
   color: 0xb9c46a, // olive drab, brightened
-  shape: {
-    b: [[0.06, 0.6], [0.06, 0.31], [0.9, 0.29], [0.9, 0.64], [0.6, 0.65], [0.57, 0.65], [0.56, 0.44], [0.42, 0.44], [0.37, 0.56], [0.31, 0.61]],
-    bw: 1.42,
-    parts: [
-      { p: [[0.585, 0.65], [0.6, 0.65], [0.54, 1], [0.525, 1]], w: 1.13 },
-      { p: [[0, 0.4], [0.05, 0.4], [0.05, 0.82], [0, 0.82]], w: 0.72 },
-      { p: [[0.94, 0.27], [1, 0.27], [1, 0.36], [0.94, 0.36]], w: 1.2 },
-      { p: [[0.36, 0.45], [0.44, 0.45], [0.43, 0.94], [0.37, 0.94]], w: 0.35 },
-    ],
-  },
   en: {
     trait: 'The wartime Jeep',
     description: 'Flat sheet metal, a windscreen that folds onto the bonnet, no doors and the spare wheel hung on the back: the forebear of the modern off-roader. With 55 PS and three gears it reaches 105 km/h. Four-wheel drive is for dirt: on tarmac only the rear axle pushes.',

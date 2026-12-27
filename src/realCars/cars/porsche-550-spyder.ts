@@ -18,11 +18,6 @@ export default {
     notes: 'È la 550 di serie costruita da Wendler nel 1954-55, non la 550 A del 1956 (telaio a traliccio, 135 CV, cinque marce). Passo 2,10 m, carreggiate 1,29 davanti e 1,25 dietro (qui la media), 5.00-16 e 5.25-16: più fonti. Larghezza e altezza cambiano con la fonte: 1,54-1,61 e 0,98-1,05 m (qui 1,55 e 1,015). 220 km/h e 110 CV: Porsche. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; una prova di Road & Track dà 8,2 s da 0 a 60 mph (97 km/h) e 196 km/h. Il regime di potenza varia con la fonte: i 7.800 giri usati qui vengono da due (una dà 115 hp), altre danno 6.200, dove però 110 CV chiederebbero più della coppia massima. Coppia 119-121 Nm a 5.000 giri; una fonte dà 118 Nm a 6.000. Da una fonte sola: rapporti del cambio e massa in ordine di marcia di 685 kg (590 a secco, più fonti). Il ponte cambiava con la pista e non è pubblicato per i 220 km/h: si ricava dalla velocità al regime massimo e viene circa 4,5. Stime: regime massimo, ripartizione dei pesi, altezza del baricentro, sbalzo anteriore, raggio delle gomme, Cd (una fonte dà 0,31, senza dire di quale carrozzeria) e area frontale, aderenza (come le stradali a tele incrociate). I semiassi oscillanti non sono simulati.',
   },
   color: 0xdfe6ee, // silver
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.3], [0.05, 0.18], [0.95, 0.18], [1.0, 0.32], [0.98, 0.45], [0.88, 0.7], [0.6, 0.72], [0.3, 0.8], [0.12, 0.76]],
-    c: [[0.62, 0.72], [0.56, 1], [0.54, 1], [0.57, 0.72]], cw: 0.62,
-    parts: [{ p: [[0.36, 0.76], [0.42, 0.76], [0.42, 1], [0.37, 1]], w: 0.26 }],
-  },
   en: {
     trait: 'Small, light, engine in the middle',
     description: 'An open racing car that could go on the road: a four-cam 1.5 behind the seats, 110 PS for 590 kg dry. Narrow tyres and four drums: it is quick only when driven cleanly.',

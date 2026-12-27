@@ -18,10 +18,6 @@ export default {
     notes: 'Deportanza (236 kg a 322 km/h) e resistenza pubblicate per la 917K del 1971. 0-100: non ne ho trovato uno pubblicato, e la scheda mette un trattino.',
   },
   color: 0x7fd0ff, // Gulf blue
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.18], [0.04, 0.12], [0.95, 0.12], [1.0, 0.2], [0.98, 0.36], [0.85, 0.5], [0.65, 0.58], [0.45, 0.6], [0.2, 0.62], [0.08, 0.76], [0.02, 0.72]],
-    c: [[0.65, 0.58], [0.52, 0.95], [0.38, 0.97], [0.25, 0.62]], cw: 0.6,
-  },
   en: {
     trait: 'Speed and stability',
     description: 'Le Mans winner: flat-twelve, 800 kg, short tail swept up on both sides. Very fast on the straight, on 1970 tyres: it must be driven gently.',

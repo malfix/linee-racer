@@ -17,10 +17,6 @@ export default {
     notes: 'Seconda serie, motore 146 A8.000 da 1.372 cm³, senza catalizzatore. Misure, carreggiate (1351 e 1306 mm, qui la media), peso DIN senza conducente, Cx e prestazioni sono pubblicati; rapporti e finale da una scheda della versione venduta in Giappone, con lo stesso motore. L’antibloccaggio Antiskid era a richiesta: qui non c’è. Sbalzo anteriore (dal modello 3D), distribuzione dei pesi, regime massimo, area frontale e altezza del baricentro: stima.',
   },
   color: 0xff5a4a,
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.16], [0.04, 0.13], [0.97, 0.13], [1.0, 0.2], [1.0, 0.42], [0.98, 0.5], [0.66, 0.66], [0.05, 0.66], [0.02, 0.46]],
-    c: [[0.66, 0.66], [0.49, 0.97], [0.3, 1.0], [0.1, 0.97], [0.05, 0.66]], cw: 0.86,
-  },
   en: {
     trait: 'Low weight, turbo and front-wheel drive',
     description: 'The second series of the wicked Uno: a 118 PS 1.4 turbo in 925 kg, black bumpers with a red pinstripe. Asleep below 3,000 rpm, then the turbo comes in all at once and the front wheels spin.',

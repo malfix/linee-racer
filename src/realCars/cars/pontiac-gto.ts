@@ -22,10 +22,6 @@ export default {
     notes: 'Coupé hardtop con il motore Tri-Power. Potenza e coppia SAE lorde (360 hp, 424 lb-ft). È la versione provata da Car Life nel maggio 1965: quattro marce ravvicinate, ponte 4,11 autobloccante, 5,8 s da 0 a 60 mph (97 km/h) e 114 mph (183 km/h) a 6.000 giri, letti in una fonte che cita la prova; nessuno 0-100 km/h è stato trovato per questa versione (una lista dà 7,9 s per il 1965 senza dire quale motore). Rapporti: quelli pubblicati per il cambio Muncie M21 dal 1965, non da un documento Pontiac. Da una sola fonte: peso (1.613 kg a vuoto; 1.578 alla spedizione), misura delle gomme (un’altra dà 7.50-14). Raggio delle gomme ricavato dalla velocità massima. Auto con freni di serie, a tamburo con guarnizioni organiche. Ripartizione dei pesi, Cx, area frontale, portanza, sbalzo anteriore (misurato sul modello 3D), tempo di cambiata e altezza del baricentro: stima.',
   },
   color: 0x5cd6d0, // the light turquoise of 1965, brightened
-  shape: {
-    b: [[0.0, 0.6], [0.0, 0.3], [0.04, 0.2], [0.96, 0.2], [1.0, 0.32], [1.0, 0.62], [0.97, 0.66], [0.66, 0.68], [0.3, 0.68], [0.02, 0.64]],
-    c: [[0.66, 0.68], [0.55, 0.96], [0.46, 1.0], [0.34, 0.97], [0.2, 0.67]], cw: 0.8,
-  },
   en: {
     trait: 'Plenty of torque, short gears',
     description: 'The engine of a full-size car in a smaller body: 6.4 litres, three two-barrel carburettors, headlamps one above the other. The close-ratio four-speed and the short axle throw it out of corners, but at 180 km/h the engine is already at its limit. With four drum brakes you have to brake early.',

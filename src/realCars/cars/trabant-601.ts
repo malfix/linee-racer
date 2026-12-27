@@ -18,10 +18,6 @@ export default {
     notes: 'È la 601 S de luxe berlina degli anni Ottanta, con i paraurti squadrati e il motore da 26 CV: è l’auto del modello 3D. Dal manuale d’uso della fabbrica (edizione del 1987): 26 CV a 4200 giri, 53,95 Nm a 3000, rapporti e ponte (confermati dal manuale di riparazione), 615 kg in ordine di marcia, 363 dei quali davanti, gomme e freni a tamburo. Una scheda di omologazione del 1975 conferma misure, peso e potenza; per la lunghezza il manuale dà 3,510 o 3,595 m secondo l’allestimento, la scheda e altre fonti 3,555. Altre fonti danno 620 kg. Velocità: la fabbrica scriveva 100 km/h; 105 li dà la scheda dell’Università di Zwickau per un’auto del 1986 e li misurò una prova dell’epoca; altre fonti danno 107 e 108. 0-100: l’unico dato trovato, 21 s, non sta insieme ai 22,5 s da 0 a 80 km/h di un’altra scheda, quindi qui c’è un trattino. Carreggiata: media tra 1,206 davanti e 1,255 dietro. Cx 0,47 e area frontale 1,61 m² da una fonte sola. La ruota libera in quarta non è simulata: qui, rilasciando, il motore frena. Stime: sbalzo anteriore (dal modello 3D), altezza del baricentro, regime massimo, tempo di cambiata, angolo di sterzo, raggio di rotolamento (quello che dà i 100 km/h del manuale a 4200 giri in quarta).',
   },
   color: 0xa9dcec, // pale sky blue
-  shape: {
-    b: [[0.0, 0.3], [0.03, 0.24], [0.1, 0.2], [0.95, 0.2], [1.0, 0.27], [0.985, 0.5], [0.95, 0.63], [0.7, 0.68], [0.17, 0.65], [0.01, 0.62]],
-    c: [[0.71, 0.68], [0.62, 0.94], [0.45, 1.0], [0.24, 0.94], [0.15, 0.65]], cw: 0.84,
-  },
   en: {
     trait: 'Two-stroke engine and a body made of resin',
     description: 'Two two-stroke cylinders, front-wheel drive and panels of resin and cotton. It has 26 horsepower and a cloud of blue smoke: keep the revs up and let it roll through the corners, because every touch of the brakes costs you dearly.',

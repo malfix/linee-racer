@@ -23,12 +23,6 @@ export default {
     notes: 'Versione ibrida del 2012. NON simulata la trazione anteriore elettrica: 150 kW in tutto, per regolamento solo sopra i 120 km/h, con al più 500 kJ per volta presi dal volano. L’auto qui ha la sola trazione posteriore e i 510 CV del diesel: all’uscita delle curve veloci quella vera era più rapida. Manca anche la frenata elettrica che ricarica il volano. Da una sola fonte: massa (900 kg, il minimo del regolamento) e velocità massima (325,2 km/h, la più alta delle Audi nelle prime qualifiche di Le Mans 2012; letta in un riassunto dei tempi ufficiali). Coppia, gomme e aiuti dalla scheda Audi del 2013. Nessuno 0-100 è stato pubblicato, e la scheda mette un trattino. Stime: passo, sbalzo anteriore, carreggiata, regimi di coppia, di potenza e massimo, rapporti del cambio, raggio delle gomme, ripartizione dei pesi, altezza del baricentro, resistenza (dalla velocità massima) e deportanza. L’altezza di 1,03 m è misurata dal piano di riferimento sotto il fondo: da terra sono circa 4 cm di più (stima).',
   },
   color: 0xdfe6ea, // white and silver
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.1], [0.03, 0.06], [0.98, 0.05], [1.0, 0.1], [0.96, 0.22], [0.92, 0.5], [0.85, 0.66], [0.76, 0.7], [0.6, 0.64], [0.45, 0.52], [0.3, 0.6], [0.16, 0.7]],
-    c: [[0.72, 0.56], [0.62, 0.9], [0.56, 0.96], [0.3, 0.8], [0.06, 0.52]], cw: 0.5,
-    parts: [{ p: [[0.05, 0.6], [0.05, 0.98], [0.55, 1.0], [0.5, 0.7]], w: 0.03 }],
-    wings: [{ x: 0.04, y: 0.92, c: 0.3, s: 1.6 }],
-  },
   en: {
     trait: 'Le Mans diesel, huge torque',
     description: 'The first hybrid to win the 24 Hours of Le Mans, in 2012: a 3.7-litre turbodiesel V6, a closed cockpit and a fin on the engine cover. The engine runs at low revs: change up early and trust the downforce.',

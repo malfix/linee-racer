@@ -18,11 +18,6 @@ export default {
     notes: 'Coppia 917-1.280 Nm a seconda della marcia: in simulazione 917 Nm, il valore in prima. Regime di coppia: stima.',
   },
   color: 0xd9dde3, // liquid metal silver
-  shape: {
-    b: [[0.0, 0.56], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.32], [0.82, 0.44], [0.66, 0.5], [0.3, 0.56], [0.04, 0.6]],
-    c: [[0.66, 0.5], [0.54, 0.86], [0.42, 0.87], [0.26, 0.76], [0.16, 0.58]], cw: 0.72,
-    wings: [{ x: 0.05, y: 0.66, c: 0.3, s: 1.6 }],
-  },
   en: {
     trait: 'Hybrid and all-wheel drive',
     description: 'A racing V8 plus two electric motors: the electric torque comes at once, the electric front axle makes it all-wheel drive. Heavy but very precise.',

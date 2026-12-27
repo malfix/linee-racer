@@ -18,10 +18,6 @@ export default {
     notes: 'Versione AWD a due motori. Coppia: 10.080 Nm dichiarati alle ruote, divisi per il rapporto 15,02. Potenza: 600 hp dichiarati; altre fonti danno da 441 a 448 kW. 0-100: nessun dato letto alla fonte, quindi la scheda mette un trattino. Nei risultati di una ricerca si trovano 4,3 s, attribuiti a Tesla con una nota a piè di pagina non letta (può voler dire che il primo tratto non è contato), 4,4 s, e 4,1 s da 0 a 60 mph (97 km/h). Cx 0,34 dichiarato; una prova indipendente in galleria del vento ha misurato 0,384. Una sola fonte: la potenza quasi uguale dei due motori (223 kW davanti, 219 dietro), da cui la ripartizione 50/50. Stime: altezza del baricentro, area frontale, regime massimo, classe delle gomme (da fuoristrada leggero: 0,75 g misurati in curva). Altezza con le sospensioni ad aria in posizione media. Le ruote posteriori sterzanti non sono simulate.',
   },
   color: 0xc9d6df, // bare stainless steel
-  shape: {
-    b: [[0.0, 0.74], [0.0, 0.3], [0.05, 0.2], [0.97, 0.19], [1.0, 0.34], [0.99, 0.6], [0.94, 0.62]],
-    c: [[0.94, 0.62], [0.578, 1.0], [0.37, 0.94], [0.015, 0.75]], cw: 0.8,
-  },
   en: {
     trait: 'Three tonnes of sharp-edged steel',
     description: 'An electric pick-up in stainless steel, all flat faces. Two motors, 608 PS and three tonnes: it leaps like a sports car, but in corners and under braking the weight is in charge.',

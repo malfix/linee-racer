@@ -28,10 +28,6 @@ export default {
     notes: 'Coupé chiusa, prima serie (1967-1969). Potenza e coppia sono lorde (JIS): al netto sono circa 127 CV, una stima. Peso di fabbrica, 1.120 kg. Velocità massima dichiarata, 220 km/h; la prova di Road & Track si fermò a 206. Cx 0,36 e area frontale sono stime ricavate dalla velocità massima: lo 0,28 che si legge spesso è un calcolo, mai misurato in galleria del vento. Sono stime anche l’altezza del baricentro, lo sbalzo anteriore, il raggio delle gomme e il regime massimo di 7.000 giri.',
   },
   color: 0xf4f4ee, // Pegasus white
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.3], [0.04, 0.16], [0.95, 0.16], [1.0, 0.34], [0.98, 0.42], [0.8, 0.6], [0.6, 0.65], [0.3, 0.68], [0.08, 0.64]],
-    c: [[0.6, 0.65], [0.48, 0.97], [0.36, 1.0], [0.22, 0.9], [0.05, 0.6]], cw: 0.76,
-  },
   en: {
     trait: 'Low, light, balanced',
     description: 'The grand tourer that showed the world what a Japanese sports car could be, developed with Yamaha and built in about 350 examples. Twin-cam straight six, five gears, four disc brakes: low and light, on narrow tyres.',

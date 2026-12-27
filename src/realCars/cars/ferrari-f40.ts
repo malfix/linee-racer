@@ -18,11 +18,6 @@ export default {
     notes: '1.100 kg a secco: in simulazione 1.250 kg in ordine di marcia.',
   },
   color: 0xff3b30,
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.34], [0.75, 0.5], [0.62, 0.56], [0.25, 0.6], [0.03, 0.64]],
-    c: [[0.62, 0.56], [0.48, 0.96], [0.36, 0.97], [0.15, 0.62]], cw: 0.7,
-    wings: [{ x: 0.03, y: 0.84, c: 0.34, s: 1.85 }],
-  },
   en: {
     trait: 'Lightness and turbo',
     description: 'The last Ferrari approved by Enzo: twin-turbo V8, kevlar, no aids. The boost kicks in hard above 4,000 rpm and the rear feels it.',

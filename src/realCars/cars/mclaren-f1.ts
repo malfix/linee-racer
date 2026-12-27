@@ -18,11 +18,6 @@ export default {
     notes: '1.140 kg in ordine di marcia secondo McLaren (a secco 1.018 kg nel comunicato del 1992).',
   },
   color: 0xff9a3c, // papaya
-  shape: {
-    b: [[0.0, 0.55], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.33], [0.8, 0.45], [0.66, 0.5], [0.22, 0.56], [0.04, 0.58]],
-    c: [[0.66, 0.5], [0.5, 0.92], [0.36, 0.93], [0.12, 0.56]], cw: 0.68,
-    parts: [{ p: [[0.38, 0.9], [0.48, 0.9], [0.46, 1.0], [0.4, 1.0]], w: 0.3 }],
-  },
   en: {
     trait: 'Power-to-weight ratio',
     description: 'Central driving seat, naturally aspirated BMW V12, carbon chassis. No electronic aids and no fixed wing: top speed limited only by the rev limiter.',

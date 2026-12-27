@@ -19,9 +19,8 @@ import { sessionRecordKey } from '../menu/sessionKey';
 import { sanitizeSetup } from '../menu/safe';
 import { buildSky } from '../render/weather';
 import { Atmosphere } from '../render/atmosphere';
-import { LoftCarModel } from '../render/carLoft';
+import { CarModel } from '../render/carModel';
 import { lineModelOf } from '../render/lineModels';
-import { CarSprite } from '../render/carSprite';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
 
@@ -60,7 +59,7 @@ export type Course = ReturnType<typeof openCourse>;
  * the weather over it.
  */
 export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: Course) {
-  const { renderer, scene, camera, bloomPass } = stage;
+  const { scene, camera, bloomPass } = stage;
   const { trackEntry, trackKey, statsTrack, track, setup, cfg, rain, night, skyOn } = course;
 
   // what the picture needs before anything is drawn (the track shows up while it is built)
@@ -106,43 +105,25 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const sim = new Sim(car, track);
   // line colour of a car: its own paint, or white (ASSETTO → COLORE AUTO)
   const ownColor = setup.carColor === 'bianco' ? undefined : carEntry.color;
-  const carModel = new LoftCarModel(car, carEntry.shape, { color: ownColor, night, lines: lineModelOf(carEntry.id) });
+  const carModel = new CarModel(car, carEntry.size, { color: ownColor, night, lines: lineModelOf(carEntry.id) });
   scene.add(carModel.root);
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
   stage.watchQuality((q) => { atmosphere.setQuality(q); marks.setShare(q.marks); });
   /** every car model drawn this frame: their silhouettes follow the camera */
-  const models: LoftCarModel[] = [carModel];
+  const models: CarModel[] = [carModel];
   const refreshModels = () => {
     for (const m of models) if (m.root.visible) m.refresh(camera.position);
     sky?.position.copy(camera.position);
   };
-
-  // the car as a 2D sprite (prototype, ?modello=sprite): V switches 3D / sprite
-  const looks = params.has('modello')
-    ? (() => {
-        const sprite = new CarSprite(renderer, carEntry.params, carEntry.shape, Number(params.get('cella') ?? 256), params.has('pixel'), ownColor, lineModelOf(carEntry.id));
-        scene.add(sprite.object);
-        let useSprite = params.get('modello') === 'sprite';
-        const apply = () => {
-          carModel.root.visible = !useSprite;
-          sprite.object.visible = useSprite;
-        };
-        apply();
-        return {
-          next: () => { useSprite = !useSprite; apply(); return useSprite ? 'sprite 2D' : '3D'; },
-          frame: () => { if (useSprite) sprite.update(car, camera); },
-        };
-      })()
-    : null;
 
   yield 'car';
 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
-    ownColor, carModel, models, refreshModels, looks,
+    ownColor, carModel, models, refreshModels,
   };
 }
 

@@ -24,11 +24,6 @@ export default {
     notes: 'Versione giapponese del dicembre 2007 (CBA-R35), senza il limitatore a 180 km/h: 480 CV sono il dato della Nissan per il Giappone (in America 480 hp, in Europa dal 2009 485 CV). Carreggiata: media di 1.590 e 1.600 mm. Lo 0-100 in 3,6 s e i 310 km/h sono dichiarati dalla Nissan, letti sulla stampa (altre fonti: 3,5 e 3,7 s, 300 e 308 km/h). Pesi 54/46 e regime massimo di 7.000 giri: una sola fonte. Stime: area frontale, deportanza (la Nissan la dichiara senza cifre), altezza del baricentro, sbalzo anteriore (letto sulle fotografie) e il 30% di coppia fissa all’anteriore, che sull’auto vera varia da 0 a 50.',
   },
   color: 0xc6d6ea, // Ultimate Metal Silver
-  shape: {
-    b: [[0.0, 0.42], [0.01, 0.2], [0.06, 0.1], [0.97, 0.09], [1.0, 0.12], [0.985, 0.45], [0.93, 0.6], [0.8, 0.69], [0.65, 0.72], [0.3, 0.74], [0.04, 0.71], [0.01, 0.58]],
-    c: [[0.67, 0.71], [0.53, 0.96], [0.45, 1.0], [0.36, 0.98], [0.25, 0.87], [0.12, 0.73]], cw: 0.8,
-    wings: [{ x: 0.08, y: 0.79, c: 0.18, s: 1.25 }],
-  },
   en: {
     trait: 'Gearbox at the rear',
     description: 'Hand-built 480 PS twin-turbo V6, with the dual-clutch gearbox at the back, next to the driven wheels. Rear-driven at heart: it sends torque to the front when needed. Four round tail lamps, like the Skyline GT-Rs.',

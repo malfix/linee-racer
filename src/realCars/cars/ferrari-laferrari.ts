@@ -17,11 +17,6 @@ export default {
     notes: '1.255 kg a secco: in simulazione 1.480 kg. Deportanza attiva: stima.',
   },
   color: 0xff3b30,
-  shape: {
-    b: [[0.0, 0.62], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.16], [0.98, 0.32], [0.86, 0.5], [0.76, 0.56], [0.64, 0.52], [0.3, 0.58], [0.04, 0.66]],
-    c: [[0.64, 0.52], [0.5, 0.98], [0.38, 0.98], [0.2, 0.6]], cw: 0.58,
-    wings: [{ x: 0.04, y: 0.7, c: 0.24, s: 1.7 }],
-  },
   en: {
     trait: 'Hybrid power',
     description: 'Naturally aspirated V12 revving to 9,250 rpm with F1 HY-KERS. Rear-wheel drive and active aerodynamics: almost a thousand horsepower to meter out with your right foot.',

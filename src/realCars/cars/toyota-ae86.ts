@@ -25,10 +25,6 @@ export default {
     notes: 'Sprinter Trueno 1600 GT APEX a tre porte, prima serie. Potenza e coppia sono lorde (JIS): al netto sono circa 110 CV. Peso di fabbrica, 940 kg. L’autobloccante era un optional. Lo 0-100 e la velocità massima sono quelli della versione europea, senza il limitatore giapponese a 180 km/h. Altezza del baricentro e area frontale sono stime.',
   },
   color: 0xf4f4ee, // high-tech two-tone: white over black
-  shape: {
-    b: [[0.0, 0.44], [0.0, 0.2], [0.03, 0.14], [0.97, 0.14], [1.0, 0.2], [1.0, 0.42], [0.98, 0.48], [0.72, 0.62], [0.2, 0.66], [0.02, 0.66]],
-    c: [[0.72, 0.62], [0.57, 0.97], [0.36, 0.98], [0.03, 0.67]], cw: 0.82,
-  },
   en: {
     trait: 'Light, rear-wheel drive',
     description: 'The small Japanese coupé with pop-up headlamps: a 16-valve twin-cam that loves to rev, under a thousand kilos and rear-wheel drive. Not much power, so do not waste it.',

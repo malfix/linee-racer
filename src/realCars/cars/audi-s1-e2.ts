@@ -18,11 +18,6 @@ export default {
     notes: '600 CV: ultime auto ufficiali del 1986 (dichiarati 476 CV). Coppia: stima. Rapporti della scheda di omologazione FISA; il finale è scelto tra quelli omologati.',
   },
   color: 0xf2f2f2, // white with stripes
-  shape: {
-    b: [[0.0, 0.25], [0.0, 0.12], [0.03, 0.08], [0.97, 0.07], [1.0, 0.1], [1.0, 0.42], [0.98, 0.5], [0.66, 0.6], [0.2, 0.62], [0.03, 0.6], [0.0, 0.52]],
-    c: [[0.66, 0.6], [0.5, 0.94], [0.24, 0.96], [0.14, 0.62]], cw: 0.86,
-    wings: [{ x: 0.05, y: 0.76, c: 0.5, s: 1.6 }, { x: 0.06, y: 0.62, c: 0.3, s: 1.6 }],
-  },
   en: {
     trait: 'All-wheel drive and acceleration',
     description: 'Group B: turbo five-cylinder, four-wheel drive and a very short wheelbase. The long, heavy nose makes it understeer; the traction out of corners is stunning.',

@@ -21,10 +21,6 @@ export default {
     notes: 'Motore con iniezione Rochester da 315 hp, il più potente del 1961. Potenza e coppia SAE lorde (315 hp a 6.200 giri, 295 lb-ft); per il regime di coppia due fonti danno 4.700 giri e due 5.100. Cambio a quattro marce con ponte 3,70, quello di serie con il quattro marce; autobloccante Positraction a richiesta. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino; per 0-60 mph (97 km/h) le fonti vanno da 5,5 a 7,4 s. Velocità massima di 128 mph da una prova di Car Life; altre fonti danno 130 e 131. Massa della versione base a tre marce. Da una sola fonte: altezza con il tetto rigido, rapporti del cambio, giri della gomma per miglio, ripartizione dei pesi. Carreggiata: media tra 1,448 davanti e 1,499 dietro. Cx, area frontale, portanza, regime massimo, sbalzo anteriore (dal modello 3D), larghezza della gomma e altezza del baricentro: stima.',
   },
   color: 0x6fb8ff, // Jewel Blue, lightened; the coves are white
-  shape: {
-    b: [[0.0, 0.5], [0.01, 0.3], [0.05, 0.2], [0.95, 0.2], [0.99, 0.32], [1.0, 0.48], [0.98, 0.6], [0.8, 0.7], [0.6, 0.71], [0.3, 0.71], [0.12, 0.7], [0.0, 0.6]],
-    c: [[0.62, 0.71], [0.53, 0.97], [0.45, 1.0], [0.36, 0.97], [0.27, 0.71]], cw: 0.7,
-  },
   en: {
     trait: 'Fuel-injected V8 that loves high revs',
     description: 'The Corvette of 1961 with its hard top fitted: four headlamps, two-tone sides and the sharp-edged tail with four round lamps. The fuel-injected V8 is at its best above 5,000 rpm and the body is glass fibre; but the rear axle is rigid, the tyres are narrow and all four brakes are drums: brake early and be gentle when you get back on the throttle.',

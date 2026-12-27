@@ -17,12 +17,6 @@ export default {
     notes: 'Deportanza dichiarata 750 kg a 300 km/h.',
   },
   color: 0xff6a5a,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.18], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.32], [0.82, 0.46], [0.66, 0.5], [0.25, 0.55], [0.04, 0.56]],
-    c: [[0.66, 0.5], [0.52, 0.88], [0.38, 0.9], [0.2, 0.56]], cw: 0.6,
-    parts: [{ p: [[0.34, 0.86], [0.44, 0.88], [0.43, 1.0], [0.35, 1.0], [0.14, 0.6], [0.18, 0.56]], w: 0.3 }],
-    wings: [{ x: 0.04, y: 0.82, c: 0.36, s: 1.8 }],
-  },
   en: {
     trait: 'Aerodynamics and lightness',
     description: 'Five made: 7.3-litre AMG V12, carbo-titanium, roof scoop and a big wing. Torque everywhere, behaves like a race car.',

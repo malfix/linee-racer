@@ -10,7 +10,7 @@
     "browser": true,
     "es2022": true
   },
-  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", ".claude/**", "tools/car-viewer/**", "public/**"],
+  "ignorePatterns": ["dist/**", "coverage/**", "node_modules/**", ".claude/**", "public/**"],
   "rules": {
     // ---- mistakes the default set leaves out ----
     "eqeqeq": ["error", "always", { "null": "ignore" }],

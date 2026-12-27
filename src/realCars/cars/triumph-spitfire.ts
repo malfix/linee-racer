@@ -19,11 +19,6 @@ export default {
     notes: 'Versione europea con due carburatori, prima del febbraio 1973, senza overdrive (era a richiesta). 63 CV a 6.000 giri: altre fonti danno 62 CV a 5.500, o 63 bhp, cioè 64 CV. Coppia: 92 Nm per due fonti; Motor Sport ne dà 94,6, sempre a 3.500 giri. 0-100 dichiarato dalla casa, letto in una sola fonte (ADAC), come i 153 km/h; un’altra dà 156 km/h, un’altra 145. Da 0 a 60 mph (97 km/h) si leggono 12,5 s (Motor Sport, 1971) e 15,8 s. Peso: 775 kg per ADAC, 779 per un’altra fonte. Altezza al bordo del parabrezza, da due fonti; con la capote 1,205 m; ADAC dà 1,143 m. Gomme 145 per ADAC; un’altra fonte dà 155 SR 13. Carreggiate 1,244 davanti e 1,220 dietro: qui la media. Da una sola fonte: regime massimo (inizio della zona rossa). Cx: stima; l’unica cifra trovata, 0,39, è di un forum. Altre stime: ripartizione dei pesi, altezza del baricentro, area frontale, raggio delle gomme, sbalzo anteriore, regime minimo, tempo di cambiata, angolo di sterzo. I semiassi oscillanti non sono simulati.',
   },
   color: 0xffc83a, // saffron yellow
-  shape: {
-    b: [[0.0, 0.46], [0.01, 0.26], [0.1, 0.18], [0.9, 0.18], [1.0, 0.32], [0.95, 0.52], [0.8, 0.6], [0.6, 0.64], [0.3, 0.64], [0.02, 0.56]],
-    c: [[0.62, 0.64], [0.52, 1.0], [0.51, 1.0], [0.56, 0.64]], cw: 0.78,
-    parts: [{ p: [[0.36, 0.64], [0.4, 0.64], [0.38, 0.8], [0.35, 0.8]], w: 0.3 }],
-  },
   en: {
     trait: 'Small, low and open to the sky',
     description: 'The British roadster restyled by Michelotti, with the cut-off tail of 1970: 1.3 litres, 63 PS and well under 800 kg. It is slow, but short and low: carry your speed and throw none of it away in the corners.',

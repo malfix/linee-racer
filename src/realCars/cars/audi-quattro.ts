@@ -28,11 +28,6 @@ export default {
     notes: 'Prima serie, con motore a 10 valvole (sigla WR) e quattro fari quadrati. Peso a vuoto: 1290 o 1300 kg secondo la fonte. Lo 0-100 è quello dichiarato da Audi; altre fonti danno 7,3 s. I differenziali centrale e posteriore si bloccavano a mano, per neve e fango: qui restano aperti. Ripartizione dei pesi da una prova del 1981; regime massimo: il limitatore, a circa 6500 giri. Carreggiate: 1416 mm davanti e 1494 dietro; quella posteriore è probabilmente dell’auto successiva, con i cerchi più larghi. Sbalzo anteriore, altezza del baricentro e area frontale sono stime.',
   },
   color: 0xd9dde2, // Diamond silver
-  shape: {
-    b: [[0.0, 0.42], [0.0, 0.2], [0.03, 0.13], [0.97, 0.12], [1.0, 0.18], [1.0, 0.44], [0.98, 0.5], [0.67, 0.64], [0.14, 0.7], [0.01, 0.7]],
-    c: [[0.67, 0.64], [0.52, 0.97], [0.32, 0.98], [0.09, 0.7]], cw: 0.82,
-    wings: [{ x: 0.03, y: 0.8, c: 0.16, s: 1.35 }],
-  },
   en: {
     trait: 'Turbo and four-wheel drive',
     description: 'The coupé that brought permanent four-wheel drive to mass-produced sports cars: a 200 PS turbo five-cylinder and squared-off arches. The engine hangs ahead of the wheels and makes it run wide on turn-in; out of the corner it pulls while the others spin their wheels.',

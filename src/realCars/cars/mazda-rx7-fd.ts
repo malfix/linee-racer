@@ -17,11 +17,6 @@ export default {
     notes: 'Type R giapponese del 1992, 255 CV: i 280 CV arrivarono nel 1999.',
   },
   color: 0xff5a4a,
-  shape: {
-    b: [[0.0, 0.5], [0.0, 0.16], [0.04, 0.1], [0.96, 0.1], [1.0, 0.2], [0.99, 0.3], [0.82, 0.44], [0.68, 0.5], [0.22, 0.54], [0.03, 0.56]],
-    c: [[0.68, 0.5], [0.52, 0.96], [0.4, 0.97], [0.14, 0.56]], cw: 0.74,
-    wings: [{ x: 0.04, y: 0.62, c: 0.2, s: 1.5 }],
-  },
   en: {
     trait: 'Rotary engine and agility',
     description: 'Sequential twin-turbo twin-rotor Wankel, 50/50 weight distribution and a low centre of gravity. Light and responsive: turns in like few others.',

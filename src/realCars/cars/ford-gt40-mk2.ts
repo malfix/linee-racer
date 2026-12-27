@@ -18,10 +18,6 @@ export default {
     notes: 'Portanza (80 kg) e resistenza (423 kg) pubblicate per la Mk II del 1966 a 322 km/h: i 330 dichiarati non tornano con questa resistenza. Aderenza delle gomme: stima.',
   },
   color: 0x6f9bff, // blue
-  shape: {
-    b: [[0.0, 0.66], [0.0, 0.2], [0.03, 0.13], [0.96, 0.13], [1.0, 0.24], [0.97, 0.42], [0.82, 0.55], [0.66, 0.6], [0.3, 0.62], [0.05, 0.7]],
-    c: [[0.66, 0.6], [0.53, 0.98], [0.33, 1.0], [0.2, 0.63]], cw: 0.72,
-  },
   en: {
     trait: 'Power and endurance',
     description: 'The 7-litre that beat Ferrari at Le Mans. Huge torque, four-speed gearbox, a body that lifts a little at high speed: stable only if you respect it.',

@@ -17,10 +17,6 @@ export default {
     notes: 'Versione europea del 1989. 1.393 kg a secco: in simulazione 1.500 kg in ordine di marcia. Alcune fonti danno 255/50 per le gomme posteriori. Differenziale autobloccante, Cx, ripartizione dei pesi, area frontale, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xff3b30,
-  shape: {
-    b: [[0.0, 0.5], [0.01, 0.24], [0.05, 0.16], [0.97, 0.15], [1.0, 0.2], [0.99, 0.42], [0.86, 0.55], [0.7, 0.62], [0.3, 0.67], [0.02, 0.71], [0.01, 0.55]],
-    c: [[0.7, 0.62], [0.53, 0.97], [0.38, 1.0], [0.29, 0.94], [0.08, 0.71]], cw: 0.74,
-  },
   en: {
     trait: 'Mid engine and quick reactions',
     description: 'A V8 set lengthways with a transverse gearbox, mounted low behind the cabin: the centre of gravity is lower than in the 328. The strakes along the sides feed air to the radiators, and the engine sings up to 7,500 rpm. Short wheelbase: lift off in a corner and the rear moves.',

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Car } from '../src/physics/car';
 import { CARS } from '../src/realCars/catalogue';
 import { clipSegments, clipSurface } from '../src/render/bonnetView';
-import { FRONT_LEAN, LoftCarModel } from '../src/render/carLoft';
+import { CarModel, FRONT_LEAN } from '../src/render/carModel';
 import { CAMERA_PRESETS, ChaseCamera } from '../src/render/chaseCamera';
 import { decodeLineModel } from '../src/render/lineModel';
 import { REFLECTIONS } from '../src/render/nightLight';
@@ -26,7 +26,7 @@ function seated(id: string, lines: boolean, aspect = 16 / 9, pose?: (car: Attitu
   // (the attitude of the body is worked out from its springs: here it is set)
   for (const k of ['pitch', 'roll', 'bodyPitch', 'bodyRoll']) Object.defineProperty(car, k, { value: 0, writable: true });
   pose?.(car as unknown as Attitude);
-  const model = new LoftCarModel(car, entry.shape, { color: entry.color, lines: lines ? drawing(id) : null });
+  const model = new CarModel(car, entry.size, { color: entry.color, lines: lines ? drawing(id) : null });
   const camera = new THREE.PerspectiveCamera(60, aspect, 0.1, 8000);
   const chase = new ChaseCamera(camera);
   chase.preset = BONNET;
@@ -42,7 +42,7 @@ function seated(id: string, lines: boolean, aspect = 16 / 9, pose?: (car: Attitu
 const shown = (o: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
 
 /** every corner drawn of the car's body, in the world; `wheels`: of its wheels too */
-function drawn(model: LoftCarModel, wheels = false): THREE.Vector3[] {
+function drawn(model: CarModel, wheels = false): THREE.Vector3[] {
   const out: THREE.Vector3[] = [];
   const wheel = new Set<THREE.Object3D>();
   for (const p of (model as unknown as { pivots: THREE.Object3D[] }).pivots) p.traverse((o) => wheel.add(o));
@@ -78,7 +78,7 @@ describe.each(CASES)('the bonnet view of %s (its own drawing: %s)', (id, lines) 
     expect(seat.cut - seat.z).toBeGreaterThan(0.2);
     expect(seat.cut - seat.z).toBeLessThanOrEqual(0.8);
     // the published height of the MP4/4 in the data is wrong (tests/lineModels.test.ts)
-    expect(seat.y).toBeLessThan((id === 'mclaren-mp4-4' ? 0.94 : entry.shape.height!) + 0.15);
+    expect(seat.y).toBeLessThan((id === 'mclaren-mp4-4' ? 0.94 : entry.size.height) + 0.15);
     // ahead of the middle of the wheelbase, or little behind it on the cars with a long bonnet
     expect(camera.position.z).toBeGreaterThan(-0.9);
     expect(camera.position.y).toBeCloseTo(seat.y, 5);
@@ -86,7 +86,7 @@ describe.each(CASES)('the bonnet view of %s (its own drawing: %s)', (id, lines) 
   });
 
   it('the edge of what is drawn is the foot of the windscreen, not somewhere up the glass or on the roof', () => {
-    const roof = Math.max(...body.filter((p) => p.z > seat.cut).map((p) => p.y), entry.shape.height!);
+    const roof = Math.max(...body.filter((p) => p.z > seat.cut).map((p) => p.y), entry.size.height);
     expect(seat.cowl).toBeLessThan(0.85 * roof);
   });
 
@@ -172,7 +172,7 @@ describe('a car that leaves the ground over a crest', () => {
 });
 
 describe('what of the car is drawn', () => {
-  const parts = (m: LoftCarModel) => {
+  const parts = (m: CarModel) => {
     const { pivots, shell } = m as unknown as { pivots: THREE.Object3D[]; shell: THREE.Object3D };
     return { shell: shell.visible, wheels: pivots.map((p) => p.visible) };
   };
@@ -193,7 +193,7 @@ describe('what of the car is drawn', () => {
 
   it('a car never driven from the bonnet has no second copy of its front', () => {
     const entry = CARS[0];
-    const model = new LoftCarModel(new Car(entry.params), entry.shape, { lines: drawing(entry.id) });
+    const model = new CarModel(new Car(entry.params), entry.size, { lines: drawing(entry.id) });
     let before = 0, after = 0;
     model.root.traverse(() => { before++; });
     model.setShellVisible(true);
@@ -213,7 +213,7 @@ describe('what of the car is drawn', () => {
 
   it.each([true, false])('all in white, the wheels beside the nose are dimmed too, and white again from outside (own drawing: %s)', (lines) => {
     const entry = CARS.find((c) => c.id === 'lotus-79')!;
-    const model = new LoftCarModel(new Car(entry.params), entry.shape, { lines: lines ? drawing(entry.id) : null });
+    const model = new CarModel(new Car(entry.params), entry.size, { lines: lines ? drawing(entry.id) : null });
     const brightest = (): number => {
       let most = 0;
       (model as unknown as { pivots: THREE.Object3D[] }).pivots[0].traverse((o) => {
@@ -230,7 +230,7 @@ describe('what of the car is drawn', () => {
 
   it('the lamps are not lit under the eye at night, and the wet road does not mirror the front', () => {
     const entry = CARS.find((c) => c.id === 'ferrari-f40')!;
-    const model = new LoftCarModel(new Car(entry.params), entry.shape, { color: entry.color, night: true, lines: drawing(entry.id) });
+    const model = new CarModel(new Car(entry.params), entry.size, { color: entry.color, night: true, lines: drawing(entry.id) });
     model.addReflection(true);
     model.setShellVisible(false);
     model.root.traverse((o) => {
@@ -244,7 +244,7 @@ describe('what of the car is drawn', () => {
   it.each(['lamborghini-aventador-svj', 'porsche-917k', 'alpine-a110', 'ferrari-f40', 'mercedes-300sl'])('%s: at night no line of the front is bright enough to glow, whatever light falls on it', (id) => {
     const entry = CARS.find((c) => c.id === id)!;
     for (const color of [entry.color, undefined]) for (const lines of [drawing(id), null]) {
-      const model = new LoftCarModel(new Car(entry.params), entry.shape, { color, night: true, lines });
+      const model = new CarModel(new Car(entry.params), entry.size, { color, night: true, lines });
       model.setShellVisible(false);
       const { front } = model as unknown as { front: { group: THREE.Group } };
       let most = 0;

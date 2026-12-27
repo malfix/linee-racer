@@ -19,10 +19,6 @@ export default {
     notes: 'È la prima versione, quella del 2016, con l’ala abbassata. Velocità massima limitata elettronicamente: 420 km/h con la seconda chiave (modalità velocità massima), 380 nelle altre modalità. 0-100: la scheda di presentazione dice «meno di 2,5 s»; Bugatti in seguito ha dichiarato 2,4. Peso DIN a vuoto dalla scheda Bugatti; altre fonti danno 2.043 kg. Cx dalla scheda Bugatti: 0,35 in velocità massima, 0,38 in uso normale, 0,40 in assetto da curva, dove i coefficienti di portanza sono −0,09 davanti e −0,26 dietro. Da una sola fonte: carreggiate 1,749 davanti e 1,661 dietro (qui la media), ripartizione dei pesi 43:57. Il regime massimo di 6.800 giri è dedotto: Bugatti ne dà 7.000 per la Pur Sport, che gira 200 più in alto. Stime: rapporti del cambio (mai pubblicati) e velocità a fondo scala in settima, area frontale, deportanza in velocità massima, ripartizione della coppia tra gli assi, altezza del baricentro; sbalzo anteriore misurato sul modello 3D. Il freno aerodinamico e il passaggio da due a quattro turbine non sono simulati.',
   },
   color: 0x5aa9ff, // the light blue of the first car, brightened
-  shape: {
-    b: [[0.0, 0.7], [0.02, 0.26], [0.1, 0.12], [0.97, 0.12], [1.0, 0.2], [0.985, 0.45], [0.94, 0.57], [0.82, 0.72], [0.7, 0.75], [0.04, 0.76]],
-    c: [[0.76, 0.75], [0.58, 0.96], [0.46, 1.0], [0.36, 0.98], [0.2, 0.88], [0.05, 0.76]], cw: 0.72,
-  },
   en: {
     trait: 'It never stops pulling',
     description: 'Quad-turbo W16 with 1,500 PS and 1,600 Nm, flat from 2,000 to 6,000 rpm: in 2017 it went from 0 to 400 km/h and back to a standstill in 42 seconds. At 420 km/h the electronics stop it, not the engine. It weighs two tonnes: brake early.',

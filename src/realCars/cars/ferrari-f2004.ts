@@ -18,15 +18,6 @@ export default {
     notes: 'Potenza in gara (636 kW, 865 CV a 18.300 giri); in qualifica 900-940 hp secondo altre fonti. Cd·A e deportanza (ClA 3,6): stima per assetto medio. La tendenza pubblicata per l’intero schieramento darebbe circa 4,7 a fine 2004, ma nessuna fonte dà deportanza e resistenza insieme: resta la stima prudente, e il distacco dalla F1-75 può risultare troppo grande. Coppia: stima.',
   },
   color: 0xff3b30, // rosso corsa
-  shape: {
-    b: [[0.08, 0.1], [0.95, 0.13], [1.0, 0.2], [0.97, 0.28], [0.78, 0.42], [0.6, 0.53], [0.55, 0.62], [0.47, 0.62], [0.45, 0.98], [0.38, 0.98], [0.3, 0.7], [0.12, 0.42], [0.06, 0.3]],
-    bw: 0.55,
-    parts: [
-      { p: [[0.2, 0.08], [0.56, 0.08], [0.58, 0.36], [0.5, 0.46], [0.3, 0.4], [0.2, 0.22]], w: 1.4 },
-      { p: [[0.5, 0.58], [0.56, 0.58], [0.55, 0.72], [0.5, 0.74]], w: 0.26 }, // helmet
-    ],
-    wings: [{ x: 0.97, y: 0.08, c: 0.32, s: 1.4 }, { x: 0.03, y: 0.82, c: 0.38, s: 0.98 }, { x: 0.04, y: 0.42, c: 0.2, s: 0.9 }],
-  },
   en: {
     trait: 'Balance and aerodynamics',
     description: 'The most successful Formula 1 car of its era: a 19,000 rpm V10, 605 kg with the driver and loads of downforce. In fast corners it is on another planet; under braking too.',

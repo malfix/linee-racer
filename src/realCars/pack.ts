@@ -35,7 +35,7 @@ export function carData(s: CarSource): CarData {
   const { notes: _notes, ...spec } = s.spec;
   const m = measuresOf(spec.id), credit = creditOf(spec.id);
   return {
-    spec, color: s.color, shape: s.shape, en: { trait: s.en.trait, description: s.en.description },
+    spec, color: s.color, en: { trait: s.en.trait, description: s.en.description },
     ...(m && { perf: m.perf, laps: Object.fromEntries(Object.entries(m.laps).map(([k, l]) => [k, [l.lap, l.clean ? 1 : 0, l.vmax, l.wallHits]])) }),
     ...(credit && { credit }),
   };

@@ -35,7 +35,6 @@ export const CONTROLS: ControlRow[] = [
   // sound and look
   { label: 'AUDIO MUTO', keys: 'M', pad: '' },
   { label: 'BRANO SUCCESSIVO', keys: 'J', pad: '' },
-  { label: 'MODELLO AUTO', keys: 'V', pad: '' },
   { label: 'GLOW ON/OFF', keys: 'B', pad: '' },
   { label: 'PISTA SUCCESSIVA', keys: 'N', pad: '' },
 ];

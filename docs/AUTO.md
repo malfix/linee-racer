@@ -6,8 +6,8 @@ Ci sono **<!--n:cars-->107<!--/--> auto leggendarie** reali in 6 categorie. Nel 
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
 secondo arrivo e difficoltà).
 Ogni auto è **un file**, `src/realCars/cars/<id>.ts`: la scheda tecnica (`spec`), che
-`buildParams` (`src/realCars/spec.ts`) traduce in parametri fisici, il colore, la sagoma
-laterale e i testi inglesi. Nessun numero è inventato per il gameplay: prestazioni,
+`buildParams` (`src/realCars/spec.ts`) traduce in parametri fisici, il colore e i
+testi inglesi. Nessun numero è inventato per il gameplay: prestazioni,
 punteggi e tempi sul giro escono dalla simulazione.
 
 ## Aggiungere un'auto
@@ -17,7 +17,7 @@ punteggi e tempi sul giro escono dalla simulazione.
    dicono che cosa manca.
 2. `CARS=<id> npm run cars:data` scrive le sue misure in `src/data/carData/<id>.json`.
 3. `npm run cars:docs` aggiorna la tabella qui sotto e i numeri nei documenti.
-4. Il disegno a linee, che tutte le auto hanno: [MODELLI.md](MODELLI.md). Finché manca, il gioco usa la sagoma della scheda.
+4. Il disegno a linee, che tutte le auto hanno: [MODELLI.md](MODELLI.md). Finché manca, il gioco mostra una forma provvisoria delle stesse misure.
 
 Non ci sono elenchi da aggiornare: il posto nel garage, il costo delle auto, le classi dei
 campionati e le classifiche si ricavano dai file. Due rami che aggiungono auto diverse
@@ -30,7 +30,7 @@ La build (`tools/carPlugin.ts`, con `src/realCars/pack.ts`) trasforma quei file 
 | Che cosa | Quando si scarica | Peso (gzip) |
 |---|---|---|
 | **indice**: id, nome, anno, categoria, giri a Monaco e Monza (`src/carIndex.ts`) | con il codice iniziale | circa 50 byte per auto |
-| **un file per auto**: scheda, sagoma, colore, testi, misure (`src/carFiles.ts`) | quando si mostra o si guida | circa 1,5 kB |
+| **un file per auto**: scheda, colore, testi, misure (`src/carFiles.ts`) | quando si mostra o si guida | circa 1,5 kB |
 | **disegno a linee**, uno per auto (`src/render/lineModels.ts`) | con l'auto | 4-6 kB |
 | **tabella dei giri** di tutte le auto su tutte le piste | classifiche e iscrizione a un campionato | circa 0,1 kB per auto |
 | **crediti** dei modelli 3D | schermata CREDITI | meno di 1 kB |
@@ -38,7 +38,8 @@ La build (`tools/carPlugin.ts`, con `src/realCars/pack.ts`) trasforma quei file 
 Nel garage si scaricano l'auto mostrata e le due accanto, non tutte. Il service worker
 conserva ogni file, quindi offline ci sono anche le auto mai aperte. Se un file non arriva
 il gioco riprova una volta, poi lo dice dove l'auto doveva comparire; la gara mostra il
-pannello di errore dell'avvio. Nessuna pagina può importare l'elenco completo
+pannello di errore dell'avvio. Se manca solo il disegno, invece, si gioca lo stesso
+([MODELLI.md](MODELLI.md), «Se il disegno non arriva»). Nessuna pagina può importare l'elenco completo
 (`src/realCars/catalogue.ts`, per test e strumenti): lo controlla `tests/menuBundle.test.ts`.
 
 `npm run perf` misura i dati di ogni pagina e lo scaricamento offline. I limiti sono per un
@@ -88,7 +89,6 @@ Rigenerare dopo ogni modifica a fisica, IA o auto:
 
 ```bash
 npm run cars:data     # misure, punteggi, giri → src/data/carData/ (qualche minuto; CARS=id,id solo alcune)
-npm run cars:viewer   # galleria 3D → tools/car-viewer/ (index.html + cars.json)
 npm run cars:docs     # la tabella «Tutte le auto» in fondo a questo documento
 ```
 

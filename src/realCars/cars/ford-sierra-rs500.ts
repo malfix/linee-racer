@@ -18,11 +18,6 @@ export default {
     notes: 'Versione stradale del 1987, solo con guida a destra: non è l’auto da corsa del Gruppo A. Peso: 1.207 kg secondo tre fonti, altre danno 1.237-1.240. Lunghezza: 4,459 m (4,46 per un’altra fonte), altre 4,425 o 4,49. Coppia: 277 Nm, altra fonte 280. Carreggiata: media tra 1,452 davanti e 1,468 dietro. Velocità massima: 248 km/h (154 mph misurate da Autocar), altre fonti 246. Rapporti: di una sola fonte, un ricambista che li dà come quelli di serie della Cosworth. Ponte: 3,64 secondo una fonte, altre 3,62 o 3,65. 0-100: 6,0 s secondo due fonti, un’altra dà 6,2. Cx: 0,345 dal catalogo della RS Cosworth normale; una fonte dà 0,33 per la RS500. I 20 kg di carico dell’alettone a 240 km/h non sono simulati. Regime massimo: ricavato dalla velocità del limitatore in quinta (161 mph, una sola prova). Area frontale, ripartizione dei pesi, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0xf2f2f2, // nearly 400 of the 500 were black: a black car is drawn white
-  shape: {
-    b: [[0.0, 0.4], [0.02, 0.2], [0.1, 0.17], [0.96, 0.15], [1.0, 0.3], [0.99, 0.37], [0.95, 0.52], [0.84, 0.62], [0.69, 0.69], [0.06, 0.69], [0.02, 0.68], [0.02, 0.44]],
-    c: [[0.69, 0.69], [0.56, 0.95], [0.4, 1.0], [0.26, 0.95], [0.09, 0.69]], cw: 0.82,
-    wings: [{ x: 0.07, y: 0.86, c: 0.3, s: 1.3 }],
-  },
   en: {
     trait: 'The big turbo keeps you waiting, then it pushes',
     description: 'Five hundred cars to homologate the racing Sierra, converted by Aston Martin Tickford in England. The turbo and the intercooler are bigger than those of the RS Cosworth, and there is a second spoiler under the wing. On the road it has 227 PS and drive to the rear wheels only: below 4,000 rpm it waits, then the tail moves.',

@@ -1,21 +1,22 @@
 import { loadCar, loadedCar } from '../carFiles';
 import type { CarEntry } from '../cars';
-import { bodyOffset } from '../render/carShape';
+import { bodyOffset } from '../realCars/size';
 import { drawCar } from '../render/lineDrawing';
 import type { LineModel } from '../render/lineModel';
-import { hasLineModel, lineModelOf, loadLineModel } from '../render/lineModels';
+import { lineModelLater, lineModelMissed, lineModelOf, lineModelWithin, loadLineModel } from '../render/lineModels';
+import { standIn } from '../render/standIn';
 import { esc } from '../util/html';
-import { carSideSvg } from './draw';
 
 /**
- * The drawing of a car in the menu. A car with a line model is seen from the
- * front three-quarters, drawn from the very model the race uses; the others
- * keep their side view (src/menu/draw.ts). Both at the same scale: `span` is
- * the width of the drawing in metres.
+ * The drawing of a car in the menu: seen from the front three-quarters, drawn
+ * from the very model the race uses, all of them at the same scale (`span` is
+ * the width of the drawing in metres).
  *
  * The car and its model are files of their own: until they are here the
- * drawing is an empty space of the right size, never the old picture first
- * and the new one after. It stays empty if the car can not be had.
+ * drawing is an empty space of the right size. When the model is late the
+ * space shows the plain stand-in of the race (src/render/standIn.ts), and the
+ * drawing takes its place if it comes. Without the car itself, whose sizes the
+ * stand-in needs, the space stays empty.
  */
 const YAW = 0.62, PITCH = 0.17;
 /** share of the full stroke for the lines of each rank */
@@ -32,8 +33,7 @@ const frame = (span: number, inside: string): string => {
 
 export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
   const p = c.params, off = bodyOffset(p.a, p.b);
-  const ws = c.shape.wheels ?? { rF: p.wheelRadius, rR: p.wheelRadius, wF: 0.24, wR: 0.24 };
-  const lines = drawCar(m, { zF: p.a - off, zR: -p.b - off, half: p.trackWidth / 2, ...ws, rears: c.shape.extraAxles }, YAW, PITCH);
+  const lines = drawCar(m, { zF: p.a - off, zR: -p.b - off, half: p.trackWidth / 2, ...c.size.wheels, rears: c.size.rears }, YAW, PITCH);
   const all = lines.flatMap((l) => l.points);
   const xs = all.map((q) => q[0]), ys = all.map((q) => q[1]);
   const mid = (Math.min(...xs) + Math.max(...xs)) / 2, low = Math.min(...ys);
@@ -46,21 +46,30 @@ export function lineModelSvg(c: CarEntry, m: LineModel, span: number): string {
   return frame(span, path(3) + path(2) + path(1));
 }
 
+/** the space of a drawing that is still to come: `inside` is what it shows meanwhile */
+const space = (id: string, inside: string): string => `<div data-line-car="${esc(id)}">${inside}</div>`;
+/** a drawing is waited for this long (ms) before its car is shown without it */
+const PATIENCE = 3000;
+
 /** the drawing of a car: ready, or a space that fills itself when its files arrive */
 export function carDrawing(id: string, span: number): string {
-  const car = loadedCar(id);
-  const make = (c: CarEntry, m: LineModel | null): string => {
-    if (!m) return carSideSvg(c.params, c.shape, span);
+  const finished = (c: CarEntry, m: LineModel): string => {
     const key = `${id} ${span}`;
     let svg = done.get(key);
     if (!svg) { svg = lineModelSvg(c, m, span); done.set(key, svg); }
     return svg;
   };
-  const m = lineModelOf(id);
-  if (car && (m || !hasLineModel(id))) return make(car, m);
-  void Promise.all([loadCar(id), loadLineModel(id)]).then(([c, got]) => {
-    const svg = make(c, got);
-    for (const el of document.querySelectorAll(`[data-line-car="${id}"]`)) el.outerHTML = svg;
+  const plain = (c: CarEntry): string => space(id, lineModelSvg(c, standIn(c.size), span));
+  const show = (svg: string): void => { for (const el of document.querySelectorAll(`[data-line-car="${id}"]`)) el.outerHTML = svg; };
+
+  const car = loadedCar(id), m = lineModelOf(id);
+  if (car && m) return finished(car, m);
+  const waiting = !lineModelMissed(id);
+  void Promise.all([loadCar(id), waiting ? lineModelWithin(id, PATIENCE) : loadLineModel(id)]).then(async ([c, got]) => {
+    if (got) { show(finished(c, got)); return; }
+    show(plain(c));
+    const late = await lineModelLater(id);
+    if (late) show(finished(c, late));
   }).catch(() => { /* the space stays empty; whoever needs the car says why */ });
-  return `<div data-line-car="${esc(id)}">${frame(span, '')}</div>`;
+  return car && !waiting ? plain(car) : space(id, frame(span, ''));
 }

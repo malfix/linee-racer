@@ -27,7 +27,7 @@ export function createHotkeys(deps: {
   const { state, aids, control, input, hud, chase, say, pause } = deps;
   const { audio, music } = deps.sound;
   const { stage } = deps;
-  const { car, driver, looks } = deps.world;
+  const { car, driver } = deps.world;
   const { aidAuto, tyreAt } = aids;
 
   let bloomOn = true;
@@ -38,7 +38,6 @@ export function createHotkeys(deps: {
     if (input.consume('KeyF')) { state.ghostVisible = !state.ghostVisible; say(`ghost ${state.ghostVisible ? 'on' : 'off'}`, 'key'); }
     if (input.consume('KeyN') && !state.championship) control.nextTrack(); // a championship round is on its own circuit
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
-    if (looks && input.consume('KeyV')) say(`modello: ${looks.next()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyB')) { bloomOn = !bloomOn; stage.setGlow(bloomOn); say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');

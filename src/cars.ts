@@ -1,8 +1,7 @@
 import type { CarParams } from './physics/car';
 import type { EngineSpec } from './engineSound';
-import type { CarShape } from './render/carShape';
 import { buildParams, type Category, type RealCarSpec } from './realCars/spec';
-import { realShape } from './realCars/shapes';
+import { carSize, type CarSize } from './realCars/size';
 import type { CarData } from './realCars/source';
 import { PHYSICS_ERA, physicsSuffix } from './physicsEra';
 
@@ -15,7 +14,8 @@ export interface CarEntry {
   /** what the engine is: the sound is derived from it (see engineSound.ts) */
   engine: EngineSpec;
   params: CarParams;
-  shape: CarShape;
+  /** published sizes, for whoever draws it (its drawing is a file of its own: src/render/lineModels.ts) */
+  size: CarSize;
   category: Category;
   /** published specs */
   real: RealCarSpec;
@@ -67,7 +67,7 @@ export function carEntry(data: CarData): CarEntry {
     layout: `${s.year} · ${s.engine.kind === 'elettrico' ? 'elettrica' : `motore ${s.engine.position}`} · ${drive}`,
     engine: engineFromSpec(s),
     params: buildParams(s),
-    shape: realShape(s, data.shape),
+    size: carSize(s),
     category: s.category,
     real: s,
     aids: s.aids,
