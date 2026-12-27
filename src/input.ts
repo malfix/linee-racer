@@ -98,10 +98,11 @@ export class Input {
   }
 
   /**
-   * Anti-windup for the keyboard steering ramp (and for the on-screen steering, which has its own). The steering assist clamps the
-   * ramp to the slip-angle window, a small share of the lock at speed: without
-   * this the ramp keeps running behind the clamp and must unwind before the
-   * wheels move (up to 180 ms of dead time on release, 100 ms on a reversal).
+   * Anti-windup for the keyboard steering ramp (and for the on-screen steering,
+   * which has its own). The steering assist clamps the ramp to the slip-angle
+   * window, a small share of the lock at speed: without this the ramp keeps
+   * running behind the clamp and must unwind before the wheels move (up to
+   * 180 ms of dead time on release, 100 ms on a reversal).
    * Call it every frame with the steer really sent to the car, after
    * `car.assistSteer`; it does nothing when a stick is steering.
    */

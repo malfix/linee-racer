@@ -42,14 +42,18 @@ export function travelOf(base: Travel, sense: SteerSense): Travel {
   return { hold: base.hold * k, useful: base.useful * k, full: base.full * k, dead: base.dead };
 }
 
-/** sensitivity at the centre, against a straight line to the end of `hold` */
+/**
+ * Sensitivity at the centre, against a straight line to the end of `hold`. It
+ * goes down when the bends take more than a share of the lock: at walking pace
+ * all of it is within the travel, and near the centre a few px must still be a
+ * little.
+ */
 const CENTRE = 0.7;
+const SOFTER_FROM = 0.1;
 /** slip angle the front tyres need over the rear ones at all the grip of a steady bend, as a share of the one of their peak (measured on five cars, 50-300 km/h) */
 const HOLD_SLIP = 0.28;
 /** the car is sliding from this share of the front tyres' peak slip between where its front goes and where it points, fully so at all of it */
 const SLIDE_FROM = 0.6;
-/** the finger may go this far past the last point that does something before the centre follows it (px) */
-const SLACK = 10;
 /** smoothing of the steps between one touch event and the next (s) */
 const SMOOTH = 0.01;
 /** the wheels turn no faster than this (full locks per second) */
@@ -104,7 +108,8 @@ export function steerAt(travel: number, t: Travel, r: Reach): number {
   const far = Math.abs(travel);
   const part = (from: number, to: number) => Math.max(0, Math.min(1, (far - from) / (to - from)));
   const x = part(t.dead, t.hold), turnIn = part(t.hold, t.useful), over = part(t.useful, t.full);
-  const grip = x * (CENTRE + (1 - CENTRE) * x);
+  const centre = CENTRE * Math.min(1, 1 + SOFTER_FROM - r.bend);
+  const grip = x * (centre + (1 - centre) * x);
   const steer = r.bend * grip + r.slip * (HOLD_SLIP * grip * grip + (1 - HOLD_SLIP) * turnIn * turnIn) + (1 - r.bend - r.slip) * over * over;
   return Math.sign(travel) * steer;
 }
@@ -128,10 +133,13 @@ export class TouchSteer {
   sense: SteerSense = 'media';
   /** the steering now, -1..1 of the lock, + = left */
   steer = 0;
-  /** drag of the thumb from where it landed (px, + = right), null when it is up */
+  /**
+   * Drag of the thumb from where it landed (px, + = right), null when it is up.
+   * Where it landed is straight ahead until it lifts, however far it goes: the
+   * eyes are on the road, and a centre that followed the finger would steer the
+   * other way under a thumb that comes back to where it started.
+   */
   private drag: number | null = null;
-  /** where straight ahead is, from where the thumb landed (px): it follows a finger gone too far */
-  private centre = 0;
   /** roll of the phone from its zero (degrees, + = left), null when it does not steer */
   private roll: number | null = null;
   private smoothRoll = 0;
@@ -140,16 +148,12 @@ export class TouchSteer {
   /** the tilt filter starts from the next roll it is given */
   private fresh = true;
   private reach = ALL;
-  /** the most the steering assist lets through on the side the thumb is on (1 = everything) */
-  private most = 1;
   /** what the car was really given last frame, for the ring */
   private applied = 0;
 
   /** a thumb has landed: where it is now is straight ahead */
   down(): void {
     this.drag = 0;
-    this.centre = 0;
-    this.most = 1;
   }
 
   move(drag: number): void {
@@ -177,44 +181,35 @@ export class TouchSteer {
   /** once per frame of driving: the steering to send to the car */
   frame(dt: number, car: SteeredCar | null): number {
     if (dt <= 0) return this.steer;
-    const side = this.roll !== null ? this.smoothRoll : this.drag !== null ? this.centre - this.drag : this.steer;
+    const side = this.roll !== null ? this.smoothRoll : this.drag !== null ? -this.drag : this.steer;
     this.reach = car ? reachOf(car, side) : ALL;
     const want = this.wanted(dt);
     const step = ((want ?? 0) - this.steer) * towards(dt, want === null ? RETURN : SMOOTH);
     this.steer += Math.max(-RATE * dt, Math.min(RATE * dt, step));
     if (!want && Math.abs(this.steer) < STRAIGHT) this.steer = 0;
-    this.most = 1; // no assist: everything goes through, unless `limit` says otherwise
     return (this.applied = this.steer);
   }
 
   /**
    * The steering really sent to the car, after its steering assist. What the
-   * assist holds back does not pile up behind it, in the smoothing or in the
-   * thumb: the way back answers at once.
+   * assist holds back does not pile up behind it in the smoothing: the way back
+   * starts from what the wheels really have.
    */
   limit(applied: number): void {
     this.applied = applied;
     const held = this.steer * applied >= 0 && Math.abs(applied) < Math.abs(this.steer) - 1e-6;
-    if (!held) return;
-    this.steer = applied;
-    this.most = Math.abs(applied);
+    if (held) this.steer = applied;
   }
 
-  /** where to draw, from where the thumb landed (px): straight ahead, and the travel that gives the steering the car really got */
-  get ring(): { centre: number; applied: number } {
-    return { centre: this.centre, applied: this.centre - travelFor(this.applied, travelOf(DRAG, this.sense), this.reach) };
+  /** where to draw the ring, from where the thumb landed (px): the travel that gives the steering the car really got */
+  get ring(): number {
+    return -travelFor(this.applied, travelOf(DRAG, this.sense), this.reach);
   }
 
   private wanted(dt: number): number | null {
     if (this.roll !== null) return steerAt(this.filtered(this.roll, dt), travelOf(TILT, this.sense), this.reach);
     if (this.drag === null) return null;
-    const t = travelOf(DRAG, this.sense);
-    // Past the last point that does something the centre comes along, so that turning back answers at once. That
-    // point is the end of the useful travel, or further when the car lets more through (a slide, or no assist)
-    const end = travelFor(Math.max(this.reach.bend + this.reach.slip, this.most), t, this.reach) + SLACK;
-    const off = this.drag - this.centre;
-    if (Math.abs(off) > end) this.centre = this.drag - Math.sign(off) * end;
-    return -steerAt(this.drag - this.centre, t, this.reach);
+    return -steerAt(this.drag, travelOf(DRAG, this.sense), this.reach);
   }
 
   /**

@@ -26,7 +26,7 @@ npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData/ (qu
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 npm run cars:lines  # ridisegna le auto con un modello a linee → src/data/carLines/ (docs/MODELLI.md)
 npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
-npm run touch:measure   # un pollice simulato sullo sterzo a schermo: corsia tenuta, sbandate riprese, giri
+npm run touch:measure   # un pollice simulato sullo sterzo a schermo: corsia tenuta, sbandate riprese, giri (oltre dieci minuti)
 ```
 
 Serve Node 24, la versione scritta in `.nvmrc` e usata anche dalla CI
@@ -196,7 +196,8 @@ Su telefono o tablet i comandi sono sullo schermo: sterzo a sinistra
 (trascinando, o inclinando il dispositivo), pedali a destra. La corsa segue la
 velocità dell'auto: a passo d'uomo il pollice ha tutto lo sterzo, in rettilineo
 solo quello che le gomme reggono, su circa un centimetro e mezzo. Un anello
-mostra lo sterzo che l'auto riceve davvero e una tacca dov'è il dritto; alzando
+mostra lo sterzo che l'auto riceve davvero e una tacca il dritto, sempre dove il
+pollice si è appoggiato; alzando
 il pollice le ruote si raddrizzano da sole; trascinando oltre, o in una sbandata,
 c'è lo sterzo per il controsterzo. **SENSIBILITÀ STERZO** (bassa, media, alta) è
 nel menu di pausa, con trascina / inclina e il lato dei pedali, e in *Guida e

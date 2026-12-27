@@ -27,7 +27,7 @@ npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a fe
 npm run cars:viewer # export the 3D car gallery → tools/car-viewer/
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
-npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps
+npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps (over ten minutes)
 ```
 
 Requirements: Node 24, the version in `.nvmrc` that CI uses too (`nvm use`);
@@ -198,8 +198,8 @@ On a phone or tablet the controls are on the screen: steer on the left (drag,
 or tilt the device), pedals on the right. The travel follows the speed of the
 car: at walking pace the whole lock is under the thumb, on a straight only what
 the tyres can hold, spread over about a centimetre and a half. A ring shows the
-steering the car is really given and a tick where straight ahead is; lift the
-thumb and the wheels straighten by themselves; dragging further on, or in a
+steering the car is really given and a tick straight ahead, always where the
+thumb landed; lift the thumb and the wheels straighten by themselves; dragging further on, or in a
 slide, there is lock for the countersteer. **STEERING SENSITIVITY** (low, medium,
 high) is in the pause menu, with drag / tilt and the side of the pedals, and in
 *Driving and aids*.

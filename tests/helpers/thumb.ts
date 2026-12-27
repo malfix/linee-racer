@@ -86,7 +86,7 @@ export function newThumb(sense: SteerSense = 'media'): Device {
       return t.frame(FRAME, car);
     },
     limit: (a) => t.limit(a),
-    handFor: (s, car) => t.ring.centre - travelFor(s, travelOf(DRAG, sense), reachOf(car, s)),
+    handFor: (s, car) => -travelFor(s, travelOf(DRAG, sense), reachOf(car, s)),
   };
 }
 export function newTilt(sense: SteerSense = 'media'): Device {

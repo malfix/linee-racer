@@ -278,12 +278,10 @@ export class TouchControls {
     this.releases.push(() => this.grab.cancel());
   }
 
-  /** the ring where the steering is, the tick where straight ahead is */
+  /** the ring where the steering is; the tick stays where the thumb landed, straight ahead */
   private drawRing(): void {
     if (!this.grab.active) return;
-    const { centre, applied } = this.steering.ring;
-    this.knob.style.transform = `translate(calc(-50% + ${applied.toFixed(1)}px), -50%)`;
-    this.zero.style.transform = `translate(calc(-50% + ${centre.toFixed(1)}px), -50%)`;
+    this.knob.style.transform = `translate(calc(-50% + ${this.steering.ring.toFixed(1)}px), -50%)`;
   }
 
   private onMotion = (e: DeviceMotionEvent): void => {

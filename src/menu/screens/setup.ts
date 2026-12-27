@@ -28,6 +28,7 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
   const { screen, items, setNav } = ctx;
   const { setupScreen, settingsMenu } = ctx.go;
   const s: Setup = sanitizeSetup(loadSetup());
+  let sense = loadSense();
   const aidName = (m: AidMode, serie: boolean) => (m === 'auto' ? 'AUTOMATICO' : m === 'serie' ? `DI SERIE (${serie ? 'ON' : 'OFF'})` : m.toUpperCase());
   type Row = { label: string; group: SetupGroup; value: () => string; step: (d: number) => void; help: string | (() => string) };
   const helpOf = (r: Row | undefined) => (typeof r?.help === 'function' ? r.help() : r?.help);
@@ -70,8 +71,8 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
       step: (d) => (s.stickExp = cycle([1.0, 1.4, 1.8, 2.2], s.stickExp, d)),
       help: 'Joypad: valori alti = centro meno sensibile per correzioni fini, a fondo sterza comunque tutto.' },
     // the on-screen steering, on a device that has a screen to touch (kept apart from the setup: the pause menu changes it too)
-    ...(matchMedia('(any-pointer: coarse)').matches || document.body.classList.contains('touch-mode') ? [{ label: 'SENSIBILITÀ STERZO', group: 'guida' as const, value: () => loadSense().toUpperCase(),
-      step: (d: number) => saveSense(nextSense(loadSense(), d)),
+    ...(matchMedia('(any-pointer: coarse)').matches || document.body.classList.contains('touch-mode') ? [{ label: 'SENSIBILITÀ STERZO', group: 'guida' as const, value: () => sense.toUpperCase(),
+      step: (d: number) => saveSense((sense = nextSense(sense, d))),
       help: 'Sullo schermo, trascinando o inclinando. Bassa: più corsa del pollice e più precisione. Alta: basta poco, ma si sbaglia di più. In ogni caso la corsa segue la velocità: da fermo a tutto sterzo, forte a quello che le gomme reggono.' }] : []),
     { label: 'CAMERA', group: 'grafica', value: () => CAMERA_PRESETS[s.camera].name.toUpperCase(),
       step: (d) => (s.camera = (s.camera + d + CAMERA_PRESETS.length) % CAMERA_PRESETS.length),

@@ -86,6 +86,14 @@ describe('from the travel to the steering', () => {
     expect(steerAt(0.9, TILT, reachOf(carAt(100)))).toBe(0);
   });
 
+  it('at walking pace, with the whole lock within the travel, the centre is softer still', () => {
+    for (const id of IDS) for (const kmh of [0, 10, 20]) {
+      const r = reachOf(carAt(kmh, id));
+      expect(steerAt(10, DRAG, r), `${id} at ${kmh}`).toBeLessThan(0.055);
+      expect(steerAt(40, DRAG, r), `${id} at ${kmh}`).toBeLessThan(0.36);
+    }
+  });
+
   it('SENSIBILITÀ STERZO scales the travel, and ALTA is still calmer than it used to be', () => {
     const at200 = (sense: SteerSense) => travelToGrip(paramsOf('ferrari-f40'), 200, newThumb(sense), 0.5);
     expect(at200('bassa')).toBeGreaterThan(at200('media'));
@@ -137,15 +145,38 @@ describe('the steering frame by frame', () => {
     }
   });
 
-  it('a finger gone far past the end answers at once when it turns back', () => {
-    for (const assist of [true, false]) {
+  it('where the thumb landed is straight ahead, however far it has been: it never steers the other way on its way back', () => {
+    for (const sense of ['bassa', 'media', 'alta'] as const) for (const kmh of [20, 120, 200]) for (const far of [90, 110, 150, 250]) {
+      const t = thumb(sense), car = carAt(kmh);
+      hold(t, car, far, 24, true);
+      for (let px = far; px > 0; px -= 15) expect(hold(t, car, px, 1, true)).toBeLessThan(0);
+      expect(Math.abs(hold(t, car, 0, 12, true)), `${sense}, ${far} px at ${kmh} km/h`).toBeLessThan(0.002);
+    }
+  });
+
+  it('an overshoot taken back leaves the car as straight as it did with the old steering', () => {
+    /** lateral acceleration to the left (g) after 0.4 s at `px` to the right and half a second back where the thumb landed */
+    const after = (make: () => Device, id: string, kmh: number, px: number) => {
+      const car = carAt(kmh, id), d = make();
+      while (car.gear < car.p.gears.length && car.wheelRpm() > car.p.shiftUpRpm) car.gear++;
+      for (let i = 0; i < 66; i++) {
+        const steer = car.assistSteer(d.frame(px * Math.max(0, Math.min(1, (i + 1) / 6, (35 - i) / 6)), car));
+        d.limit(steer);
+        for (let k = 0; k < 16; k++) car.step(FRAME / 16, { throttle: 0.3, brake: 0, steer, handbrake: 0 });
+      }
+      return (car.yawRate * car.vx) / 9.81;
+    };
+    for (const [id, kmh] of [['ferrari-f40', 120], ['ferrari-f40', 200], ['vw-golf-gti-mk1', 120]] as const) for (const sense of ['media', 'alta'] as const) for (const px of [110, 130, 150])
+      expect(after(() => newThumb(sense), id, kmh, px), `${id} at ${kmh}, ${sense}, ${px} px`).toBeLessThan(after(oldThumb, id, kmh, px) + 0.1);
+  });
+
+  it('nothing piles up behind the assist or past the end of the travel: back in the useful travel the steering is there at once', () => {
+    for (const assist of [true, false]) for (const px of [80, 50, 20]) {
       const t = thumb(), car = carAt(150);
-      const end = hold(t, car, 400, 30, assist);
-      expect(end).toBeLessThan(0);
-      let px = 400;
-      while (hold(t, car, px, 3, assist) < end * 0.97) px -= 2;
-      // what the assist holds is left behind within a few mm
-      expect(400 - px, `assist ${assist}`).toBeLessThanOrEqual(assist ? 28 : 16);
+      hold(t, car, 400, 30, assist);
+      const steady = hold(thumb(), car, px, 30, assist);
+      // (with no assist it comes back from the whole lock, at the speed of the hands)
+      expect(Math.abs(hold(t, car, px, assist ? 4 : 9, assist) - steady), `assist ${assist}, ${px} px`).toBeLessThan(0.1 * Math.abs(steady) + 0.005);
     }
   });
 
@@ -169,12 +200,12 @@ describe('the steering frame by frame', () => {
   it('the ring is under the thumb, and stays behind when the tyres have no more', () => {
     const t = thumb(), car = carAt(200);
     hold(t, car, 30, 30, true);
-    expect(t.ring.applied).toBeCloseTo(30, 0);
-    hold(t, car, 104, 30, true);
-    expect(t.ring.applied).toBeLessThan(97);
-    expect(t.ring.centre).toBe(0);
-    hold(t, car, 180, 30, true);
-    expect(t.ring.centre).toBeGreaterThan(60); // straight ahead has followed the finger
+    expect(t.ring).toBeCloseTo(30, 0);
+    for (const px of [104, 180]) {
+      hold(t, car, px, 30, true);
+      expect(t.ring).toBeGreaterThan(80);
+      expect(t.ring).toBeLessThan(97);
+    }
   });
 
   it('tilt: the noise of the sensor stays out, a turn of the phone goes through', () => {
