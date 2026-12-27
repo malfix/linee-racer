@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -191,6 +191,10 @@ sotto l'auto, è un `patch` a filo del paraurti.
 `lamborghini-murcielago.ts`: il modello non dice la versione, ma è la prima, la 6.2 del 2001: bocca con due griglie ai lati
 di un centro verniciato e due scarichi tondi (la LP 640 ne ha uno solo, largo). Le prese davanti alle ruote posteriori sporgono
 più della larghezza pubblicata: `shape` le stringe e `plugs` le chiude, con i bordi presi dalle fotografie.
+
+`pagani-huayra.ts`: è la coupé del 2011, con le alette abbassate; niente ala fissa né presa sul tetto, che sono della BC.
+Dietro i tre fanali di ogni lato un `patch` piano fa da pannello: posati sui loro tubi i cerchi si spezzavano. Le foglie
+degli specchietti sono allargate con `shape` fino ai 2,356 m pubblicati.
 
 ## A mano (`tools/carLines/build.ts`)
 
