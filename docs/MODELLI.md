@@ -151,7 +151,7 @@ scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme 
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
 
 `bugatti-chiron.ts`: è la prima serie del 2016, riconoscibile dallo scarico largo e piatto al centro, con l'ala abbassata. Il modello
-ha già le proporzioni vere (scarto sotto l'1%): si stringono solo gli archi anteriori (`shape`), si chiude la coda con `plugs` e
+ha già le proporzioni vere (scarto sotto l'1%): si stringono solo gli archi anteriori (`shape`), si chiude la coda con `patch` (un coperchio tra i due bordi dell’incavo) e
 si rifanno gli specchietti con `patch`.
 
 ## A mano (`tools/carLines/build.ts`)
