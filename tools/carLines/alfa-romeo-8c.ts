@@ -97,9 +97,8 @@ export const ALFA_8C: Recipe = {
     // door
     { kind: 'laid', view: 'side', through: [[0.533, 0.898], [0.585, 0.8], [0.593, 0.6], [0.593, 0.39], [0.565, 0.33], [0.49, 0.308], [0, 0.31], [-0.537, 0.312], [-0.687, 0.422], [-0.795, 0.572], [-0.925, 0.882], [-0.951, 1.07]], rank: 2, filled: true },
     { kind: 'laid', view: 'side', through: [[-0.68, 0.83], [-0.51, 0.83], [-0.515, 0.795], [-0.6, 0.785], [-0.68, 0.83]], rank: 3, filled: true },
-    // bonnet: the V that opens from the shield to the pillars, and the crest of the wings
+    // bonnet: the V that opens from the shield to the pillars
     { kind: 'laid', view: 'top', through: [[0.212, 2.1], [0.402, 1.593], [0.572, 0.913], [0.686, 0.5]], rank: 1, filled: true },
-    { kind: 'laid', view: 'top', through: [[0.575, 1.22], [0.6, 1.0], [0.665, 0.56]], rank: 2 },
     { kind: 'laid', view: 'top', through: [[0, 2.133], [0.2, 2.108], [0.4, 2.06], [0.59, 2.012]], rank: 2, filled: true },
     // nose: the shield, the two intakes that spread from it like a moustache, the slot under them
     { kind: 'laid', view: 'front', through: [[0, 0.606], [0.12, 0.602], [0.142, 0.588], [0.138, 0.56], [0.1, 0.42], [0.05, 0.295], [0.02, 0.24], [0, 0.232]], rank: 1, tone: 'chrome', filled: true },
@@ -113,7 +112,7 @@ export const ALFA_8C: Recipe = {
     // tail: the lip of the lid, that comes down round the lamps to the bumper; bumper, plate, dark panel, exhausts
     { kind: 'laid', view: 'rear', through: [[0, 1.012], [0.35, 1.005], [0.56, 0.985], [0.7, 0.945], [0.78, 0.88], [0.805, 0.78], [0.8, 0.668]], rank: 1, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.666], [0.4, 0.666], [0.7, 0.666], [0.8, 0.666], [0.85, 0.664]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.03, 0.662], [-1.85, 0.645], [-1.67, 0.62]], rank: 1, filled: true },
+    { kind: 'free', through: [[0.85, 0.664, -2.054], [0.866, 0.66, -1.994], [0.88, 0.66, -1.948], [0.902, 0.654, -1.85], [0.926, 0.628, -1.67]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.815], [0.2, 0.808], [0.28, 0.775], [0.34, 0.668]], rank: 2, filled: true },
     { kind: 'laid', view: 'rear', through: shut(round(TAIL[0], TAIL[1], TAIL[2], 16)), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.458], [0.5, 0.458], [0.72, 0.456], [0.79, 0.44], [0.82, 0.39], [0.81, 0.33]], rank: 1, filled: true },
