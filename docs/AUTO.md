@@ -134,6 +134,8 @@ su quella pista.
   provandola, misurò 10,0 s da 0 a 60 mph (97 km/h) e 206 km/h: la simulazione è vicina alla prova, non ai dati dichiarati.
 - **Nissan Skyline GT-R R32**: 264 km/h contro 251. La velocità dichiarata va con i 280 CV ufficiali; quella simulata ne ha circa 330, la
   potenza misurata al volano. Lo 0-100 è 5,1 s contro 5,4.
+- **Toyota MR2 Turbo SW20**: 246 km/h contro 229. I 229 km/h sono la prova di Car and Driver (142 mph, una sola fonte), non un dato della casa; la
+  simulazione usa il Cx più basso tra quelli pubblicati (0,31, contro 0,34).
 - **Fiat 500 F**: 103 km/h contro i 95 dichiarati: la Fiat scriveva «oltre 95» e Quattroruote ne misurò 98,5. In
   simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
 - **Citroën DS 19**: 159 km/h contro i 150 dichiarati (un'altra fonte dà 158). Nessuno 0-100 è stato pubblicato per
