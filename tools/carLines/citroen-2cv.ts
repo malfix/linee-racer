@@ -99,8 +99,9 @@ export const CITROEN_2CV: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[-0.856, 1.108], [-0.818, 1.232], [-0.728, 1.342], [-0.568, 1.432], [-0.428, 1.464], [-0.318, 1.472], [-0.272, 1.442], [-0.272, 1.092], [-0.298, 1.06], [-0.808, 1.06], [-0.848, 1.076]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: shut([[-1.308, 1.108], [-1.268, 1.222], [-1.168, 1.342], [-1.028, 1.432], [-0.908, 1.464], [-0.856, 1.448], [-0.848, 1.402], [-0.928, 1.232], [-0.972, 1.102], [-1.008, 1.072], [-1.228, 1.058], [-1.278, 1.068]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'rear', through: [[0, 1.448], [0.32, 1.448], [0.37, 1.412], [0.382, 1.372], [0.382, 1.262], [0.35, 1.222], [0.3, 1.208], [0, 1.208]], rank: 1, tone: 'glass' },
-    // the canvas: its edge along the roof
-    { kind: 'laid', view: 'top', through: [[0, 0.27], [0.44, 0.27], [0.458, 0.24], [0.458, -0.4], [0.458, -1.06]], rank: 1 },
+    // the canvas: its edge along the roof, and down beside the rear window to the boot lid
+    { kind: 'laid', view: 'top', through: [[0, 0.27], [0.44, 0.27], [0.458, 0.24], [0.458, -0.4], [0.458, -1.075]], rank: 1 },
+    { kind: 'laid', view: 'rear', through: [[0.458, 1.502], [0.456, 1.142]], rank: 1 },
     // doors: the great curve behind them, the pillar between, the pillar of the windscreen, belt
     { kind: 'laid', view: 'side', through: [[0.06, 1.52], [-0.248, 1.522], [-0.408, 1.504], [-0.568, 1.462], [-0.728, 1.362], [-0.848, 1.262], [-0.908, 1.162], [-0.932, 1.052], [-0.934, 0.972], [-0.914, 0.832], [-0.878, 0.672], [-0.838, 0.532], [-0.798, 0.432]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.228, 1.522], [-0.228, 0.42]], rank: 1 },
@@ -108,14 +109,14 @@ export const CITROEN_2CV: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.93, 1.008], [0.57, 1.008]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.798, 0.434], [0.626, 0.4]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.78, 0.38], [0.64, 0.336]], rank: 1 },
-    // the curve that parts the two colours
-    { kind: 'laid', view: 'side', through: [[-0.932, 0.98], [-0.878, 0.872], [-0.77, 0.752], [-0.642, 0.668], [-0.45, 0.592], [-0.228, 0.55], [0.05, 0.542], [0.33, 0.56], [0.626, 0.606]], rank: 1, tone: 'chrome' },
+    // the curve that parts the two colours, which goes on past the door up to the front wing
+    { kind: 'laid', view: 'side', through: [[-0.932, 0.98], [-0.878, 0.872], [-0.77, 0.752], [-0.642, 0.668], [-0.45, 0.592], [-0.228, 0.55], [0.05, 0.542], [0.33, 0.56], [0.626, 0.625], [0.78, 0.71], [0.9, 0.85]], rank: 1, tone: 'chrome' },
     // rear wing
     { kind: 'laid', view: 'side', through: [[-1.788, 0.512], [-1.708, 0.632], [-1.588, 0.782], [-1.448, 0.892], [-1.288, 0.966], [-1.108, 1.0], [-0.948, 1.006]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.76, 0.464], [-1.4, 0.442], [-1.1, 0.42], [-0.8, 0.398]], rank: 1 },
     // front wing: its lip and its crown
     { kind: 'trace', view: 'side', snap: 0.002, through: [[0.757, 0.365], [0.785, 0.41], [0.812, 0.455], [0.838, 0.502], [0.864, 0.55], [0.887, 0.593], [0.912, 0.632], [0.95, 0.676], [0.992, 0.712], [1.04, 0.738], [1.092, 0.752], [1.212, 0.76], [1.332, 0.742], [1.432, 0.672], [1.512, 0.572], [1.572, 0.472], [1.632, 0.402]], rank: 1, rim: true, round: true, tol: 0.003 },
-    { kind: 'laid', view: 'side', through: [[0.93, 0.708], [1.0, 0.77], [1.112, 0.832], [1.232, 0.856], [1.362, 0.848], [1.45, 0.814]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[0.93, 0.708], [1.0, 0.77], [1.112, 0.832], [1.232, 0.856], [1.362, 0.848], [1.5, 0.8]], rank: 1 },
     // bonnet: its edge, its ribs, the scuttle
     { kind: 'laid', view: 'top', through: [[0, 0.616], [0.54, 0.616], [0.488, 0.85], [0.452, 1.0], [0.384, 1.26], [0.294, 1.51]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0.325, 0.69], [0.288, 0.54], [0.25, 0.385]], rank: 1 },
