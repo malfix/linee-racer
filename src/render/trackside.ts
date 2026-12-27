@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { brakeBoards } from '../track/corners';
 import {
-  CHEVRON_HALF, FENCE_LAT, SPAN_HALF, TYRE_LAT, tracksidePlan,
+  CHEVRON_HALF, duneSection, FENCE_LAT, GANTRY_HALF, hangarCount, LANDMARK_BODY, MARSHAL_HALF, SPAN_HALF,
+  TYRE_DEPTH, TYRE_HEIGHT, TYRE_LAT, tracksideOf,
   type Landmark, type Run, type Site, type TracksidePlan,
 } from '../track/trackside';
 import { FILL } from './vector';
@@ -20,10 +21,14 @@ import type { HeightAt } from './terrain';
  *  - TRACKSIDE: the start gantry with its lights, the chevron boards round the
  *    outside of the corners, the landmark silhouettes (and their red beacons,
  *    which show through the night)
- *  - TRACKSIDE_DETAIL: catch fences, marshal posts, tyre walls, footbridges;
- *    the lowest quality step does not draw it (src/render/quality.ts)
+ *  - TRACKSIDE_DETAIL: on a street circuit, catch fences, marshal posts and
+ *    footbridges, all behind the barriers; the lowest quality step does not
+ *    draw it (src/render/quality.ts). On an open circuit the marshal posts, the
+ *    tyre walls and the footbridges stop a car: they are in TRACKSIDE, always drawn
  *
- * Nothing here has a body for the physics: the plan keeps it all off the road.
+ * The plan keeps it all off the road, and what has a body here stops a car:
+ * src/track/solids.ts reads the same plan and the same measures. The chevron
+ * boards do not (light panels on thin posts).
  */
 export const TRACKSIDE = 'trackside';
 export const TRACKSIDE_DETAIL = 'trackside-detail';
@@ -129,14 +134,18 @@ const frame = (x: number, y: number, z: number, ax: number, az: number, bx: numb
 
 /** height of the beam of the start gantry and of the deck of a footbridge above the road (m) */
 const BEAM = 6.3;
+/** bends tighter than this (1/m): round the wider ones a cable is straight from post to post */
+const CABLE_BEND = 1 / 18;
 /** inside height of the barriers (src/render/trackModel.ts) */
 const WALL = 1.0;
 
-export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksidePlan = tracksidePlan(track), conditions: Conditions = {}): THREE.Group {
+export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksidePlan = tracksideOf(track), conditions: Conditions = {}): THREE.Group {
   const S = track.samples;
   const n = S.length;
   const main = new Batch();
   const detail = new Batch();
+  /** what has a body: on an open circuit a car can reach it, and nothing solid may go unseen (at any quality step) */
+  const bodied = track.hasWalls ? detail : main;
   /** the strokes of the reflective signs, and the lamps that are lit */
   const signs = new Batch();
   const lamps = new Batch();
@@ -169,7 +178,7 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     const s = S[0];
     const lat = plan.gantry;
     const P = frame(s.x, s.y, s.z, s.nx, s.nz, s.tx, s.tz); // u across the road (left), w along it
-    const half = 0.32, top = BEAM + 1.2;
+    const half = GANTRY_HALF, top = BEAM + 1.2;
     for (const side of [1, -1]) leg(main, 0, side * lat, half, top, WHITE);
     for (const w of [-half, half]) {
       main.line(P(-lat, BEAM, w), P(lat, BEAM, w));
@@ -237,13 +246,23 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     for (let k = 0; k + 1 < pts.length; k++) {
       const a = pts[k].p, b = pts[k + 1].p;
       const c = k % 2 ? WHITE : RED;
-      detail.quad(a(0, -0.6), b(0, -0.6), b(0, 1.1), a(0, 1.1));
-      detail.line(a(0, 1.1), b(0, 1.1), c);
-      detail.line(a(0, 0.55), b(0, 0.55), c);
-      detail.line(a(0, 0), a(0, 1.1), c);
+      const H = TYRE_HEIGHT, D = TYRE_DEPTH;
+      bodied.quad(a(0, -0.6), b(0, -0.6), b(0, H), a(0, H));
+      bodied.quad(a(0, H), b(0, H), b(0, H, D), a(0, H, D));
+      bodied.quad(a(0, -0.6, D), b(0, -0.6, D), b(0, H, D), a(0, H, D));
+      bodied.line(a(0, H), b(0, H), c);
+      bodied.line(a(0, H, D), b(0, H, D), c);
+      bodied.line(a(0, H / 2), b(0, H / 2), c);
+      bodied.line(a(0, 0), a(0, H), c);
     }
-    const last = pts[pts.length - 1].p;
-    detail.line(last(0, 0), last(0, 1.1), WHITE);
+    // the ends are closed
+    for (const [end, c] of [[pts[0].p, RED], [pts[pts.length - 1].p, WHITE]] as const) {
+      bodied.quad(end(0, -0.6), end(0, -0.6, TYRE_DEPTH), end(0, TYRE_HEIGHT, TYRE_DEPTH), end(0, TYRE_HEIGHT));
+      // (the bank may slope from front to back: the far upright goes down to its own ground)
+      const [fx, fy, fz] = end(0, 0), [bx, , bz] = end(0, 0, TYRE_DEPTH);
+      const back = Math.min(TYRE_HEIGHT, land(bx, bz, fy) - fy);
+      bodied.path([[fx, fy, fz], end(0, TYRE_HEIGHT), end(0, TYRE_HEIGHT, TYRE_DEPTH), end(0, back, TYRE_DEPTH)], c);
+    }
   }
 
   // ---- catch fences on the barriers: posts leaning over the road, two cables ----
@@ -263,8 +282,10 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
         }
         if (k + 1 >= pts.length || gap || atBoard(pts[k + 1].i, run.side)) continue;
         const b = pts[k + 1].p;
-        detail.line(a(0, 3.3), b(0, 3.3), GREY);
-        detail.line(a(0, 2.45), b(0, 2.45), GREY);
+        // round a tight bend the cables follow the barrier: straight from post to post they would cut over the road
+        const mid = (pts[k].i + (run.step >> 1)) % n;
+        const via = Math.abs(S[mid].k) > CABLE_BEND ? [a, siteFrame({ i: mid, side: run.side, lat: track.wallOffset(mid) + FENCE_LAT }), b] : [a, b];
+        for (const v of [3.3, 2.45]) detail.path(via.map((p) => p(0, v)), GREY);
       }
     }
   }
@@ -273,24 +294,24 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
   for (const site of plan.marshals) {
     const s = S[site.i];
     const P = siteFrame(site);
-    const U = 1.0, W = 0.9, H = 2.3;
+    const [U, W] = MARSHAL_HALF, H = 2.3;
     const ring = (v: number, sink = false): V3[] => [[-U, -W], [U, -W], [U, W], [-U, W]].map(([u, w]): V3 => {
       const p = P(u, v, w);
       return sink ? [p[0], foot(p[0], p[2], p[1]), p[2]] : p;
     });
     // the floor is above the barrier on a street circuit, so the marshals see over it
     const floor = walled ? 0 : 0.3;
-    detail.box(ring(floor, true), ring(floor + H), WHITE);
+    bodied.box(ring(floor, true), ring(floor + H), WHITE);
     // the opening towards the road
-    detail.path([P(-0.7, floor + 1.1, -W - 0.04), P(0.7, floor + 1.1, -W - 0.04), P(0.7, floor + 2.0, -W - 0.04), P(-0.7, floor + 2.0, -W - 0.04)], GREY, true);
+    bodied.path([P(-0.7, floor + 1.1, -W - 0.04), P(0.7, floor + 1.1, -W - 0.04), P(0.7, floor + 2.0, -W - 0.04), P(-0.7, floor + 2.0, -W - 0.04)], GREY, true);
     // light panel on a pole at the corner the cars come to first, facing them
     const pole = P(-U, floor + H, -W), tip = P(-U, floor + H + 1.5, -W);
-    detail.line(pole, tip, GREY);
+    bodied.line(pole, tip, GREY);
     const L = frame(tip[0], tip[1], tip[2], s.nx, s.nz, s.tx, s.tz);
     const panel = [L(-0.4, -0.75, -0.05), L(0.4, -0.75, -0.05), L(0.4, 0.05, -0.05), L(-0.4, 0.05, -0.05)];
-    detail.quad(panel[0], panel[1], panel[2], panel[3]);
-    detail.path(panel.map((p): V3 => [p[0] - s.tx * 0.04, p[1], p[2] - s.tz * 0.04]), AMBER, true);
-    detail.line(L(-0.2, -0.35, -0.1), L(0.2, -0.35, -0.1), AMBER);
+    bodied.quad(panel[0], panel[1], panel[2], panel[3]);
+    bodied.path(panel.map((p): V3 => [p[0] - s.tx * 0.04, p[1], p[2] - s.tz * 0.04]), AMBER, true);
+    bodied.line(L(-0.2, -0.35, -0.1), L(0.2, -0.35, -0.1), AMBER);
   }
 
   // ---- footbridges over the long straights ----
@@ -299,22 +320,22 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     const lat = sp.lat;
     const P = frame(s.x, s.y, s.z, s.nx, s.nz, s.tx, s.tz); // u across the road, w along it
     const half = SPAN_HALF, rail = BEAM + 1.25, roof = BEAM + 2.9;
-    for (const side of [1, -1]) leg(detail, sp.i, side * lat, half, BEAM, WHITE);
+    for (const side of [1, -1]) leg(bodied, sp.i, side * lat, half, BEAM, WHITE);
     for (const w of [-half, half]) {
       // the side of the deck is solid: what is behind does not show through the walkway
-      detail.quad(P(-lat, BEAM, w), P(lat, BEAM, w), P(lat, rail, w), P(-lat, rail, w));
-      detail.line(P(-lat, BEAM, w), P(lat, BEAM, w));
-      detail.line(P(-lat, rail, w), P(lat, rail, w));
+      bodied.quad(P(-lat, BEAM, w), P(lat, BEAM, w), P(lat, rail, w), P(-lat, rail, w));
+      bodied.line(P(-lat, BEAM, w), P(lat, BEAM, w));
+      bodied.line(P(-lat, rail, w), P(lat, rail, w));
     }
-    detail.quad(P(-lat, BEAM, -half), P(lat, BEAM, -half), P(lat, BEAM, half), P(-lat, BEAM, half));
+    bodied.quad(P(-lat, BEAM, -half), P(lat, BEAM, -half), P(lat, BEAM, half), P(-lat, BEAM, half));
     const bays = Math.max(4, Math.round((2 * lat) / 3.2));
     for (let k = 0; k <= bays; k++) {
       const u = -lat + (2 * lat * k) / bays;
-      for (const w of [-half, half]) detail.line(P(u, BEAM, w), P(u, k % 2 ? rail : roof, w), k % 2 ? WHITE : GREY);
-      if (k % 2 === 0) detail.line(P(u, roof, -half), P(u, roof, half), GREY);
+      for (const w of [-half, half]) bodied.line(P(u, BEAM, w), P(u, k % 2 ? rail : roof, w), k % 2 ? WHITE : GREY);
+      if (k % 2 === 0) bodied.line(P(u, roof, -half), P(u, roof, half), GREY);
     }
-    detail.line(P(-lat, roof, -half), P(lat, roof, -half), GREY);
-    detail.line(P(-lat, roof, half), P(lat, roof, half), GREY);
+    bodied.line(P(-lat, roof, -half), P(lat, roof, -half), GREY);
+    bodied.line(P(-lat, roof, half), P(lat, roof, half), GREY);
   }
 
   const g = new THREE.Group();
@@ -381,8 +402,9 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     case 'tower': {
       // a control tower: a shaft, a cab that flares out, a mast
       const h = 38 + vary * 14;
-      b.box(rectG(3, 3), rect(3, 3, h), PALE);
-      for (let v = 10; v < h - 2; v += 10) b.path(rect(3, 3, v), PALE, true);
+      const shaft = LANDMARK_BODY.tower;
+      b.box(rectG(shaft, shaft), rect(shaft, shaft, h), PALE);
+      for (let v = 10; v < h - 2; v += 10) b.path(rect(shaft, shaft, v), PALE, true);
       b.box(rect(4, 4, h), rect(6.5, 6.5, h + 5), PALE);
       b.box(rect(6.5, 6.5, h + 5), rect(6, 6, h + 8), PALE);
       b.line(P(0, h + 8), P(0, h + 17), PALE);
@@ -392,7 +414,8 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     case 'hotel': {
       // a slab block on a low podium, a line every other floor
       const h = 44 + vary * 30, hu = 20, hw = 7;
-      b.box(rectG(27, 11), rect(27, 11, 6), PALE);
+      const [pu, pw] = LANDMARK_BODY.hotel;
+      b.box(rectG(pu, pw), rect(pu, pw, 6), PALE);
       b.box(rect(hu, hw, 6), rect(hu, hw, h), PALE);
       for (let v = 12; v < h - 3; v += 6) {
         b.line(P(-hu, v, hw), P(hu, v, hw), GREY);
@@ -405,9 +428,10 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     }
     case 'hangar': {
       // arched hangars side by side, doors towards the road
-      const count = vary > 0.5 ? 3 : 2, half = 10, depth = 13, rise = 11;
+      const { half, depth, pitch } = LANDMARK_BODY.hangar;
+      const count = hangarCount(vary), rise = 11;
       for (let k = 0; k < count; k++) {
-        const cu = (k - (count - 1) / 2) * (2 * half + 1);
+        const cu = (k - (count - 1) / 2) * pitch;
         const arch = (w: number): V3[] => {
           const pts: V3[] = [];
           for (let a = 0; a <= 8; a++) {
@@ -435,7 +459,7 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     }
     case 'dome': {
       // a dome of bars on a low drum
-      const r = 22, drum = 4, M = 12, K = 4;
+      const r = LANDMARK_BODY.dome, drum = 4, M = 12, K = 4;
       const pt = (m: number, k: number): V3 => {
         const a = (m / M) * Math.PI * 2, e = (Math.max(0, k) / K) * (Math.PI / 2);
         const u = Math.cos(a) * Math.cos(e) * r, w = Math.sin(a) * Math.cos(e) * r;
@@ -468,18 +492,20 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
           b.line(c, [c[0], c[1] - 1.8, c[2]], PALE);
         }
       }
-      for (const w of [-2.5, 2.5]) {
-        b.line(G(-13, w), P(0, hub, w), PALE);
-        b.line(G(13, w), P(0, hub, w), PALE);
+      const [fu, fw] = LANDMARK_BODY.wheel;
+      for (const w of [-fw, fw]) {
+        b.line(G(-fu, w), P(0, hub, w), PALE);
+        b.line(G(fu, w), P(0, hub, w), PALE);
       }
-      b.line(P(0, hub, -2.5), P(0, hub, 2.5), PALE);
+      b.line(P(0, hub, -fw), P(0, hub, fw), PALE);
       beacon(beacons, P(0, hub + r));
       break;
     }
     case 'cranes': {
       // harbour cranes in a row: a portal, a jib out over the quay, stays from the apex
-      for (const cu of [-19, 0, 19]) {
-        const top = 22 + ((cu + 19) % 7), hu = 5, hw = 4;
+      const { at: portals, half: hu, depth: hw } = LANDMARK_BODY.cranes;
+      for (const cu of portals) {
+        const top = 22 + ((cu + 19) % 7);
         const base = rectG(hu, hw, cu), up = rect(hu, hw, top, cu);
         for (let k = 0; k < 4; k++) {
           b.line(base[k], up[k], PALE);
@@ -501,7 +527,7 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
       // a lattice mast held by guy wires
       const h = 70 + vary * 20;
       const corner = (k: number, v: number): V3 => {
-        const a = (k / 3) * Math.PI * 2, rr = 2.6 - (2.0 * v) / h;
+        const a = (k / 3) * Math.PI * 2, rr = LANDMARK_BODY.mast - (2.0 * v) / h;
         return v === 0 ? G(Math.cos(a) * rr, Math.sin(a) * rr) : P(Math.cos(a) * rr, v, Math.sin(a) * rr);
       };
       for (let k = 0; k < 3; k++) {
@@ -519,10 +545,11 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     }
     case 'turbines': {
       // wind turbines: a tapering tower, three blades
-      [-34, 0, 34].forEach((cu, t) => {
-        const cw = (t - 1) * 9, h = 58 + t * 4, r = 25;
-        b.line(G(cu - 1.3, cw), P(cu - 0.6, h, cw), PALE);
-        b.line(G(cu + 1.3, cw), P(cu + 0.6, h, cw), PALE);
+      const { at: towers, half: foot } = LANDMARK_BODY.turbines;
+      towers.forEach(([cu, cw], t) => {
+        const h = 58 + t * 4, r = 25;
+        b.line(G(cu - foot, cw), P(cu - 0.6, h, cw), PALE);
+        b.line(G(cu + foot, cw), P(cu + 0.6, h, cw), PALE);
         b.line(P(cu, h, cw - 2), P(cu, h, cw + 3), PALE);
         for (let k = 0; k < 3; k++) {
           const a = vary * 2 + t * 0.7 + (k / 3) * Math.PI * 2;
@@ -537,18 +564,17 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
     }
     case 'dunes': {
       // sand dunes: crests with a slip face, drawn in sand
-      const spots: [number, number, number, number][] = [[-16, -14, 30, 9], [8, 4, 34, 12 + vary * 4], [20, 20, 22, 7]];
-      for (const [cu, cw, half, h] of spots) {
+      LANDMARK_BODY.dunes.forEach(([cu, cw, half, low], m) => {
+        const h = m === 1 ? low + vary * 4 : low;
         const N = 10;
         const crest: V3[] = [], front: V3[] = [], back: V3[] = [];
         for (let k = 0; k <= N; k++) {
           const t = k / N, u = cu + (t * 2 - 1) * half;
-          const bell = Math.sin(t * Math.PI) ** 1.5;
-          const bend = Math.sin(t * Math.PI) * 6; // the crest is a crescent
-          const g = G(u, cw + bend);
+          const { bell, crest: ridge, front: near, back: far } = duneSection(t);
+          const g = G(u, cw + ridge);
           crest.push([g[0], g[1] + bell * h, g[2]]);
-          front.push(G(u, cw + bend + 4 + bell * 6));
-          back.push(G(u, cw + bend - 6 - bell * 16));
+          front.push(G(u, cw + near));
+          back.push(G(u, cw + far));
         }
         b.path(crest, SAND);
         for (let k = 0; k < N; k++) {
@@ -557,7 +583,7 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
           if (k > 0 && k % 2 === 0) b.line(crest[k], front[k], SAND);
         }
         b.path(back, SAND);
-      }
+      });
       break;
     }
   }

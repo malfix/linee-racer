@@ -16,7 +16,7 @@ describe('generated circuit scenery', () => {
     for (const c of CIRCUITS) {
       const track = new Track(c.data);
       const t0 = performance.now();
-      const g = buildCircuitScenery(track, bounds(track));
+      const g = buildCircuitScenery(track);
       const ms = performance.now() - t0;
       let solids = 0, lineVerts = 0, stands = 0;
       g.traverse((o) => {
@@ -47,7 +47,7 @@ describe('generated circuit scenery', () => {
       const track = new Track(c.data);
       const b = bounds(track);
       const { heightAt } = buildTerrain(track, b);
-      const g = buildCircuitScenery(track, b, heightAt);
+      const g = buildCircuitScenery(track, heightAt);
       let uprights = 0, trunks = 0, worstUp = 0, worstTrunk = 0;
       for (const o of g.children) {
         if (!(o instanceof THREE.LineSegments)) continue;
@@ -76,8 +76,8 @@ describe('generated circuit scenery', () => {
     const track = new Track(c.data);
     const b = bounds(track);
     const { heightAt } = buildTerrain(track, b);
-    const plain = buildCircuitScenery(track, b);
-    const planted = buildCircuitScenery(track, b, heightAt);
+    const plain = buildCircuitScenery(track);
+    const planted = buildCircuitScenery(track, heightAt);
     const stands = (g: THREE.Group) => g.children.filter((o) => o instanceof THREE.Group);
     expect(stands(planted).length).toBeGreaterThan(0);
     expect(stands(planted).map((o) => o.position.toArray())).toEqual(stands(plain).map((o) => o.position.toArray()));

@@ -7,7 +7,7 @@ import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
 import * as THREE from 'three';
 import { AboveView } from '../render/aboveView';
-import { buildTrackModelSteps } from '../render/trackModel';
+import { buildTrackModelSteps, TwinView } from '../render/trackModel';
 import type { StepsResult } from '../util/steps';
 import { TyreMarks } from '../render/tyreMarks';
 import { TyreTraces } from '../render/tyreTraces';
@@ -116,7 +116,9 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   stage.watchQuality((q) => { aboveView.under(() => atmosphere.setQuality(q)); marks.setShare(q.marks); });
   /** every car model drawn this frame: their silhouettes follow the camera */
   const models: CarModel[] = [carModel];
+  const twins = new TwinView(track, model);
   const refreshModels = () => {
+    twins.at(carModel.root.position.x, carModel.root.position.z);
     for (const m of models) if (m.root.visible) m.refresh(camera.position, aboveView.detail);
     sky?.position.copy(camera.position);
   };

@@ -357,6 +357,16 @@ panoramica, hangar, dune, pale eoliche, gru del porto...), così che un circuito
 non somigli all'altro. Niente di tutto questo sta dove passa un'auto, e la
 qualità più bassa ne disegna meno.
 
+Quello che sembra solido è solido. Tribune, box, barriere di gomme, postazioni dei
+commissari, gambe del portale e delle passerelle, pali dei riflettori, tronchi e
+sagome di riferimento fermano l'auto, tua e dei rivali: `src/track/scenery.ts` e
+`src/track/trackside.ts` dicono dove stanno le cose, e il disegno e l'urto
+(`src/track/solids.ts`) leggono gli stessi dati. Le gomme cedono per mezzo metro e
+trattengono l'auto; il cemento no. Le cose leggere non fermano nessuno: paletti,
+cartelli di frenata, cartelli a frecce. Tutto sta a distanza da ogni tratto del
+giro, e `tests/solids.test.ts` lo misura sul disegno finito di tutti i circuiti e
+di alcune piste disegnate.
+
 | GP | Pista | Lunghezza | Dislivello | Larghezza | Note |
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | muri; due tratti ricuciti lungo le strade del parco |

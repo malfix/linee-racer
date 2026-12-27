@@ -10,6 +10,9 @@ import type { TouchControls } from '../touch';
 import type { RaceState } from './state';
 import type { World } from './world';
 
+/** how much of a hit is heard and felt when it lands on tyres or sand */
+const SOFT_KNOCK = 0.5;
+
 /**
  * What the session sounds and feels like: the car's engine, the music of the
  * track, the opponents' engines and the vibration of the controller.
@@ -52,11 +55,13 @@ export function createSound(deps: { world: World; state: RaceState; touch: Touch
     const simTime = state.simTime;
     const hitNow = sim.hits !== soundHits;
     soundHits = sim.hits;
+    // tyres stop the car over half a metre, not at once: a duller knock
+    const knock = hitNow ? sim.lastImpact * (sim.softHit ? SOFT_KNOCK : 1) : 0;
     const worstSlip = Math.max(...car.wheels.map((w) => (w.Fz > 0 ? w.slip : 0)));
     // the engine sounds as loaded as it is (traction control, limiter, reverse), not as the pedal is
     audio.update({
       rpm: car.rpm, throttle: car.engineLoad, gear: car.gear, shifting: car.shifting, speed: car.speed,
-      slip: worstSlip, impact: hitNow ? sim.lastImpact : 0, kerb: Math.min(1, sim.onKerb * 2),
+      slip: worstSlip, impact: knock, kerb: Math.min(1, sim.onKerb * 2),
     });
     if (rivalSounds.length) {
       [earAt.vx, earAt.vz] = car.velocityWorld();
@@ -69,7 +74,7 @@ export function createSound(deps: { world: World; state: RaceState; touch: Touch
       });
       audio.updateRivals(earAt, rivalSounds);
     }
-    if (hitNow) rumble.hit(sim.lastImpact);
+    if (hitNow) rumble.hit(knock);
     if (field && field.playerHit > 0.3) { rumble.hit(field.playerHit * 2); audio.knock(field.playerHit); }
     if (field) field.playerHit = 0;
     // the knock of a gear change under load

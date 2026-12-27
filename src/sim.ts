@@ -1,5 +1,6 @@
 import type { Car, CarInput } from './physics/car';
 import { APPROACH, type Bridge, type BridgePost, CAR_HEIGHT, DECK_DEPTH } from './track/bridges';
+import { SOLID_CLEAR, type Solids, solidsOf } from './track/solids';
 import type { Track } from './track/track';
 
 /** body past the axles, front and rear, and past the wheel centres at the sides (m) */
@@ -13,10 +14,24 @@ const ON_DECK = 0.6;
 /** barrier contacts: restitution, and scrub friction along the barrier */
 const RESTITUTION = 0.25;
 const SCRUB = 0.45;
+/**
+ * Tyre walls (and banks of sand) give way first. Each point of the body that
+ * presses on them meets a force that grows with the depth, for CRUSH metres of
+ * the 1.2 m of the wall; past that the stack is squeezed solid and stops it
+ * like a barrier. Two corners of a nose at 400 kN/m each: a car of a tonne is
+ * stopped from about 45 km/h within the give, at 25 g on average, the
+ * range measured for bolted tyre barriers; the rubber gives back little of
+ * the energy (it leaves at a fifth of the speed) and grips more than steel.
+ */
+const CRUSH = 0.45;
+const CRUSH_RATE = 400_000;
+const GIVE_BACK = 0.04;
+const TYRE_SCRUB = 0.7;
 
 /**
  * Car + track: ground and surface under each wheel (asphalt / kerb / grass), collisions
- * with the barriers of a street circuit and with the bridges (parapets, piers).
+ * with the barriers of a street circuit, with the bridges (parapets, piers) and with
+ * what stands beside an open circuit (src/track/solids.ts).
  * Shared by the game loop and the tests.
  */
 export class Sim {
@@ -34,6 +49,10 @@ export class Sim {
   /** the contacts of the step being worked out: any at all, and the hardest (m/s into the barrier) */
   private any = false;
   private hit = 0;
+  /** what stands beside an open circuit, once the car has come near it */
+  private solids: Solids | null = null;
+  /** the last contact was with something that gives way (tyres, sand): no sparks, a duller knock */
+  softHit = false;
   trackIndex = -1;
   onGrass = false;
   /** speed into the wall of the last contact, its peak while the contact lasts (m/s), for HUD/effects */
@@ -117,11 +136,16 @@ export class Sim {
       const [FL, FR, RL, RR] = car.wheels;
       this.level = (FL.ground + FR.ground + RL.ground + RR.ground) / 4;
     }
-    if (car.finite && (this.track.hasWalls || this.bridges.length > 0)) {
+    // (on the road of an open circuit there is nothing to run into: one distance says so)
+    const beside = !this.track.hasWalls && this.offRoad();
+    if ((beside || this.touching || this.track.hasWalls || this.bridges.length > 0) && car.finite) {
       this.any = false;
       this.hit = 0;
       if (this.track.hasWalls) this.collideWalls();
-      else this.collideBridges();
+      else {
+        if (this.bridges.length > 0) this.collideBridges();
+        if (beside) this.collideSolids(dt);
+      }
       if (this.hit > 0) {
         this.lastImpact = this.touching ? Math.max(this.lastImpact, this.hit) : this.hit;
         if (!this.touching && this.hit > 3 && this.sinceTouch > 0.5) this.hits++;
@@ -231,6 +255,7 @@ export class Sim {
     const e = RESTITUTION, mu = SCRUB;
     const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
     this.any = true;
+    this.softHit = false;
     // speed of the contact point along n per unit of yaw rate
     const c = f * (ch * nx - sh * nz) - l * (sh * nx + ch * nz);
     const mEff = 1 / (1 / m + (c * c) / Iz);
@@ -340,18 +365,110 @@ export class Sim {
     }
   }
 
+  /**
+   * False when the car is on the road, or so near it that nothing solid can be
+   * within its reach: no solid stands closer than SOLID_CLEAR to any road.
+   * (A sample near enough proves it, whichever part of the lap it is on.)
+   */
+  private offRoad(): boolean {
+    const car = this.car, i = this.groundHint[0];
+    if (i < 0) return true;
+    const s = this.track.samples[i], p = car.p;
+    const room = s.hw + SOLID_CLEAR - Math.hypot(Math.max(p.a, p.b) + BODY_OVERHANG, p.trackWidth / 2 + BODY_SIDE);
+    return (car.x - s.x) ** 2 + (car.z - s.z) ** 2 > room * room;
+  }
+
+  /**
+   * What stands beside an open circuit: segments with a radius (see
+   * src/track/solids.ts). The six points of the body against each of them, as
+   * against the barriers of a street circuit, and its round ends against the
+   * whole box: an end can meet the middle of a side.
+   */
+  private collideSolids(dt: number): void {
+    const car = this.car, p = car.p;
+    const so = (this.solids ??= solidsOf(this.track));
+    const cell = so.cellAt(car.x, car.z);
+    if (cell < 0) return;
+    const front = p.a + BODY_OVERHANG, rear = -(p.b + BODY_OVERHANG);
+    const hw = p.trackWidth / 2 + BODY_SIDE;
+    const reach = Math.hypot(Math.max(front, -rear), hw);
+    const { items, x0, z0, x1, z1, r } = so;
+    for (let m = so.start[cell], end = so.start[cell + 1]; m < end; m++) {
+      const s = items[m];
+      const ax = x0[s], az = z0[s], dx = x1[s] - ax, dz = z1[s] - az, len2 = dx * dx + dz * dz, rad = r[s];
+      let t = len2 > 0 ? Math.max(0, Math.min(1, ((car.x - ax) * dx + (car.z - az) * dz) / len2)) : 0;
+      if ((ax + dx * t - car.x) ** 2 + (az + dz * t - car.z) ** 2 > (rad + reach) ** 2) continue;
+      // a car in the air passes over what is low
+      if (car.bodyY > so.top[s]) continue;
+      const soft = so.soft[s] === 1;
+      for (let k = 0; len2 > 0 && k < 6; k++) {
+        const f = k < 2 ? front : k < 4 ? rear : 0;
+        const l = k % 2 === 0 ? hw : -hw;
+        const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
+        const px = car.x + sh * f + ch * l, pz = car.z + ch * f - sh * l;
+        t = ((px - ax) * dx + (pz - az) * dz) / len2;
+        // (past an end it is the round end that counts)
+        if (t < 0 || t > 1) continue;
+        const nx = ax + dx * t - px, nz = az + dz * t - pz, d = Math.hypot(nx, nz);
+        if (d >= rad || d < 1e-9) continue;
+        if (soft) this.press(f, l, px, pz, nx / d, nz / d, rad - d, dt);
+        else this.touch(f, l, px, pz, nx / d, nz / d, rad - d);
+      }
+      const round = so.round[s];
+      if (round & 1) this.collideRound(ax, az, rad, front, rear, hw, soft ? dt : 0);
+      if (round & 2 && len2 > 0) this.collideRound(x1[s], z1[s], rad, front, rear, hw, soft ? dt : 0);
+    }
+  }
+
+  /**
+   * One point of the body `over` metres into something that gives way: a force
+   * that grows with the depth, for the length of this step, and its friction;
+   * past CRUSH it is the contact of a barrier.
+   */
+  private press(f: number, l: number, px: number, pz: number, nx: number, nz: number, over: number, dt: number): void {
+    const car = this.car, m = car.p.mass, Iz = car.p.Iz;
+    const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
+    const c = f * (ch * nx - sh * nz) - l * (sh * nx + ch * nz);
+    let [vx, vz] = car.velocityWorld();
+    let w = car.yawRate;
+    const vn = vx * nx + vz * nz + w * c;
+    this.any = true;
+    if (vn > this.hit) {
+      this.hit = vn;
+      this.impactPoint = { x: px, y: car.bodyY + 0.4, z: pz, nx, nz };
+    }
+    const J = CRUSH_RATE * Math.min(over, CRUSH) * (vn > 0 ? 1 : GIVE_BACK) * dt;
+    vx -= (J / m) * nx; vz -= (J / m) * nz;
+    w -= (J * c) / Iz;
+    const tx = -nz, tz = nx;
+    const ct = f * (ch * tx - sh * tz) - l * (sh * tx + ch * tz);
+    const vt = vx * tx + vz * tz + w * ct;
+    const Jt = Math.sign(vt) * Math.min(Math.abs(vt) / (1 / m + (ct * ct) / Iz), TYRE_SCRUB * J);
+    vx -= (Jt / m) * tx; vz -= (Jt / m) * tz;
+    w -= (Jt * ct) / Iz;
+    car.setVelocityWorld(vx, vz);
+    car.yawRate = w;
+    if (over > CRUSH) this.touch(f, l, px, pz, nx, nz, over - CRUSH);
+    this.softHit = true;
+  }
+
   /** the body (a box) against something round standing on the ground: the contact of collideWalls at the nearest point of the box */
   private collidePost(post: BridgePost, front: number, rear: number, hw: number): void {
+    this.collideRound(post.x, post.z, post.r, front, rear, hw, 0);
+  }
+
+  /** the same, given as numbers; `softDt` > 0: it gives way (see press), for a step this long */
+  private collideRound(x: number, z: number, r: number, front: number, rear: number, hw: number, softDt: number): void {
     const car = this.car;
     const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
-    const dx = post.x - car.x, dz = post.z - car.z;
+    const dx = x - car.x, dz = z - car.z;
     // the post in the car: forward, left
     const cf = dx * sh + dz * ch, cl = dx * ch - dz * sh;
     let f = Math.max(rear, Math.min(front, cf)), l = Math.max(-hw, Math.min(hw, cl));
     let uf = cf - f, ul = cl - l;
     const d = Math.hypot(uf, ul);
-    if (d >= post.r) return;
-    let over = post.r - d;
+    if (d >= r) return;
+    let over = r - d;
     if (d > 1e-6) {
       uf /= d; ul /= d;
     } else {
@@ -361,9 +478,11 @@ export class Sim {
       ];
       let best = faces[0];
       for (const face of faces) if (face[0] < best[0]) best = face;
-      over = post.r + best[0];
+      over = r + best[0];
       [, uf, ul, f, l] = best;
     }
-    this.touch(f, l, car.x + sh * f + ch * l, car.z + ch * f - sh * l, sh * uf + ch * ul, ch * uf - sh * ul, over);
+    const px = car.x + sh * f + ch * l, pz = car.z + ch * f - sh * l, nx = sh * uf + ch * ul, nz = ch * uf - sh * ul;
+    if (softDt > 0) this.press(f, l, px, pz, nx, nz, over, softDt);
+    else this.touch(f, l, px, pz, nx, nz, over);
   }
 }

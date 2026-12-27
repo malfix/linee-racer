@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { brakeBoards } from '../track/corners';
+import { roadGap } from '../track/trackside';
 import { FILL, segments } from './vector';
 import { SIGN_GAIN } from './lightRules';
 
@@ -41,8 +42,11 @@ export function buildBrakeBoards(track: Track): THREE.Group {
   for (const b of brakeBoards(track)) {
     const i = track.indexAtS(b.s);
     const s = S[i];
-    const lat = b.side * ((track.hasWalls ? track.wallOffset(i) + 0.4 : track.halfWidth(i) + 3) + W / 2);
+    const near = track.hasWalls ? 1 : 3;
+    const lat = b.side * (track.halfWidth(i) + near + W / 2);
     const cx = s.x + s.nx * lat, cz = s.z + s.nz * lat;
+    // no board where it would stand on another stretch of the lap, or on its verge
+    if ([-1, 0, 1].some((u) => roadGap(track, cx + (s.nx * u * W) / 2, cz + (s.nz * u * W) / 2) < near - 0.1)) continue;
     // the driver looks along +t: their right is −n
     const rx = -s.nx, rz = -s.nz;
     const fx = -s.tx * 0.04, fz = -s.tz * 0.04; // a hair towards the viewer, for the strokes
