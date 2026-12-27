@@ -44,7 +44,7 @@ export const CHARGER_RT: Recipe = {
     { as: 'pane', corners: [[0, 0.77, 2.33], [0.8, 0.77, 2.33], [0.8, 0.55, 2.33], [0, 0.55, 2.33]] },
     { as: 'pane', corners: [[0, 0.56, 2.33], [0.62, 0.56, 2.33], [0.62, 0.4, 2.28], [0, 0.4, 2.28]] },
     // the walls behind the wheels: the arches are longer than the tool closes by itself
-    ...[1.475, -1.505].map((z) => ({ as: 'pane', corners: [[0.6, 0.34, z - 0.47], [0.6, 0.72, z - 0.47], [0.6, 0.72, z + 0.47], [0.6, 0.34, z + 0.47]] as V3[] }))],
+    ...[1.475, -1.505].map((z) => ({ as: 'pane', corners: [[0.6, 0.34, z - 0.42], [0.6, 0.72, z - 0.42], [0.6, 0.72, z + 0.42], [0.6, 0.34, z + 0.42]] as V3[] }))],
   bodyTriangles: 350,
   tidy: 0.003,
   // the grille, the recess of the tail lamps and the hollows of the bonnet and of the door are closed: their edges are lines
@@ -59,8 +59,10 @@ export const CHARGER_RT: Recipe = {
     // the rear window, sunk between the two pillars that run down to the tail
     { kind: 'laid', view: 'top', through: [[0, -1.219], [0.357, -1.24], [0.481, -1.28], [0.545, -1.354], [0.552, -1.572], [0, -1.578]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'top', through: [[0.557, -1.36], [0.566, -1.6], [0.62, -2.0], [0.668, -2.313], [0.776, -1.458], [0.8, -1.137]], rank: 1 },
-    // arches and sill, one line from bumper to bumper
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.89, 0.37], [1.879, 0.455], [1.842, 0.558], [1.717, 0.647], [1.5, 0.666], [1.344, 0.658], [1.24, 0.61], [1.168, 0.548], [1.101, 0.444], [1.056, SILL], [0.5, SILL], [-0.5, SILL], [-1.078, SILL], [-1.099, 0.465], [-1.12, 0.548], [-1.149, 0.598], [-1.197, 0.647], [-1.259, 0.676], [-1.373, 0.687], [-1.58, 0.683], [-1.68, 0.67], [-1.75, 0.635], [-1.817, 0.583], [-1.881, 0.496], [-1.925, 0.41]], rank: 1, rim: true, clear: 0.04, round: true, tol: 0.004 },
+    // arches, and the sill between their feet: straight, as a traced one would climb to the lower edge of the door
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.89, 0.37], [1.879, 0.455], [1.842, 0.558], [1.717, 0.647], [1.5, 0.666], [1.344, 0.658], [1.24, 0.61], [1.168, 0.548], [1.101, 0.444], [1.056, SILL]], rank: 1, rim: true, clear: 0.04, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[-1.078, SILL], [-1.099, 0.465], [-1.12, 0.548], [-1.149, 0.598], [-1.197, 0.647], [-1.259, 0.676], [-1.373, 0.687], [-1.58, 0.683], [-1.68, 0.67], [-1.75, 0.635], [-1.817, 0.583], [-1.881, 0.496], [-1.925, 0.41]], rank: 1, rim: true, clear: 0.04, round: true, tol: 0.004 },
+    { kind: 'free', through: [[0.846, SILL, 1.05], [0.85, SILL, 0.5], [0.85, SILL, -0.5], [0.846, SILL, -1.076]], rank: 1 },
     // the shoulder, with its kick up behind the door, and the crease halfway down
     { kind: 'laid', view: 'side', through: [[2.38, 0.79], [2.236, 0.828], [2, 0.849], [1.5, 0.88], [0.8, 0.893], [0.3, 0.9], [-0.1, 0.913], [-0.52, 0.93], [-1.0, 0.944], [-1.47, 0.95], [-1.95, 0.927], [-2.69, 0.88]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[2.38, 0.688], [1.5, 0.712], [0.82, 0.718], [-0.5, 0.728], [-1.6, 0.735], [-2.66, 0.732]], rank: 2 },
