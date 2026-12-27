@@ -41,6 +41,17 @@ const GLASS: V3[] = [[0.74, 0.886, 0.488], [0.914, 0.892, 0.488], [0.914, 0.99, 
 const FRONT_ARCH: P2[] = [[1.634, 0.212], [1.63, 0.29], [1.606, 0.37], [1.578, 0.45], [1.54, 0.514], [1.484, 0.566], [1.42, 0.594], [1.36, 0.604], [1.304, 0.606], [1.24, 0.598], [1.17, 0.576], [1.106, 0.538], [1.054, 0.484], [1.014, 0.41], [0.996, 0.33], [0.986, 0.222]];
 const REAR_ARCH: P2[] = [[-0.942, 0.222], [-0.944, 0.37], [-0.966, 0.442], [-1.012, 0.512], [-1.074, 0.576], [-1.13, 0.61], [-1.2, 0.638], [-1.288, 0.648], [-1.37, 0.64], [-1.45, 0.61], [-1.524, 0.56], [-1.566, 0.508], [-1.598, 0.44], [-1.626, 0.35], [-1.652, 0.256]];
 
+/** points of the finished drawing put right, from and to: a few triangles cut these corners */
+const MOVED: [V3, V3][] = [
+  // the foot of the door in front, above the sill that rises there: lower down, a triangle was folded over and its edge crossed the sill
+  [[0.77, 0.354, 0.824], [0.774, 0.392, 0.824]],
+  // the lines of the bumper and the foot of the lamp meet at the corner of the tail
+  [[0.78, 0.566, -2.154], [0.804, 0.566, -2.134]], [[0.8, 0.566, -2.1], [0.804, 0.566, -2.134]],
+  [[0.79, 0.53, -2.158], [0.814, 0.53, -2.144]], [[0.81, 0.528, -2.13], [0.814, 0.53, -2.144]],
+  [[0.78, 0.592, -2.066], [0.782, 0.592, -2.1]],
+];
+const settled = (p: V3): V3 => MOVED.find(([from]) => from.every((v, k) => Math.abs(v - p[k]) < 0.004))?.[1] ?? p;
+
 /**
  * Ford Sierra RS500 Cosworth, the road car, from the model by TheTallOne. It
  * is the RS500 and not the plain three-door Cosworth: a second lip under the
@@ -77,6 +88,7 @@ export const SIERRA_RS500: Recipe = {
     if (z < -2.08 && y > 0.77 && y < 0.955 && Math.abs(x) < 0.7) return [x, y, Math.min(z, -2.247 + 0.135 * x * x + 0.05 * Math.max(0, 1 - (y - 0.77) / 0.12))];
     return [x, y, z];
   },
+  after: settled,
   discard: /Interior1$|^Wheel|^Wiper|^UnderStuff|^Puller|^Bottom|^DoorHandle|^gone$/,
   widthOf: /^(ModSide|Frame|Bumper).*Exterior1$/,
   tyres: /^Wheel.*Exterior2$/,
@@ -124,7 +136,7 @@ export const SIERRA_RS500: Recipe = {
     // tail: the lip under the wing, the lid, the recess of the plate, the bumper
     { kind: 'free', through: [[0, 0.956, -2.252], [0.3, 0.956, -2.238], [0.5, 0.955, -2.216], [0.62, 0.954, -2.194], [0.67, 0.953, -2.18], [0.715, 0.95, -2.152], [0.738, 0.946, -2.1], [0.742, 0.942, -2.03]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.925], [0.4, 0.925], [0.66, 0.925]], rank: 2, tone: 'trim' },
-    { kind: 'laid', view: 'rear', through: [[0.644, 0.88], [0.642, 0.736]], rank: 2 },
+    { kind: 'laid', view: 'rear', through: [[0.65, 0.92], [0.642, 0.736]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.736], [0.39, 0.736]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.566], [0.2, 0.566], [0.4, 0.566], [0.66, 0.566], [0.78, 0.566]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-2.1, 0.566], [-1.8, 0.565], [-1.55, 0.563]], rank: 1 },
@@ -135,7 +147,7 @@ export const SIERRA_RS500: Recipe = {
   ],
   lamps: {
     head: [[[0.238, 0.514], [0.44, 0.514], [0.64, 0.514], [0.654, 0.53], [0.654, 0.672], [0.638, 0.692], [0.44, 0.692], [0.238, 0.692]]],
-    tail: [[[0.392, 0.592], [0.48, 0.592], [0.56, 0.592], [0.64, 0.592], [0.7, 0.592], [0.768, 0.592], [0.768, 0.728], [0.7, 0.73], [0.64, 0.73], [0.56, 0.73], [0.48, 0.73], [0.392, 0.73]]],
+    tail: [[[0.392, 0.592], [0.48, 0.592], [0.56, 0.592], [0.64, 0.592], [0.7, 0.592], [0.74, 0.592], [0.768, 0.592], [0.768, 0.728], [0.738, 0.73], [0.7, 0.73], [0.64, 0.73], [0.56, 0.73], [0.48, 0.73], [0.392, 0.73]]],
     reverse: null,
   },
   extra: (c) => {
