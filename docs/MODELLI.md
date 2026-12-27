@@ -118,7 +118,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `exact`, su una linea `trace`: va diritta da un punto all'altro, senza seguire gli spigoli vicini e senza essere alzata
   sulla superficie. Serve agli archi, se nel modello sono poligoni che li rendono ondulati (`lamborghini-huracan.ts`).
 - `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
-  taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012.
+  taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
+  `nissan-skyline-r32.ts`, `citroen-2cv.ts` e `toyota-2000gt.ts` 0,01.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due

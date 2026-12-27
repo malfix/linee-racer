@@ -29,7 +29,7 @@ export const CHAMPIONSHIPS: readonly Championship[] = [
   { id: 'primi-passi', name: 'Trofeo Primi Passi', rounds: 4,
     description: 'Le auto con cui si comincia e le più lente delle altre, sulle piste più semplici: per imparare a correre in gruppo.' },
   { id: 'sabato', name: 'Coppa del Sabato', rounds: 4,
-    description: 'Sportive più svelte su piste scorrevoli: si frena più tardi, si sorpassa di più.' },
+    description: 'Sportive di ogni epoca su piste scorrevoli: si frena più tardi, si sorpassa di più.' },
   { id: 'cordoli', name: 'Sfida dei Cordoli', rounds: 5,
     description: 'Auto veloci su piste tecniche: ogni curva sbagliata costa una posizione.' },
   { id: 'trecento', name: 'Caccia ai Trecento', rounds: 5,

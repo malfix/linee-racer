@@ -39,6 +39,8 @@ export const R32: Recipe = {
   ],
   shells: [{ of: /^wing$/, tone: 'body', triangles: 24 }, { of: /^Plane\.017_10\//, tone: 'body', triangles: 24 }],
   bodyTriangles: 292,
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   fill: { side: 0.05, front: 0.06, rear: 0.09, top: 0.05 },
   // the grille, the mouth, the slots and the holes of the lip; the recess of the plate
   plugs: [

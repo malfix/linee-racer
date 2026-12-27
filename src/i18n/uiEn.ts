@@ -679,7 +679,7 @@ export const UI_EN: [string, string][] = [
   ['Caccia ai Trecento', 'Chasing Three Hundred'],
   ['Corona delle Linee', 'Crown of Lines'],
   ['Le auto con cui si comincia e le più lente delle altre, sulle piste più semplici: per imparare a correre in gruppo.', 'The cars you start with and the slowest of the others, on the simplest tracks: to learn how to race in a pack.'],
-  ['Sportive più svelte su piste scorrevoli: si frena più tardi, si sorpassa di più.', 'Quicker sports cars on flowing tracks: you brake later and overtake more.'],
+  ['Sportive di ogni epoca su piste scorrevoli: si frena più tardi, si sorpassa di più.', 'Sports cars of every age on flowing tracks: you brake later and overtake more.'],
   ['Auto veloci su piste tecniche: ogni curva sbagliata costa una posizione.', 'Fast cars on technical tracks: every corner you get wrong costs a place.'],
   ['Le supercar su piste impegnative: velocità alte e frenate lunghe.', 'The supercars on demanding tracks: high speeds and long braking zones.'],
   ['Le più veloci di tutte sulle piste più difficili, tra i muri: il titolo più alto.', 'The fastest of all on the hardest tracks, between the walls: the highest title.'],

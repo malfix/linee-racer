@@ -80,6 +80,8 @@ export const T2000GT: Recipe = {
   tyres: /^Tire$/,
   shells: [{ of: /^mirrors$/, tone: 'chrome', triangles: 30 }, { of: /^overriders$/, tone: 'chrome', triangles: 24 }],
   bodyTriangles: 365,
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   fill: 0.05,
   tidy: 0.002,
   wheel: { rim: 0.62, spokes: 8, grooves: 0 },
