@@ -1,3 +1,4 @@
+import type { Tone } from '../../src/render/lineModel';
 import type { CarDrawing } from './encode';
 import type { V3 } from './views';
 import { HandMade, type P2, type Section } from './build';
@@ -28,11 +29,11 @@ const hull = (z: number, yb: number, w: number, over: P2[]): Section => ({ z, p:
 const open = (z: number, w: number, side: number): Section =>
   ({ z, p: [[0, 0.2], [w - 0.028, 0.2], [w, 0.23], [w, side], [w - 0.022, side], [w - 0.024, 0.3], [0.2, 0.28], [0, 0.28]] });
 
-const ring = (x: number, y: number, r: number, n: number): P2[] =>
+export const ring = (x: number, y: number, r: number, n: number): P2[] =>
   Array.from({ length: n + 1 }, (_, i): P2 => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI)]);
 
 /** a closed surface through sections all round, on one side of the car only */
-function solid(c: HandMade, s: Section[], tone: 'second' | 'trim' | 'chrome'): void {
+export function solid(c: HandMade, s: Section[], tone: Tone): void {
   const n = s[0].p.length, t: V3[] = [];
   for (let i = 0; i + 1 < s.length; i++) for (let j = 0; j < n; j++) {
     const a = i * n + j, b = i * n + ((j + 1) % n);

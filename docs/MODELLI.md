@@ -457,6 +457,10 @@ scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l
 staccati dalla carrozzeria. È la terza serie del 1968: del modello restano corpo, parabrezza, scarico e guida a sinistra; dalle fotografie vengono
 i parafanghi anteriori lunghi fino all'abitacolo (il modello ha quelli piccoli sopra la ruota, a richiesta sull'auto vera), quelli posteriori larghi e la ruota di scorta.
 
+`jeep-willys.ts` è fatta di piani come il Defender, sulle misure di un modello altrui (e il suo `credit`): è la Willys MB di guerra, non la CJ civile.
+Il parabrezza, più basso di 9 cm nel modello, arriva a 1,60 m come pubblicato nel 1945; le feritoie della griglia sono nove, come nelle fotografie (nel modello otto). La ruota di scorta sta a destra e la tanica a sinistra, come sull'auto vera:
+sono, con il pilota, le sole parti da un lato solo. Stella, numeri, attrezzi e luci da oscuramento non ci sono.
+
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.

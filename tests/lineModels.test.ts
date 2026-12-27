@@ -88,17 +88,19 @@ describe('wheels: a star', () => {
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'toyota-ae86': 0.27, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12, 'lamborghini-aventador-svj': 0.19, 'camaro-zl1-1le': 0.07, 'alpine-a110': 0.18, 'dodge-viper-gts': 0.1, 'mitsubishi-evo6-tme': 0.07, 'lotus-elise-s1': 0.13, 'corvette-c8-z06': 0.16, 'dodge-challenger-redeye': 0.25, 'tesla-model-s-plaid': 0.2, 'koenigsegg-agera-rs': 0.28, 'porsche-911-gt3-rs': 0.13, 'porsche-930-turbo': 0.08, 'porsche-918': 0.12, 'delorean-dmc-12': 0.12, 'lamborghini-huracan': 0.31, 'fiat-uno-turbo': 0.34, 'audi-quattro': 0.18, 'lamborghini-murcielago': 0.08, 'pagani-huayra': 0.33, 'bugatti-chiron': 0.21, 'ford-sierra-rs500': 0.11, 'bmw-m1': 0.08, 'toyota-mr2': 0.2, 'buick-gnx': 0.22, 'audi-r8': 0.13, 'lada-niva': 0.18, 'porsche-taycan': 0.19, 'saab-99': 0.13, 'volvo-240': 0.12 };
 
-/** what is not the same on both sides, as the driver of an open car (left: 1, right: -1, 0: across the middle): the box it is in (y and z from–to, m) */
-const ONE_SIDE: Record<string, { side: 1 | -1 | 0; y: [number, number]; z: [number, number] }> = {
-  'shelby-cobra-427': { side: 1, y: [0.44, 1.25], z: [-1.42, 0.02] },
-  'triumph-spitfire': { side: 1, y: [0.44, 1.1], z: [-0.55, 0.16] },
-  'bugatti-type-35': { side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] },
-  'porsche-550-spyder': { side: 1, y: [0.44, 1.07], z: [-0.3, 0.32] },
-  'ford-mustang-1965': { side: 1, y: [0.51, 1.26], z: [-0.39, 0.36] },
+/** what is not the same on both sides, as the driver of an open car (left: 1, right: -1, 0: across the middle): the boxes it is in (y and z from–to, m) */
+const ONE_SIDE: Record<string, { side: 1 | -1 | 0; y: [number, number]; z: [number, number] }[]> = {
+  'shelby-cobra-427': [{ side: 1, y: [0.44, 1.25], z: [-1.42, 0.02] }],
+  'triumph-spitfire': [{ side: 1, y: [0.44, 1.1], z: [-0.55, 0.16] }],
+  'bugatti-type-35': [{ side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] }],
+  'porsche-550-spyder': [{ side: 1, y: [0.44, 1.07], z: [-0.3, 0.32] }],
+  'ford-mustang-1965': [{ side: 1, y: [0.51, 1.26], z: [-0.39, 0.36] }],
   // the driver, and the exhaust under him
-  'lotus-seven': { side: 1, y: [0.19, 1.12], z: [-0.8, 0.4] },
+  'lotus-seven': [{ side: 1, y: [0.19, 1.12], z: [-0.8, 0.4] }],
   // the diagonal bar across the grille
-  'volvo-240': { side: 0, y: [0.54, 0.79], z: [2.17, 2.19] },
+  'volvo-240': [{ side: 0, y: [0.54, 0.79], z: [2.17, 2.19] }],
+  // the driver; on the tail the fuel can on the left and, a little past the middle, the spare wheel on the right
+  'jeep-willys': [{ side: 1, y: [0.7, 1.52], z: [-0.6, 0.04] }, { side: 1, y: [0.58, 1.34], z: [-1.82, -1.58] }, { side: -1, y: [0.58, 1.34], z: [-1.82, -1.58] }],
 };
 
 describe.each(files)('line model of $id', ({ id, text }) => {
@@ -126,11 +128,11 @@ describe.each(files)('line model of $id', ({ id, text }) => {
   it('the same left and right', () => {
     const key = (p: P3) => p.map((v) => Math.round(v * 500) || 0).join();
     const have = new Set(all.map(key));
-    const box = ONE_SIDE[id];
+    const boxes = ONE_SIDE[id];
     const odd = all.filter(([x, y, z]) => !have.has(key([-x, y, z])));
-    for (const [x, y, z] of odd) expect(box && (box.side === 0 || x * box.side > 0) && y >= box.y[0] && y <= box.y[1] && z >= box.z[0] && z <= box.z[1], `${x} ${y} ${z}`).toBe(true);
+    for (const [x, y, z] of odd) expect(boxes?.some((b) => (b.side === 0 || x * b.side > 0) && y >= b.y[0] && y <= b.y[1] && z >= b.z[0] && z <= b.z[1]), `${x} ${y} ${z}`).toBe(true);
     // a car in the list has something there
-    expect(odd.length > 0).toBe(!!box);
+    expect(odd.length > 0).toBe(!!boxes);
   });
   it('within its budget: file (6 kB compressed), lines, triangles', async () => {
     const packed = await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
