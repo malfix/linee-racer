@@ -1,5 +1,5 @@
 import type { HandMade } from './build';
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import { Panels } from './land-rover-defender-90';
 import type { V3 } from './views';
 
@@ -114,7 +114,8 @@ export const SAAB_99: Recipe = {
   discard: /^piece (?!(4|16|43|31|32|37|38|67|12|13|19|21|22|44|45)$)/,
   widthOf: /^piece 4$/,
   tyres: /^piece [0-3]$/,
-  shape: rounded,
+  // the roof rounder by 2 cm: its outline broke into dashes
+  shape: crowned({ from: 1.36, side: 0.57, at: -0.32, half: 0.86 }, { up: 0.02 }, rounded),
   patch: [
     // the floor between the wheels, flat undersides of nose and tail, and a wall behind each wheel
     { as: 'floor', corners: [[0, 0.216, -0.885], [0.76, 0.216, -0.885], [0.76, 0.216, 0.885], [0, 0.216, 0.885]] },

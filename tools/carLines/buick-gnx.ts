@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -57,6 +57,8 @@ export const GNX: Recipe = {
   widthBelow: 0.6,
   tyres: /^Wheel$/,
   shells: [{ of: /^mirrors$/, tone: 'body', triangles: 30, weld: 0.001 }, { of: /^spoiler$/, tone: 'body', triangles: 20 }, { of: /^bumper$/, tone: 'body', triangles: 20 }],
+  // the roof rounder by 3 cm: its outline broke into dashes
+  shape: crowned({ from: 1.29, side: 0.71, at: -0.47, half: 0.73 }, { up: 0.03 }),
   bodyTriangles: 380,
   fill: { side: 0.05, front: 0.06, rear: 0.07, top: 0.04 },
   // the lamps are sunk between the grille and the wings: closed flush, and drawn on the lid

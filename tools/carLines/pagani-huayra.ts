@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -39,10 +39,11 @@ export const HUAYRA: Recipe = {
   widthOf: /^(mainbody|main_body1)$/,
   tyres: /^tyres$/,
   // the leaves of the mirrors reach the published 2.356 m
-  shape: ([x, y, z]) => {
+  // the roof rounder by 1 cm: its outline broke into dashes
+  shape: crowned({ from: 1.07, side: 0.6, at: 0.16, half: 0.57 }, { down: 0.01 }, ([x, y, z]) => {
     const a = Math.abs(x);
     return [a > 0.93 && y > 0.84 && z > 0.8 ? Math.sign(x) * (0.93 + (a - 0.93) * 1.24) : x, y, z];
-  },
+  }),
   shells: [{ of: /^rearviewmirror$/, tone: 'body', triangles: 50 }],
   bodyTriangles: 425,
   tidy: 0.006,

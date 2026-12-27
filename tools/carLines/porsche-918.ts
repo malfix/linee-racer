@@ -224,7 +224,7 @@ export function porsche918(): CarDrawing {
   c.shell(tail, 'body');
   const rear = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => draw(on(tail, 2, p, closed, true), rank, tone);
   const lens: P2[] = [[0.853, 0.745], [0.845, 0.67], [0.68, 0.652], [0.53, 0.657], [0.47, 0.69], [0.42, 0.76], [0.6, 0.766], [0.76, 0.766]];
-  rear(lens, 1, 'body', true);
+  // (the lamp draws its own edge, in red: a line of the car on it took the red away)
   rear([[0.815, 0.735], [0.81, 0.69], [0.66, 0.677], [0.55, 0.684], [0.505, 0.73]], 2, 'second');
   rear([[0.87, 0.632], [0.7, 0.612], [0.5, 0.605], [0.38, 0.612]], 1);
   rear([[0.868, 0.615], [0.7, 0.598], [0.55, 0.592], [0.5, 0.578], [0.53, 0.51], [0.6, 0.45], [0.67, 0.43], [0.77, 0.45], [0.84, 0.51]], 1, 'body', true);

@@ -154,6 +154,7 @@ export function corvetteC8Z06(): CarDrawing {
   // ---- cabin: windscreen far forward, buttresses down to the tail, the glass over the engine
   const roof: V3[][] = [
     [[0, 1.186, 0.47], [0.33, 1.178, 0.45], [0.57, 1.15, 0.41]],
+    [[0, 1.236, 0.26], [0.335, 1.222, 0.255], [0.586, 1.1526, 0.23]], // round at the front: on one flat slope down to the glass the far edge of the roof came in pieces
     [[0, 1.232, 0.05], [0.34, 1.218, 0.05], [0.6, 1.155, 0.05]],
     [[0, 1.222, -0.3], [0.34, 1.205, -0.3], [0.585, 1.14, -0.3]],
     [[0, 1.185, -0.62], [0.32, 1.176, -0.62], [0.535, 1.118, -0.62]],
@@ -172,7 +173,7 @@ export function corvetteC8Z06(): CarDrawing {
   c.shell(joined([belt, [cowl[3], ...eave.slice(1)]]), 'body');
   c.shell({ v: [cowl[3], belt[1], eave[1], eave[0], half[3], [0.8, 0.845, 0.65]], t: [[0, 5, 4], [5, 1, 2], [5, 2, 3], [5, 3, 4]] }, 'body');
   draw(off([...cowl, half[3], ...[...brow].reverse()], 0, 0.004), 1, 'glass');
-  draw(off([[0.7, 0.835, 0.98], [0.59, 1.153, 0.36], ...eave.slice(1, 3), [0.565, 1.128, -0.48]], 0.006, 0.004), 1); // the rail over the window
+  draw(off([[0.7, 0.835, 0.98], [0.59, 1.153, 0.36], ...eave.slice(1, 4), [0.565, 1.128, -0.48]], 0.006, 0.004), 1); // the rail over the window
   draw(off([[0.79, 0.86, 0.66], [0.62, 1.118, 0.28], [0.632, 1.118, 0.04], [0.61, 1.1, -0.3], [0.566, 1.085, -0.565], [0.755, 0.962, -0.27], [0.785, 0.9, 0.04], [0.797, 0.868, 0.35]], 0.012, 0.003), 1, 'glass', true);
   draw(off([[0.622, 1.095, -0.22], [0.755, 0.952, -0.2]], 0.012, 0.003), 2, 'glass');
   const lid = (p: P2[], rank: Rank, tone: Tone = 'glass', closed = false): void => lay(cabin, 1, p, rank, tone, closed);

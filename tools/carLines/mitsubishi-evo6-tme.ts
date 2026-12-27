@@ -1,5 +1,5 @@
 import type { Rank, Tone } from '../../src/render/lineModel';
-import { HandMade, type P2 } from './build';
+import { HandMade, zip, type P2 } from './build';
 import type { CarDrawing } from './encode';
 import type { Mesh } from './hull';
 import type { V3 } from './views';
@@ -40,6 +40,26 @@ const side = (z: number, y: number): number => {
   const t = Math.max(0, Math.min(1, (y - 0.66) / (sy - 0.66)));
   return w + (sx - w) * t * t + Math.max(0.046 * swell * (1 - t), bumper);
 };
+
+/** the nose, from the middle to the corner: across, and rows by falling height */
+const XS = [0, 0.33, 0.5, 0.64, 0.765];
+const FACE: [number, number[], number?][] = [ // height, z at each x, half width at the corner if not the flank's
+  [0.66, [1.965, 1.915, 1.87, 1.82, 1.7], 0.795],
+  [0.538, [1.99, 1.955, 1.915, 1.84, 1.71], 0.83],
+  [0.52, [2.06, 2.035, 2.0, 1.935, 1.8]],
+  [0.43, [2.065, 2.04, 2.01, 1.945, 1.82]],
+  [0.25, [2.03, 1.995, 1.945, 1.87, 1.77]],
+  [0.225, [2.12, 2.085, 2.03, 1.94, 1.8]],
+  [0.16, [2.115, 2.08, 2.015, 1.91, 1.77]],
+];
+/** its corner, where the flank begins */
+const NOSE_EDGE: P2[] = FACE.map(([y, , x1], r) => [x1 ?? side(NOSE, y), [0.673, y, y, y, y, 0.23, 0.16][r]]);
+/** the tail, in the same way */
+const TX = [0, 0.4, 0.58, 0.68];
+const TAIL: [number, number[]][] = [
+  [0.7, [-2.125, -2.105, -2.06, -2.02]], [0.676, [-2.21, -2.195, -2.14, -2.09]], [0.55, [-2.23, -2.215, -2.16, -2.11]],
+  [0.41, [-2.215, -2.2, -2.145, -2.095]], [0.322, [-2.185, -2.165, -2.1, -2.05]],
+];
 
 const net = (rows: V3[][]): Mesh => {
   const n = rows[0].length, t: Mesh['t'] = [];
@@ -84,10 +104,13 @@ export function mitsubishiEvo6Tme(): CarDrawing {
   const foot: P2[] = [[NOSE, 0.16], [AXLE + ARCH + 0.004, 0.16], ...front, [AXLE - ARCH - 0.004, SILL], [0.82, SILL], [0.768, SILL], [0.056, SILL], [-0.8, SILL], [-0.845, SILL], [-AXLE + ARCH + 0.004, SILL], ...rear, [-AXLE - ARCH - 0.004, 0.25], [-1.655, 0.25], [-1.665, 0.25], [-1.8, 0.29], [STERN, 0.32]];
   for (const z of [1.55, 1.38, 1.1]) foot.push([z, HUB + Math.sqrt(ARCH ** 2 - (z - AXLE) ** 2)]);
   foot.sort((a, b) => b[0] - a[0]);
-  const flank = net(foot.map(([z, y]): V3[] => {
+  const rows = foot.map(([z, y]): V3[] => {
     const top = shoulder(z), mid = Math.max(0.52, y + 0.012), rise = top[1] - mid;
     return [top, ...[mid + rise * 0.7, mid + rise * 0.35, mid, y].map((v): V3 => [side(z, v), v, z])];
-  }));
+  });
+  // its two ends have the corners of the nose and of the tail: where they differed the outline had no edge to draw, and the car no sides from behind
+  const noseEnd = NOSE_EDGE.map(([x, y]): V3 => [x, y, NOSE]), tailEnd: V3[] = [shoulder(STERN), ...TAIL.map(([y]): V3 => [side(STERN, y - 0.001), y, STERN])];
+  const flank = joined(joined(zip(noseEnd, rows[1]), net(rows.slice(1, -1))), zip(rows[rows.length - 2], tailEnd));
   c.shell(flank, 'body');
   /** on the flank as its triangles have it, which cut the corners of the swelling */
   const onFlank = (p: P2[], rank: Rank, step = 0.06): void => draw(dense(p, step).map(([z, y]): V3 => [Math.max(side(z, y), touch(flank, 0, 1, z, y)) + 0.005, y, z]), rank);
@@ -124,30 +147,15 @@ export function mitsubishiEvo6Tme(): CarDrawing {
   c.shell(flipped(glazed), 'body');
 
   // ---- the nose: lamps and grille lean back, the bumper stands out under them, the lip further still
-  const XS = [0, 0.33, 0.5, 0.64, 0.765];
-  const FACE: [number, number[], number?][] = [ // height, z at each x, half width at the corner if not the flank's
-    [0.66, [1.965, 1.915, 1.87, 1.82, 1.7], 0.795],
-    [0.538, [1.99, 1.955, 1.915, 1.84, 1.71], 0.83],
-    [0.52, [2.06, 2.035, 2.0, 1.935, 1.8]],
-    [0.43, [2.065, 2.04, 2.01, 1.945, 1.82]],
-    [0.25, [2.03, 1.995, 1.945, 1.87, 1.77]],
-    [0.225, [2.12, 2.085, 2.03, 1.94, 1.8]],
-    [0.16, [2.115, 2.08, 2.015, 1.91, 1.77]],
-  ];
-  const face = net(FACE.map(([y, z, x1], r): V3[] => [...XS.map((x, i): V3 => [x, y, z[i]]), [x1 ?? side(NOSE, y), [0.673, y, y, y, y, 0.23, 0.16][r], NOSE]]));
+  const face = net(FACE.map(([y, z], r): V3[] => [...XS.map((x, i): V3 => [x, y, z[i]]), noseEnd[r]]));
   c.shell(flipped(face), 'body');
   const F = (x: number, y: number, by = 0.006): V3 => [x, y, touch(face, 2, 1, x, y) + by];
   const onFace = (p: P2[], rank: Rank, tone: Tone = 'body', closed = false): void => draw(dense(closed ? [...p, p[0]] : p, 0.17).map(([x, y]) => F(x, y)), rank, tone);
 
   // ---- the tail: boot lid and lamps, the bumper that stands out under them
-  const TX = [0, 0.4, 0.58, 0.68];
-  const TAIL: [number, number[]][] = [
-    [0.7, [-2.125, -2.105, -2.06, -2.02]], [0.676, [-2.21, -2.195, -2.14, -2.09]], [0.55, [-2.23, -2.215, -2.16, -2.11]],
-    [0.41, [-2.215, -2.2, -2.145, -2.095]], [0.322, [-2.185, -2.165, -2.1, -2.05]],
-  ];
   const tail = net([
     [[0, 0.995, -2.09], [0.4, 0.99, -2.075], [0.56, 0.984, -2.04], [0.66, 0.975, -2.0], shoulder(STERN)],
-    ...TAIL.map(([y, z]): V3[] => [...TX.map((x, i): V3 => [x, y, z[i]]), [side(STERN, y - 0.001), y, STERN]]),
+    ...TAIL.map(([y, z], r): V3[] => [...TX.map((x, i): V3 => [x, y, z[i]]), tailEnd[r + 1]]),
   ]);
   c.shell(tail, 'body');
   const B = (x: number, y: number, by = 0.006): V3 => [x, y, touch(tail, 2, -1, x, y) - by];

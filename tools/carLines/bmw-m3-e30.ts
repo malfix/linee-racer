@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 import type { V3 } from './views';
 
 type P2 = [number, number];
@@ -58,7 +58,8 @@ export const M3_E30: Recipe = {
   // the wing, the mirrors, and the boot under the wing, which goes away with the model's
   patch: [...WING.map((corners) => ({ as: 'wing', corners })), ...MIRROR.map((corners) => ({ as: 'mirrors', corners })), { as: 'boot', corners: [[0, 0.916, -1.76], [0.66, 0.902, -1.7], [0.668, 0.892, -2.13], [0, 0.912, -2.16]] }],
   // the skirt of the sill straight and upright from arch to arch: the model's is bowed and rounds inwards, and its edge came and went beside the line
-  shape: ([x, y, z]) => (Math.abs(z) < 0.98 && y < 0.26 ? [Math.abs(x) > 0.6 ? Math.sign(x) * (0.795 - 0.0145 * z) : x, y < 0.24 ? 0.176 : y, z] : [x, y, z]),
+  // the roof rounder by 2 cm: its outline broke into dashes
+  shape: crowned({ from: 1.27, side: 0.54, at: -0.45, half: 0.78 }, { down: 0.02 }, ([x, y, z]) => (Math.abs(z) < 0.98 && y < 0.26 ? [Math.abs(x) > 0.6 ? Math.sign(x) * (0.795 - 0.0145 * z) : x, y < 0.24 ? 0.176 : y, z] : [x, y, z])),
   widthOf: /_PAINT$/,
   widthBelow: 0.6,
   tyres: /_TIRE$/,

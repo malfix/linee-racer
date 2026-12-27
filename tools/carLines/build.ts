@@ -45,6 +45,15 @@ export function resized(d: CarDrawing, to: (p: V3) => V3): CarDrawing {
 /** heights over `from` (the middle of the wheels, which stay where they are) made `k` times as large */
 export const taller = (from: number, k: number) => ([x, y, z]: V3): V3 => [x, y > from ? from + (y - from) * k : y, z];
 
+/** the strip between two rows of points that need not be as many, each from the top down: every point of both is a corner of it, or the outline of the car has no edge to draw along them (docs/MODELLI.md) */
+export const zip = (a: V3[], b: V3[]): Mesh => {
+  const t: Mesh['t'] = [], n = a.length;
+  for (let i = 0, j = 0; i + 1 < n || j + 1 < b.length;) {
+    if (j + 1 >= b.length || (i + 1 < n && a[i + 1][1] >= b[j + 1][1])) { t.push([i, i + 1, n + j]); i++; } else { t.push([i, n + j + 1, n + j]); j++; }
+  }
+  return { v: [...a, ...b], t };
+};
+
 export class HandMade {
   readonly shells: CarDrawing['shells'] = [];
   readonly lines: CarDrawing['lines'] = [];

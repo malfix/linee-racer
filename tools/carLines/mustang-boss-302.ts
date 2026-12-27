@@ -92,7 +92,7 @@ export function mustangBoss302(): CarDrawing {
 
   // ---- from the belt up over the wings and the bonnet; behind the windscreen the cabin stands on it
   const EDGE = along([[0.6, 0.665], [2.16, 0.615]]);
-  const hood = (x: number, z: number): number => along([[0.6, 0.935], [1.2, 0.905], [1.7, 0.862], [2.31, 0.79]])(z) - (x > 0.5 ? 0.012 : 0) - x * x * 0.03;
+  const hood = (x: number, z: number): number => along([[0.6, 0.935], [1.2, 0.905], [1.7, 0.862], [2.31, 0.79]])(z) - (x > 0.5 ? 0.012 : 0) - x * x * 0.03 + 0.015 * Math.max(0, 1 - x / 0.31);
   const flankRow = (z: number): V3[] => [[side(z, BELT), BELT, z], [side(z, CREASE), CREASE, z], [side(z, 9), crown(z), z]];
   const nose = (k: number): V3[] => {
     // stations that bend, little by little, from square across to the arrow of the nose
@@ -127,7 +127,9 @@ export function mustangBoss302(): CarDrawing {
     const inner = (y: number): V3[] => p.map((q, i): V3 => [Math.max(0, q[0] - (i > 1 ? 0.05 : 0)), y, q[2] + in0 * (i === p.length - 1 ? 0 : 1)]);
     c.shell(skin([inner(y1), hi, lo, inner(y0)]), 'chrome');
     draw(hi, 1, 'chrome');
-    draw([...lo, hi[hi.length - 1]], 1, 'chrome');
+    draw(lo, 1, 'chrome');
+    // the end of the blade, a little out of it: from behind it is the outline
+    draw([lo, hi].map((q): V3 => { const e = q[q.length - 1]; return [e[0] + 0.008, e[1], e[2]]; }), 1, 'chrome');
   };
   bumper([[0, 0, NOSE], [0.32, 0, 2.28], [0.64, 0, 2.17], [0.81, 0, 2.085], [0.872, 0, 1.94]], 0.432, 0.525, -0.09);
   bumper([[0, 0, TAIL], [0.45, 0, TAIL + 0.008], [0.76, 0, TAIL + 0.035], [0.85, 0, TAIL + 0.085], [0.886, 0, -2.18]], 0.475, 0.592, 0.09);

@@ -176,7 +176,7 @@ export function audiR18(): CarDrawing {
   draw(SCOOP.map(([z, x, y]): V3 => [x + 0.004, y - 0.028, z]), 2);
   const FIN: P2[] = [[-0.1, 1.045], [-1.78, 1.045], [-1.86, 1.03], [-1.88, 0.98], [-1.84, 0.8], [-1.8, 0.7], [-1.82, 0.5]];
   c.shell({ v: [...FIN, [-0.1, 0.8] as P2].map(([z, y]): V3 => [0.003, y, z]), t: [[7, 0, 1], [7, 1, 2], [7, 2, 3], [7, 3, 4], [7, 4, 5], [7, 5, 6]] }, 'body');
-  c.line([[0, 1.05, 0.6], ...FIN.map(([z, y]): V3 => [0, y + (z > -1.8 ? 0.005 : 0), z - (z < -1.8 ? 0.004 : 0)])], 1, 'body', false);
+  c.line([[0, 1.05, 0.6], ...FIN.map(([z, y]): V3 => [0, y + (z > -1.8 ? 0.005 : 0), z - (z < -1.8 ? 0.004 : 0)])].map((p): V3 => [0.006, p[1], p[2]]), 1); // outside the fin, or its two faces hide it from afar
 
   // ---- the low deck and the side of the car
   c.shell(joined(DECK.map(([z, y, x]): V3[] => [[0.1, y, z], [x, y, z]])), 'body');

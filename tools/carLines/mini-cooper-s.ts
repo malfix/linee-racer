@@ -1,4 +1,4 @@
-import type { LineRule, Recipe } from './fromModel';
+import { crowned, type LineRule, type Recipe } from './fromModel';
 
 /** Mini Cooper S, from the model by kowalski_30 */
 export const MINI: Recipe = {
@@ -16,7 +16,9 @@ export const MINI: Recipe = {
     { of: /^BumperR$/, tone: 'chrome', triangles: 104 },
   ],
   areas: [{ of: /^Roof$/, view: 'top', tone: 'second' }],
-  bodyTriangles: 540,
+  // the roof rounder by 2 cm: its outline broke into dashes
+  shape: crowned({ from: 1.25, side: 0.52, at: -0.31, half: 0.79 }, { down: 0.02 }),
+  bodyTriangles: 552,
   wheel: { rim: 0.6, spokes: 0, grooves: 0 },
   lines: [
     // glass
@@ -44,7 +46,7 @@ export const MINI: Recipe = {
     { kind: 'trace', view: 'rear', through: [[0, 0.834], [0.386, 0.808], [0.446, 0.758], [0.466, 0.498], [0.426, 0.408], [0.35, 0.384], [0, 0.384]], rank: 2 },
     { kind: 'trace', view: 'rear', through: [[0, 0.602], [0.286, 0.598], [0.3, 0.468], [0, 0.468]], rank: 2, smooth: 6 },
     // small things
-    { kind: 'outline', view: 'rear', of: /^(povorotnikR|StopLight|rearLightChrome)$/, rank: 1, tone: 'chrome' },
+    // (the rear lamps draw their own edge, in red: their bright rims, drawn round them, took the red away)
     { kind: 'outline', view: 'side', of: /^DoorHandle$/, rank: 3, tone: 'chrome' },
     ...[0.703, 0.371].map((y): LineRule => ({ kind: 'laid', view: 'side', through: [[0.49, y + 0.011], [0.68, y + 0.011], [0.68, y - 0.011], [0.49, y - 0.011], [0.49, y + 0.011]], rank: 3 })),
   ],
