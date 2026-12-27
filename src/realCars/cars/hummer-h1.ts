@@ -10,6 +10,7 @@ export default {
   // - AM General's specifications for 1997, copied by an owner: 184.5 x 86.5 x 75 in, wheelbase 130, track 71.6;
   // - KBB, 2000 Slant Back: 7090 lb = 3216 kg (cars.com: 7080 lb); a chassis number decoder: 3830 lb front, 3134 rear (55%; the sum is 6964).
   // finalDrive = 2.73 (axles) x 1.92 (hubs) x 1 (transfer box, high range). A magazine gives 4.92 for the car of 2003 (2.56 axles).
+  // 0-60 mph: 18.0 s on the first page, whose 19.5 s belongs to the petrol and unblown diesel engines; 16 s in the Edmunds review of 2000.
   // 0-100: encycarpedia gives 18.6 s for the 1995 car, a single database and another year, so it is not shown as declared.
   // ABS and TT4 traction control: from the 1999 cars (auto123, road test of the 2000 Hummer).
   // Edmunds, cars.com, encycarpedia, auto123 and the decoder were read only as excerpts in a search: their pages did not open.
@@ -28,7 +29,7 @@ export default {
     brakes: 'dischi70', aids: { abs: true, tc: true },
     real: { zeroTo100: null, vmax: 134 },
     ride: 1.4,
-    notes: 'È la Hummer civile del 2000 con la carrozzeria Slant Back a quattro porte, venduta solo quell’anno; il nome H1 è arrivato dopo. Rapporti reali: il finale comprende gli assali (2,73) e i mozzi a riduttore (1,92), con il ripartitore in marce alte. 0-100 non pubblicato per questa versione: si trova solo lo 0-60 mph (96,6 km/h), 18 s per la turbodiesel secondo una sola fonte, 19,5 s per un’altra. Peso della Slant Back: 3.216 kg; per la gamma un’altra fonte dà 3.468 kg. Da una sola fonte: Cx, regime massimo, rapporti di assali e mozzi, ripartizione dei pesi; la misura delle gomme è quella delle Hummer di qualche anno prima. Area frontale, altezza del baricentro, sbalzo anteriore, raggio della gomma sotto carico, regime minimo e frequenza delle sospensioni: stima.',
+    notes: 'È la Hummer civile del 2000 con la carrozzeria Slant Back a quattro porte, venduta solo quell’anno; il nome H1 è arrivato dopo. Rapporti reali: il finale comprende gli assali (2,73) e i mozzi a riduttore (1,92), con il ripartitore in marce alte. 0-100 non pubblicato per questa versione: si trova solo lo 0-60 mph (96,6 km/h), 18 s per la turbodiesel secondo una fonte, 16 s secondo un’altra. Peso della Slant Back: 3.216 kg; per la gamma un’altra fonte dà 3.468 kg. Da una sola fonte: Cx, regime massimo, rapporti di assali e mozzi, ripartizione dei pesi; la misura delle gomme è quella delle Hummer di qualche anno prima. Area frontale, altezza del baricentro, sbalzo anteriore, raggio della gomma sotto carico, regime minimo, classe dei freni e frequenza delle sospensioni: stima.',
   },
   color: 0xe8b45a, // the desert yellow of many of them, lightened
   shape: {
@@ -38,6 +39,6 @@ export default {
   en: {
     trait: 'Geared hubs, 16 inches off the ground',
     description: 'Over seven feet wide, low, with a sloping bonnet and a slanted tail: the civilian version of the American army’s off-roader. Geared hubs, permanent four-wheel drive and 40 centimetres of ground clearance. With 3.2 tonnes and 198 PS, on track every braking point is a loss: what matters is never stopping.',
-    notes: 'It is the civilian Hummer of 2000 with the four-door Slant Back body, sold that year only; the name H1 came later. Real ratios: the final drive includes the axles (2.73) and the geared hubs (1.92), with the transfer box in high range. No 0-100 was published for this version: only 0-60 mph (96.6 km/h) is found, 18 s for the turbodiesel in one source, 19.5 s in another. Weight of the Slant Back: 3,216 kg; for the range another source gives 3,468 kg. From a single source: drag coefficient, maximum engine speed, axle and hub ratios, weight distribution; the tyre size is that of Hummers a few years older. Frontal area, centre of gravity height, front overhang, loaded tyre radius, idle speed and suspension frequency: estimated.',
+    notes: 'It is the civilian Hummer of 2000 with the four-door Slant Back body, sold that year only; the name H1 came later. Real ratios: the final drive includes the axles (2.73) and the geared hubs (1.92), with the transfer box in high range. No 0-100 was published for this version: only 0-60 mph (96.6 km/h) is found, 18 s for the turbodiesel in one source, 16 s in another. Weight of the Slant Back: 3,216 kg; for the range another source gives 3,468 kg. From a single source: drag coefficient, maximum engine speed, axle and hub ratios, weight distribution; the tyre size is that of Hummers a few years older. Frontal area, centre of gravity height, front overhang, loaded tyre radius, idle speed, brake class and suspension frequency: estimated.',
   },
 } satisfies CarSource;
