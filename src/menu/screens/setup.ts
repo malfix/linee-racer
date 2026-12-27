@@ -3,7 +3,7 @@ import type { CarEntry } from '../../cars';
 import { GARAGE } from '../../garage';
 import { carStart } from '../lastChoice';
 import { carRecord } from '../../carData';
-import { measureCar } from '../../carStats';
+import { measureCar, shownBrake100 } from '../../carStats';
 import { AID_MODES, applySetup, AUTO_KEYS, DEFAULT_SETUP, loadSetup, saveSetup, tyreChoiceName, type AidMode, type Setup, type SetupGroup } from '../../setup';
 import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
@@ -131,7 +131,7 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
       };
       el.querySelector('#effect')!.innerHTML = `
           <tr><td>0-100 KM/H</td><td>${diff(p.zeroTo100, base.zeroTo100, 'S', 1, true)}</td></tr>
-          <tr><td>FRENATA 100-0</td><td>${diff(p.brake100, base.brake100, 'M', 1, true)}</td></tr>
+          <tr><td>FRENATA 100-0</td><td>${diff(shownBrake100(p), shownBrake100(base), 'M', 1, true)}</td></tr>
           <tr><td>TENUTA LATERALE</td><td>${diff(p.lateralG, base.lateralG, 'G', 2)}</td></tr>`;
     }, 120);
   };

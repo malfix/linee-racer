@@ -204,11 +204,7 @@ export function fordModelT(): CarDrawing {
   draw(drum(0.112, 1.3), 1, 'body', true);
   draw([[0.31, 0.6, 1.24], [0.328, 0.725, 1.3]], 2);
   const tail = circle(0.746, 0.63, -1.768, 0.046, 12);
-  const t = new Panels();
-  t.face(tail, BACK);
-  const plug = circle(0.746, 0.63, -1.745, 0.046, 12);
-  for (let k = 0; k < 12; k++) { const m = (k + 1) % 12; t.face([tail[k], tail[m], plug[m], plug[k]], [tail[k][0] - 0.746, tail[k][1] - 0.63, 0]); }
-  add(t, 'body');
+  // no drum behind it: its outline, white, would lie on the edge of the red lens
 
   return {
     id: 'ford-model-t',

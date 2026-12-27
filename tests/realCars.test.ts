@@ -38,6 +38,7 @@ const NO_0_100: Record<string, string> = {
   'toyota-mr2': 'only a time to 60 mph is sure: the one 0-100 found repeats its number, and its notes say so',
   'ford-mustang-1965': 'for this version only times to 60 mph were found, and its notes say so',
   'hummer-h1': 'for this version only times to 60 mph were found, and its notes give them',
+  'tesla-cybertruck': 'the figures were seen only in search results, one with a footnote nobody read (a rollout, perhaps), and its notes give them',
 };
 
 describe('legendary cars', () => {

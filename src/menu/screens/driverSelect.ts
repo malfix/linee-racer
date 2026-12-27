@@ -7,16 +7,16 @@ import { esc } from '../../util/html';
 import { KEYS } from '../../storage/keys';
 import { putItem } from '../../storage/store';
 import { lastDriver } from '../lastChoice';
-import { seconds } from './shared';
+import { braking, seconds } from './shared';
 import type { MenuContext } from '../context';
 
 // ---------------- driver selection ----------------
-const METRICS: Partial<Record<keyof CarPerformance, { label: string; fmt: (v: number) => string }>> = {
-  lateralG: { label: 'TENUTA LATERALE', fmt: (v) => `${v.toFixed(2)} G` },
-  zeroTo100: { label: '0-100 KM/H', fmt: (v) => seconds(v, 2) },
-  topSpeed: { label: 'VELOCITÀ MAX', fmt: (v) => `${v.toFixed(0)} KM/H` },
-  brake100: { label: 'FRENATA 100-0', fmt: (v) => `${v.toFixed(1)} M` },
-  massKg: { label: 'PESO', fmt: (v) => `${v.toFixed(0)} KG` },
+const METRICS: Partial<Record<keyof CarPerformance, { label: string; fmt: (p: CarPerformance) => string }>> = {
+  lateralG: { label: 'TENUTA LATERALE', fmt: (p) => `${p.lateralG.toFixed(2)} G` },
+  zeroTo100: { label: '0-100 KM/H', fmt: (p) => seconds(p.zeroTo100, 2) },
+  topSpeed: { label: 'VELOCITÀ MAX', fmt: (p) => `${p.topSpeed.toFixed(0)} KM/H` },
+  brake100: { label: 'FRENATA 100-0', fmt: braking },
+  massKg: { label: 'PESO', fmt: (p) => `${p.massKg.toFixed(0)} KG` },
 };
 const driverPerfCache = new Map<string, CarPerformance>();
 
@@ -62,7 +62,7 @@ export function openDriverSelect(ctx: MenuContext, ti: number, car: CarEntry, st
       const key = `${car.id}:${d.id}`;
       if (!driverPerfCache.has(key)) driverPerfCache.set(key, measureCar(withDriver(car.params, d)));
       const f = METRICS[m]!.fmt;
-      cell.textContent = `${f(carRecord(car).perf[m] as number)} → ${f(driverPerfCache.get(key)![m] as number)}`;
+      cell.textContent = `${f(carRecord(car).perf)} → ${f(driverPerfCache.get(key)!)}`;
     }, 30);
   };
   setNav(

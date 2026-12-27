@@ -38,13 +38,13 @@ export const isFreeCar = (id: string): boolean => FREE_IDS.includes(id);
 
 /** a car never costs more than this (points) */
 const TOP_COST = 15;
-/** what a large garage costs in all, about (points): some 171 clean laps, or 19 three-lap wins on MEDIO */
+/** what a large garage costs in all, about (points): some 170 clean laps, or 19 three-lap wins on MEDIO */
 const WHOLE_GARAGE = 880;
 
 /**
  * Points that open one more car. The whole garage asks for about the same
  * driving however many cars it has, so with more cars each costs less: 15
- * points up to 70 cars, 10 with 98 (880 in all), 8 with 124 (912).
+ * points up to 70 cars, 9 with 105 (855 in all), 8 with 124 (912).
  * It never goes up when cars are added: points already earned open more, never fewer.
  */
 export function carCost(cars: number): number {

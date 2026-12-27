@@ -31,6 +31,12 @@ export interface CarPerformance {
   gears: number;
 }
 
+/**
+ * The 100-0 braking distance to show (m): NaN for a car that never reaches
+ * 100 km/h by itself. The bench starts it at that speed, the road never does.
+ */
+export const shownBrake100 = (p: Pick<CarPerformance, 'zeroTo100' | 'brake100'>): number => (isNaN(p.zeroTo100) ? NaN : p.brake100);
+
 const DT = 1 / 1000;
 const idle = { throttle: 0, brake: 0, steer: 0, handbrake: 0 };
 

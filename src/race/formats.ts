@@ -29,8 +29,8 @@ export const ROUND_MINUTES = 6;
 /**
  * The laps that bring a race closest to `minutes`, by the same estimate as
  * raceMinutes: at least one. With the target of a championship round every
- * race lasts between 4 and 8 minutes for any lap shorter than 8 (the longest
- * reference lap of the game is under 5). Two laps where there is no reference lap.
+ * race lasts between 4 and 8 minutes, with one exception: a single lap of Spa
+ * in the Ford Model T (6:44 at its limit) takes 9. Two laps where there is no reference lap.
  */
 export function lapsForMinutes(minutes: number, refLap: number | null | undefined): number {
   if (typeof refLap !== 'number' || !Number.isFinite(refLap) || refLap <= 0 || !(minutes > 0)) return 2;

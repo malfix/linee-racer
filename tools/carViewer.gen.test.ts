@@ -11,6 +11,7 @@ import { CARS } from '../src/realCars/catalogue';
 import { Car } from '../src/physics/car';
 import { allWings, bodyOffset } from '../src/render/carShape';
 import { carRecord } from '../src/carData';
+import { shownBrake100 } from '../src/carStats';
 import { SCORE_NAMES } from '../src/carScores';
 import { RANKED_TRACKS } from '../src/tracks';
 import { BRAKE_NAMES, CATEGORIES, TYRE_CLASSES } from '../src/realCars/spec';
@@ -73,7 +74,7 @@ describe.runIf(process.env.GEN_VIEWER)('car viewer data', () => {
           zeroTo100: isNaN(rec.perf.zeroTo100) ? null : r3(rec.perf.zeroTo100),
           zeroTo200: isNaN(rec.perf.zeroTo200) ? null : r3(rec.perf.zeroTo200),
           vmax: Math.round(rec.perf.topSpeed),
-          brake100: r3(rec.perf.brake100),
+          brake100: isNaN(shownBrake100(rec.perf)) ? null : r3(rec.perf.brake100),
           lateralG: r3(rec.perf.lateralG),
           lateralFastG: r3(rec.perf.lateralFastG),
         },

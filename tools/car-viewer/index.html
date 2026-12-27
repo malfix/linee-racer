@@ -201,7 +201,7 @@ function showInfo() {
     ['0-100 km/h', decl(m.zeroTo100 == null ? '—' : `${m.zeroTo100.toFixed(1)} s`, s && (s.real0100 == null ? '—' : `${s.real0100} s`))],
     ['0-200 km/h', m.zeroTo200 == null ? '—' : `${m.zeroTo200.toFixed(1)} s`],
     ['Velocità max', decl(`${m.vmax} km/h`, s && `${s.realVmax ?? '—'}`)],
-    ['Frenata 100-0', `${m.brake100.toFixed(1)} m`],
+    ['Frenata 100-0', m.brake100 == null ? '—' : `${m.brake100.toFixed(1)} m`],
     ['Tenuta laterale', `${m.lateralG.toFixed(2)} g lenta · ${m.lateralFastG.toFixed(2)} g veloce`],
   ].filter(Boolean).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('');
   const laps = DATA.tracks.map((t) => {

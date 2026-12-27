@@ -1,4 +1,5 @@
 import { LONGEST_CAR } from '../../carIndex';
+import { shownBrake100, type CarPerformance } from '../../carStats';
 import { GARAGE, GARAGE_SEEN, type GarageProgress } from '../../garage';
 import { SectorTimer } from '../../sectors';
 import { newCarCount } from '../garageNews';
@@ -40,3 +41,9 @@ export const idealOf = (key: string): number | null => idealLap(SectorTimer.load
 
 /** a time from standstill as a card writes it: a dash for a speed the car never reaches */
 export const seconds = (t: number, decimals = 1): string => (isNaN(t) ? '—' : `${t.toFixed(decimals)} S`);
+
+/** the 100-0 braking distance as a card writes it: a dash for a car that never reaches 100 km/h */
+export const braking = (p: CarPerformance): string => {
+  const m = shownBrake100(p);
+  return isNaN(m) ? '—' : `${m.toFixed(1)} M`;
+};

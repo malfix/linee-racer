@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { measureCar } from '../src/carStats';
+import { carRecord } from '../src/carData';
+import { measureCar, shownBrake100 } from '../src/carStats';
+import { braking, seconds } from '../src/menu/screens/shared';
 import { trackStats } from '../src/trackStats';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
@@ -24,6 +26,21 @@ describe('menu data', () => {
     expect(p.brake100).toBeGreaterThan(30);
     expect(p.lateralG).toBeGreaterThan(0.85);
     expect(ms).toBeLessThan(1500);
+  });
+
+  it('no 100-0 braking distance for a car that never reaches 100 km/h: a dash, like its 0-100', () => {
+    let never = 0;
+    for (const c of CARS) {
+      const p = carRecord(c).perf, slow = p.topSpeed < 100;
+      if (slow) never++;
+      expect(braking(p) === '—', c.id).toBe(slow);
+      expect(seconds(p.zeroTo100) === '—', c.id).toBe(slow);
+      if (!slow) expect(braking(p), c.id).toBe(`${p.brake100.toFixed(1)} M`);
+    }
+    // there is one in the garage today: the Ford Model T
+    expect(never).toBeGreaterThan(0);
+    expect(shownBrake100({ zeroTo100: NaN, brake100: 48 })).toBeNaN();
+    expect(shownBrake100({ zeroTo100: 59.6, brake100: 48 })).toBe(48);
   });
 
   it('track stats', () => {

@@ -76,12 +76,16 @@ describe('garage', () => {
     expect(nextCarLine(g)).toBe(`PROSSIMA AUTO: ${ORDER[10].name.toUpperCase()} · 0 / ${CAR_COST} PUNTI`);
   });
 
-  it('the Fiat 500, the 2CV, the Trabant, the Beetle and the Niva are slower than the free cars and not among them: they are the first to open, and close nothing', () => {
-    expect(GARAGE.slice(0, 5).map((c) => c.id)).toEqual(['fiat-500', 'citroen-2cv', 'trabant-601', 'vw-beetle', 'lada-niva']);
-    expect(garageProgress().next?.id).toBe('fiat-500');
+  it('eleven cars, from the Ford Model T to the Spitfire, are slower than the free cars and not among them: they are the first to open, and close nothing', () => {
+    const first = GARAGE.findIndex((c) => free.has(c.id));
+    expect(GARAGE.slice(0, first).map((c) => c.id)).toEqual([
+      'ford-model-t', 'fiat-500', 'jeep-willys', 'citroen-2cv', 'trabant-601', 'vw-beetle', 'lada-niva', 'land-rover-defender-90', 'hummer-h1',
+      'citroen-ds', 'triumph-spitfire',
+    ]);
+    expect(garageProgress().next?.id).toBe('ford-model-t');
     // the quick race and the car list start on a free car, not on the first of the order
     expect(isUnlocked(GARAGE[carStart()].id)).toBe(true);
-    expect(awardPoints(CAR_COST)?.map((c) => c.id)).toEqual(['fiat-500']);
+    expect(awardPoints(CAR_COST)?.map((c) => c.id)).toEqual(['ford-model-t']);
     expect(unlockedCount()).toBe(FREE_CARS + 1);
   });
 
@@ -217,7 +221,7 @@ describe('garage', () => {
       const fresh = { ...ORDER[0], id: 'new-car', name: 'New car' };
       // where the next car stands: four of the free ones are faster than it, so it is the 27th of the garage and not the 31st
       const next = garageProgress().next!, frontier = GARAGE.indexOf(next);
-      expect([next.id, frontier]).toEqual(['chevrolet-chevelle-ss', 26]);
+      expect([next.id, frontier]).toEqual(['aston-martin-db5', 26]);
       for (const at of [0, 5, 25, frontier, frontier + 1, GARAGE.length]) {
         const g = [...GARAGE];
         g.splice(at, 0, fresh);

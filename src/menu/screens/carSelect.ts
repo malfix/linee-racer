@@ -13,7 +13,7 @@ import { carDrawing } from '../carDrawing';
 import { markGarageSeen } from '../garageNews';
 import { carStart } from '../lastChoice';
 import { PAGE, pageStep } from '../nav';
-import { bar, drawSpan, fmtLap, garageNews, progressHtml, seconds } from './shared';
+import { bar, braking, drawSpan, fmtLap, garageNews, progressHtml, seconds } from './shared';
 import type { MenuContext } from '../context';
 
 // ---------------- car selection ----------------
@@ -47,7 +47,7 @@ function cardBody(c: CarEntry, info: CarInfo): string {
             <tr><td>AIUTI DI SERIE</td><td>${[c.aids.abs ? 'ABS' : '', c.aids.tc ? 'TC' : ''].filter(Boolean).join(' + ') || 'NESSUNO'}</td></tr>
             <tr><td>0-100 KM/H</td><td>${real(seconds(p.zeroTo100), r.real.zeroTo100 === null ? '—' : `${r.real.zeroTo100} S`)}</td></tr>
             <tr><td>VELOCITÀ MAX</td><td>${real(`${p.topSpeed.toFixed(0)} KM/H`, r.real.vmaxEstimated ? '—' : `${r.real.vmax}`)}</td></tr>
-            <tr><td>FRENATA 100-0</td><td>${p.brake100.toFixed(1)} M</td></tr>
+            <tr><td>FRENATA 100-0</td><td>${braking(p)}</td></tr>
             <tr><td>TENUTA</td><td>${p.lateralG.toFixed(2)} G · ${p.lateralFastG.toFixed(2)} G A ${p.fastSpeed.toFixed(0)}</td></tr>
           </table>
           <div class="col">
