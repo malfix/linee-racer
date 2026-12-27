@@ -49,6 +49,18 @@ wheels, badge, number plate and door handles left out, folding roof added,
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1965 Ford Mustang Convertible" by Kristian LaGrange.** The line
+model of the Ford Mustang Convertible (`src/data/carLines/ford-mustang-1965.json`)
+is derived from the 3D model "1965 Ford Mustang Convertible"
+(https://sketchfab.com/3d-models/1965-ford-mustang-convertible-05f2a294087541ab82f681136d134344)
+by Kristian LaGrange (https://sketchfab.com/kristian123), licensed under CC BY
+4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, underbody, badges and number plates left out, lower body and wheel
+arches raised, bonnet panels closed, bumpers, windscreen frame, mirror and
+seats made again, a driver added, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
 **Car drawing: "[FREE] 2CV Charleston 1986" by MaximePages.** The line model of
 the Citroën 2CV6 Charleston (`src/data/carLines/citroen-2cv.json`) is derived
 from the 3D model "[FREE] 2CV Charleston 1986"
