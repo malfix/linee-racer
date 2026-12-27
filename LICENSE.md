@@ -111,6 +111,13 @@ racing one (wide arches, front apron, skirts, rear wing and mirrors added),
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+The line model of the BMW M1, the road car (`src/data/carLines/bmw-m1.json`), is
+derived from the same model under the same licence. It was modified: interior,
+wheels, badges, wipers, exhausts and number plate left out, mirrors drawn again,
+the slats over the engine laid on a flat bed, reduced to a low-poly surface and
+a few lines, and scaled to the published size of the car (tools/carLines). The
+author does not endorse this game.
+
 **Car drawing: "[FREE] BMW M3 E30" by Martin Trafas.** The line model of the
 BMW M3 E30 (`src/data/carLines/bmw-m3-e30.json`) is derived from the 3D model
 "[FREE] BMW M3 E30"

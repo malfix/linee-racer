@@ -233,6 +233,9 @@ strumento (3 mm) lascia gradini che costano cento triangoli: va staccato di un c
 ai lati della bocca si vedono anche di fianco, e vanno chiuse con `plugs` in tutte e due le viste. Il tetto è una cupola liscia, senza le stecche sotto la tela (`shape`):
 piatto, il suo contorno si spezzava.
 
+`bmw-m1.ts`: è la stradale, dallo stesso modello della Procar. Gli specchietti sono rifatti a facce piane e le stecche
+sul motore poggiano su un piano (`patch`); gli scarichi, che l'auto ha solo a sinistra, non ci sono.
+
 ## A mano (`tools/carLines/build.ts`)
 
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri
