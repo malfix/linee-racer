@@ -740,6 +740,7 @@ by Declan McCulloch (https://sketchfab.com/DeclanMcCulloch), licensed under CC B
 wheels, mirror, exhaust, wipers, badge, number plate and textures left out, reduced to a
 low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, headlamps and tail lamps redrawn, the vents on the rear pillars added
+(tools/carLines). The author does not endorse this game.
 
 **Car drawing: "Porsche Taycan (Low Poly)" by Legendeniuss.** The line model of the
 Porsche Taycan Turbo S (`src/data/carLines/porsche-taycan.json`) is derived from the
@@ -761,6 +762,17 @@ lettering, wipers, number plates, exhaust, stripes and textures left out, reduce
 low-poly surface and a few lines, scaled to the published size and wheelbase of the car,
 wheel arches made round and higher, roof slightly domed, underside closed, bumpers,
 mirrors, flashers and headlamps redrawn (tools/carLines). The author does not endorse this game.
+
+**Car drawing: "Volvo 240 styled sedan car downloadable" by Libau Media.** The line
+model of the Volvo 240 Turbo (`src/data/carLines/volvo-240.json`) is derived from
+the 3D model "Volvo 240 styled sedan car downloadable"
+(https://sketchfab.com/3d-models/volvo-240-styled-sedan-car-downloadable-66697669831b47cea7874fc8c4544e74)
+by Libau Media (https://sketchfab.com/robinmikart), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: only one of its two
+cars used, wheels, badge, number plates and textures left out, reduced to a low-poly
+surface and a few lines, scaled to the published size and wheelbase of the car,
+rear arches rounded, roof slightly domed, underside closed, bumpers and mirrors
+redrawn, bar of the grille added (tools/carLines). The author does not endorse this game.
 
 The other line models are drawn for this game.
 

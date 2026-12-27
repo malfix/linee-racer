@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`, `triumph-spitfire`, `trabant-601`, `porsche-taycan`, `saab-99-or-900-turbo`, `chevrolet-chevelle-ss`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`, `triumph-spitfire`, `trabant-601`, `porsche-taycan`, `saab-99-or-900-turbo`, `chevrolet-chevelle-ss`, `volvo-240-turbo`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -123,7 +123,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
   `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts`, `porsche-550-spyder.ts`, `audi-r8.ts`,
-  `lada-niva.ts`, `pontiac-gto.ts`, `porsche-taycan.ts`, `saab-99.ts`, `chevrolet-chevelle-ss.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
+  `lada-niva.ts`, `pontiac-gto.ts`, `porsche-taycan.ts`, `saab-99.ts`, `chevrolet-chevelle-ss.ts`, `volvo-240.ts`, `bmw-m1.ts`, `toyota-mr2.ts` e `ford-mustang-1965.ts` 0,01, `buick-gnx.ts` 0,008.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -287,6 +287,13 @@ sul bordo seghettava. `round` qui non serve: aggiungeva 170 triangoli. Paraurti,
 Il cofano del modello ha la presa alta verso il parabrezza, che è successiva: `shape` la abbassa, e le due gobbe basse del 1968 sono linee prese
 dalle fotografie. `shape` alza e arrotonda anche gli archi, spiana il loro labbro cromato (una mensola di 2 cm che si vedeva come un secondo contorno) e bomba
 il tetto di 1,4 cm. I quattro fari poggiano su un piano (`patch`); le estremità dei paraurti sono linee `free`.
+
+`volvo-240.ts`: è la 240 Turbo europea del 1982. Il file del modello contiene due auto: `strip` tiene la prima (la seconda, la Turbo dell'autore,
+ha la stessa carrozzeria ma 4 cm più bassa, e gli archi coprirebbero le gomme vere). Spoiler, fanali in sei parti e cerchi a cinque razze sono quelli
+delle fotografie della scheda FIA A-5020. `shape` rende tondi gli archi posteriori, che nel modello corrono molto dietro la ruota, e abbassa di 2 cm le
+estremità del tetto, che risulta bombato; la linea degli archi è `free`, perché seguendo gli spigoli ondeggiava. Fondo e pareti dietro le ruote sono
+`patch`; paraurti e specchietti sono rifatti in `extra`. La barra
+diagonale della mascherina, senza il marchio che regge, è una linea non specchiata (`mirror` false in `extra`; `ONE_SIDE` in `tests/lineModels.test.ts`).
 
 ## A mano (`tools/carLines/build.ts`)
 
