@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `porsche-911-turbo`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -118,6 +118,11 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 `mazda-rx7-fd.ts`: il modello ha il muso del 1999, ruote larghe e una targa. Il muso si
 chiude con `fill` e si ridisegna com'era nel 1992 (lente sottile, bocca larga e bassa) sulla
 base di fotografie; la targa rientra con `shape`, specchietti e alettone sono rifatti a facce piane con `patch`.
+
+`porsche-930-turbo.ts`: è la 3.0 del 1975. Nel modello i parafanghi sono troppo larghi per il resto dell'auto: `size` lo adatta
+a 1,85 m e `shape` riporta i soli parafanghi alla larghezza pubblicata. Alettone, specchietti e tamponi posteriori sono
+tolti con `split` e `discard` e rifatti a facce piane in `extra`; il cofano sotto l'alettone si chiude con `patch`.
+Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su sezioni orizzontali del modello.
 
 ## A mano (`tools/carLines/build.ts`)
 
