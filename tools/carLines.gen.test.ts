@@ -33,6 +33,7 @@ import { readGltf } from './carLines/gltf';
 import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
 import { SVJ } from './carLines/lamborghini-aventador-svj';
 import { COUNTACH } from './carLines/lamborghini-countach';
+import { MURCIELAGO } from './carLines/lamborghini-murcielago';
 import { miuraSV } from './carLines/lamborghini-miura-sv';
 import { defender90 } from './carLines/land-rover-defender-90';
 import { NSX } from './carLines/honda-nsx';
@@ -105,6 +106,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CHARGER_RT, folder: 'dodge-charger-r-t-1969' },
   { recipe: P930, folder: 'porsche-911-turbo' },
   { recipe: BEETLE, folder: 'volkswagen-beetle' },
+  { recipe: MURCIELAGO, folder: 'lamborghini-murcielago' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
