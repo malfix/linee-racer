@@ -162,6 +162,8 @@ su quella pista.
   valore della Honda è stato trovato. Lo 0-100 parte da fermo senza «rollout».
 - **Porsche 550 Spyder**: 212 km/h contro i 220 dichiarati da Porsche; Road & Track, provandola, ne misurò 196. Cx (0,40), area frontale e
   ponte sono stime. Nessuno 0-100 è stato pubblicato: la simulazione dà 8,6 s, Road & Track 8,2 s da 0 a 60 mph (97 km/h).
+- **Pontiac GTO**: 180 km/h contro 183: con il ponte 4,11 è il regime massimo a fermarla. Nessuno 0-100 è stato pubblicato per il motore
+  Tri-Power, e la scheda mette un trattino: la simulazione dà 7,4 s; Car Life misurò 5,8 s da 0 a 60 mph (97 km/h). I 360 CV sono lordi, circa 306 netti.
 - **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Buick GNX**: 0-100 in 6,6 s contro 4,7 e 196 km/h contro 200. I 4,7 s sono di Car and Driver, da 0 a 60 mph (97 km/h). La potenza simulata è quella
@@ -171,7 +173,8 @@ su quella pista.
   trattino (`vmaxEstimated` nella scheda tecnica); in simulazione 275.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar,
-  e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO e Dodge Charger R/T; per la
+  e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO, Dodge Charger R/T,
+  Ford Mustang Convertible, Buick GNX, Lotus Seven S3 e Pontiac GTO; per la
   Giulia Sprint GTA Corsa lo 0-100 era una stima.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.

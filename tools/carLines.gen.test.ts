@@ -100,6 +100,7 @@ import { CITROEN_DS } from './carLines/citroen-ds';
 import { A110_1973 } from './carLines/alpine-a110-1973';
 import { AUDI_R8 } from './carLines/audi-r8';
 import { NIVA } from './carLines/lada-niva';
+import { PONTIAC_GTO } from './carLines/pontiac-gto';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -155,6 +156,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: GNX, folder: 'buick-gnx' },
   { recipe: AUDI_R8, folder: 'audi-r8' },
   { recipe: NIVA, folder: 'lada-2101-or-niva' },
+  { recipe: PONTIAC_GTO, folder: 'pontiac-gto' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
