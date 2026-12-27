@@ -100,6 +100,7 @@ import { CITROEN_DS } from './carLines/citroen-ds';
 import { A110_1973 } from './carLines/alpine-a110-1973';
 import { AUDI_R8 } from './carLines/audi-r8';
 import { NIVA } from './carLines/lada-niva';
+import { CHEVELLE_SS } from './carLines/chevrolet-chevelle-ss';
 import { PONTIAC_GTO } from './carLines/pontiac-gto';
 import { SPITFIRE } from './carLines/triumph-spitfire';
 import { TRABANT_601 } from './carLines/trabant-601';
@@ -165,6 +166,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: TRABANT_601, folder: 'trabant-601' },
   { recipe: TAYCAN, folder: 'porsche-taycan' },
   { recipe: SAAB_99, folder: 'saab-99-or-900-turbo' },
+  { recipe: CHEVELLE_SS, folder: 'chevrolet-chevelle-ss' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

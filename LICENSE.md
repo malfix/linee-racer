@@ -522,6 +522,18 @@ wheel arches made round, grille closed, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "1968 Chevrolet Chevelle SS" by Libau Media.** The line model of
+the Chevrolet Chevelle SS 396 (`src/data/carLines/chevrolet-chevelle-ss.json`)
+is derived from the 3D model "1968 Chevrolet Chevelle SS"
+(https://sketchfab.com/3d-models/1968-chevrolet-chevelle-ss-7558ed69102a4d59be0ab1db25fc5dd3)
+by Libau Media (https://sketchfab.com/robinmikart), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, mirror,
+door handles, plate, badges, lettering and textures left out, bonnet scoop taken
+down and replaced by two low bulges, wheel arches raised and made round, their
+lip flattened, roof slightly domed, lamps and plate recess closed, reduced to a
+low-poly surface and a few lines, and scaled to the published size of the car
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Dodge Charger 1969" by Ilya_1392.** The line model of the
 Dodge Charger R/T (`src/data/carLines/dodge-charger-rt-1969.json`) is derived
 from the 3D model "Dodge Charger 1969"
