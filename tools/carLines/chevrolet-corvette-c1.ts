@@ -69,6 +69,8 @@ export const CORVETTE_C1: Recipe = {
     // and across the car between the wheels: the sill is a thin sheet with nothing inside
     ...[0.76, -0.88].map((z) => ({ as: 'wall', corners: [[0, 0.178, z], [0.79, 0.178, z], [0.83, 0.26, z], [0.85, 0.36, z], [0.85, 0.6, z], [0, 0.6, z]] as V3[] })),
   ],
+  // the hard top is almost flat across, and its outline broke seen from the front: domed by 8 mm in the middle
+  shape: ([x, y, z]) => [x, y + 0.008 * Math.max(0, Math.min(1, (y - 1.24) / 0.05)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.35) / 0.7) ** 4), z],
   discard: /^(off|MBlackout|TireMAT_MAT|StainedTires_MAT|Leather|MLicense|BaseBlinn|MMirror)$/,
   widthOf: /^MBlue$/,
   tyres: /^TireMAT_MAT$/,

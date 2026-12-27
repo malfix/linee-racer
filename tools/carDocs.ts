@@ -80,7 +80,7 @@ export function carsSection(): string {
         decl((p.powerKw * KW_TO_CV).toFixed(0), r ? r.engine.declaredCv ?? r.engine.cv : undefined),
         decl(p.massKg.toFixed(0), r?.massKg),
         decl(isNaN(p.zeroTo100) ? '—' : p.zeroTo100.toFixed(1), r ? r.real.zeroTo100 ?? '—' : undefined),
-        decl(p.topSpeed.toFixed(0), r?.real.vmax),
+        decl(p.topSpeed.toFixed(0), r?.real.vmaxEstimated ? '—' : r?.real.vmax),
         s.acceleration, s.topSpeed, s.handling, s.braking, s.grip,
         lap(laps.monaco?.lap), lap(laps.monza?.lap),
       ].join(' | ')} |`);

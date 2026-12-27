@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CARS, REAL_CARS } from '../src/realCars/catalogue';
+import { CARS, CARS_EN, REAL_CARS } from '../src/realCars/catalogue';
 import { carRecord } from '../src/carData';
 import { measureCar } from '../src/carStats';
 import { carScores } from '../src/carScores';
@@ -9,6 +9,7 @@ import { LapTable } from '../src/carFiles';
 import { measuresOf, packCars } from '../src/realCars/pack';
 import { buildParams, CATEGORIES, gearing } from '../src/realCars/spec';
 import { GARAGE_TRACKS, RANKED_TRACKS } from '../src/tracks';
+import { carsSection } from '../tools/carDocs';
 
 const REAL = CARS.filter((c) => c.real);
 const rec = (id: string) => carRecord(CARS.find((c) => c.id === id)!);
@@ -22,7 +23,11 @@ const NO_0_100: Record<string, string> = {
   'ferrari-f1-75': 'no published figure was found for the racing car',
   'porsche-917k': 'no published figure was found for the racing car',
   'porsche-959-dakar': 'no published figure was found for the rally raid car',
-  'chevrolet-corvette-c1': 'only times to 60 mph were found',
+  'chevrolet-corvette-c1': 'only times to 60 mph were found, and its notes give them',
+  'porsche-550-spyder': 'only a time to 60 mph was found, and its notes give it',
+  'ferrari-250-gto': 'only a time to 60 mph was found, and its notes give it',
+  'dodge-charger-rt-1969': 'only a time to 60 mph was found, and its notes give it',
+  'alfa-giulia-gta': 'no published figure was found for the racing car',
 };
 
 describe('legendary cars', () => {
@@ -82,6 +87,16 @@ describe('legendary cars', () => {
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start
       expect(p.zeroTo100 / real.zeroTo100, `${c.name} 0-100 ${p.zeroTo100.toFixed(1)} vs ${real.zeroTo100}`).toBeGreaterThan(0.75);
       expect(p.zeroTo100 / real.zeroTo100, `${c.name} 0-100 ${p.zeroTo100.toFixed(1)} vs ${real.zeroTo100}`).toBeLessThan(1.65);
+    }
+  });
+
+  it('a top speed that is an estimate is not shown as declared, and the notes say so in both languages', () => {
+    const estimated = CARS.filter((c) => c.real?.real.vmaxEstimated);
+    expect(estimated.map((c) => c.id)).toEqual(['lotus-49']);
+    for (const c of estimated) {
+      expect(REAL_CARS.find((r) => r.id === c.id)!.notes, c.id).toMatch(/stima/);
+      expect(CARS_EN[c.id].notes, c.id).toMatch(/estimate/);
+      expect(carsSection().split('\n').find((l) => l.startsWith(`| ${c.name} |`)), c.id).toMatch(/ \| \d+ \(—\) \| /);
     }
   });
 

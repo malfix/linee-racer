@@ -192,11 +192,13 @@ describe('garage', () => {
       awardPoints(CAR_COST * 10);
       const had = unlockedIds();
       expect(had.size).toBe(20);
-      const g = move(3, 25); // a free car is now beyond the frontier
+      const g = move(at(3), 25); // a free car is now beyond the frontier
       const now = unlockedIds(g);
       for (const id of had) expect(now.has(id), id).toBe(true);
       expect(isUnlocked(ORDER[3].id, g)).toBe(true);
-      expect(isUnlocked(g[24].id, g)).toBe(false);
+      // nothing else opens with it: the next car is the one that was next, still locked
+      expect(now.size).toBe(20);
+      expect(isUnlocked(ORDER[20].id, g)).toBe(false);
     });
 
     it('neighbours swapping at the frontier lock nothing', () => {

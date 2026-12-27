@@ -41,8 +41,8 @@ export const S2000: Recipe = {
     { view: 'side', lo: [1.64, 0.2], hi: [1.99, 0.44], width: 0.32 },
     { view: 'rear', lo: [0, 0.2], hi: [0.6, 0.37], width: 0.2 },
   ],
-  // the roof one smooth dome, without the bows under the cloth: where it is flat its outline breaks, seen from behind
-  shape: ([x, y, z]) => [x, y > 1.2 && z < 0.02 && z > -0.98 ? Math.min(y, 1.286 - 0.17 * x * x - 0.2 * (z + 0.48) ** 2) : y, z],
+  // the roof one smooth dome, without the bows under the cloth, more curved than the model's: where it is flat its outline breaks, seen from behind or from the side
+  shape: ([x, y, z]) => [x, (y > 1.2 && z < 0.02 && z > -0.98 ? Math.min(y, 1.261 - 0.17 * x * x - 0.2 * (z + 0.48) ** 2) : y) + 0.03 * Math.max(0, Math.min(1, (y - 1.2) / 0.05)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.45) / 0.6) ** 4), z],
   widthOf: /^Body\//,
   heightOf: /^SoftTop\//,
   tyres: /\/Tire$/,

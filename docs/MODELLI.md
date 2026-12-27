@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tutte le <!--n:cars-->80<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+Tutte le <!--n:cars-->84<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
 (`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
 un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
@@ -122,7 +122,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
-  `bugatti-chiron.ts`, `ford-sierra-rs500.ts` e `citroen-ds.ts` 0,01.
+  `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts`, `alpine-a110-1973.ts` e `porsche-550-spyder.ts` 0,01.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -215,12 +215,13 @@ la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo cont
 
 `alpine-a110-1973.ts`: è la Berlinette 1600 SC stradale, non la A110 del 2017. Il modello ha la livrea da rally, che non si
 usa; i quattro fari tondi e i paraurti in due pezzi sono anche quelli delle fotografie di un'auto del 1973. Gli archi
-posteriori, che nel modello coprono la gomma, sono alzati con `shape`; paraurti, fari tondi e specchietti sono rifatti con `extra`.
+posteriori, che nel modello coprono la gomma, sono alzati con `shape`, che bomba anche il tetto (2 cm al centro: di lato il suo contorno si spezzava); paraurti, fari tondi e specchietti
+sono rifatti con `extra`.
 
 `chevrolet-corvette-c1.ts`: è la Corvette del 1961 con il tetto rigido, come nel modello: quattro fari, coda a spigolo
 con quattro fanali tondi, fiancata a due colori con il bordo cromato. Le cromature sono una parte sola: `split` ne separa ruote, antenna,
 specchietto e paraurti, scelti con riquadri. Sotto le porte la carrozzeria è un foglio sottile: due `patch` di traverso, tra le ruote,
-la chiudono. Paraurti, rostri e cornice della targa sono rifatti con `extra`.
+la chiudono. Paraurti, rostri e cornice della targa sono rifatti con `extra`. Il tetto è bombato di 8 mm: da davanti il contorno si spezzava.
 
 `porsche-550-spyder.ts`: è la 550 di serie del 1954-55 (coda in un pezzo solo dai sedili in giù, due griglie sul motore,
 fanali tondi), non la 550 A: le proporzioni del modello sono quelle della 550 entro l'1,4%. Il parabrezza, che nel

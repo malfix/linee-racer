@@ -37,7 +37,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 /** the older table of a physics era, among all those the menu looks at */
 const tableOf = (era: number, wet: boolean) => olderSessionTables('anello', CAR, 'nauda', wet).find((o) => physicsEraOf(o.key) === era)!;
 
-const untouched = () => { for (const k of NAMES) expect(page.store.getItem(k), k).toBe(old.save[k]); };
+const untouched = (expected: Record<string, string> = old.save) => { for (const k of NAMES) expect(page.store.getItem(k), k).toBe(expected[k]); };
 
 describe('the era of a record', () => {
   it('is in its name; a name without one is the first', () => {
@@ -87,7 +87,13 @@ describe('a save of the older physics', () => {
     expect(trackTotals('anello')).toMatchObject({ laps: 9, races: 3, wins: 1, bestFinish: 1, best: { lap: 35 } });
     const dry = tableOf(1, false);
     expect(withOlderDriving(loadStats(NOW), loadStats(dry.key))).toMatchObject({ laps: 5, topSpeed: 216, bestLap: 35, races: 3, bestFinish: 1 });
-    untouched();
+    // a car costs less now that there are more of them (carCost), so the same points open one more, the slowest:
+    // it is written after the saved ones, and nothing else of the save changes
+    const saved: string[] = JSON.parse(old.save['linee-racer:garage']).auto;
+    const more = Math.floor(51.01 / CAR_COST) - (saved.length - FREE_CARS);
+    const opened = GARAGE.filter((c) => !saved.includes(c.id)).slice(0, more).map((c) => c.id);
+    expect(opened).toEqual(['fiat-500']);
+    untouched({ ...old.save, 'linee-racer:garage': JSON.stringify({ punti: 51.01, auto: [...saved, ...opened] }) });
   });
 });
 

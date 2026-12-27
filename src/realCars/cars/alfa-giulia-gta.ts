@@ -15,9 +15,9 @@ export default {
     // FIA form 625: the standard gearbox, and the shorter of the two axles it lists as standard (8/41; the other is 9/41)
     gearbox: { gears: 5, type: 'manuale', ratios: [2.54, 1.7, 1.26, 1, 0.79], finalDrive: 5.125 },
     brakes: 'dischi60', aids: { abs: false, tc: false },
-    real: { zeroTo100: 6.5, vmax: 220 },
+    real: { zeroTo100: null, vmax: 220 },
     race: true, ride: 1.9,
-    notes: 'Misure, peso, cambio e ponte dalla scheda FIA 625: senza paraurti, 760 kg in ordine di marcia ma senza carburante. Autobloccante a richiesta. Potenza pubblicata tra 160 e 170 CV. Misura delle gomme, coppia, regime massimo, 0-100, ripartizione dei pesi, aerodinamica, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Misure, peso, cambio e ponte dalla scheda FIA 625: senza paraurti, 760 kg in ordine di marcia ma senza carburante. Autobloccante a richiesta. Potenza pubblicata tra 160 e 170 CV. Misura delle gomme, coppia, regime massimo, ripartizione dei pesi, aerodinamica, sbalzo anteriore e altezza del baricentro: stima. 0-100: non ne è stato trovato uno pubblicato, e la scheda mette un trattino.',
   },
   color: 0xff3b30, // rosso Alfa
   shape: {
@@ -27,6 +27,6 @@ export default {
   en: {
     trait: 'Lightness and agility',
     description: 'The “A” stands for alleggerita, lightened: aluminium body, two spark plugs per cylinder and 760 kg. This is the racing one, prepared by Autodelta, European touring car champion. Little torque and an engine that lives at high revs: the time is made in the corners.',
-    notes: 'Size, weight, gearbox and axle from FIA form 625: without bumpers, 760 kg ready to drive but without fuel. Limited-slip differential on request. Published power goes from 160 to 170 PS. Tyre size, torque, rev limit, 0-100 km/h, weight distribution, aerodynamics, front overhang and centre of gravity height: estimated.',
+    notes: 'Size, weight, gearbox and axle from FIA form 625: without bumpers, 760 kg ready to drive but without fuel. Limited-slip differential on request. Published power goes from 160 to 170 PS. Tyre size, torque, rev limit, weight distribution, aerodynamics, front overhang and centre of gravity height: estimated. 0-100: no published figure was found, and the card shows a dash.',
   },
 } satisfies CarSource;

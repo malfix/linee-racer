@@ -1,8 +1,8 @@
 # Le auto
 
-Ci sono **<!--n:cars-->80<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->84<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
-10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->13<!--/--> punti
+10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->12<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
 secondo arrivo e difficoltà).
 Ogni auto è **un file**, `src/realCars/cars/<id>.ts`: la scheda tecnica (`spec`), che
@@ -49,14 +49,14 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di sette auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86 e 2000GT), × 0,85 (stima) |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di otto auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86 e 2000GT), × 0,85 (stima) |
 | Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (50 auto; in altre 10 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (53 auto; in altre 11 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -151,15 +151,24 @@ su quella pista.
   dell'auto erano comandati a cavo.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
-- **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il
-  ponte 3,54 i 5.500 giri del regime massimo (stimato) in quarta sono 192 km/h. I 198 km/h sono pubblicati per la R/T 440 del 1968, e lo
-  0-100 è ricavato dai 6,5 s da 0 a 60 mph (97 km/h).
+- **Dodge Charger R/T**: 188 km/h contro 198. I 375 CV sono lordi, circa 319 netti; con il
+  ponte 3,54 i 5.500 giri del regime massimo (stimato) in quarta sono 192 km/h. I 198 km/h sono pubblicati per la R/T 440 del 1968. Nessuno
+  0-100 è stato pubblicato, solo 6,5 s da 0 a 60 mph (97 km/h): la simulazione arriva a 100 km/h in 7,9 s.
+- **Chevrolet Corvette C1**: 218 km/h contro 206. I 206 km/h vengono da una prova di Car Life, altre fonti danno 209 e 211; Cx (0,50) e area
+  frontale sono stime, e in quarta la simulazione arriva quasi al regime massimo (stimato).
+- **Honda S2000**: 251 km/h contro 241 e 0-100 in 6,8 s contro 6,2. Il Cx (0,38, capote chiusa) è una stima: nessun
+  valore della Honda è stato trovato. Lo 0-100 parte da fermo senza «rollout».
+- **Porsche 550 Spyder**: 212 km/h contro i 220 dichiarati da Porsche; Road & Track, provandola, ne misurò 196. Cx (0,40), area frontale e
+  ponte sono stime. Nessuno 0-100 è stato pubblicato: la simulazione dà 8,6 s, Road & Track 8,2 s da 0 a 60 mph (97 km/h).
 - **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
-  di propri. La velocità massima della scheda (280 km/h) è una stima; in simulazione 275.
+  di propri. La velocità massima non è pubblicata: la fisica parte da una stima di 280 km/h, la scheda mostra un
+  trattino (`vmaxEstimated` nella scheda tecnica); in simulazione 275.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
-  Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar.
+  Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar,
+  e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO e Dodge Charger R/T; per la
+  Giulia Sprint GTA Corsa lo 0-100 era una stima.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
@@ -223,7 +232,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Ferrari F2004 | 2004 | 865 (865) | 605 (605) | 2.4 (2.6) | 325 (350) | 97 | 60 | 95 | 92 | 91 | 1:23.54 | 1:25.68 |
 | Ford GT40 Mk II | 1966 | 492 (492) | 1275 (1200) | 4.5 (4.2) | 297 (330) | 59 | 51 | 52 | 47 | 37 | 1:50.45 | 2:01.94 |
 | Lancia Delta HF Integrale Evoluzione | 1992 | 210 (210) | 1375 (1300) | 6.7 (5.7) | 233 (220) | 28 | 31 | 43 | 34 | 28 | 2:06.91 | 2:23.95 |
-| Lotus 49C | 1970 | 436 (436) | 615 (540) | 2.8 (—) | 275 (280) | 83 | 44 | 75 | 62 | 55 | 1:42.05 | 1:50.78 |
+| Lotus 49C | 1970 | 436 (436) | 615 (540) | 2.8 (—) | 275 (—) | 83 | 44 | 75 | 62 | 55 | 1:42.05 | 1:50.78 |
 | Lotus 79 | 1978 | 487 (487) | 655 (580) | 2.4 (3.2) | 275 (290) | 90 | 44 | 83 | 81 | 76 | 1:32.78 | 1:40.86 |
 | McLaren MP4/4 | 1988 | 685 (685) | 615 (540) | 2.2 (2.8) | 312 (320) | 100 | 56 | 92 | 88 | 84 | 1:26.98 | 1:30.98 |
 | Mercedes-Benz CLK GTR | 1997 | 600 (600) | 1075 (1000) | 2.6 (3.4) | 317 (320) | 86 | 58 | 66 | 69 | 65 | 1:36.19 | 1:44.24 |
@@ -267,6 +276,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Ferrari 550 Maranello | 1996 | 485 (485) | 1765 (1690) | 4.7 (4.4) | 314 (320) | 54 | 56 | 34 | 30 | 30 | 1:58.88 | 2:08.43 |
 | Ford Sierra RS500 Cosworth | 1987 | 227 (227) | 1282 (1207) | 6.3 (6) | 243 (248) | 33 | 34 | 35 | 26 | 23 | 2:08.34 | 2:22.98 |
 | Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 41 | 30 | 29 | 2:02.83 | 2:16.56 |
+| Honda S2000 | 1999 | 240 (240) | 1335 (1260) | 6.8 (6.2) | 251 (241) | 31 | 36 | 41 | 29 | 29 | 2:05.12 | 2:21.90 |
 | Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.67 | 2:27.78 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
 | Nissan Skyline GT-R R32 | 1989 | 330 (280) | 1505 (1430) | 5.1 (5.4) | 264 (251) | 46 | 40 | 37 | 34 | 29 | 2:02.43 | 2:16.53 |
@@ -281,8 +291,9 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Chevrolet Camaro ZL1 1LE | 2018 | 659 (659) | 1825 (1750) | 4.2 (4) | 311 (306) | 62 | 56 | 44 | 45 | 40 | 1:50.06 | 2:00.18 |
+| Chevrolet Corvette C1 | 1961 | 268 (315) | 1452 (1377) | 7.3 (—) | 218 (206) | 27 | 26 | 25 | 13 | 15 | 2:14.02 | 2:28.66 |
 | Dodge Challenger SRT Hellcat Redeye | 2019 | 808 (808) | 2105 (2030) | 5.3 (3.6) | 329 (327) | 54 | 61 | 34 | 39 | 32 | 1:57.04 | 2:04.45 |
-| Dodge Charger R/T | 1969 | 319 (375) | 1795 (1720) | 7.9 (6.8) | 188 (198) | 14 | 16 | 18 | 11 | 14 | 2:15.87 | 2:29.60 |
+| Dodge Charger R/T | 1969 | 319 (375) | 1795 (1720) | 7.9 (—) | 188 (198) | 14 | 16 | 18 | 11 | 14 | 2:15.87 | 2:29.60 |
 | Ford Mustang Boss 302 | 1969 | 247 (290) | 1572 (1497) | 7.7 (6.9) | 194 (190) | 14 | 18 | 23 | 13 | 15 | 2:16.77 | 2:32.05 |
 | Shelby Cobra 427 | 1965 | 361 (425) | 1135 (1060) | 6.2 (4.3) | 254 (265) | 43 | 37 | 30 | 17 | 14 | 2:10.83 | 2:20.26 |
 | Shelby Mustang GT500 | 1967 | 302 (355) | 1675 (1529) | 7.6 (6.5) | 210 (212) | 27 | 24 | 21 | 13 | 14 | 2:15.22 | 2:28.34 |
@@ -302,7 +313,8 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Alfa Romeo Giulia Sprint GTA Corsa | 1966 | 170 (170) | 835 (760) | 5.9 (6.5) | 222 (220) | 32 | 27 | 56 | 24 | 36 | 2:00.75 | 2:19.34 |
+| Alfa Romeo Giulia Sprint GTA Corsa | 1966 | 170 (170) | 835 (760) | 5.9 (—) | 222 (220) | 32 | 27 | 56 | 24 | 36 | 2:00.75 | 2:19.34 |
+| Alpine Berlinette 1600 SC (A110) | 1973 | 127 (127) | 785 (710) | 7.2 (8) | 207 (209) | 24 | 22 | 40 | 19 | 24 | 2:08.99 | 2:26.61 |
 | Aston Martin DB5 | 1964 | 240 (282) | 1540 (1465) | 7.4 (8) | 234 (233) | 24 | 31 | 21 | 15 | 14 | 2:16.67 | 2:32.11 |
 | BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
 | Bugatti Type 35 | 1924 | 91 (91) | 825 (750) | 10.7 (—) | 176 (177) | 5 | 12 | 46 | 11 | 14 | 2:22.74 | 2:44.90 |
@@ -310,13 +322,14 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Citroën DS 19 | 1961 | 80 (80) | 1327 (1220) | 16.7 (—) | 159 (150) | 1 | 7 | 34 | 22 | 22 | 2:31.23 | 3:05.41 |
 | De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.20 | 2:21.63 |
 | DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 30 | 20 | 24 | 2:15.90 | 2:39.26 |
-| Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (6.1) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.52 | 2:08.88 |
+| Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (—) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.52 | 2:08.88 |
 | Fiat 500 F | 1970 | 18 (18) | 595 (520) | 59.6 (—) | 103 (95) | 1 | 1 | 43 | 6 | 10 | 3:06.16 | 3:45.97 |
 | Fiat Uno Turbo i.e. | 1989 | 118 (118) | 1000 (925) | 8.8 (7.7) | 209 (204) | 10 | 23 | 40 | 26 | 21 | 2:16.77 | 2:36.13 |
 | Jaguar E-Type Series 1 | 1961 | 226 (265) | 1305 (1230) | 7.6 (7) | 221 (241) | 24 | 27 | 24 | 16 | 14 | 2:16.94 | 2:32.66 |
 | Lamborghini Miura SV | 1971 | 385 (385) | 1368 (1245) | 4.8 (5.8) | 290 (290) | 52 | 49 | 37 | 24 | 23 | 2:01.81 | 2:13.54 |
 | Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.6 (9.3) | 221 (235) | 23 | 27 | 20 | 12 | 15 | 2:17.30 | 2:32.70 |
 | Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.3 (11.5) | 162 (157) | 6 | 8 | 42 | 17 | 14 | 2:25.44 | 2:51.54 |
+| Porsche 550 Spyder | 1955 | 110 (110) | 760 (590) | 8.6 (—) | 212 (220) | 11 | 24 | 42 | 6 | 15 | 2:16.77 | 2:35.34 |
 | Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 20 | 2:11.95 | 2:30.83 |
 | Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.4 (2.1) | 321 (322) | 91 | 59 | 38 | 41 | 36 | 1:48.99 | 1:55.68 |
 | Toyota 2000GT | 1967 | 128 (150) | 1195 (1120) | 10.9 (8.6) | 213 (220) | 4 | 24 | 35 | 18 | 23 | 2:20.22 | 2:44.11 |

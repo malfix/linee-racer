@@ -81,7 +81,9 @@ export const A110_1973: Recipe = {
   split: [{ of: /^glas\//, lo: [0, 0.7, -1.5], hi: [0.55, 1.2, -0.7], as: 'backlight' }, { of: /^glas\//, lo: [0, 0.4, 1.2], hi: [1, 0.8, 1.9], as: 'cover' }],
   // the walls behind the wheels, wider than the tool makes them
   patch: [1.05, -1.05].map((z) => ({ as: 'wall', corners: [[0.5, 0.14, z - 0.42], [0.5, 0.14, z + 0.42], [0.5, 0.56, z + 0.3], [0.5, 0.56, z - 0.3]] as V3[] })),
+  // the arches; and the roof, almost flat along the car, domed by up to 2 cm in the middle: seen from the side its outline broke
   shape: ([x, y, z]) => {
+    if (y > 1) return [x, y + 0.02 * Math.max(0, Math.min(1, (y - 1.05) / 0.05)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.2) / 0.7) ** 4), z];
     const along = 1 - ((z + 1.05) / 0.42) ** 2;
     if (Math.abs(x) < 0.5 || along <= 0 || y < 0.2 || y > 0.8) return [x, y, z];
     return [x, y + 0.09 * along * Math.min(1, (0.8 - y) / 0.27), z];
@@ -91,6 +93,8 @@ export const A110_1973: Recipe = {
   fill: { side: 0.04, front: 0.12, rear: 0.06, top: 0.12 },
   tidy: 0.002,
   wheel: { rim: 0.64, spokes: 8, grooves: 0, star: true },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // glass
     { kind: 'laid', view: 'top', through: [[0, 0.657], [0.23, 0.625], [0.44, 0.555], [0.505, 0.505], [0.52, 0.455], [0.503, 0.32], [0.478, 0.212], [0.44, 0.188], [0.29, 0.2], [0, 0.213]], rank: 1, tone: 'glass' },
