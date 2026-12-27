@@ -40,9 +40,10 @@ export const GIULIA_GTA: Recipe = {
   widthOf: /^Cube\.027.*\/body$/,
   tyres: /\/tire$/,
   shells: [],
-  bodyTriangles: 440,
+  bodyTriangles: 450,
+  tidy: 0.002,
   // wide enough to close the grille, the slots and the recesses of the lamps: their edges are lines
-  fill: { side: 0.05, front: 0.1, rear: 0.05, top: 0.04 },
+  fill: { side: 0.08, front: 0.1, rear: 0.05, top: 0.04 },
   // the magnesium wheel has fourteen holes in a ring: spokes, for whoever sees it turn
   wheel: { rim: 0.6, spokes: 12, grooves: 0 },
   lines: [
@@ -66,14 +67,14 @@ export const GIULIA_GTA: Recipe = {
     // nose: the grille with a lamp at each end, the shield, the two slots
     // its upper edge is the lip of the nose, which stands out over it
     { kind: 'free', through: [[0.096, 0.757, 1.816], [0.3, 0.75, 1.8], [0.48, 0.737, 1.778], [0.6, 0.727, 1.76], [0.656, 0.71, 1.744]], rank: 1 },
-    { kind: 'laid', view: 'front', through: [[0.656, 0.708], [0.654, 0.59], [0.62, 0.582]], rank: 1, filled: true },
+    { kind: 'laid', view: 'front', through: [[0.656, 0.708], [0.655, 0.615]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0.026, 0.55], [0.2, 0.55], [0.44, 0.56]], rank: 1, filled: true },
     ...[0.7, 0.65, 0.6].map((y): LineRule => ({ kind: 'laid', view: 'front', through: [[0.1, y], [0.424, y]], rank: 2, tone: 'trim', filled: true })),
     { kind: 'laid', view: 'front', through: [[0, 0.754], [0.08, 0.752], [0.094, 0.738], [0.09, 0.66], [0.066, 0.59], [0.03, 0.53], [0, 0.5]], rank: 1, tone: 'chrome', filled: true },
     ...[[0.7, 0.092], [0.655, 0.088], [0.61, 0.072], [0.565, 0.05]].map(([y, x]): LineRule => ({ kind: 'laid', view: 'front', through: [[0, y], [x, y]], rank: 2, tone: 'chrome', filled: true })),
     { kind: 'free', through: shut(round(LAMP_X, LAMP_Y, LAMP_R, 16)).map(([x, y]): V3 => [x, y, 1.782]), rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: shut(SLOT), rank: 1, filled: true },
-    { kind: 'laid', view: 'front', through: [[0, 0.262], [0.3, 0.264], [0.5, 0.272]], rank: 1 },
+    { kind: 'laid', view: 'front', through: [[0, 0.262], [0.3, 0.264], [0.5, 0.276], [0.57, 0.306], [0.62, 0.35]], rank: 1 },
     // tail: the edge of the lid, the panel of the lamps, the foot
     { kind: 'laid', view: 'top', through: [[0, -1.65], [0.3, -1.612], [0.49, -1.55], [0.53, -1.54], [0.546, -1.58], [0.51, -2.11]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.765], [0.3, 0.76], [0.51, 0.746], [0.6, 0.738]], rank: 1 },
