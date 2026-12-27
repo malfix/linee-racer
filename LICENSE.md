@@ -456,6 +456,17 @@ engine, wheels, mirrors, exhaust, plate, number, badges and stickers left out,
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1965 Pontiac GTO 6.5L Muscle Car" by Andrew Remeniski.** The
+line model of the Pontiac GTO (`src/data/carLines/pontiac-gto.json`) is derived
+from the 3D model "1965 Pontiac GTO 6.5L Muscle Car"
+(https://sketchfab.com/3d-models/1965-pontiac-gto-65l-muscle-car-b8e67c62115d44ea922a1a2c56cee2eb)
+by Andrew Remeniski (https://sketchfab.com/ajremeniski1), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels, wipers,
+mirror, aerial, door handles, exhausts, badges, lettering and textures left out,
+wheel arches made round, grille closed, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
 **Car drawing: "Dodge Charger 1969" by Ilya_1392.** The line model of the
 Dodge Charger R/T (`src/data/carLines/dodge-charger-rt-1969.json`) is derived
 from the 3D model "Dodge Charger 1969"

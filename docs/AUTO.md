@@ -154,12 +154,14 @@ su quella pista.
 - **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il
   ponte 3,54 i 5.500 giri del regime massimo (stimato) in quarta sono 192 km/h. I 198 km/h sono pubblicati per la R/T 440 del 1968, e lo
   0-100 è ricavato dai 6,5 s da 0 a 60 mph (97 km/h).
+- **Pontiac GTO**: 180 km/h contro 183: con il ponte 4,11 è il regime massimo a fermarla. Nessuno 0-100 è stato pubblicato per il motore
+  Tri-Power, e la scheda mette un trattino: la simulazione dà 7,4 s; Car Life misurò 5,8 s da 0 a 60 mph (97 km/h). I 360 CV sono lordi, circa 306 netti.
 - **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
   di propri. La velocità massima della scheda (280 km/h) è una stima; in simulazione 275.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
-  Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar.
+  Citroën DS 19, Pontiac GTO e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
