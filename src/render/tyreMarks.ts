@@ -9,19 +9,15 @@ import { BEAM_UNIFORMS, BEAMS_GLSL } from './nightLight';
  * flat on the ground it stands on (so a mark on a bridge is on the deck, not
  * on the road below it); on the grass, a rut.
  *
- * How it is drawn. In this game the asphalt is the black of a vector display,
- * so a dark line on it would be nothing. A mark is a matte patch instead: it
- * covers a share of what the road under it sends to the eye and sends back a
+ * How it is drawn. A mark is a matte patch, darker than the road: it covers a share of what the road under it sends to the eye and sends back a
  * little of its own, the same from every side.
- *  - dry, by day: the road is black, the mark a faint grey, far below the
- *    white of the lines and under the threshold of the glow. Not a band of
- *    grey paint: the three ribs of a tread, thin lines like everything else
- *    here, which melt into one streak with distance
+ *  - dry, by day: the road is dark grey, the mark nearly black. Not a painted
+ *    band: the three ribs of a tread, thin lines like everything else here,
+ *    which melt into one streak with distance
  *  - at night: the road shows the pool of the headlights, and in it the mark
  *    is the darker streak rubber is; out of the light there is nothing to see
  *  - in the rain: the road mirrors the sky at a grazing angle and the mark
- *    does not, so it reads dark against the sheen far away and a shade
- *    lighter than the road at one's feet
+ *    does not, so it reads dark against the sheen
  * Passes on the same line add up: where the cars slide lap after lap the
  * road gets its rubber.
  *
@@ -69,9 +65,9 @@ export interface MarkLook {
   wet?: boolean;
 }
 
-/** what a mark sends back by day (linear, under the 0.1 where the glow begins) and how much of the road it covers */
-const RUBBER_DAY = 0.05;
-const RUBBER_WET = 0.02;
+/** what a mark sends back by day (linear: far less than the asphalt, src/render/surfaceColors.ts) and how much of the road it covers */
+const RUBBER_DAY = 0.006;
+const RUBBER_WET = 0.003;
 /** at night it is lit like the road, with its own (lower) albedo */
 const RUBBER_NIGHT_SHARE = 0.22;
 const COVER = 0.8;
@@ -175,7 +171,7 @@ export class TyreMarks {
           vec4 k = mix(uRubber, uRut, step(0.5, vGrass));
           ${night ? 'k.rgb *= (1.0 - exp(-nlBeams(vNlPos))) * vec3(1.0, 0.95, 0.86); // lit as the road is (nightLight.roadMaterial)' : ''}
           // premultiplied: its own light, and the share of the road it hides
-          gl_FragColor = vec4(k.rgb * a, k.a * a);
+          gl_FragColor = vec4(k.rgb * a, min(k.a * a, 1.0));
           #include <colorspace_fragment>
         }`,
       transparent: true, depthWrite: false,

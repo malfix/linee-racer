@@ -34,7 +34,7 @@ export interface QualityLevel {
   mirror: boolean;
   /** share of the spray streaks behind the cars in the rain; under a half, the veil of spray over the view goes too (src/render/spray.ts) */
   spray: number;
-  /** the asphalt shows the pool of the headlights at night and the sky's sheen in the rain; without it, it is the plain black fill */
+  /** the asphalt shows the pool of the headlights at night and the sky's sheen in the rain; without it, it is a flat grey */
   roadGlow: boolean;
   /** share of the tyre marks on the track that is drawn, the newest first (src/render/tyreMarks.ts) */
   marks: number;

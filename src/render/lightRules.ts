@@ -49,7 +49,7 @@ export function beamLight(along: number, lateral: number): number {
 /** the faint light of the night sky on everything: the shape of the land shows, nothing more */
 export const NIGHT_AMBIENT = 0.085;
 /**
- * The brightest dry asphalt gets, however many lamps are on it (linear): a dark
+ * What the lamps add to dry asphalt at the most, however many are on it (linear): a dark
  * grey, under what the glow picks up, so the white lines stay the brightest
  * thing on the road.
  */

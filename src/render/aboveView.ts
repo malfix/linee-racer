@@ -5,7 +5,7 @@ import { ABOVE, metresPerPx } from './aboveCamera';
 import { buildCornerSigns, SIGN_AHEAD, SIGN_UPRIGHT, type CornerSigns } from './aboveSigns';
 import { REFLECTIONS } from './nightLight';
 import { roadMap, SightCut } from './sightCut';
-import { HIDDEN_ROAD, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel';
+import { HIDDEN_ROAD, ROAD_COVERED, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel';
 
 /**
  * The scene as the camera high above needs it (./aboveCamera), put on when
@@ -140,19 +140,21 @@ export class AboveView {
       if ((o instanceof THREE.Mesh || o instanceof THREE.LineSegments) && !Array.isArray(o.material)) wear(o, cut.of(o.material as THREE.Material));
       for (const c of o.children) tall(c);
     };
-    let decks: Deck[] = [], road: THREE.Mesh | null = null;
+    let decks: Deck[] = [], road: THREE.Mesh | null = null, covered: THREE.Mesh | null = null;
     this.scene.traverse((o) => {
       if (o.name === HIDDEN_ROAD) hide(o); // nothing hides the road here, and its dashes would show through the cars
       else if (o.name === TUNNEL) {
         for (const c of o.children) {
           if (c instanceof THREE.LineSegments) wear(c, this.roof(c.material as THREE.LineBasicMaterial));
-          else if (c instanceof THREE.Mesh) wear(c, cut.of(c.material as THREE.Material)); // (its floor closes the ground beside the asphalt)
+          else if (c instanceof THREE.Mesh) wear(c, cut.of(c.material as THREE.Material));
         }
       } else if (o.userData[TALL]) tall(o);
       else if (o.name === ROAD_SURFACE) { road = o as THREE.Mesh; decks = (o.userData.decks as Deck[] | undefined) ?? []; }
+      else if (o.name === ROAD_COVERED) covered = o as THREE.Mesh;
     });
-    const pool = road ? ((road as THREE.Mesh).material as THREE.ShaderMaterial).uniforms?.uAlbedo : undefined;
-    if (pool) {
+    for (const mesh of [road, covered] as (THREE.Mesh | null)[]) {
+      const pool = (mesh?.material as THREE.ShaderMaterial | undefined)?.uniforms?.uAlbedo;
+      if (!pool) continue;
       const was = pool.value as number;
       pool.value = was * POOL;
       undo.push(() => { pool.value = was; });

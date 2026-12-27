@@ -241,7 +241,8 @@ Per il debug e le schermate:
 
 ## Grafica
 
-Tutto è nero pieno (asfalto, terreno, muri, edifici) e si vede solo tramite le
+Tutto è nero pieno (auto, muri, edifici; l'asfalto invece è grigio scuro e i
+guardrail grigio chiaro, tutti in `src/render/surfaceColors.ts`) e si vede solo tramite le
 linee bianche, con rimozione delle linee nascoste. Le colline nascondono la pista:
 per questo il suolo è verde scuro con una griglia tenue ogni 20 m, e i tratti di
 pista dietro una collina sono tratteggiati («raggi X»). Gli altri stili sono in
@@ -271,8 +272,8 @@ terra; una ruota che striscia forte fuma, meno sotto la pioggia. Dove le auto
 strisciano giro dopo giro i segni si sommano. Restano durante la pausa e dopo
 RICOMINCIA (che rimette a posto le auto, non la pista), e un replay mostra la
 pista com'è adesso; spariscono quando lasci la sessione. Si tengono gli ultimi
-16 000 tratti, i più vecchi sfumano. Un segno non è una riga nera, che
-sull'asfalto nero non si vedrebbe: di giorno sono le nervature grigie e tenui
+16 000 tratti, i più vecchi sfumano. La gomma è più scura del
+grigio della strada: di giorno sono le nervature quasi nere
 di un battistrada, di notte una striscia più scura nella chiazza dei fari,
 sotto la pioggia una striscia opaca nel riflesso. I segni sono solo disegno:
 l'aderenza è la stessa con o senza.

@@ -3,6 +3,7 @@ import {
   ASPHALT_ALBEDO, FLOOD_LEVEL, type FloodMap, BEAM_END, BEAM_FADE, BEAM_HALF, BEAM_SPILL, BEAM_SPILL_RADIUS, BEAM_TAN_IN, BEAM_TAN_OUT,
   MAX_BEAMS, NIGHT_AMBIENT, WET_ASPHALT_ALBEDO,
 } from './lightRules';
+import { ASPHALT_DRY, ASPHALT_WET, linearGrey } from './surfaceColors';
 
 /**
  * Night and wet road for the materials of the line world, without a lighting
@@ -15,7 +16,7 @@ import {
  *  - mirrored(): a copy of a line material drawn upside down under the road
  *    plane, stretched and fading with depth: the reflection on a wet road. It
  *    is drawn only where the road itself shows (the stencil the road writes).
- *  - roadMaterial(): the asphalt. Black by day in the dry, as ever; at night
+ *  - roadMaterial(): the asphalt. A flat dark grey by day in the dry; at night
  *    the pool of the headlights; in the rain the sky mirrored at a grazing
  *    angle.
  */
@@ -176,11 +177,36 @@ export interface RoadLook {
   sky?: THREE.Color;
 }
 
-/** share of the mirrored sky that reaches the eye at most: the white lines must stay the brightest thing on the road */
-const SKY_MIRROR = 0.5;
+/** share of the mirrored sky that reaches the eye at most: the white lines must stay the brightest thing on the road, and a wet road at one's feet darker than a dry one */
+const SKY_MIRROR = 0.3;
+
+/** the grey the asphalt has with no lamp on it (linear): its own by day, darker when wet; at night what the faint light of the sky makes of it */
+export function asphaltGrey(look: { night?: boolean; wet?: boolean }): number {
+  return linearGrey(look.wet ? ASPHALT_WET : ASPHALT_DRY) * (look.night ? NIGHT_AMBIENT : 1);
+}
+
+const fills = new Map<string, THREE.MeshBasicMaterial>();
+/**
+ * The asphalt as a flat grey: all there is to it on a dry day, and what the
+ * lowest quality step and a track still being built show otherwise.
+ * (fog: false = the headlights do not light it: that is roadMaterial's work.)
+ */
+export function roadFill(look: { night?: boolean; wet?: boolean } = {}): THREE.MeshBasicMaterial {
+  const key = `${look.night ? 'n' : 'd'}${look.wet ? 'w' : ''}`;
+  let m = fills.get(key);
+  if (!m) {
+    m = new THREE.MeshBasicMaterial({
+      color: new THREE.Color().setScalar(asphaltGrey(look)),
+      // behind the lines that lie on it, like the black fill
+      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, side: THREE.DoubleSide, fog: false,
+    });
+    fills.set(key, m);
+  }
+  return m;
+}
 
 /**
- * The asphalt: null when it is the plain black fill (a dry day). At night it
+ * The asphalt: null when it is the flat grey, roadFill (a dry day). At night it
  * sends back a share of the headlights (the pool); wet, it mirrors the sky
  * the more the flatter you look at it, and marks its pixels in the stencil
  * for the reflections.
@@ -192,6 +218,7 @@ export function roadMaterial(look: RoadLook): THREE.ShaderMaterial | null {
     uniforms: {
       ...(look.night ? BEAM_UNIFORMS : {}),
       uAlbedo: { value: look.wet ? WET_ASPHALT_ALBEDO : ASPHALT_ALBEDO },
+      uBase: { value: asphaltGrey(look) },
       uSky: { value: sky ?? new THREE.Color(0, 0, 0) },
     },
     vertexShader: /* glsl */ `
@@ -203,11 +230,11 @@ export function roadMaterial(look: RoadLook): THREE.ShaderMaterial | null {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vNlPos;
-      uniform float uAlbedo;
+      uniform float uAlbedo, uBase;
       uniform vec3 uSky;
       ${look.night ? BEAMS_GLSL : ''}
       void main() {
-        vec3 c = vec3(0.0);
+        vec3 c = vec3(uBase);
         ${look.night ? 'c += uAlbedo * (1.0 - exp(-nlBeams(vNlPos))) * vec3(1.0, 0.95, 0.86); // lightRules.roadGlow' : ''}
         ${sky ? /* glsl */ `
         vec3 v = normalize(cameraPosition - vNlPos);

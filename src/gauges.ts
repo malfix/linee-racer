@@ -4,6 +4,8 @@ import { COMPACT_QUERY, decimate, hudScale, mapMarks } from './hudLogic';
 import { LEVEL_COLOR, rpmLevel } from './status';
 import type { Track } from './track/track';
 
+/** under the dial and the outline of the map, or a light thing on the road would take them away */
+const BACKING = 'rgba(0,0,0,0.5)';
 const TACH = 230, MAP = 200;
 
 /** a canvas drawn in `size` logical px, shown at `size * k` CSS px */
@@ -133,6 +135,12 @@ export class Gauges {
   /** arc, red zone, ticks and numbers: they change only with the car's redline */
   private drawFace(g: CanvasRenderingContext2D, redline: number, maxRpm: number, ang: (rpm: number) => number): void {
     const cx = 115, cy = 120, R = 92;
+    // the dial is dark whatever passes under it: a light grey rail does
+    g.save();
+    g.shadowBlur = 0;
+    g.fillStyle = BACKING;
+    g.beginPath(); g.arc(cx, cy, R + 4, 0, Math.PI * 2); g.fill();
+    g.restore();
     g.beginPath(); g.arc(cx, cy, R, ang(0), ang(redline)); g.stroke();
     g.save();
     g.setLineDash([4, 3]);
@@ -209,10 +217,18 @@ export class Gauges {
     g.clearRect(0, 0, MAP, MAP);
     this.style(g);
     this.outline ??= this.layer(MAP, (o) => {
-      o.globalAlpha = 0.85;
       o.beginPath();
       this.mapPoints.forEach(([x, y], i) => (i === 0 ? o.moveTo(x, y) : o.lineTo(x, y)));
       o.closePath();
+      // a dark edge: the outline crosses the light grey of the rails
+      o.save();
+      o.shadowBlur = 0;
+      o.strokeStyle = BACKING;
+      o.lineWidth = 6;
+      o.lineJoin = 'round';
+      o.stroke();
+      o.restore();
+      o.globalAlpha = 0.85;
       o.stroke();
       o.globalAlpha = 1;
       o.lineWidth = 1.6;

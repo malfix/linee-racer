@@ -2,7 +2,9 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { FILL, segments, vectorSolid } from './vector';
 import { buildBankingGeometry } from '../track/banking';
+import { roadFill } from './nightLight';
 import type { HeightAt } from './terrain';
+import type { Conditions } from './weather';
 import type { Steps } from '../util/steps';
 
 /**
@@ -14,13 +16,14 @@ export function* buildMonzaScenerySteps(
   track: Track,
   b: { minX: number; maxX: number; minZ: number; maxZ: number },
   ground?: HeightAt,
+  conditions: Conditions = {},
 ): Steps<THREE.Group> {
   const g = new THREE.Group();
   const f = track.data.features ?? {};
   let seed = 11;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-  // ---- old banking: a sloped concrete wall rising outwards (black fill + lines) ----
+  // ---- old banking: a sloped concrete wall rising outwards (asphalt + lines) ----
   // trimmed where it merges with the main straight, on a bridge where the road passes under it
   const bank = buildBankingGeometry(track, f.banking ?? []);
   yield;
@@ -35,7 +38,7 @@ export function* buildMonzaScenerySteps(
   if (bankFill.length) {
     const geom = new THREE.BufferGeometry();
     geom.setAttribute('position', new THREE.Float32BufferAttribute(bankFill, 3));
-    g.add(new THREE.Mesh(geom, FILL), segments(bankLines));
+    g.add(new THREE.Mesh(geom, roadFill(conditions)), segments(bankLines));
   }
 
   // ---- grandstands on the main straight, opposite the pits ----
