@@ -11,7 +11,7 @@ const arch = (z: number, half: number, mid: number, top: number, n = 20): P2[] =
   Array.from({ length: n + 1 }, (_, i) => [z + half * Math.cos((i / n) * Math.PI), mid + (top - mid) * Math.sin((i / n) * Math.PI)]);
 /** a headlamp, seen from the front: a drop that leans outwards */
 const drop = (x: number, y: number, rx: number, ry: number): P2[] =>
-  round(0, 0, 1, 12).map(([a, b]) => [x + rx * a + 0.012 * b, y + ry * b]);
+  round(0, 0, 1, 12).map(([a, b]) => [x + rx * a + 0.022 * b, y + ry * b]);
 
 /** the three round lamps of each side of the tail: distance from the middle, height */
 const LAMPS: P2[] = [[0.8, 0.832], [0.696, 0.794], [0.808, 0.72]];
@@ -63,7 +63,8 @@ export const HUAYRA: Recipe = {
     { kind: 'trace', view: 'side', snap: 0.006, rim: true, round: true, through: [[-1.05, 0.11], ...arch(-1.4, 0.384, 0.34, 0.724), [-1.77, 0.16]], rank: 1 },
     // where the paint ends over the dark sill, and the hollow in front of the rear wheel
     { kind: 'laid', view: 'side', through: [[-1.02, 0.426], [-0.5, 0.374], [-0.07, 0.322], [0.4, 0.232], [0.82, 0.12]], rank: 1 },
-    { kind: 'laid', view: 'side', through: [[0.82, 0.112], [-0.52, 0.112], [-0.4, 0.21], [-0.26, 0.298], [-0.07, 0.306]], rank: 2, tone: 'trim' },
+    { kind: 'laid', view: 'side', through: [[0.82, 0.112], [-0.52, 0.112], [-1.04, 0.112]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-0.52, 0.112], [-0.4, 0.21], [-0.26, 0.298], [-0.07, 0.306]], rank: 2, tone: 'trim' },
     // door
     { kind: 'laid', view: 'top', through: [[0.68, 0.986], [0.8, 1.002], [0.91, 1.046], [0.974, 1.166]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[-0.23, 0.896], [-0.25, 0.8], [-0.236, 0.7], [-0.19, 0.6], [-0.07, 0.316]], rank: 2 },
@@ -100,7 +101,7 @@ export const HUAYRA: Recipe = {
     ...PIPES.map(([x, y]): LineRule => ({ kind: 'free', through: shut(round(x, y, PIPE_R, 12).map(([h, v]): V3 => [h, v, PIPE_Z])), rank: 1, tone: 'chrome' })),
   ],
   lamps: {
-    head: [drop(0.788, 0.624, 0.043, 0.062), drop(0.664, 0.63, 0.04, 0.058)],
+    head: [drop(0.792, 0.624, 0.054, 0.064), drop(0.666, 0.63, 0.05, 0.06)],
     tail: LAMPS.map(([x, y]) => round(x, y, 0.043, 12)),
     reverse: null,
   },

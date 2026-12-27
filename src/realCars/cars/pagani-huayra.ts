@@ -16,7 +16,7 @@ export default {
     gearbox: { gears: 7, type: 'robotizzato', topKmh: 390, spread: 3.9 },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 3.2, vmax: 370 },
-    notes: 'Stime: massa in ordine di marcia (1.450 kg), carreggiata, sbalzo anteriore (dal modello 3D), baricentro, area frontale, deportanza e rapporti del cambio, che Pagani non pubblica. Il Cx varia con le alette da 0,31 a 0,37: qui 0,34 fisso, e le alette non si muovono. Regime massimo di 6.500 giri da una sola fonte. Velocità: fonti da 360 a 383 km/h.',
+    notes: 'Stime: massa in ordine di marcia (1.450 kg), carreggiata, sbalzo anteriore (dal modello 3D), baricentro, area frontale, deportanza e rapporti del cambio, che Pagani non pubblica. Il Cx varia con le alette da 0,31 a 0,37: qui 0,34 fisso, e le alette non si muovono. Regime massimo di 6.500 giri da una sola fonte. Velocità: fonti da 360 a 383 km/h. Coppia massima: qui da 2.250 a 4.500 giri, il sito di Pagani dice da 2.600 a 4.200. Ripartizione della deportanza e aderenza delle gomme sono scelte nostre.',
   },
   color: 0xc9d3e0, // silver
   shape: {
@@ -26,6 +26,6 @@ export default {
   en: {
     trait: 'Active aerodynamics',
     description: 'The first Huayra, with the AMG twin-turbo V12: 730 PS and 1,000 Nm. Four moving flaps, two at the front and two at the rear, rise under braking and keep it flat in corners. It weighs 1,350 kg dry and has rear-wheel drive: go easy on the throttle out of corners.',
-    notes: 'Estimates: running mass (1,450 kg), track, front overhang (from the 3D model), centre of gravity, frontal area, downforce and the gear ratios, which Pagani does not publish. The drag coefficient changes with the flaps from 0.31 to 0.37: here it is fixed at 0.34, and the flaps do not move. The 6,500 rpm redline comes from a single source. Top speed: sources range from 360 to 383 km/h.',
+    notes: 'Estimates: running mass (1,450 kg), track, front overhang (from the 3D model), centre of gravity, frontal area, downforce and the gear ratios, which Pagani does not publish. The drag coefficient changes with the flaps from 0.31 to 0.37: here it is fixed at 0.34, and the flaps do not move. The 6,500 rpm redline comes from a single source. Top speed: sources range from 360 to 383 km/h. Peak torque: here from 2,250 to 4,500 rpm, while Pagani\'s site says 2,600 to 4,200. The front-to-rear split of the downforce and the tyre grip class are our choices.',
   },
 } satisfies CarSource;
