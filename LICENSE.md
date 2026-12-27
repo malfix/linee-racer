@@ -49,6 +49,17 @@ wheels, badge, number plate and door handles left out, folding roof added,
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "[FREE] 2CV Charleston 1986" by MaximePages.** The line model of
+the Citroën 2CV6 Charleston (`src/data/carLines/citroen-2cv.json`) is derived
+from the 3D model "[FREE] 2CV Charleston 1986"
+(https://sketchfab.com/3d-models/free-2cv-charleston-1986-abdb2d11268b405c90b117e0992693ee)
+by MaximePages (https://sketchfab.com/pagesm), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, underbody, mirror, badges and number plates left out, canvas roof
+closed, headlamps and bumpers made again, reduced to a low-poly surface and a
+few lines, and scaled to the published size of the car (tools/carLines). The
+author does not endorse this game.
+
 **Car drawing: "Ferrari Testarossa 84 Low Poly" by kekis69.** The line model of
 the Ferrari Testarossa (`src/data/carLines/ferrari-testarossa.json`) is derived
 from the 3D model "Ferrari Testarossa 84 Low Poly"

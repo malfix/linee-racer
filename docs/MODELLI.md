@@ -1,6 +1,6 @@
 # Le linee delle auto
 
-Tutte le <!--n:cars-->68<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
+Tutte le <!--n:cars-->72<!--/--> auto del gioco hanno un **modello a linee**: un disegno tecnico in
 tre dimensioni, un file per auto in `src/data/carLines/`. La forma ricavata dalla sagoma
 (`src/realCars/shapes.ts`) resta di riserva: si vede se il file non arriva, o per
 un'auto nuova finché non ha il disegno (`tests/lineModels.test.ts` lo pretende). Lo stesso file del disegno
@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -136,6 +136,10 @@ Di notte la luce parte dalle lenti fisse nel muso, perché i fari a scomparsa re
 `fiat-500.ts`: è la 500 F del 1968-1972. Gli archi del modello sono più larghi della parete che lo strumento mette
 dietro le ruote: due `patch` la allargano, o la superficie si buca da un lato all'altro. Il tetto apribile, che nel
 modello non c'è, è una linea `laid` presa dalle fotografie.
+
+`citroen-2cv.ts`: è la 2CV6 Charleston del 1986. Il modello ha il tetto di tela arrotolato e un finestrino ribaltato: la tela
+si chiude con `patch`, e ciò che non serve si toglie con `split` e `discard` (il pezzo prende il nome `gone`). Fari e paraurti,
+che ridotti a pochi triangoli si sfrangiano, sono rifatti con `extra`; le stecche della calandra vengono dalle fotografie.
 
 `toyota-ae86.ts`: è la Sprinter Trueno a tre porte della prima serie. I fari a scomparsa sono alzati, come nel modello
 e come di solito nelle fotografie: rifatti a facce piane con `patch`, con la lente come pezzo a parte (`lens`) perché di

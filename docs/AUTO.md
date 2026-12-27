@@ -1,8 +1,8 @@
 # Le auto
 
-Ci sono **<!--n:cars-->68<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->72<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
-10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->15<!--/--> punti
+10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->14<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
 secondo arrivo e difficoltà).
 Ogni auto è **un file**, `src/realCars/cars/<id>.ts`: la scheda tecnica (`spec`), che
@@ -228,6 +228,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.6 (4.5) | 244 (250) | 51 | 34 | 49 | 37 | 35 | 1:57.01 | 2:13.10 |
+| Audi quattro | 1980 | 200 (200) | 1365 (1290) | 7.0 (7.1) | 224 (222) | 23 | 28 | 31 | 28 | 23 | 2:10.21 | 2:28.75 |
 | Audi RS6 (C5) | 2002 | 450 (450) | 1915 (1840) | 4.8 (4.9) | 245 (250) | 49 | 35 | 30 | 34 | 29 | 2:01.04 | 2:14.94 |
 | BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.84 | 2:25.46 |
 | Chevrolet Corvette C8 Z06 | 2023 | 679 (679) | 1735 (1560) | 3.5 (2.9) | 316 (314) | 70 | 57 | 43 | 40 | 36 | 1:52.40 | 2:01.79 |
@@ -237,6 +238,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 41 | 30 | 29 | 2:02.83 | 2:16.56 |
 | Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.67 | 2:27.78 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
+| Nissan Skyline GT-R R32 | 1989 | 330 (280) | 1505 (1430) | 5.1 (5.4) | 264 (251) | 46 | 40 | 37 | 34 | 29 | 2:02.43 | 2:16.53 |
 | Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 52 | 47 | 1:48.99 | 1:59.46 |
 | Porsche 911 Turbo 3.0 (930) | 1975 | 260 (260) | 1270 (1140) | 5.7 (5.5) | 248 (250) | 40 | 36 | 31 | 24 | 24 | 2:05.55 | 2:20.11 |
@@ -272,6 +274,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Alfa Romeo Giulia Sprint GTA Corsa | 1966 | 170 (170) | 835 (760) | 5.9 (6.5) | 222 (220) | 32 | 27 | 56 | 24 | 36 | 2:00.75 | 2:19.34 |
 | Aston Martin DB5 | 1964 | 240 (282) | 1540 (1465) | 7.4 (8) | 234 (233) | 24 | 31 | 21 | 15 | 14 | 2:16.67 | 2:32.11 |
 | BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
+| Citroën 2CV6 Charleston | 1986 | 29 (29) | 660 (585) | 33.3 (33.5) | 114 (115) | 1 | 1 | 48 | 24 | 20 | 2:50.42 | 3:30.10 |
 | De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.20 | 2:21.63 |
 | DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 30 | 20 | 24 | 2:15.90 | 2:39.26 |
 | Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (6.1) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.52 | 2:08.88 |
@@ -283,5 +286,6 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.3 (11.5) | 162 (157) | 6 | 8 | 42 | 17 | 14 | 2:25.44 | 2:51.54 |
 | Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 20 | 2:11.95 | 2:30.83 |
 | Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.4 (2.1) | 321 (322) | 91 | 59 | 38 | 41 | 36 | 1:48.99 | 1:55.68 |
+| Toyota 2000GT | 1967 | 128 (150) | 1195 (1120) | 10.9 (8.6) | 213 (220) | 4 | 24 | 35 | 18 | 23 | 2:20.22 | 2:44.11 |
 | Volkswagen Beetle 1500 | 1967 | 44 (44) | 880 (805) | 22.2 (23) | 128 (125) | 1 | 1 | 33 | 8 | 12 | 2:41.52 | 3:20.59 |
 | Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.2 (9) | 185 (182) | 9 | 15 | 43 | 25 | 22 | 2:18.14 | 2:40.94 |
