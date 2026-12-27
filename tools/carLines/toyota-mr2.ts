@@ -83,12 +83,12 @@ export const MR2: Recipe = {
     { kind: 'laid', view: 'side', through: [[-0.935, 0.925], [-0.856, 0.925]], rank: 2, tone: 'trim' },
     { kind: 'laid', view: 'rear', of: /^(Windshield|Body|Pillar|Window|Engine)/, through: [[0, 1.138], [0.3, 1.133], [0.46, 1.112], [0.51, 1.07], [0.535, 0.99], [0.545, 0.91]], rank: 1, tone: 'glass' },
     // rear edge of the roof and the two sails beside the engine lid
-    { kind: 'laid', view: 'top', through: [[0, -0.678], [0.4, -0.685], [0.496, -0.7], [0.56, -0.77], [0.605, -0.95], [0.632, -1.17], [0.62, -1.38], [0.586, -1.51]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0, -0.678], [0.4, -0.685], [0.496, -0.7], [0.56, -0.77], [0.605, -0.95], [0.632, -1.17], [0.622, -1.38], [0.612, -1.46]], rank: 1 },
     // T-bar: one lift-out panel on each side of a bar in the middle
     { kind: 'laid', view: 'top', through: [[0.54, 0.15], [0.085, 0.158], [0.085, -0.36], [0.55, -0.385]], rank: 1, tone: 'trim' },
     // arches and sill
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.574, 0.15], [1.568, 0.286], [1.538, 0.426], [1.478, 0.536], [1.398, 0.6], [1.308, 0.636], [1.208, 0.648], [1.118, 0.644], [1.028, 0.622], [0.938, 0.566], [0.878, 0.496], [0.838, 0.406], [0.818, 0.266], [0.818, 0.15]], rank: 1, rim: true, round: true, tol: 0.004 },
-    { kind: 'trace', view: 'side', snap: 0.006, through: [[-0.836, 0.15], [-0.84, 0.266], [-0.852, 0.386], [-0.892, 0.476], [-0.962, 0.556], [-1.062, 0.612], [-1.142, 0.63], [-1.222, 0.634], [-1.322, 0.622], [-1.422, 0.582], [-1.492, 0.526], [-1.532, 0.426], [-1.572, 0.306], [-1.612, 0.22]], rank: 1, rim: true, round: true, tol: 0.004 },
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[1.574, 0.15], [1.568, 0.286], [1.538, 0.426], [1.478, 0.536], [1.398, 0.6], [1.308, 0.636], [1.208, 0.648], [1.118, 0.644], [1.028, 0.622], [0.938, 0.566], [0.878, 0.496], [0.838, 0.406], [0.818, 0.266], [0.818, 0.15]], rank: 1, rim: true, round: true, tol: 0.011 },
+    { kind: 'trace', view: 'side', snap: 0.006, through: [[-0.836, 0.15], [-0.84, 0.266], [-0.852, 0.386], [-0.892, 0.476], [-0.962, 0.556], [-1.062, 0.612], [-1.142, 0.63], [-1.222, 0.634], [-1.322, 0.622], [-1.422, 0.582], [-1.492, 0.526], [-1.532, 0.426], [-1.572, 0.306], [-1.612, 0.22]], rank: 1, rim: true, round: true, tol: 0.011 },
     { kind: 'laid', view: 'side', through: [[0.818, 0.15], [0, 0.15], [-0.836, 0.15]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[0.81, 0.264], [0, 0.262], [-0.83, 0.254]], rank: 2 },
     // the black strip round the car
@@ -106,7 +106,7 @@ export const MR2: Recipe = {
     // nose: turn lamp with the side marker behind it, mouth with the bar and the fog lamps, lip
     { kind: 'free', through: shut(TURN), rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'side', through: shut<P2>([[1.76, 0.512], [1.55, 0.524], [1.56, 0.494], [1.76, 0.478]]), rank: 2, tone: 'chrome' },
-    { kind: 'laid', view: 'front', through: [[0, 0.386], [0.5, 0.386], [0.565, 0.375], [0.565, 0.33], [0.5, 0.236], [0.3, 0.23], [0, 0.23]], rank: 1, filled: true },
+    { kind: 'laid', view: 'front', through: [[0, 0.386], [0.3, 0.394], [0.5, 0.398], [0.565, 0.386], [0.565, 0.33], [0.5, 0.236], [0.3, 0.23], [0, 0.23]], rank: 1, filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.306], [0.35, 0.306]], rank: 1, tone: 'trim', filled: true },
     { kind: 'laid', view: 'front', through: [[0, 0.162], [0.5, 0.162], [0.8, 0.162]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[2.02, 0.162], [1.8, 0.162], [1.574, 0.162]], rank: 1, filled: true },
@@ -119,8 +119,7 @@ export const MR2: Recipe = {
     { kind: 'free', through: [...BAND.slice(0, -1).map(([x]) => onBand(x, HIGH)), [0.811, LOW, -1.7], ...BAND.slice(0, -1).reverse().map(([x]) => onBand(x, LOW))], rank: 1 },
     ...[LENS[0], LENS[3]].map((x): LineRule => ({ kind: 'free', through: [onBand(x, LOW), onBand(x, HIGH)], rank: 1 })),
     // bumper, plate, tail pipes
-    { kind: 'laid', view: 'rear', through: [[0, 0.555], [0.4, 0.555], [0.76, 0.552]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-2.0, 0.548], [-1.8, 0.548], [-1.52, 0.548]], rank: 2, filled: true },
+    { kind: 'free', through: [[0, 0.552, -2.084], [0.4, 0.552, -2.078], [0.56, 0.552, -2.06], [0.66, 0.551, -2.052], [0.732, 0.55, -2.01], [0.782, 0.549, -1.852], [0.812, 0.549, -1.74], [0.844, 0.549, -1.54]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.51], [0.178, 0.51], [0.178, 0.358], [0, 0.358]], rank: 2, filled: true },
     { kind: 'laid', view: 'rear', through: [[0, 0.25], [0.4, 0.25], [0.7, 0.23]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[-1.98, 0.23], [-1.8, 0.224], [-1.612, 0.22]], rank: 1, filled: true },
