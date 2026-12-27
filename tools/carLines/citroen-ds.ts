@@ -8,6 +8,9 @@ const oval = (x: number, y: number, rx: number, ry: number, n = 14): P2[] =>
   Array.from({ length: n + 1 }, (_, i) => [x + rx * Math.cos((i / n) * 2 * Math.PI), y + ry * Math.sin((i / n) * 2 * Math.PI)]);
 const shut = (p: P2[]): P2[] => [...p, p[0]];
 
+/** how much the roof is raised (m) */
+const dome = (x: number, y: number, z: number): number => 0.012 * Math.max(0, Math.min(1, (y - 1.36) / 0.05)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.35) / 0.8) ** 4);
+
 /** the round lamp in the front wing */
 const HEAD: P2 = [0.614, 0.762];
 
@@ -51,10 +54,11 @@ export const CITROEN_DS: Recipe = {
   split: [{ of: /^Object_(46|109)\//, lo: [0, 0, 0], hi: [9, 0.24, 9], as: 'stick' }],
   // a wall behind the nose and one under the tail, that close the floor: open, the nose is a thin sheet
   patch: [{ as: 'floor', corners: [[0, 0.25, 1.93], [0.8, 0.25, 1.93], [0.8, 0.46, 1.93], [0, 0.46, 1.93]] }, { as: 'floor', corners: [[0, 0.355, -1.87], [0.72, 0.355, -1.87], [0.72, 0.42, -1.87], [0, 0.42, -1.87]] }],
+  // the roof is almost flat, and seen from the side its outline broke: domed by 1.2 cm in the middle
   // the game has one track for both axles, and the car's rear one is 20 cm narrower: the skirts come down straight, or the wheels would stick out of them
   shape: ([x, y, z]) => {
     const k = Math.max(0, Math.min(1, (0.56 - Math.abs(z + 1.5625)) / 0.2));
-    return [Math.abs(x) > 0.66 && y < 0.62 ? Math.sign(x) * (Math.abs(x) + k * Math.max(0, 0.802 - Math.abs(x))) : x, y, z];
+    return [Math.abs(x) > 0.66 && y < 0.62 ? Math.sign(x) * (Math.abs(x) + k * Math.max(0, 0.802 - Math.abs(x))) : x, y + dome(x, y, z), z];
   },
   widthOf: /^side\/door$/,
   heightOf: /^Object_10\//,
@@ -68,6 +72,8 @@ export const CITROEN_DS: Recipe = {
     { view: 'rear', lo: [0, 0.46], hi: [0.52, 0.64], width: 0.16 },
   ],
   wheel: { rim: 0.62, spokes: 0, grooves: 0 },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // glass
     { kind: 'laid', view: 'front', through: [[0, 1.344], [0.2, 1.342], [0.354, 1.332], [0.53, 1.306], [0.584, 1.14], [0.614, 1.01], [0.594, 1.0], [0.314, 1.032], [0, 1.044]], rank: 1, tone: 'glass' },

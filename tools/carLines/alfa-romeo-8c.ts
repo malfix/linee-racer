@@ -85,6 +85,8 @@ export const ALFA_8C: Recipe = {
   // wide enough to close the shield, the intakes, the lamp recesses and the panel gaps: their edges are lines
   fill: { side: 0.05, front: 0.16, rear: 0.2, top: 0.06 },
   wheel: { rim: 0.74, spokes: 10, grooves: 0, twin: true },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // glass
     { kind: 'laid', view: 'top', through: [[0, 0.789], [0.222, 0.745], [0.422, 0.673], [0.582, 0.569], [0.688, 0.483], [0.622, 0.273], [0.562, 0.113], [0.512, 0.013], [0.452, -0.023], [0, -0.031]], rank: 1, tone: 'glass' },

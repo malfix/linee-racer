@@ -68,6 +68,8 @@ export const CHIRON: Recipe = {
   fill: { side: 0.05, front: 0.1, rear: 0.1, top: 0.1 },
   wheel: { rim: 0.76, spokes: 10, twin: true, grooves: 0 },
   tidy: 0.004,
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // the bright strip that gives the car its side: over the door, round behind it and forward along the sill
     { kind: 'laid', view: 'side', through: at([[0.866, 0.926], [0.626, 1.026], [0.446, 1.1], [0.246, 1.152], [0.046, 1.176], [-0.154, 1.18], [-0.354, 1.164], [-0.554, 1.122], [-0.694, 1.06], [-0.766, 0.996], [-0.788, 0.946], [-0.79, 0.886], [-0.778, 0.816], [-0.75, 0.736], [-0.694, 0.656], [-0.594, 0.566], [-0.474, 0.5], [-0.274, 0.426], [-0.094, 0.376], [0.106, 0.342], [0.346, 0.326], [0.626, 0.318], [0.856, 0.316]]), rank: 1, tone: 'chrome' },

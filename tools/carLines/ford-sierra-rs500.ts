@@ -83,10 +83,11 @@ export const SIERRA_RS500: Recipe = {
   ],
   // the foot of the sill straight and upright from arch to arch: the model's rises in the middle, and its edge came and went beside the line
   // And the panel under the lip leans out to meet it: a few triangles do not keep so shallow an overhang.
+  // And the roof is almost flat, and seen from behind its outline broke: domed by 1.2 cm in the middle.
   shape: ([x, y, z]) => {
     if (Math.abs(z) < 0.94 && y < 0.3 && Math.abs(x) > 0.6) return [Math.sign(x) * 0.815, y < 0.265 ? 0.224 : y, z];
     if (z < -2.08 && y > 0.77 && y < 0.955 && Math.abs(x) < 0.7) return [x, y, Math.min(z, -2.247 + 0.135 * x * x + 0.05 * Math.max(0, 1 - (y - 0.77) / 0.12))];
-    return [x, y, z];
+    return [x, y + 0.012 * Math.max(0, Math.min(1, (y - 1.29) / 0.05)) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.45) / 0.8) ** 4), z];
   },
   after: settled,
   discard: /Interior1$|^Wheel|^Wiper|^UnderStuff|^Puller|^Bottom|^DoorHandle|^gone$/,
@@ -99,6 +100,8 @@ export const SIERRA_RS500: Recipe = {
   fill: { side: 0.05, front: 0.1, rear: 0.08, top: 0.05 },
   // the cross-spoke wheel, with fewer spokes than the real one
   wheel: { rim: 0.65, spokes: 10, grooves: 0 },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // glass
     { kind: 'outline', view: 'front', of: /^Frame.*Glass$/, rank: 1, tone: 'glass', tol: 0.008 },

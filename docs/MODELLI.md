@@ -119,7 +119,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
   sulla superficie. Serve agli archi, se nel modello sono poligoni che li rendono ondulati (`lamborghini-huracan.ts`).
 - `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
-  `nissan-skyline-r32.ts`, `citroen-2cv.ts` e `toyota-2000gt.ts` 0,01.
+  `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
+  `bugatti-chiron.ts`, `ford-sierra-rs500.ts` e `citroen-ds.ts` 0,01.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -208,7 +209,7 @@ resta a fogli sottili.
 `citroen-ds.ts`: è la DS 19 del 1961, con il primo muso. Il modello ha un pezzo per ogni parte dell'auto, ma sotto è aperto: due
 pareti piane (`patch`) chiudono il fondo dietro il muso e sotto la coda, o la superficie resta a fogli sottili e non si riduce.
 La fisica ha una sola carreggiata: `shape` porta in fuori di pochi centimetri le minigonne posteriori, che altrimenti
-la ruota buca.
+la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo contorno si spezzava. Lo stesso in `ford-sierra-rs500.ts`, da dietro.
 
 ## A mano (`tools/carLines/build.ts`)
 

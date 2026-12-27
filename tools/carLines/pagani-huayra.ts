@@ -49,6 +49,8 @@ export const HUAYRA: Recipe = {
   // the mouth, the openings of the tail and the intakes behind the doors are closed: their edges are lines
   fill: { side: 0.05, front: 0.2, rear: 0.2, top: 0.12 },
   wheel: { rim: 0.74, spokes: 14, grooves: 0, twin: true },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // windscreen, side window with its pillar, the glass over the engine
     { kind: 'laid', view: 'top', through: [[0, 1.45], [0.2, 1.416], [0.4, 1.296], [0.56, 1.146], [0.644, 0.986], [0.61, 0.816], [0.524, 0.496], [0.32, 0.552], [0, 0.576]], rank: 1, tone: 'glass' },

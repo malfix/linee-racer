@@ -44,6 +44,8 @@ export const MURCIELAGO: Recipe = {
     { view: 'rear', lo: [0.42, 0.42], hi: [0.91, 0.88], width: 0.52 },
   ],
   wheel: { rim: 0.72, spokes: 5, grooves: 0, star: true },
+  // at 4 mm over the surface the lines seen almost edge-on went in and out of it
+  over: 0.01,
   lines: [
     // glass
     { kind: 'laid', view: 'top', through: [[0, 1.465], [0.2, 1.46], [0.388, 1.435], [0.58, 1.345], [0.798, 1.172], [0.552, 0.4445], [0, 0.4665]], rank: 1, tone: 'glass', filled: true },
