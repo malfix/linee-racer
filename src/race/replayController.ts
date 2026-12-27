@@ -15,6 +15,8 @@ import { lampsPlayerBrake, lampsReverse, lampsRivalBrake } from '../render/light
 
 /** the cameras of a replay: from beside the track, behind the car, and from high above for who drives from there */
 type ReplayView = 'tv' | 'chase' | 'above';
+/** the way of the car in a clip is read over this long before and after (s): one frame kept is a thirtieth */
+const WAY_SPAN = 0.05;
 const VIEW_NAME: Record<ReplayView, string> = { tv: 'TV', chase: 'INSEGUIMENTO', above: "DALL'ALTO" };
 
 /** the replay of the last lap or of the last minute: TV cameras, pause, fast forward and rewind */
@@ -155,11 +157,19 @@ export function createReplay(deps: {
       camera.lookAt(f.x, f.y + 0.8, f.z);
       camera.fov = tvFov(Math.hypot(cam.x - f.x, cam.z - f.z));
     } else if (r.view === 'above') {
-      const up = chase.overhead, dir = f.gear < 0 ? -1 : 1, v = Math.abs(f.speed) * dir;
-      if (chaseCut) up.index = track.closest(f.x, f.z).index;
-      up.place(camera, { x: f.x, y: f.y, z: f.z, vx: Math.sin(f.h) * v, vz: Math.cos(f.h) * v, heading: f.h, reversing: f.gear < 0 }, dt * Math.abs(ff), chaseCut, innerHeight);
+      const up = chase.overhead;
+      up.north = chase.north;
+      // the way the car went, from where it was just before and just after: the clip keeps the nose and the speed, and in
+      // a slide they are not enough. A jump (the car put back on the track) is not a way: the picture goes there in a cut
+      const a = r.src.at(r.t - WAY_SPAN)!, b = r.src.at(r.t + WAY_SPAN)!, span = Math.max(1e-3, b.t - a.t);
+      let vx = (b.x - a.x) / span, vz = (b.z - a.z) / span;
+      const jump = Math.hypot(vx, vz) > 1.5 * Math.abs(f.speed) + 10;
+      if (jump) vx = vz = 0;
+      const cut = chaseCut || jump;
+      r.hint = track.closest(f.x, f.z, cut ? -1 : r.hint).index;
+      up.place(camera, { x: f.x, y: f.y, z: f.z, vx, vz, heading: f.h, reversing: f.gear < 0 }, dt * Math.abs(ff), cut, innerHeight);
       chaseCut = false;
-      dressFor(true, f.x, track.samples[up.index].y, f.z, up.index);
+      dressFor(true, f.x, track.samples[r.hint].y, f.z, r.hint);
     } else {
       const fx = Math.sin(f.h), fz = Math.cos(f.h);
       // carried with the car, then eased towards its place behind it, like the live one (src/render/chaseCamera.ts):

@@ -46,6 +46,7 @@ const SCENES = [
   { key: 'monaco-bonnet', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta&cam=2` },
   // from high above: far more of the circuit at once, and what would hide the road cut open (src/render/aboveView.ts)
   { key: 'monaco-above', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta&cam=3` },
+  { key: 'monaco-north', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta&cam=4` },
   { key: 'spa-above', budget: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3&qualita=alta&cam=3' },
   { key: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
   { key: 'monza-above', budget: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo&qualita=alta&cam=3' },

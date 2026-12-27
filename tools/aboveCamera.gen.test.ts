@@ -1,6 +1,7 @@
 // What the camera from high above shows, measured on laps driven by the autopilot: how much road there is ahead at
-// the braking points, how often the next corner is in the picture, how the picture turns and climbs, how large the
-// car is. Tune src/render/aboveCamera.ts and run it again; ABOVE_TRY compares other settings with the ones in the file.
+// the braking points, how often the next corner is in the picture, how the picture turns (and whether it does so before
+// the car) and climbs, how large the car is. Tune src/render/aboveCamera.ts and run it again; ABOVE_TRY compares other settings with the ones in the file;
+// "north": true is the other kind of the view, north up.
 // Run: npm run camera:measure   (e.g. ABOVE_TRY='[{"angle":75},{"high":140,"place":0.25}]' npm run camera:measure)
 import * as THREE from 'three';
 import { it } from 'vitest';
@@ -53,9 +54,32 @@ const show = (v: number, d = 0): string => v.toFixed(d).padStart(d ? 5 + d : 4);
 const RAD = Math.PI / 180;
 const wrap = (a: number): number => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
-function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
+/** other numbers to try, and which kind of the view with them */
+type Try = Partial<typeof ABOVE> & { north?: boolean };
+const apply = (t: Try): void => { for (const [k, v] of Object.entries(t)) if (k !== 'north') Object.assign(ABOVE, { [k]: v }); };
+
+/** at the entry of each bend: how far the picture had already turned towards it (degrees) when the car had turned by 5 */
+function turnedFirst(lap: Step[], picture: number[]): number[] {
+  const out: number[] = [], way = lap.map((p) => p.heading);
+  for (let k = 1; k < way.length; k++) way[k] = way[k - 1] + wrap(way[k] - way[k - 1]);
+  const rate = (k: number): number => ((way[k + 6] - way[k - 6]) * FPS) / 12;
+  let straight = 0;
+  for (let k = 2 * FPS; k < way.length - 3 * FPS; k++) {
+    if (Math.abs(rate(k)) < 8 * RAD) { straight++; continue; }
+    const from = k;
+    if (straight > 1.6 * FPS) { // (after a stretch as good as straight, on which the bend before has been left behind)
+      let e = k;
+      while (e < way.length - 1 && e - k < 3 * FPS && Math.abs(way[e] - way[from]) < 5 * RAD) e++;
+      if (Math.abs(way[e] - way[from]) >= 5 * RAD) out.push((Math.sign(way[e] - way[from]) * (picture[e] - picture[from - FPS])) / RAD);
+    }
+    straight = 0;
+  }
+  return out;
+}
+
+function measure(track: Track, lap: Step[], [w, h]: [number, number], north = false) {
   const camera = new THREE.PerspectiveCamera(ABOVE.fov, w / h, 2, 8000), up = new AboveCamera();
-  up.track = track;
+  up.north = north;
   const S = track.samples, n = S.length, ds = track.length / n;
   const corners = findCorners(track).filter((c) => c.angle > 25);
   const v = new THREE.Vector3();
@@ -65,15 +89,19 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     return v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1;
   };
   const signs = cornerSigns(track), signSeen: Set<number>[] = [], shot: THREE.Matrix4[] = [];
-  const seen: number[] = [], turn: number[] = [], jerk: number[] = [], climb: number[] = [], off: number[] = [];
-  let corner = 0, yaw = 0, rate = 0, high = 0;
+  const seen: number[] = [], turn: number[] = [], jerk: number[] = [], climb: number[] = [], off: number[] = [], slides: number[] = [], picture: number[] = [];
+  let corner = 0, yaw = 0, rate = 0, high = 0, px = 0, py = 0;
   for (const [k, p] of lap.entries()) {
     up.place(camera, { ...p, reversing: false }, 1 / FPS, k === 0, h);
     camera.updateMatrixWorld();
+    v.set(p.x, p.y, p.z).project(camera);
+    if (k > 0) slides.push(Math.hypot((v.x - px) * w, (v.y - py) * h) / 2 * FPS);
+    else picture.push(up.direction);
+    px = v.x; py = v.y;
     let far = 0;
     while (far < 400 && inside(p.i + far + 1)) far++;
     seen.push(far * ds);
-    signSeen.push(new Set(signs.flatMap((s, j) => { v.set(s.x, s.y, s.z).project(camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.97 && Math.cos(up.direction - track.headingAt(s.i)) > SIGN_UPRIGHT ? [j] : []; })));
+    signSeen.push(new Set(signs.flatMap((s, j) => { v.set(s.x, s.y, s.z).project(camera); return Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.97 && (north || Math.cos(up.direction - track.headingAt(s.i)) > SIGN_UPRIGHT) ? [j] : []; })));
     shot.push(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const next = corners.reduce((best, c) => { const d = (c.startS - S[p.i].s + track.length) % track.length; return d < best ? d : best; }, Infinity);
     if (inside(p.i + Math.round(next / ds))) corner++;
@@ -81,8 +109,9 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
       const r = wrap(up.direction - yaw) * FPS;
       turn.push(Math.abs(r)); jerk.push(Math.abs(r - rate) * FPS); climb.push(Math.abs(up.altitude - high) * FPS);
       rate = r;
+      picture.push(picture[k - 1] + wrap(up.direction - yaw));
     }
-    off.push(Math.abs(wrap(up.direction - track.headingAt(p.i))));
+    off.push(Math.abs(wrap(up.direction - p.heading)));
     yaw = up.direction; high = up.altitude;
   }
   // the braking points: from the first touch of the brake to its release, where they take off 30 km/h or more
@@ -124,16 +153,16 @@ function measure(track: Track, lap: Step[], [w, h]: [number, number]) {
     text: `seen ahead ${show(pick(seen, 0.5))} m / ${show(pick(secs, 0.5), 1)} s (worst tenth ${show(pick(secs, 0.1), 1)} s)` +
       ` | ${brakes.length} braking points: ${show(pick(brakes.map((b) => b.m), 0.5))} m ${show(pick(brakes.map((b) => b.s), 0.5), 1)} s, least ${show(Math.min(...brakes.map((b) => b.s)), 1)} s, brakes for ${show(pick(brakes.map((b) => b.brake), 0.5))} m, whose end is on the screen ${show(pick(brakes.map((b) => b.before), 0.5), 1)} s before (least ${show(Math.min(...brakes.map((b) => b.before)), 1)}), with ${REACTION} s to spare ${brakes.filter((b) => b.ok).length}/${brakes.length}` +
       ` | next corner in picture ${show((100 * corner) / lap.length)}%` +
-      ` | turns ${show(pick(turn, 0.99) * deg)}/s max ${show(Math.max(...turn) * deg)}, change ${show(pick(jerk, 0.99) * deg)}/s2, off the road's way ${show(pick(off, 0.5) * deg)} (p95 ${show(pick(off, 0.95) * deg)}) deg` +
+      ` | turns ${show(pick(turn, 0.99) * deg)}/s max ${show(Math.max(...turn) * deg)}, change ${show(pick(jerk, 0.99) * deg)}/s2, car askew by ${show(pick(off, 0.5) * deg)} (p95 ${show(pick(off, 0.95) * deg)}, most ${show(Math.max(...off) * deg)}) deg, when it has turned 5 deg into a bend the picture has ${show(pick(turnedFirst(lap, picture), 0.5), 1)} (p90 ${show(pick(turnedFirst(lap, picture), 0.9), 1)}); it moves over the screen ${show(pick(slides, 0.95))} px/s (p95)` +
       ` | climbs ${show(Math.max(...climb), 0)} m/s at most`,
   };
 }
 
 it.runIf(process.env.ABOVE)('measures the view from high above', () => {
   const mine = { ...ABOVE };
-  const tries: Partial<typeof ABOVE>[] = [{}, ...(process.env.ABOVE_TRY ? JSON.parse(process.env.ABOVE_TRY) as Partial<typeof ABOVE>[] : [])];
+  const tries: Try[] = [{}, ...(process.env.ABOVE_TRY ? JSON.parse(process.env.ABOVE_TRY) as Try[] : [{ north: true }])];
   for (const t of tries) {
-    Object.assign(ABOVE, mine, t);
+    Object.assign(ABOVE, mine); apply(t);
     console.log(`\n== ${JSON.stringify(t)}`);
     for (const [w, h] of WINDOWS) {
       const row = [0, 60, 100, 150, 200, 250, 330].map((kmh) => {
@@ -149,9 +178,9 @@ it.runIf(process.env.ABOVE)('measures the view from high above', () => {
     for (const id of CAR_IDS) {
       const lap = drive(CARS.find((c) => c.id === id)!.params, track);
       for (const t of tries) {
-        Object.assign(ABOVE, mine, t);
+        Object.assign(ABOVE, mine); apply(t);
         for (const win of WINDOWS) {
-          const m = measure(track, lap, win), who = `${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t)}`;
+          const m = measure(track, lap, win, t.north), who = `${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t)}`;
           sum.set(who, [...(sum.get(who) ?? []), ...m.brakes]);
           console.log(`${key.padEnd(7)} ${id.padEnd(14)} ${win.join('x').padEnd(9)} ${JSON.stringify(t).padEnd(28)} ${m.text}`);
         }

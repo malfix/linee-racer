@@ -70,7 +70,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   const ghost = { model: { root: { visible: true } } };
   const rival = { model: { root: { visible: true } } };
   const aboveView = { frame: (_on: boolean) => {} };
-  const chase = { inside: !!opts.bonnet, above: false, overhead: null as AboveCamera | null, snap: () => { calls.push('chase.snap'); } };
+  const chase = { inside: !!opts.bonnet, above: false, north: false, overhead: null as AboveCamera | null, snap: () => { calls.push('chase.snap'); } };
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
   const laps = { lastLapClip: opts.lap ?? null, replayBuf: opts.recent ?? recording(0) };
   const replay = createReplay({
@@ -90,7 +90,7 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
     dress(seen: (on: boolean) => void) {
       vi.stubGlobal('innerHeight', 720);
       chase.above = true;
-      (chase.overhead = new AboveCamera()).track = track;
+      chase.overhead = new AboveCamera();
       aboveView.frame = seen;
     },
     press(code: string) { keys.pressed.add(code); },
@@ -278,6 +278,25 @@ describe('a replay playing', () => {
     r.press('Escape');
     r.run(1 / 60);
     expect(dressed[dressed.length - 1]).toBe(true); // back under the pause menu, seen from above as it was left
+  });
+
+  it('from high above the picture follows the way the car went, not its nose, and is cut where the car was put back', () => {
+    // west at 30 m/s with the nose 40 degrees off the way; after 4 s back on the track 300 m away, facing north
+    const buf = new ReplayBuffer(120), rest = { p: 0, r: 0, steer: 0, wheel: 0, rpm: 4000, throttle: 0.5, gear: 3, shifting: false, slip: 0 };
+    for (let t = 0; t <= 8 + 1e-9; t += 1 / 30) buf.push(t < 4 ? { ...rest, t, x: 30 * t, y: 0.3, z: 0, h: Math.PI / 2 - 0.7, speed: 30 } : { ...rest, t, x: -180, y: 0.3, z: 0, h: 0, speed: 0 });
+    const r = replayOf({ recent: buf });
+    r.dress(() => {});
+    r.replay.start('recent');
+    r.press('KeyC'); r.run(1 / 60);
+    r.press('KeyC'); r.run(1);
+    const way = () => r.chase.overhead!.direction;
+    expect(way()).toBeCloseTo(Math.PI / 2, 2);
+    r.run(3.2);
+    expect(way()).toBeCloseTo(0, 6);
+    r.chase.north = true;
+    r.run(1 / 60);
+    expect(way()).toBe(0);
+    expect(r.chase.overhead!.north).toBe(true);
   });
 
   it('▶ runs it four times as fast, ◀ back to the start and no further; at the end it starts again', () => {

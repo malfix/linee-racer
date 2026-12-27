@@ -152,13 +152,17 @@ await step('driven from the bonnet, the replay shows the car (TV and chase camer
   await human();
   await shown(false, 'driving on');
 });
-await step('from high above: the start of a race, the car drawn whole, back down with C', async () => {
+await step('from high above: the start of a race, the car drawn whole, then north up and back down with C', async () => {
   // (a shader that does not compile is an error in the console, and fails the run)
   await page.goto(`${base}?nopad&pista=suzuka&auto=mini-cooper-s&pilota=nauda&gara=3&cam=3`);
   await page.waitForFunction(() => window.__lineeDebug && !document.body.classList.contains('entering'), null, { timeout: 30000 });
   await driveOff();
   if (!(await page.evaluate(() => window.__lineeDebug.carShown))) throw new Error('the car is not drawn');
   await page.screenshot({ path: `${out}/smoke_above.png` });
+  await page.keyboard.press('KeyC');
+  await page.waitForFunction(() => /nord in alto/i.test(document.querySelector('#flash').textContent), null, { timeout: 10000 });
+  await driveOff();
+  await page.screenshot({ path: `${out}/smoke_above_north.png` });
   await page.keyboard.press('KeyC');
   await page.waitForFunction(() => /camera: alta/i.test(document.querySelector('#flash').textContent), null, { timeout: 10000 });
 });

@@ -10,6 +10,9 @@ import { buildTrackModel, HIDDEN_ROAD, ROAD_SURFACE } from '../src/render/trackM
 import { findCorners } from '../src/track/corners';
 import { onBridge } from '../src/track/bridges';
 import { Track } from '../src/track/track';
+import { sanitizeSetup } from '../src/menu/safe';
+import { parseRaceConfig } from '../src/race/config';
+import { DEFAULT_SETUP } from '../src/setup';
 import { TRACKS } from '../src/tracks';
 
 /** the view from high above (DALL'ALTO): src/render/aboveCamera.ts, aboveView.ts, sightCut.ts */
@@ -34,7 +37,9 @@ describe('the presets', () => {
       { name: 'cofano', dist: -0.4, height: 1.25, lookAhead: 20 },
     ]);
     expect(CAMERA_PRESETS[3]).toMatchObject({ name: "dall'alto", above: true });
-    expect(CAMERA_PRESETS.length).toBe(4);
+    expect(CAMERA_PRESETS[4]).toMatchObject({ name: "dall'alto, nord in alto", above: true, north: true });
+    expect(CAMERA_PRESETS.map((p) => !!p.north)).toEqual([false, false, false, false, true]);
+    expect(CAMERA_PRESETS.length).toBe(5);
   });
 
   it('the chase views are where they were, before and after a look from above', () => {
@@ -45,7 +50,11 @@ describe('the presets', () => {
     expect(been.above).toBe(true);
     expect(been.inside).toBe(false);
     expect(been.camera.position.y).toBeGreaterThan(50);
-    been.cycle();
+    been.cycle(); // north up...
+    been.update(car, DT);
+    expect(been.above).toBe(true);
+    expect(been.camera.position.y).toBeGreaterThan(50);
+    been.cycle(); // ...and round to the first
     fresh.snap(car);
     been.update(car, DT);
     expect(been.above).toBe(false);
@@ -60,7 +69,6 @@ describe('height and angle', () => {
     const t = trackOf('monza');
     for (const v of [0, 20, 60, 92]) {
       const camera = lens(), up = new AboveCamera();
-      up.track = t;
       const car = onRoad(t, 300, v);
       up.place(camera, car, 0, true);
       camera.updateMatrixWorld();
@@ -103,7 +111,6 @@ describe('height and angle', () => {
     const t = trackOf('monza');
     const run = (hz: number, speed: (s: number) => number, seconds: number): number[] => {
       const camera = lens(), up = new AboveCamera();
-      up.track = t;
       up.place(camera, onRoad(t, 300, speed(0)), 0, true);
       const out = [up.altitude];
       for (let k = 1; k <= seconds * hz; k++) { up.place(camera, onRoad(t, 300, speed(k / hz)), 1 / hz, false); out.push(up.altitude); }
@@ -124,56 +131,159 @@ describe('height and angle', () => {
   });
 });
 
-describe('the way the picture is turned', () => {
-  /** the turn of the picture while the car does as `car` says, starting from the straight of Monza */
-  const watch = (seconds: number, car: (s: number, base: AboveSubject) => Partial<AboveSubject>): number[] => {
-    const t = trackOf('monza'), camera = lens(), up = new AboveCamera();
-    up.track = t;
-    const base = onRoad(t, 200, 0);
-    up.place(camera, { ...base, ...car(0, base) }, 0, true);
-    const out: number[] = [];
-    for (let k = 1; k <= seconds * 60; k++) { up.place(camera, { ...base, ...car(k / 60, base) }, DT, false); out.push(wrap(up.direction - base.heading) * DEG); }
+describe('the way the picture is turned: by what the car does, a moment after it', () => {
+  /** a car that moves: `turn` = how fast its way turns (rad/s), `slip` = its nose off its way (rad), `v` = its speed, at `s` seconds */
+  interface Drive { v?: (s: number) => number; turn?: (s: number) => number; slip?: (s: number) => number; reversing?: (s: number) => boolean }
+  /** degrees, every frame, from where it started: the way of the car (the way it is pushed by its wheels), its nose and the picture */
+  function drive(seconds: number, { v = () => 40, turn = () => 0, slip = () => 0, reversing = () => false }: Drive, hz = 60, road = { t: trackOf('monza'), i: 200 }) {
+    const camera = lens(), up = new AboveCamera(), out = { way: [0], nose: [0], picture: [0] };
+    const car = onRoad(road.t, road.i, v(0)), from = car.heading, STEPS = 4;
+    Object.assign(up, { track: road.t }); // a road to go by, were it to go by one
+    let way = from;
+    const at = (s: number): AboveSubject => ({ ...car, vx: v(s) * Math.sin(way), vz: v(s) * Math.cos(way), heading: way + slip(s), reversing: reversing(s) });
+    up.place(camera, at(0), 0, true);
+    let picture = up.direction, last = up.direction;
+    out.nose[0] = slip(0) * DEG; out.picture[0] = wrap(picture - from) * DEG;
+    for (let k = 1; k <= seconds * hz; k++) {
+      const s = k / hz, d = 1 / hz / STEPS;
+      for (let j = STEPS - 1; j >= 0; j--) { way += turn(s - j * d) * d; car.x += v(s) * Math.sin(way) * d; car.z += v(s) * Math.cos(way) * d; }
+      up.place(camera, at(s), 1 / hz, false);
+      picture += wrap(up.direction - last);
+      last = up.direction;
+      out.way.push((way - from) * DEG); out.nose.push((way + slip(s) - from) * DEG); out.picture.push((picture - from) * DEG);
+    }
     return out;
-  };
+  }
+  const rates = (a: number[], hz = 60): number[] => a.slice(1).map((x, k) => (x - a[k]) * hz);
+  const most = (a: number[]): number => a.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
+  const sum = (a: number[]): number => a.slice(1).reduce((m, x, k) => m + Math.abs(x - a[k]), 0);
+  /** 0 → 1 → 0: into a bend and out of it, `ease` seconds each way */
+  const bend = (s: number, from: number, to: number, ease = 0.4): number => Math.max(0, Math.min(1, (s - from) / ease, (to - s) / ease));
 
-  it('stays still while the car stands, spins, slides sideways or is driven backwards', () => {
-    const still = watch(3, () => ({}));
-    const spin = watch(3, (s, b) => ({ heading: b.heading + 6 * s, vx: 20 * Math.sin(b.heading), vz: 20 * Math.cos(b.heading) }));
-    const slide = watch(3, (_, b) => ({ heading: b.heading + 1.2, vx: 15 * Math.sin(b.heading + 0.5), vz: 15 * Math.cos(b.heading + 0.5) }));
-    const back = watch(4, (_, b) => ({ vx: -10 * Math.sin(b.heading), vz: -10 * Math.cos(b.heading), reversing: true }));
-    for (const a of [still, spin, slide, back]) for (const d of a) expect(Math.abs(d)).toBeLessThan(2);
+  it('a car that goes straight has a picture that stays, whatever the road does', () => {
+    for (const [key, angle] of [['monza', 40], ['monaco', 120], ['suzuka', 40]] as const) {
+      const t = trackOf(key), bends = findCorners(t).filter((q) => q.angle > angle);
+      expect(bends.length, key).toBeGreaterThan(0);
+      for (const c of bends) {
+        for (const before of [100, 40, 10]) {
+          const { picture } = drive(1.5, { v: () => 30 }, 60, { t, i: t.indexAtS((c.startS - before + t.length) % t.length) });
+          expect(most(picture), `${key}, ${before} m before the bend at ${Math.round(c.startS)} m`).toBeLessThan(1e-6);
+        }
+      }
+    }
   });
 
-  it('turns round, once and at a bounded pace, only for a car that keeps driving against the track', () => {
-    const against = (_: number, b: AboveSubject) => ({ heading: b.heading + Math.PI, vx: -20 * Math.sin(b.heading), vz: -20 * Math.cos(b.heading) });
-    const a = watch(6, against);
-    expect(Math.abs(a[Math.floor(60 * (ABOVE.againstAfter - 0.1))])).toBeLessThan(2);
-    expect(Math.abs(a[a.length - 1])).toBeGreaterThan(178);
-    for (let k = 1; k < a.length; k++) expect(Math.abs(wrap((a[k] - a[k - 1]) / DEG)) * DEG * 60).toBeLessThanOrEqual(ABOVE.turnMost + 1e-6);
+  it('never turns before the car: at every moment of a bend it has turned less, and it is with the car half a second later', () => {
+    for (const rate of [0.2, 0.5, 1]) {
+      const { way, picture } = drive(5, { turn: (s) => rate * bend(s, 1, 3) });
+      picture.forEach((p, k) => { expect(p).toBeLessThanOrEqual(way[k] + 1e-9); expect(p).toBeGreaterThanOrEqual(-1e-9); });
+      // the nose shows the bend first: when the car has turned 5 degrees, the picture has turned less than half of that
+      const k = way.findIndex((a) => a >= 5);
+      expect(picture[k]).toBeLessThan(2.5);
+      for (let q = 30; q < way.length; q++) expect(picture[q]).toBeGreaterThan(way[q - 30] - 2);
+      expect(picture[picture.length - 1]).toBeCloseTo(way[way.length - 1], 0);
+    }
   });
 
-  it('without a track it goes by the way the car moves, and keeps it when the car stands', () => {
-    const camera = lens(), up = new AboveCamera();
-    const car = { x: 0, y: 0, z: 0, vx: 30, vz: 0, heading: 0, reversing: false };
+  it('round a hairpin (180 degrees in 3.4 s) and through S bends: no whip, no swing past the end, the car never far askew', () => {
+    const hairpin = drive(7, { v: () => 12, turn: (s) => (Math.PI / 3) * bend(s, 0.5, 3.9) });
+    const esses = drive(9, { v: () => 55, turn: (s) => 0.55 * (bend(s, 0.5, 2) - bend(s, 2, 3.5) + bend(s, 3.5, 5) - bend(s, 5, 6.5)) });
+    for (const [name, { way, picture }, askew] of [['hairpin', hairpin, 25], ['esses', esses, 14]] as const) {
+      const rate = rates(picture);
+      expect(most(rate), name).toBeLessThanOrEqual(ABOVE.turnMost + 1e-6);
+      expect(most(rate), name).toBeLessThan(1.02 * most(rates(way)));
+      expect(most(rates(rate)), name).toBeLessThan(200); // degrees per second, per second
+      expect(Math.max(...picture.map((p, k) => Math.abs(p - way[k]))), name).toBeLessThan(askew);
+      expect(Math.max(...picture), name).toBeLessThan(Math.max(...way) + 0.5);
+      expect(Math.abs(picture[picture.length - 1] - way[way.length - 1]), name).toBeLessThan(0.5);
+    }
+    // the car is given most of half a turn in no time: the picture goes round at its pace, and stops there
+    const { way, picture } = drive(6, { turn: (s) => (s > 1 && s < 1.1 ? (Math.PI * 0.95) / 0.1 : 0) }), end = way[way.length - 1];
+    expect(end).toBeGreaterThan(150);
+    expect(most(rates(picture))).toBeLessThanOrEqual(ABOVE.turnMost + 1e-6);
+    expect(Math.max(...picture)).toBeLessThan(end + 0.5);
+    expect(picture[picture.length - 1]).toBeGreaterThan(end - 0.5);
+  });
+
+  it('in a spin and in a slide the nose goes round on the screen, and the picture stays with the way of the car', () => {
+    // round once in 1.8 s from 150 km/h, thrown some 20 degrees off its way meanwhile
+    const spin = drive(4, { v: (s) => Math.max(0, 41 - 9 * s), turn: (s) => (20 / DEG) * bend(s, 0.5, 1.9), slip: (s) => 2 * Math.PI * Math.min(1, Math.max(0, (s - 0.5) / 1.8)) });
+    expect(sum(spin.picture)).toBeLessThan(60);
+    expect(most(rates(spin.picture))).toBeLessThan(35); // (the nose goes at 200)
+    // half round, and rolling backwards in a forward gear
+    expect(most(drive(4, { v: () => 12, slip: (s) => Math.PI * Math.min(1, s) }).picture)).toBeLessThan(1e-6);
+    // the tail out by 40 degrees, held, and caught with a flick the other way
+    const slide = drive(4, { v: () => 25, slip: (s) => 0.7 * bend(s, 0.5, 2, 0.3) - 0.3 * bend(s, 2, 2.8, 0.2) });
+    expect(most(slide.picture)).toBeLessThan(1e-6);
+    expect(Math.max(...slide.nose)).toBeGreaterThan(38);
+  });
+
+  it('standing, creeping, thrown back off a wall, reversing: nothing turns by itself', () => {
+    expect(most(drive(3, { v: () => 0, slip: (s) => 2 * s }).picture)).toBeLessThan(1e-6);
+    expect(most(drive(3, { v: () => 1, slip: (s) => s, turn: () => 1 }).picture)).toBeLessThan(1e-6);
+    // into a wall at 100 km/h and back off it at 25 (a speed below nothing: backwards)
+    expect(most(drive(3, { v: (s) => (s < 1 ? 28 : Math.min(0, -7 + 5 * (s - 1))) }).picture)).toBeLessThan(1e-6);
+    // backed away from it: the way is behind, the picture is not
+    expect(most(drive(4, { v: (s) => -Math.min(10, 5 * s), reversing: () => true }).picture)).toBeLessThan(1e-6);
+    // and off again forwards, still rolling back when first gear is in
+    expect(most(drive(4, { v: (s) => -8 + 5 * s, reversing: (s) => s < 1 }).picture)).toBeLessThan(1e-6);
+    // backed round by a quarter turn: the picture comes with the nose
+    const round = drive(5, { v: () => -6, reversing: () => true, turn: (s) => (s < 3 ? Math.PI / 6 : 0) });
+    expect(round.picture[round.picture.length - 1]).toBeCloseTo(90, 0);
+    // from standing across the road to away: no jolt
+    const start = drive(6, { v: (s) => 6 * s, slip: (s) => 0.5 * Math.max(0, 1 - s) });
+    expect(most(rates(rates(start.picture)))).toBeLessThan(200);
+    expect(start.picture[start.picture.length - 1]).toBeCloseTo(0, 0);
+  });
+
+  it('driven back to front, the picture is with the car from the first metre: the way of the lap is nothing to it', () => {
+    const t = trackOf('monza'), camera = lens(), up = new AboveCamera(), base = onRoad(t, 200, 0);
+    Object.assign(up, { track: t });
+    up.place(camera, base, 0, true);
+    let last = 0;
+    // turned round on the track at walking pace, and away
+    for (let k = 1; k <= 60 * 6; k++) {
+      const s = k / 60, a = base.heading + Math.min(Math.PI, s), v = 7 + Math.max(0, s - 3) * 8;
+      up.place(camera, { ...base, heading: a, vx: v * Math.sin(a), vz: v * Math.cos(a) }, DT, false);
+      last = Math.abs(wrap(up.direction - a)) * DEG;
+      expect(last).toBeLessThan(27);
+    }
+    expect(last).toBeLessThan(1);
+    // in circles on full lock it goes round with the car, one way and evenly
+    const rate = rates(drive(12, { v: () => 9, turn: () => 0.9 }).picture);
+    expect(Math.min(...rate)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...rate)).toBeLessThan((0.9 + 1e-3) * DEG);
+  });
+
+  it('a cut goes at once to the way of the car, or to its nose when it stands or reverses', () => {
+    const up = new AboveCamera(), camera = lens(), car = { x: 0, y: 0, z: 0, vx: 30, vz: 0, heading: 1.2, reversing: false };
     up.place(camera, car, 0, true);
     expect(up.direction).toBeCloseTo(Math.PI / 2, 6);
+    up.place(camera, { ...car, vx: 0, heading: 3 }, DT, true);
+    expect(up.direction).toBeCloseTo(3, 6);
     for (let k = 0; k < 60; k++) up.place(camera, { ...car, vx: 0, heading: 3 }, DT, false);
+    expect(up.direction).toBeCloseTo(3, 6);
+    up.place(camera, { ...car, vx: -8, heading: Math.PI / 2, reversing: true }, DT, true);
     expect(up.direction).toBeCloseTo(Math.PI / 2, 6);
+  });
+
+  it('the same at 30, at 60 and at 120 frames a second', () => {
+    const [a, b, c] = [30, 60, 120].map((hz) => drive(6, { v: () => 12, turn: (s) => (Math.PI / 3) * bend(s, 0.5, 3.9) }, hz).picture);
+    a.forEach((p, k) => { expect(Math.abs(p - b[2 * k])).toBeLessThan(2); expect(Math.abs(p - c[4 * k])).toBeLessThan(2); });
   });
 
   it('round a whole lap the road ahead points up the screen, turning smoothly through hairpins and S bends', () => {
     for (const [key, v] of [['monaco', 16], ['suzuka', 45]] as const) {
       const t = trackOf(key), n = t.samples.length, ds = t.length / n;
       const camera = lens(), up = new AboveCamera();
-      up.track = t;
       up.place(camera, onRoad(t, 0, v), 0, true);
-      let was = up.direction, rate = 0, most = 0, sharpest = 0, up30 = 0, count = 0;
+      let was = up.direction, rate = 0, fastest = 0, sharpest = 0, up30 = 0, count = 0;
       const p = new THREE.Vector3();
       for (let s = v * DT; s < t.length; s += v * DT) {
         const i = Math.floor(s / ds);
         up.place(camera, onRoad(t, i, v), DT, false);
         const r = wrap(up.direction - was) / DT;
-        most = Math.max(most, Math.abs(r) * DEG);
+        fastest = Math.max(fastest, Math.abs(r) * DEG);
         sharpest = Math.max(sharpest, (Math.abs(r - rate) / DT) * DEG);
         rate = r; was = up.direction;
         camera.updateMatrixWorld();
@@ -181,7 +291,7 @@ describe('the way the picture is turned', () => {
         if (p.set(a.x, a.y, a.z).project(camera).y > -1 + 2 * ABOVE.place) up30++;
         count++;
       }
-      expect(most, key).toBeLessThan(ABOVE.turnMost);
+      expect(fastest, key).toBeLessThanOrEqual(ABOVE.turnMost + 1e-6);
       expect(sharpest, key).toBeLessThan(400); // degrees per second, per second: no jerk
       expect(up30 / count, key).toBeGreaterThan(0.97); // the road 25 m ahead is above the car
     }
@@ -189,11 +299,11 @@ describe('the way the picture is turned', () => {
 });
 
 /** the picture from above at sample i of a lap, as the game sets it up */
-function picture(t: Track, scene: THREE.Scene, i: number, v: number) {
+function picture(t: Track, scene: THREE.Scene, i: number, v: number, north = false) {
   const camera = lens(), up = new AboveCamera(), glow = { threshold: 0.7, strength: 0.4 };
   const view = new AboveView(scene, camera, t, glow);
-  up.track = t;
-  up.index = i;
+  view.picture = up;
+  up.north = north;
   const car = onRoad(t, i, v);
   up.place(camera, car, 0, true);
   view.frame(true, car.x, car.y, car.z, i);
@@ -220,25 +330,25 @@ describe('nothing hides the car or the road', () => {
   }
   const maps = new Map<Track, ReturnType<typeof roadMap>>();
 
-  it('in the tunnel of Monaco', () => {
+  it.each([false, true])('in the tunnel of Monaco (north up: %s)', (north) => {
     const t = trackOf('monaco'), scene = new THREE.Scene();
     scene.add(buildTrackModel(t, 'verde'));
     for (const s of [1430, 1470, 1500, 1650, 1860]) {
-      const i = t.indexAtS(s), { camera, car, view } = picture(t, scene, i, 50);
+      const i = t.indexAtS(s), { camera, car, view } = picture(t, scene, i, 50, north);
       for (const k of [0, 10, 25]) expect(hidden(t, scene, camera, car, t.samples[i + k]), `${s} m, ${2 * k} m ahead`).toBeNull();
       view.frame(false);
       if (s > 1480) expect(hidden(t, scene, camera, car, t.samples[i]), 'undressed, the roof is there').not.toBeNull();
     }
   });
 
-  it('at Suzuka, under the bridge and over it; off the view the deck is whole again', () => {
+  it.each([false, true])('at Suzuka, under the bridge and over it; off the view the deck is whole again (north up: %s)', (north) => {
     const t = trackOf('suzuka'), scene = new THREE.Scene(), n = t.samples.length;
     scene.add(buildTrackModel(t, 'verde'));
     const [c] = t.crossings;
     const before = snapshot(scene);
     for (const [name, at] of [['under', c.lower], ['over', c.upper]] as const) {
       for (const back of [30, 8, 0]) {
-        const i = (at - back + n) % n, { camera, car, view } = picture(t, scene, i, 50);
+        const i = (at - back + n) % n, { camera, car, view } = picture(t, scene, i, 50, north);
         for (const k of [0, back, back + 6]) expect(hidden(t, scene, camera, car, t.samples[(i + k) % n]), `${name}, ${2 * back} m before, ${2 * k} m ahead`).toBeNull();
         view.frame(false);
         if (name === 'under' && back === 0) expect(hidden(t, scene, camera, car, t.samples[i]), 'undressed, the deck is there').not.toBeNull();
@@ -247,12 +357,12 @@ describe('nothing hides the car or the road', () => {
     expect(snapshot(scene)).toEqual(before);
   });
 
-  it('past the gantry, trees, stands and city blocks: a stretch of every kind of circuit', () => {
+  it.each([false, true])('past the gantry, trees, stands and city blocks: a stretch of every kind of circuit (north up: %s)', (north) => {
     for (const key of ['spa', 'singapore', 'monza']) {
       const t = trackOf(key), scene = new THREE.Scene(), n = t.samples.length;
       scene.add(buildTrackModel(t, 'nero'));
       for (let m = 0; m < 6; m++) {
-        const i = Math.round((m * n) / 6 + n - 15) % n, { camera, car, view } = picture(t, scene, i, 60);
+        const i = Math.round((m * n) / 6 + n - 15) % n, { camera, car, view } = picture(t, scene, i, 60, north);
         for (const k of [0, 15, 40]) {
           const s = t.samples[(i + k) % n], p = new THREE.Vector3(s.x, s.y, s.z).project(camera);
           if (Math.abs(p.x) > 1 || Math.abs(p.y) > 1) continue;
@@ -267,10 +377,9 @@ describe('nothing hides the car or the road', () => {
     const p = new THREE.Vector3();
     for (const { key } of TRACKS) {
       const t = trackOf(key), n = t.samples.length, camera = lens(), up = new AboveCamera();
-      up.track = t;
-      for (const v of [0, 90]) {
+      for (const [v, north] of [[0, false], [90, false], [90, true]] as const) {
+        up.north = north;
         for (let i = 0; i < n; i += 40) {
-          up.index = i;
           up.place(camera, onRoad(t, i, v), 0, true);
           camera.updateMatrixWorld();
           const e = camera.position;
@@ -281,7 +390,7 @@ describe('nothing hides the car or the road', () => {
             // (the last stretch is over the road and its shoulders; where the lap crosses itself the cut sees to it)
             for (let u = 0.1; u < 0.93; u += 0.06) {
               const x = e.x + (s.x - e.x) * u, z = e.z + (s.z - e.z) * u, y = e.y + (s.y - e.y) * u;
-              if (t.terrain.heightAt(x, z) > y) throw new Error(`${key}: a hill hides sample ${(i + k) % n} from sample ${i} at ${v} m/s`);
+              if (t.terrain.heightAt(x, z) > y) throw new Error(`${key}: a hill hides sample ${(i + k) % n} from sample ${i} at ${v} m/s, ${north ? 'north up' : 'following the car'}`);
             }
           }
         }
@@ -344,9 +453,9 @@ describe('a bend is told before it is time to brake', () => {
     // a Ferrari F40 is at 267 km/h there and brakes for about 250 m: the bend itself comes into the picture too late
     const t = trackOf('monza'), n = t.samples.length, ds = t.length / n, v = 267 / 3.6, signs = cornerSigns(t);
     const chicane = findCorners(t).find((c) => c.startS > 400 && c.startS < 800)!, brakeAt = chicane.startS - 250;
-    for (const [w, h] of [[1280, 720], [844, 390], [667, 375]]) {
+    for (const [w, h, north] of [[1280, 720, false], [844, 390, false], [667, 375, false], [1280, 720, true], [844, 390, true], [667, 375, true]] as const) {
       const camera = lens(w / h), up = new AboveCamera(), p = new THREE.Vector3();
-      up.track = t;
+      up.north = north;
       up.place(camera, onRoad(t, t.indexAtS(brakeAt - 0.5 * v), v), 0, true, h);
       camera.updateMatrixWorld();
       const told = signs.some((s) => {
@@ -354,7 +463,7 @@ describe('a bend is told before it is time to brake', () => {
         p.set(s.x, s.y, s.z).project(camera);
         return Math.min(goes, t.length - goes) < 5 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.97;
       });
-      expect(told, `${w}x${h}`).toBe(true);
+      expect(told, `${w}x${h}${north ? ', north up' : ''}`).toBe(true);
     }
   });
 
@@ -398,16 +507,112 @@ it('a sign beyond a hairpin is not shown upside down, but once the car is round'
   }
 });
 
-it('circles on full lock do not turn the picture round', () => {
-  const t = trackOf('monza'), camera = lens(), up = new AboveCamera(), base = onRoad(t, 200, 0);
-  up.track = t;
-  up.place(camera, base, 0, true);
-  // 9 m/s round a circle of 10 m: about two seconds of each go against the track
-  for (let k = 0; k < 60 * 12; k++) {
-    const a = base.heading + (0.9 * k) / 60;
-    up.place(camera, { ...base, heading: a, vx: 9 * Math.sin(a), vz: 9 * Math.cos(a) }, DT, false);
-    expect(Math.abs(wrap(up.direction - base.heading)) * DEG).toBeLessThan(5);
-  }
+describe('north up', () => {
+  const at = (camera: THREE.PerspectiveCamera, car: AboveSubject): THREE.Vector3 => { camera.updateMatrixWorld(); return new THREE.Vector3(car.x, car.y, car.z).project(camera); };
+  const going = (deg: number, v: number): AboveSubject => ({ x: 10, y: 3, z: -20, vx: v * Math.sin(deg / DEG), vz: v * Math.cos(deg / DEG), heading: deg / DEG, reversing: false });
+
+  it('never turns: north (+z) is up and east (-x) to the right, like the minimap, whatever the car does', () => {
+    const camera = lens(), up = new AboveCamera(), p = new THREE.Vector3();
+    up.north = true;
+    up.place(camera, going(130, 40), 0, true);
+    for (let k = 0; k < 300; k++) {
+      up.place(camera, going(130 + 2 * k, 40), DT, false);
+      expect(up.direction).toBe(0);
+    }
+    const car = going(730, 40), here = at(camera, car);
+    expect(p.set(car.x, car.y, car.z + 20).project(camera).y).toBeGreaterThan(here.y + 0.05);
+    expect(p.set(car.x - 20, car.y, car.z).project(camera).x).toBeGreaterThan(here.x + 0.05);
+    expect(p.set(car.x - 20, car.y, car.z).project(camera).y).toBeCloseTo(here.y, 6);
+  });
+
+  it('the car stands off the middle against its way, and in the middle at rest', () => {
+    for (const [w, h] of [[1280, 720], [844, 390], [390, 844]]) {
+      const camera = lens(w / h), up = new AboveCamera(), across = w > h ? ABOVE.northAcross : ABOVE.northUp;
+      up.north = true;
+      for (const [deg, x, y] of [[0, 0, -ABOVE.northUp], [180, 0, ABOVE.northUp], [90, across, 0], [270, -across, 0]]) {
+        up.place(camera, going(deg, 40), 0, true, h);
+        const p = at(camera, going(deg, 40));
+        expect(p.x, `${w}x${h}, ${deg}`).toBeCloseTo(x, 4);
+        expect(p.y, `${w}x${h}, ${deg}`).toBeCloseTo(y, 4);
+      }
+      up.place(camera, going(45, 0), 0, true, h);
+      const p = at(camera, going(45, 0));
+      expect(Math.hypot(p.x, p.y)).toBeLessThan(1e-4);
+    }
+  });
+
+  it('round a hairpin the car goes from the bottom of the picture to the top, without a rush', () => {
+    const camera = lens(), up = new AboveCamera();
+    up.north = true;
+    up.place(camera, going(0, 25), 0, true);
+    let last = at(camera, going(0, 25)), fastest = 0;
+    for (let k = 1; k <= 60 * 9; k++) {
+      const car = going(Math.min(180, k), 25);
+      up.place(camera, car, DT, false);
+      const p = at(camera, car);
+      fastest = Math.max(fastest, Math.hypot((p.x - last.x) * 640, (p.y - last.y) * 360) / DT);
+      expect(Math.abs(p.x)).toBeLessThanOrEqual(ABOVE.northAcross);
+      expect(Math.abs(p.y)).toBeLessThanOrEqual(ABOVE.northUp + 1e-6);
+      last = p;
+    }
+    expect(fastest).toBeLessThan(230); // px/s
+    expect(last.y).toBeCloseTo(ABOVE.northUp, 1);
+  });
+
+  it('from one kind of the view to the other there is one cut, and no turning', () => {
+    const car = { x: 5, z: 9, heading: 2, vx: 40, vy: 0, speed: 40, bodyY: 1, pitch: 0, bodyPitch: 0, gear: 3, velocityWorld: () => [40 * Math.sin(2), 40 * Math.cos(2)] } as unknown as Car;
+    const chase = new ChaseCamera(lens());
+    chase.preset = 3;
+    chase.snap(car);
+    expect(chase.overhead.direction).toBeCloseTo(2, 6);
+    chase.cycle();
+    chase.update(car, DT);
+    expect(chase.overhead.direction).toBe(0);
+    const there = chase.camera.position.clone();
+    for (let k = 0; k < 60; k++) chase.update(car, DT);
+    expect(chase.camera.position.distanceTo(there)).toBeLessThan(0.01);
+    chase.preset = 3;
+    chase.update(car, DT);
+    expect(chase.overhead.direction).toBeCloseTo(2, 6);
+  });
+
+  it('the choice is kept with the others, and a link can ask for it', () => {
+    const camera = CAMERA_PRESETS.findIndex((p) => p.north);
+    expect(camera).toBeGreaterThan(0);
+    expect(sanitizeSetup({ ...DEFAULT_SETUP, camera }).camera).toBe(camera);
+    const cfg = (q: string, saved: number) => parseRaceConfig(new URLSearchParams(q), { camera: saved, difficulty: 'facile' }, { trackLength: 5000, cameras: CAMERA_PRESETS.length }).camera;
+    expect(cfg('', camera)).toBe(camera);
+    expect(cfg('cam=4', 0)).toBe(camera);
+  });
+
+  it('the signs are written for the page, off the road wherever it goes, and their arrow points where the bend is seen to go', () => {
+    const v = new THREE.Vector3();
+    for (const key of ['suzuka', 'monaco', 'spa']) {
+      const t = trackOf(key), n = t.samples.length, scene = new THREE.Scene(), signs = cornerSigns(t);
+      let seen = 0;
+      for (let i = 0; i < n; i += 60) {
+        const { view } = picture(t, scene, i, 50, true);
+        scene.getObjectByName('corner-signs')!.children.forEach((board, k) => {
+          if (!board.visible) return;
+          seen++;
+          const { side, dir, i: j } = signs[k], q = t.samples[j], [plate, figures, arrow] = board.children as (THREE.Mesh | THREE.LineSegments)[];
+          expect(new THREE.Vector3(0, 0, 1).transformDirection(figures.matrixWorld).z).toBeCloseTo(1, 6);
+          // every corner of the plate is past the place of the sign, seen from the road, and the nearest is at it
+          const out = [0, 1, 2, 5].map((c) => {
+            v.fromBufferAttribute(plate.geometry.attributes.position as THREE.BufferAttribute, c).applyMatrix4(plate.matrixWorld);
+            return ((v.x - signs[k].x) * q.nx + (v.z - signs[k].z) * q.nz) * side;
+          });
+          expect(Math.min(...out)).toBeCloseTo(0, 3);
+          // the stroke of the arrow that ends in its head goes to the side the bend goes to
+          const p = arrow.geometry.attributes.position as THREE.BufferAttribute;
+          const a = new THREE.Vector3().fromBufferAttribute(p, 4).applyMatrix4(arrow.matrixWorld), b = v.fromBufferAttribute(p, 5).applyMatrix4(arrow.matrixWorld);
+          expect(((b.x - a.x) * q.nx + (b.z - a.z) * q.nz) * dir).toBeGreaterThan(0.99 * a.distanceTo(b));
+        });
+        view.frame(false);
+      }
+      expect(seen, key).toBeGreaterThan(5);
+    }
+  });
 });
 
 it('a step of quality under the view: the asphalt it brings is dimmed like the other, and whole again off the view', () => {

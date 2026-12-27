@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import type { Track } from '../track/track';
 import { onBridge } from '../track/bridges';
-import { ABOVE, metresPerPx } from './aboveCamera';
-import { buildCornerSigns, SIGN_AHEAD, SIGN_UPRIGHT, type CornerSigns } from './aboveSigns';
+import { ABOVE, metresPerPx, type AboveCamera } from './aboveCamera';
+import { buildCornerSigns, laySign, SIGN_AHEAD, SIGN_UPRIGHT, type CornerSigns } from './aboveSigns';
 import { REFLECTIONS } from './nightLight';
 import { roadMap, SightCut } from './sightCut';
 import { HIDDEN_ROAD, ROAD_COVERED, ROAD_SURFACE, TALL, TUNNEL, type Deck } from './trackModel';
@@ -56,6 +56,8 @@ export class AboveView {
   private signs: CornerSigns | null = null;
   /** height of the window (CSS pixels): the ring and the signs keep a size on the screen */
   px = 720;
+  /** the camera that places the picture: with north up the signs are written for the page, not for the road */
+  picture: Pick<AboveCamera, 'north'> | null = null;
   /** the decks of the bridges: the samples of the lap they pass over and lie on, and how to take them off */
   private decks: { lower: number; upper: number; off: boolean; draw: (whole: boolean) => void }[] | null = null;
 
@@ -96,10 +98,12 @@ export class AboveView {
     ring.position.set(x, y + 0.15, z);
     // the signs of the road the car is on, and not of the stretch next to it
     const ds = this.track.length / n, e = this.camera.matrix.elements, turned = Math.hypot(e[4], e[6]) || 1; // (up the screen, on the ground)
-    for (const { sign, tx, tz, board } of this.signs!.all) {
+    const north = this.picture?.north === true;
+    for (const s of this.signs!.all) {
+      const { sign, tx, tz, board } = s;
       const ahead = ((sign.i - index + n) % n) * ds;
-      board.visible = (ahead < SIGN_AHEAD || ahead > this.track.length - 30) && (tx * e[4] + tz * e[6]) / turned > SIGN_UPRIGHT;
-      if (board.visible) board.scale.setScalar(this.signs!.size(this.px) * metre);
+      board.visible = (ahead < SIGN_AHEAD || ahead > this.track.length - 30) && (north || (tx * e[4] + tz * e[6]) / turned > SIGN_UPRIGHT);
+      if (board.visible) laySign(s, this.signs!.size(this.px) * metre, north);
     }
   }
 

@@ -168,7 +168,7 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const chase = new ChaseCamera(stage.camera);
   chase.preset = cfg.camera;
   chase.seat = world.carModel.bonnet;
-  chase.follow(track, () => state.trackHint);
+  world.aboveView.picture = chase.overhead;
   const touch = new TouchControls((code) => input.press(code));
   touch.car = world.car;
   input.touch = touch.state;
