@@ -15,7 +15,7 @@ export default {
     gearbox: { gears: 4, type: 'manuale', ratios: [2.25, 1.304, 0.893, 0.656], finalDrive: 4.222 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.5, vmax: 250 },
-    notes: 'Versione europea del 1975, la 3 litri senza intercooler. Porsche dichiara 1.140 kg, altre fonti 1.195-1.210: in simulazione 1.195. Coppia: 343 Nm (35 mkg) o 329 secondo la fonte. Altezza: 1,304 m, altre fonti 1,31-1,32. Carreggiata: media tra 1,435 davanti e circa 1,505 dietro. Differenziale aperto (l’autobloccante era a richiesta). Regime massimo, Cx, area frontale, ripartizione dei pesi, sbalzo anteriore e altezza del baricentro: stima.',
+    notes: 'Versione europea del 1975, la 3 litri senza intercooler. Porsche dichiara 1.140 kg, altre fonti 1.195-1.210: in simulazione 1.195. Coppia: 343 Nm (35 mkg) o 329 secondo la fonte. Altezza: 1,304 m, altre fonti 1,31-1,32. Carreggiata: media tra 1,435 davanti e circa 1,505 dietro. Differenziale aperto (l’autobloccante era a richiesta). Ponte: 4,22 (9:38) o 4,00 secondo la fonte; in simulazione 4,22. Regime massimo, Cx, area frontale, ripartizione dei pesi, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0x8ff0c4,
   shape: {
@@ -26,6 +26,6 @@ export default {
   en: {
     trait: 'The turbo comes late, and all at once',
     description: 'The first 911 with a turbo, shown in Paris in the autumn of 1974. Engine behind the rear axle, four long gears and wide arches under the whale-tail wing. Up to 3,000 rpm it feels docile, then the push arrives all at once: throttle with the wheels straight, and never lift in the middle of a corner.',
-    notes: '1975 European version, the 3-litre without intercooler. Porsche states 1,140 kg, other sources 1,195-1,210: 1,195 in the simulation. Torque: 343 Nm (35 mkg) or 329 depending on the source. Height: 1.304 m, other sources 1.31-1.32. Track: mean of 1.435 front and about 1.505 rear. Open differential (the limited-slip one was an option). Redline, drag coefficient, frontal area, weight distribution, front overhang and centre of gravity height: estimated.',
+    notes: '1975 European version, the 3-litre without intercooler. Porsche states 1,140 kg, other sources 1,195-1,210: 1,195 in the simulation. Torque: 343 Nm (35 mkg) or 329 depending on the source. Height: 1.304 m, other sources 1.31-1.32. Track: mean of 1.435 front and about 1.505 rear. Open differential (the limited-slip one was an option). Final drive: 4.22 (9:38) or 4.00 depending on the source; 4.22 in the simulation. Redline, drag coefficient, frontal area, weight distribution, front overhang and centre of gravity height: estimated.',
   },
 } satisfies CarSource;

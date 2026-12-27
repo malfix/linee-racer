@@ -48,7 +48,7 @@ const FIRST_CLASS_MAX = 1.5;
  * car more or less when it does not divide), but every car open from the
  * start is in the first class, however many cars slower than it are added:
  *  - the first class goes on to the last of the free cars, and the others share
- *    what is left (60 cars: 14, then 11 or 12 each);
+ *    what is left (64 cars: 16, then 12 each);
  *  - when that would make it more than FIRST_CLASS_MAX times an equal part, it
  *    stays equal: the free cars and, to fill it, the slowest of the others.
  * Cars added later move the cuts: a championship in progress keeps the car it

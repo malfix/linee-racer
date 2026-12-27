@@ -1,6 +1,6 @@
 # Le auto
 
-Ci sono **<!--n:cars-->60<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->64<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
 10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->15<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
@@ -56,7 +56,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (36 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (40 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -134,6 +134,9 @@ su quella pista.
   simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
+- **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il
+  ponte 3,54 i 5.500 giri del regime massimo (stimato) in quarta sono 192 km/h. I 198 km/h sono pubblicati per la R/T 440 del 1968, e lo
+  0-100 è ricavato dai 6,5 s da 0 a 60 mph (97 km/h).
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
@@ -168,6 +171,8 @@ su quella pista.
   - Mitsubishi Lancer Evolution VI T.M.E.: sbalzo anteriore (0,93 m);
   - Chevrolet Corvette C8 Z06: altezza (1,226 m, contro 1,234 pubblicati);
   - Dodge Challenger Hellcat Redeye: passo (2,946 m), sbalzo anteriore (1,06 m, contro circa 0,98 sulle fotografie) e massa (2.030 kg);
+  - Dodge Charger R/T: sbalzo anteriore (1,00 m);
+  - Porsche 911 Turbo 3.0 (930): rapporto al ponte (4,22, contro 4,00 di una fonte);
   - Peugeot 905 Evo 1 Bis: sbalzo anteriore (1,10 m);
   - Tesla Model S Plaid: sbalzo anteriore (0,98 m, contro 0,961 pubblicati).
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i
@@ -227,6 +232,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
 | Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 52 | 47 | 1:48.99 | 1:59.46 |
+| Porsche 911 Turbo 3.0 (930) | 1975 | 260 (260) | 1270 (1140) | 5.7 (5.5) | 248 (250) | 40 | 36 | 31 | 24 | 24 | 2:05.55 | 2:20.11 |
 | Toyota Sprinter Trueno AE86 | 1983 | 111 (130) | 1015 (940) | 10.0 (8.5) | 196 (200) | 7 | 19 | 39 | 18 | 22 | 2:17.95 | 2:40.74 |
 | Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 36 | 31 | 29 | 2:02.00 | 2:15.66 |
 
@@ -236,6 +242,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Chevrolet Camaro ZL1 1LE | 2018 | 659 (659) | 1825 (1750) | 4.2 (4) | 311 (306) | 62 | 56 | 44 | 45 | 40 | 1:50.06 | 2:00.18 |
 | Dodge Challenger SRT Hellcat Redeye | 2019 | 808 (808) | 2105 (2030) | 5.3 (3.6) | 329 (327) | 54 | 61 | 34 | 39 | 32 | 1:57.04 | 2:04.45 |
+| Dodge Charger R/T | 1969 | 319 (375) | 1795 (1720) | 7.9 (6.8) | 188 (198) | 14 | 16 | 18 | 11 | 14 | 2:15.87 | 2:29.60 |
 | Ford Mustang Boss 302 | 1969 | 247 (290) | 1572 (1497) | 7.7 (6.9) | 194 (190) | 14 | 18 | 23 | 13 | 15 | 2:16.77 | 2:32.05 |
 | Shelby Cobra 427 | 1965 | 361 (425) | 1135 (1060) | 6.2 (4.3) | 254 (265) | 43 | 37 | 30 | 17 | 14 | 2:10.83 | 2:20.26 |
 | Shelby Mustang GT500 | 1967 | 302 (355) | 1675 (1529) | 7.6 (6.5) | 210 (212) | 27 | 24 | 21 | 13 | 14 | 2:15.22 | 2:28.34 |
@@ -255,6 +262,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Alfa Romeo Giulia Sprint GTA Corsa | 1966 | 170 (170) | 835 (760) | 5.9 (6.5) | 222 (220) | 32 | 27 | 56 | 24 | 36 | 2:00.75 | 2:19.34 |
 | BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
 | De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.20 | 2:21.63 |
 | DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 30 | 20 | 24 | 2:15.90 | 2:39.26 |
@@ -266,4 +274,5 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.3 (11.5) | 162 (157) | 6 | 8 | 42 | 17 | 14 | 2:25.44 | 2:51.54 |
 | Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 20 | 2:11.95 | 2:30.83 |
 | Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.4 (2.1) | 321 (322) | 91 | 59 | 38 | 41 | 36 | 1:48.99 | 1:55.68 |
+| Volkswagen Beetle 1500 | 1967 | 44 (44) | 880 (805) | 22.2 (23) | 128 (125) | 1 | 1 | 33 | 8 | 12 | 2:41.52 | 3:20.59 |
 | Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.2 (9) | 185 (182) | 9 | 15 | 43 | 25 | 22 | 2:18.14 | 2:40.94 |

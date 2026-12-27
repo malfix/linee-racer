@@ -71,6 +71,8 @@ export const CHARGER_RT: Recipe = {
     { kind: 'trace', view: 'side', through: [[-0.53, 0.93], [-0.545, 0.7], [-0.54, 0.38], [-0.54, 0.345]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[0.42, 0.818], [0.74, 0.832], [0.735, 0.736], [0.42, 0.744]], rank: 2, filled: true },
     { kind: 'laid', view: 'side', through: [[0.42, 0.64], [0.74, 0.652], [0.735, 0.53], [0.42, 0.55]], rank: 2, filled: true },
+    // the rim of the door mirror: the housing is an open cup, whose edge the outline leaves out
+    { kind: 'free', through: [[0.83, 0.988, 0.294], [0.832, 1.026, 0.294], [0.862, 1.058, 0.296], [0.906, 1.062, 0.296], [0.952, 1.016, 0.294], [0.948, 0.978, 0.294], [0.92, 0.946, 0.296], [0.876, 0.942, 0.296], [0.83, 0.988, 0.294]], rank: 1 },
     // bonnet: edges, ridge, the two hollows
     { kind: 'laid', view: 'top', through: [[0.649, 2.36], [0.66, 1.7], [0.668, 0.995], [0.353, 1.037], [0, 1.05]], rank: 2 },
     { kind: 'laid', view: 'top', through: [[0, 2.4], [0, 1.9], [0, 1.336]], rank: 2 },

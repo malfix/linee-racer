@@ -121,6 +121,8 @@ export const P930: Recipe = {
     c.shell({ v, t }, 'body');
     c.line([...along(lip).map(([x, y, z]): V3 => [x, y + 0.004, z - 0.004]), along(front)[3], along(front)[2], along(front)[1]], 1, 'trim');
     c.line([...along(under).map(([x, y, z]): V3 => [x, y - 0.002, z - 0.005]), along(foot)[3], along(front)[3]], 1, 'trim');
+    // the tip, between the lip and the underside: without it the outline is open there from behind
+    c.line([along(lip)[3], along(under)[3]].map(([x, y, z]): V3 => [x + 0.004, y, z]), 1, 'trim');
     c.line([along(front)[1], along(tray)[1], along(tray)[0]], 1, 'trim');
     for (const z of [-1.58, -1.7, -1.82]) c.line([[0, 0.91, z], [0.36, 0.907, z]], 2, 'trim');
     // the two buffers of the rear bumper

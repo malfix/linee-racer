@@ -18,7 +18,7 @@ export default {
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: 6.8, vmax: 198 },
     maxSteer: 0.5,
-    notes: 'Potenza e coppia SAE lorde (375 hp, 480 lb-ft). Cambio manuale con ponte 3,54, di serie con il quattro marce; autobloccante Sure Grip a richiesta. 0-100 ricavato dai 6,5 s sullo 0-60 mph; la velocità massima è quella pubblicata per la R/T 440 del 1968, meccanicamente uguale. Ripartizione dei pesi, Cx, area frontale, portanza, regime massimo e altezza del baricentro: stima.',
+    notes: 'Potenza e coppia SAE lorde (375 hp, 480 lb-ft). Cambio manuale con ponte 3,54, di serie con il quattro marce; autobloccante Sure Grip a richiesta. 0-100 ricavato dai 6,5 s sullo 0-60 mph; la velocità massima è quella pubblicata per la R/T 440 del 1968, meccanicamente uguale. Ripartizione dei pesi, Cx, area frontale, portanza, regime massimo, sbalzo anteriore e altezza del baricentro: stima.',
   },
   color: 0x5fd08a, // bright green metallic, lightened
   shape: {
@@ -28,6 +28,6 @@ export default {
   en: {
     trait: 'Huge torque, long and heavy',
     description: 'Seven point two litres under a very long bonnet, the rear window sunk between two pillars that run down to the tail. It pulls at any speed on the straights; in corners it is more than five metres of car on narrow tyres, with four drum brakes: brake early and be patient with the throttle.',
-    notes: 'Gross SAE power and torque (375 hp, 480 lb-ft). Manual gearbox with the 3.54 axle that came with the four-speed; the Sure Grip limited-slip differential was an option. 0-100 worked out from 6.5 s to 60 mph; the top speed is the one published for the 1968 440 R/T, mechanically the same. Weight distribution, Cd, frontal area, lift, redline and centre of gravity height: estimated.',
+    notes: 'Gross SAE power and torque (375 hp, 480 lb-ft). Manual gearbox with the 3.54 axle that came with the four-speed; the Sure Grip limited-slip differential was an option. 0-100 worked out from 6.5 s to 60 mph; the top speed is the one published for the 1968 440 R/T, mechanically the same. Weight distribution, Cd, frontal area, lift, redline, front overhang and centre of gravity height: estimated.',
   },
 } satisfies CarSource;
