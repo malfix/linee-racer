@@ -184,6 +184,10 @@ riportato al passo pubblicato di 2875 mm e corretto su due fotografie risolte in
 di 2-5 cm. L'ala posteriore è alta 0,98 m come nelle foto; l'altezza
 pubblicata, che è quella della scheda, è 0,94.
 
+`lotus-49.ts` segue la stessa strada (e ha il suo `credit`): è la 49C del 1970, riportata al passo pubblicato
+di 2489 mm. Un disegno di fianco e otto fotografie correggono gli scarichi, 10 cm più corti, e l'ala a tre piani,
+che dietro sale 5 cm di più. Il fanalino rosso è una licenza: nel 1970 non c'era.
+
 `lotus-79.ts` è una monoposto a mano senza alcun modello: quote e posizioni da una foto di fianco
 risolta sulle ruote, larghezze giudicate da foto dal davanti e dall'alto. Era nera con filetti oro
 lungo gli spigoli: il disegno sono quei filetti.

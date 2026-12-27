@@ -310,6 +310,17 @@ roll hoop, windscreen, sidepods and tail corrected from photographs, and scaled
 to the published wheelbase of the car (tools/carLines). The author does not
 endorse this game.
 
+**Car drawing: "Formula 1 || Lotus 49c" by dark_igorek.** The line model of the
+Lotus 49C (`src/data/carLines/lotus-49.json`) is derived from the 3D model
+"Formula 1 || Lotus 49c"
+(https://sketchfab.com/3d-models/formula-1-lotus-49c-d08e707e8d4442469f3bfacd5d5d3441)
+by dark_igorek (https://sketchfab.com/dark_igorek), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by
+hand on its cross-sections as a low-poly surface and a few lines, interior,
+cables, wheels and textures left out, driver added, exhausts shortened, rear
+wing raised after photographs, and scaled to the published wheelbase of the car
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Lamborghini Aventador SVJ | Low Poly | DOWNLOAD" by
 angeeell301.** The line model of the Lamborghini Aventador SVJ
 (`src/data/carLines/lamborghini-aventador-svj.json`) is derived from the 3D model
