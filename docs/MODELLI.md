@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -169,6 +169,9 @@ mancano i coperchi dei fari a scomparsa, le giunte di porte, cofano e portellone
 linee `laid` prese dalle fotografie, come fanali, mascherina e lunotto, che nel modello sono troppo piccoli. `shape` alza gli archi
 posteriori di 7 cm, avvicina la coda ai rostri, curva appena il tetto e lo abbassa sul parabrezza; un `patch` ne chiude il solco. I fari a scomparsa
 restano chiusi: di notte la luce parte da quelle accanto alla mascherina.
+
+`nissan-skyline-r32.ts`: è la GT-R di serie del 1989, con cerchi a cinque razze come l'auto vera (nel modello sono sei). Senza il
+fondo la superficie si apriva: una parete tra le ruote e una dietro ogni ruota (`patch`) la chiudono. L'alettone è rifatto a facce piane.
 
 ## A mano (`tools/carLines/build.ts`)
 
