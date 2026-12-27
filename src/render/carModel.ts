@@ -10,6 +10,7 @@ import type { LineModel } from './lineModel';
 import { mirrored, REFLECTIONS } from './nightLight';
 import { SilhouetteMesh } from './silhouette';
 import { STAND_IN, standIn } from './standIn';
+import { wheelComps, wheelGaps } from './wheelHang';
 
 /**
  * A car in the race: its line drawing (src/render/lineModel.ts) placed on the
@@ -55,9 +56,16 @@ export class CarModel {
   /** radius and width of each of them */
   private readonly tyres: [r: number, width: number][] = [];
   /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1) */
-  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; along: number; like: number }[] = [];
-  /** height of the road under the four wheels (reused: no allocation while driving) */
+  private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; x: number; z: number; along: number; like: number }[] = [];
+  /** height of the road under the four wheels, and how far off it each of them is (reused: no allocation while driving) */
   private readonly level = [0, 0, 0, 0];
+  private readonly gaps = [0, 0, 0, 0];
+  /** the same of the wheels shown beside the nose in the bonnet view */
+  private readonly noseGaps = [0, 0, 0, 0];
+  private readonly comps = [0, 0, 0, 0];
+  /** the road under the car as a plane: how much it rises forwards and to the left (m/m), and its height under the centre of mass */
+  private readonly road = { fwd: 0, left: 0, y: 0 };
+  private readonly hub = new THREE.Vector3();
   /** the body itself (not what is attached to it, like the headlight beams) */
   private readonly shell = new THREE.Group();
   /** the outline of the body, and the surface it is taken from */
@@ -92,7 +100,7 @@ export class CarModel {
   private ghost = false;
   private readonly at = new THREE.Vector3();
 
-  constructor(car: Car, private readonly size: CarSize, opts: { color?: number; night?: boolean; lines?: LineModel | null } = {}) {
+  constructor(private readonly car: Car, private readonly size: CarSize, opts: { color?: number; night?: boolean; lines?: LineModel | null } = {}) {
     const model = (this.drawing = opts.lines ?? standIn(size));
     this.tyreMat = new THREE.LineBasicMaterial({ color: opts.color === undefined ? 0xffffff : 0x6a6a6a });
     this.inkMat = new THREE.LineBasicMaterial({ vertexColors: true });
@@ -148,7 +156,8 @@ export class CarModel {
     // visual-only axles (6x6), on the ground at rest
     for (const u of size.rears ?? []) for (const side of [1, -1]) {
       const like = car.wheels.findIndex((w) => !w.front && Math.sign(w.y) === side);
-      this.extra.push({ ...wheel((side * car.p.trackWidth) / 2, u + dz, false, true), along: (u + dz - car.wheels[like].x) / (car.wheels[like - 2].x - car.wheels[like].x), like });
+      const x = (side * car.p.trackWidth) / 2, z = u + dz;
+      this.extra.push({ ...wheel(x, z, false, true), x, z, along: (z - car.wheels[like].x) / (car.wheels[like - 2].x - car.wheels[like].x), like });
     }
   }
 
@@ -186,9 +195,21 @@ export class CarModel {
     this.body.add(o);
   }
 
-  /** height of the road under the car, as it is drawn */
+  /** height of the road under the rear axle, whether the car is on it or in the air */
   get groundY(): number {
-    return this.body.position.y;
+    return (this.level[2] + this.level[3]) / 2;
+  }
+
+  /** how high over the road the lowest part of the body is at rest (m) */
+  get floor(): number {
+    const g = this.skin.mesh.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    return g.boundingBox!.min.y;
+  }
+
+  /** wheel `i` (FL, FR, RL, RR) as it is drawn: how far off the road (m), 0 = standing on it */
+  gap(i: number): number {
+    return this.gaps[i];
   }
 
   /**
@@ -328,11 +349,44 @@ export class CarModel {
     return this.shell.visible;
   }
 
-  /** stand the wheels on the road: its height under each of the four of the physics */
-  private standOn(ground: ArrayLike<number>): void {
-    for (let i = 0; i < this.pivots.length; i++) this.pivots[i].position.y = ground[i] + this.radii[i];
-    // an axle of the drawing alone is on the line of the road from the front wheel of its side to the physics' rear one
-    for (const e of this.extra) e.pivot.position.y = ground[e.like] + (ground[e.like - 2] - ground[e.like]) * e.along + e.r;
+  /**
+   * Place the body and its wheels: the body at height `y` with slopes `pitch`
+   * (nose up) and `roll` (left side up), over the road at `level` under the
+   * four wheels.
+   */
+  private place(y: number, pitch: number, roll: number): void {
+    const { a, b, trackWidth } = this.car.p, [fl, fr, rl, rr] = this.level, road = this.road;
+    road.fwd = (fl + fr - rl - rr) / (2 * (a + b));
+    road.left = (fl + rl - fr - rr) / (2 * trackWidth);
+    road.y = (b * (fl + fr) + a * (rl + rr)) / (2 * (a + b));
+    this.body.position.y = y;
+    this.body.rotation.set(-Math.atan(pitch), 0, Math.atan(roll));
+    this.hang(y, pitch, roll, this.body.quaternion, this.gaps, 4);
+  }
+
+  /**
+   * Hang the first `count` wheels (and with all four the axle of the drawing
+   * alone) from a body with this attitude, `turn` as a rotation. A wheel
+   * stands on the road while the springs push it there and hangs from the body
+   * when they do not (src/render/wheelHang.ts). It is always under its arch,
+   * and leans with the line from one wheel of the axle to the other: the slope
+   * of the road, the lean of the body, or something in between.
+   */
+  private hang(y: number, pitch: number, roll: number, turn: THREE.Quaternion, gaps: number[], count: 2 | 4): void {
+    const { car, road, level, hub } = this;
+    wheelGaps(car.p, this.size.droop, wheelComps(car.wheels, y, pitch, roll, level, this.comps), gaps);
+    const stand = (pivot: THREE.Object3D, r: number, x: number, z: number, ground: number, gap: number, lean: number): void => {
+      hub.set(x, r, z).applyQuaternion(turn);
+      // over the point of the road it is above, not quite the one the physics reads: a car on a slope is shorter seen from above
+      pivot.position.set(hub.x, ground + gap + r + road.fwd * (hub.z - z) + road.left * (hub.x - x), hub.z);
+      pivot.rotation.set(-Math.atan(pitch), pivot.rotation.y, lean, 'XZY');
+    };
+    const leans = (i: number): number => Math.atan((level[i] + gaps[i] - level[i + 1] - gaps[i + 1]) / car.p.trackWidth);
+    const front = leans(0), rear = leans(2);
+    for (let i = 0; i < count; i++) stand(this.pivots[i], this.radii[i], car.wheels[i].y, car.wheels[i].x, level[i], gaps[i], i < 2 ? front : rear);
+    if (count < 4) return;
+    // over the line of the road from the front wheel of its side to the physics' rear one, and as far off it as that one
+    for (const e of this.extra) stand(e.pivot, e.r, e.x, e.z, level[e.like] + (level[e.like - 2] - level[e.like]) * e.along, gaps[e.like], rear);
   }
 
   /**
@@ -358,8 +412,8 @@ export class CarModel {
 
   /**
    * Place the model from a recorded pose (ghost and replay playback).
-   * `ground`: the road under the four wheels; without it they stand level
-   * with the middle of the car, which on a slope is not where the road is.
+   * `ground`: the road under the four wheels; without it (a clip from before
+   * it was kept) the road is where the car would stand on it at rest.
    */
   updatePose(
     pose: { x: number; y: number; z: number; h: number; p: number; r: number; steer?: number; wheel?: number; ground?: ArrayLike<number> },
@@ -367,10 +421,8 @@ export class CarModel {
   ): void {
     this.root.position.set(pose.x, 0, pose.z);
     this.root.rotation.y = pose.h;
-    this.body.position.y = pose.y;
-    this.body.rotation.x = -pose.p;
-    this.body.rotation.z = pose.r;
-    this.standOn(pose.ground ?? this.level.fill(pose.y));
+    this.car.wheels.forEach((w, i) => { this.level[i] = pose.ground ? pose.ground[i] : pose.y + pose.p * w.x + pose.r * w.y; });
+    this.place(pose.y, pose.p, pose.r);
     if (pose.steer !== undefined) for (let i = 0; i < 2; i++) this.pivots[i].rotation.y = pose.steer;
     if (pose.wheel !== undefined) {
       for (const sp of this.spinners) sp.rotation.x = pose.wheel;
@@ -381,20 +433,20 @@ export class CarModel {
   update(car: Car): void {
     this.root.position.set(car.x, 0, car.z);
     this.root.rotation.y = car.heading;
-    const VIS = 1.5;
-    this.body.position.y = car.bodyY;
-    this.body.rotation.x = -(car.pitch + (VIS - 1) * car.bodyPitch);
-    this.body.rotation.z = car.roll + (VIS - 1) * car.bodyRoll;
-    // the front seen from the bonnet: the same, with what the springs add to the slope of the road kept in check
-    const soft = (a: number): number => FRONT_LEAN * Math.tanh(a / FRONT_LEAN);
-    this.lean.euler.set(-(car.pitch - car.bodyPitch + soft(VIS * car.bodyPitch)), 0, car.roll - car.bodyRoll + soft(VIS * car.bodyRoll));
-    this.frontHold.quaternion.copy(this.body.quaternion).invert().multiply(this.lean.turn.setFromEuler(this.lean.euler));
     car.wheels.forEach((w, i) => {
       this.level[i] = w.ground;
       this.pivots[i].rotation.y = w.steer;
       this.spinners[i].rotation.x = w.angle;
     });
-    this.standOn(this.level);
+    // the attitude is drawn as it is, driving as in a replay: larger than life, the arches would leave the wheels
+    this.place(car.bodyY, car.pitch, car.roll);
+    // the front seen from the bonnet: the same, with what the springs add to the slope of the road kept in check
+    const soft = (a: number): number => FRONT_LEAN * Math.tanh(a / FRONT_LEAN);
+    const pitch = car.pitch - car.bodyPitch + soft(car.bodyPitch), roll = car.roll - car.bodyRoll + soft(car.bodyRoll);
+    this.lean.turn.setFromEuler(this.lean.euler.set(-Math.atan(pitch), 0, Math.atan(roll)));
+    this.frontHold.quaternion.copy(this.body.quaternion).invert().multiply(this.lean.turn);
+    // and the wheels beside it hang from the nose that is shown
+    if (this.frontVisible && this.size.openWheel) this.hang(car.bodyY, pitch, roll, this.lean.turn, this.noseGaps, 2);
     for (const e of this.extra) e.spin.rotation.x = car.wheels[e.like].angle;
   }
 
@@ -421,11 +473,11 @@ export class CarModel {
     if (this.frontVisible) this.front!.sil.refresh(eye);
     this.strokes.geometry.setDrawRange(0, this.shown(this.at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(eye) * nearer));
     if (this.mirrorPlane) {
-      // the road under the car: through the body's origin (on the ground), square to its up axis
-      const e = this.body.matrixWorld.elements;
-      const len = Math.hypot(e[4], e[5], e[6]) || 1;
-      const nx = e[4] / len, ny = e[5] / len, nz = e[6] / len;
-      this.mirrorPlane.value.set(nx, ny, nz, -(nx * e[12] + ny * e[13] + nz * e[14]));
+      // the road under the car, not the car: when a wheel or the whole car rises its reflection parts from it
+      const { fwd, left, y } = this.road, h = this.root.rotation.y, p = this.root.position;
+      const len = Math.hypot(1, fwd, left), sh = Math.sin(h), ch = Math.cos(h);
+      const nx = -(fwd * sh + left * ch) / len, ny = 1 / len, nz = -(fwd * ch - left * sh) / len;
+      this.mirrorPlane.value.set(nx, ny, nz, -(nx * p.x + ny * y + nz * p.z));
     }
   }
 }

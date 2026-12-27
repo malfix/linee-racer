@@ -14,7 +14,7 @@ export interface GhostView { model: CarModel; mats: THREE.Material[] }
 export function createGhostViews(deps: { world: World; stage: Stage; state: RaceState }) {
   const { state } = deps;
   const { scene, camera } = deps.stage;
-  const { car, carEntry, models } = deps.world;
+  const { car, carEntry, models, track } = deps.world;
 
   const ghostCar = (dash?: number, gap?: number): GhostView => {
     const model = new CarModel(car, carEntry.size, { lines: lineModelOf(carEntry.id) }).makeGhost(dash, gap);
@@ -29,6 +29,15 @@ export function createGhostViews(deps: { world: World; stage: Stage; state: Race
   const ghostView = ghostCar();
   // rival ghost imported from a file: dotted instead of dashed
   const rivalView = ghostCar(0.05, 0.12);
+  /** the road under the wheels of a ghost, which records only its body; and the part of the lap it is on */
+  const ground = [0, 0, 0, 0], hints = new Map<GhostView, number[]>();
+  const roadUnder = (g: GhostView, pose: Pose): number[] => {
+    let hint = hints.get(g);
+    if (!hint) hints.set(g, (hint = [-1]));
+    const sh = Math.sin(pose.h), ch = Math.cos(pose.h);
+    car.wheels.forEach((w, i) => { ground[i] = track.terrainAt(pose.x + sh * w.x + ch * w.y, pose.z + ch * w.x - sh * w.y, hint, pose.y).y; });
+    return ground;
+  };
   /** draw a ghost at a pose, faded where it would cover the car or the screen; hidden without a pose */
   const showGhost = (g: GhostView, pose: Pose | null) => {
     if (!pose || !state.ghostVisible) { g.model.root.visible = false; return; }
@@ -38,7 +47,7 @@ export function createGhostViews(deps: { world: World; stage: Stage; state: Race
     const o = ghostOpacity(toCamera, Math.hypot(dx, dz), ahead);
     g.model.root.visible = o > 0.02;
     for (const m of g.mats) m.opacity = o;
-    if (g.model.root.visible) g.model.updatePose(pose, car.p.wheelRadius);
+    if (g.model.root.visible) g.model.updatePose({ ...pose, ground: roadUnder(g, pose) }, car.p.wheelRadius);
   };
 
   return { ghostView, rivalView, showGhost };

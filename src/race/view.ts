@@ -63,10 +63,10 @@ export function createView(deps: {
     const debugView = state.debugView;
 
     // what the tyres leave on the track and in the air: the player's, and the opponents' (far away, only what stays)
-    traces.car(0, car, dt);
+    traces.car(0, car, dt, true, carModel.floor);
     for (let k = 0; k < rivalCars.length; k++) {
       const rc = rivalCars[k].r.car;
-      traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE);
+      traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE, rivalCars[k].m.floor);
     }
 
     carModel.update(car);

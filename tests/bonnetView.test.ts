@@ -161,13 +161,13 @@ describe('a car that leaves the ground over a crest', () => {
     expect(height(at(-0.13, 0.14))).toBeGreaterThan(0.05);
   });
 
-  it('only what the springs do is kept in check, not the slope of the road; from outside the body leans as ever', () => {
+  it('only what the springs do is kept in check, not the slope of the road; from outside the body leans as it does', () => {
     const s = seated('ferrari-f2004', true, 16 / 9, (car) => { car.pitch = 0.1 - 0.27; car.bodyPitch = -0.27; });
     const { body, frontHold } = s.model as unknown as { body: THREE.Object3D; frontHold: THREE.Object3D };
     const turn = new THREE.Euler().setFromQuaternion(frontHold.getWorldQuaternion(new THREE.Quaternion()));
     expect(-turn.x).toBeGreaterThan(0.1 - FRONT_LEAN);
     expect(-turn.x).toBeLessThan(0.1 - 0.9 * FRONT_LEAN);
-    expect(body.rotation.x).toBeCloseTo(-(0.1 - 1.5 * 0.27), 6);
+    expect(body.rotation.x).toBeCloseTo(-Math.atan(0.1 - 0.27), 6); // no more than that: its wheels are drawn where it leaves them
   });
 });
 

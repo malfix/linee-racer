@@ -82,11 +82,11 @@ export function createSound(deps: { world: World; state: RaceState; touch: Touch
     rumble.update(dt, {
       slip: worstSlip,
       abs: ctl.brake > 0.1 && car.wheels.some((w) => w.abs < 0.95),
-      spin: car.wheels.some((w) => w.driven && w.kappa * dir > car.p.kappaPeak * 1.5 && car.speed > 1),
+      spin: car.wheels.some((w) => w.driven && w.Fz > 0 && w.kappa * dir > car.p.kappaPeak * 1.5 && car.speed > 1),
       bump: dt > 0 ? Math.max(0, (dFz / (car.p.mass * 9.81) / dt) * 0.1 - 0.06) : 0,
       kerb: Math.min(1, sim.onKerb * 2),
       speed: car.speed,
-      grass: onGrass,
+      grass: onGrass && car.wheels.some((w) => w.Fz > 0),
       limiter: car.rpm > car.p.redlineRpm - 60 && ctl.throttle > 0.5,
     }, simTime);
     return { hitNow, worstSlip };

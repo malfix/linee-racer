@@ -114,10 +114,11 @@ export class Spray {
   /**
    * Car `k` throws spray for `dt` seconds: its rear axle is at (x, y, z) on
    * the road, it moves at (vx, vz) m/s, (rx, rz) is the unit vector to its
-   * right and `half` half its rear track.
+   * right and `half` half its rear track. `left`, `right`: that rear wheel is
+   * on the road; one in the air lifts no water.
    */
-  emit(k: number, x: number, y: number, z: number, vx: number, vz: number, rx: number, rz: number, half: number, amount: number, dt: number): void {
-    if (amount <= 0) return;
+  emit(k: number, x: number, y: number, z: number, vx: number, vz: number, rx: number, rz: number, half: number, amount: number, dt: number, left = true, right = true): void {
+    if (amount <= 0 || !(left || right)) return;
     // the mist, where the quality step keeps it
     if (this.density >= 1) {
       this.puffOwed[k] += Math.sqrt(amount) * PUFF_RATE * dt;
@@ -146,6 +147,7 @@ export class Spray {
       // behind either rear wheel, or (one in three) from under the middle of the car
       const u = Math.random();
       const side = u < 0.36 ? -1 : u < 0.72 ? 1 : (Math.random() - 0.5) * 1.2;
+      if ((u < 0.36 && !left) || (u >= 0.36 && u < 0.72 && !right)) continue;
       const lat = side * half + (Math.random() - 0.5) * 0.3;
       // somewhere along this frame's travel: the plume is a ribbon, not a string of beads
       const back = Math.random() * dt;

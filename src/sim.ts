@@ -100,9 +100,9 @@ export class Sim {
     this.onGrass = !this.track.hasWalls && lat > this.track.halfWidth(q.index) + 0.5 && !(this.track.isDeck(q.index) && lat <= this.track.pavedOffset(q.index));
   }
 
-  /** fraction of wheels on a kerb (0..1) */
+  /** fraction of wheels on a kerb (0..1); one passing over it in the air is not on it */
   get onKerb(): number {
-    return this.car.wheels.reduce((a, w) => a + w.kerb, 0) / 4;
+    return this.car.wheels.reduce((a, w) => a + (w.Fz > 0 ? w.kerb : 0), 0) / 4;
   }
 
   step(dt: number, input: CarInput): void {
