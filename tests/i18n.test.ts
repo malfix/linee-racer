@@ -145,7 +145,7 @@ describe('English interface', () => {
     const out = new Set<string>();
     for (const [i] of UI_EN) for (const w of words(i)) if (!en.has(w)) out.add(w);
     // spec-line words that only the word rules know
-    for (const w of ['cilindri', 'aspirato', 'marce', 'frizione', 'robotizzato', 'sequenziale', 'monomarcia', 'motore', 'motori', 'trazione', 'iniezione', 'compressore', 'lordi']) out.add(w);
+    for (const w of ['cilindri', 'aspirato', 'bialbero', 'marce', 'frizione', 'robotizzato', 'sequenziale', 'monomarcia', 'motore', 'motori', 'trazione', 'iniezione', 'compressore', 'lordi']) out.add(w);
     out.delete('tipo'); // "Tipo 053" is the name of Ferrari's engine
     return out;
   })();

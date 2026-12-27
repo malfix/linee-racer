@@ -756,6 +756,8 @@ export const WORDS_EN: [RegExp, string][] = [
   // "NA", not "N/A": on a spec line that reads as "not available"
   [/\bASPIRATO\b/g, 'NA'],
   [/\baspirato\b/g, 'NA'],
+  [/\bBIALBERO\b/g, 'TWIN-CAM'],
+  [/\bbialbero\b/g, 'twin-cam'],
   [/\bQUADRITURBO\b/g, 'QUAD-TURBO'],
   [/\bBITURBO\b/g, 'TWIN-TURBO'],
   [/\bbiturbo\b/g, 'twin-turbo'],

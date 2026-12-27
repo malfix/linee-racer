@@ -24,7 +24,7 @@ export default {
   },
   en: {
     trait: 'Little power, all of it at the back',
-    description: 'The 1967 Beetle for the United States: an air-cooled 1.5 hung out behind the axle, 44 hp, drums all round. One of the slowest cars in the garage: the only way to be quick is never to lose speed.',
-    notes: 'US version of the 1967 model year: upright bare headlamps, but still the bumpers with tubes and the small tail lamps. 44 CV at 4,000 rpm and 100 Nm at 2,000 are DIN; in America 53 hp at 4,200 and 106 Nm at 2,600 were declared, SAE. 0-100 and top speed as declared by the maker for the 1500; another source gives 25 s. In Europe the 1500 had front discs, not this one. Tracks 1.305 front and 1.358 rear: their mean here. Estimates: weight distribution, height of the centre of gravity, highest engine speed, tyre radius, front overhang. The swing axles are not simulated.',
+    description: 'The 1967 Beetle for the United States: an air-cooled 1.5 hung out behind the axle, 44 PS, drums all round. One of the slowest cars in the garage: the only way to be quick is never to lose speed.',
+    notes: 'US version of the 1967 model year: upright bare headlamps, but still the bumpers with tubes and the small tail lamps. 44 PS at 4,000 rpm and 100 Nm at 2,000 are DIN; in America 53 hp at 4,200 and 106 Nm at 2,600 were declared, SAE. 0-100 and top speed as declared by the maker for the 1500; another source gives 25 s. In Europe the 1500 had front discs, not this one. Tracks 1.305 front and 1.358 rear: their mean here. Estimates: weight distribution, height of the centre of gravity, highest engine speed, tyre radius, front overhang. The swing axles are not simulated.',
   },
 } satisfies CarSource;
