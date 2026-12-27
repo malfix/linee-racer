@@ -26,7 +26,8 @@ const WING_BACK: V3[] = [[0, 0.962, -2.004], [0.3, 0.962, -1.982], [0.58, 0.956,
 /**
  * Audi R8 Coupé V10 plus of 2015 (Typ 4S), from the model by jasonjliang: the second generation before its facelift,
  * with the fixed wing. The wing is redrawn; the side blades and the shut lines, which the model has only on its
- * texture or not at all, are laid after photographs.
+ * texture or not at all, are laid after photographs. The blades are of bare carbon on this version: both halves have the
+ * neutral tone, so that they stand out from the paint.
  */
 export const AUDI_R8: Recipe = {
   id: 'audi-r8',
@@ -66,14 +67,14 @@ export const AUDI_R8: Recipe = {
     // glass; behind the side window the upper half of the blade
     { kind: 'laid', view: 'top', through: [[0, 1.36], [0.14, 1.356], [0.28, 1.334], [0.51, 1.254], [0.67, 1.13], [0.734, 1.026], [0.556, 0.514], [0.28, 0.574], [0, 0.59]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.43, 0.874], [0.9, 0.835], [0.733, 0.94], [0.583, 1.03], [0.443, 1.1], [0.303, 1.134], [0.123, 1.14], [-0.017, 1.134], [-0.277, 1.102], [-0.487, 1.076], [-0.43, 0.874]], rank: 1, tone: 'glass', filled: true },
-    { kind: 'laid', view: 'side', through: [[-0.487, 1.076], [-0.8, 1.012], [-0.862, 0.975], [-0.84, 0.89], [-0.43, 0.874]], rank: 1, filled: true },
+    { kind: 'laid', view: 'side', through: [[-0.487, 1.076], [-0.8, 1.012], [-0.862, 0.975], [-0.84, 0.89], [-0.43, 0.874]], rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'top', through: [[0, -0.596], [0.46, -0.58], [0.48, -1.25], [0.532, -1.37], [0.532, -1.47], [0.28, -1.555], [0, -1.576]], rank: 1, tone: 'glass', filled: true },
     // arches and sill
     ...[FRONT, REAR].map((a): LineRule => ({ kind: 'trace', view: 'side', snap: 0, through: arch(a), rank: 1, rim: true, exact: true })),
     { kind: 'laid', view: 'side', through: [[0.93, 0.16], [0.45, 0.16], [0, 0.16], [-0.45, 0.16], [-0.91, 0.16]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[0.93, 0.236], [0, 0.25], [-0.86, 0.266]], rank: 2, filled: true },
     // the side blade, in the hollow behind the door, and the crease of the door that runs into it
-    { kind: 'laid', view: 'side', through: shut([[-0.381, 0.738], [-0.69, 0.736], [-0.735, 0.71], [-0.735, 0.66], [-0.64, 0.4], [-0.58, 0.338], [-0.247, 0.3]]), rank: 1, filled: true },
+    { kind: 'laid', view: 'side', through: shut([[-0.381, 0.738], [-0.69, 0.736], [-0.735, 0.71], [-0.735, 0.66], [-0.64, 0.4], [-0.58, 0.338], [-0.247, 0.3]]), rank: 1, tone: 'chrome', filled: true },
     { kind: 'laid', view: 'side', through: [[-0.357, 0.676], [0.2, 0.708], [0.773, 0.746]], rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[-0.247, 0.3], [0.8, 0.27]], rank: 2, filled: true },
     // door
