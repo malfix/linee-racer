@@ -15,6 +15,7 @@ import { KEYS } from '../src/storage/keys';
 import type { Store } from '../src/storage/store';
 import old from './fixtures/savePhysics1.json';
 import second from './fixtures/savePhysics2.json';
+import third from './fixtures/savePhysics3.json';
 import { installPage, memoryStore, type Page } from './helpers/racePage';
 
 /**
@@ -46,7 +47,7 @@ describe('the era of a record', () => {
     expect(physicsEraOf('linee-racer:ghost:monza@x#lamilton~2^2@pioggia')).toBe(2);
     expect(physicsEraOf('monza@x#nauda^12')).toBe(12);
     for (const wet of [false, true]) expect(isOldPhysics(physicsEraOf(sessionRecordKey('monza', 'x', 'nauda', wet)))).toBe(false);
-    expect([physicsSuffix(1), physicsSuffix(2), physicsSuffix(3)]).toEqual(['', '^2', '^3']);
+    expect([1, 2, 3, 4].map(physicsSuffix)).toEqual(['', '^2', '^3', '^4']);
   });
 });
 
@@ -156,6 +157,38 @@ describe('a save with times of both the older physics', () => {
 
   it('a ghost file of the second physics loads, and says it is old', () => {
     expect(parseGhostFile(second.ghostFile, 'anello', CAR, 'nauda')).toMatchObject({ ok: true, ghost: { physics: 2 } });
+  });
+});
+
+/**
+ * And on again at commit 3062805, the last one with the third physics: a dry
+ * and a wet lap driven by the autopilot through that game's lap session.
+ */
+describe('a save with times of the three older physics', () => {
+  const all: Record<string, string> = { ...old.save, ...second.save, ...third.save };
+  beforeEach(() => { for (const [k, v] of Object.entries(all)) page.store.map.set(k, v); });
+
+  it('each is where it was, marked as old, and today starts from nothing', () => {
+    expect(PHYSICS_ERA).toBe(4);
+    expect(loadGhost(NOW)).toBeNull();
+    expect(loadStats(NOW).bestLap).toBeNull();
+    expect(SectorTimer.load(NOW)).toBeNull();
+    for (const [era, wet, lap] of [[1, false, 30.617], [2, false, 31.633], [3, false, 67.139], [2, true, 43.7], [3, true, 77.469]] as const) {
+      const t = tableOf(era, wet), ghost = loadGhost(t.key)!;
+      expect(t.oldPhysics).toBe(true);
+      expect(ghost.lapTime, t.key).toBeCloseTo(lap, 2);
+      expect(ghost.physics, t.key).toBe(era);
+      expect(loadStats(t.key).bestLap, t.key).toBeCloseTo(lap, 2);
+    }
+    expect(garageProgress().points).toBe(62.02);
+    for (const [k, v] of Object.entries(all)) if (k !== KEYS.garage) expect(page.store.getItem(k), k).toBe(v);
+  });
+
+  it('who had read the news of the third is told of this one, once; its ghost file loads as old', () => {
+    expect(page.store.getItem(KEYS.physicsSeen)).toBe('3');
+    expect(takePhysicsNews()).toBe(true);
+    expect(takePhysicsNews()).toBe(false);
+    expect(parseGhostFile(third.ghostFile, 'anello', CAR, 'nauda')).toMatchObject({ ok: true, ghost: { physics: 3 } });
   });
 });
 

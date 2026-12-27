@@ -164,7 +164,9 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
   const p = car.p;
   // roll stiffness of springs and bars, both axles: what the balance moves from one bar to the other
   const roll = (p.springFront + p.springRear) / 2 + p.arbFront + p.arbRear;
-  const moved = Math.max(0.9 * -p.arbRear, Math.min(0.9 * p.arbFront, BALANCE_STEP * s.balance * roll));
+  const moved = BALANCE_STEP * s.balance * roll;
+  // (a bar can only give what it has: past that the other one goes on alone)
+  const bar = (now: number, to: number): number => Math.max(0.1 * now, to);
   car.p = {
     ...p,
     brakeBias: Math.max(0.45, Math.min(0.85, p.brakeBias + s.brakeShift)),
@@ -174,8 +176,8 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
     damperFront: p.damperFront * Math.sqrt(k),
     damperRear: p.damperRear * Math.sqrt(k),
     // balance: stiffer front bar → understeer; stiffer rear bar → oversteer
-    arbFront: p.arbFront - moved,
-    arbRear: p.arbRear + moved,
+    arbFront: bar(p.arbFront, p.arbFront - moved),
+    arbRear: bar(p.arbRear, p.arbRear + moved),
   };
   car.assists.tc = aidOn(s.tcMode, aids.tc, digitalPedals);
   car.assists.abs = aidOn(s.absMode, aids.abs, digitalPedals);

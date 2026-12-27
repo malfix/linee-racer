@@ -280,7 +280,7 @@ The marks are a picture only: the grip is the same with or without them.
 **The wheels hang from the car.** A wheel is drawn where the physics has it: it
 follows the road as far down as its travel allows, then leaves it with the body.
 All four do over a crest, one on a kerb or in a hard bend, and a hot hatch lifts
-its inner rear wheel. While it is up, the shadow of the car on the road under it
+its inner rear wheel when it is braked into one. While it is up, the shadow of the car on the road under it
 shows from behind how high it is. Replays keep the place of every wheel; for
 ghosts and for replays of older versions it is worked out from the attitude of the car.
 

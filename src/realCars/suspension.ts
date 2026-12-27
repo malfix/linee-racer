@@ -16,12 +16,16 @@ import type { CarParams } from '../physics/car';
  *    saloons, dampers near two thirds of critical, a front share of the load transfer a few points over that of the weight
  *
  * The front share of the roll stiffness decides which wheel comes up first in a bend, and how the car
- * leans on its tyres at the limit. This physics has no roll centres: where the arms carry a good
- * part of the roll by themselves (swing and live axles) it is folded into the share.
+ * leans on its tyres at the limit. This physics has no roll centres: what the arms carry of the roll by
+ * themselves is folded into the share. The Golf: from the form's springs and bars, on ESTIMATED lever
+ * arms, 35 to 51% at the front. Its struts roll about a point some 9 cm off the road and its trailing arms about
+ * one on it (ESTIMATES), so the front carries (0.61 * 0.09 + share * 0.485) / 0.54 of the whole: 42 to 56%.
  *
- * Where nothing is known of it, the share is the smallest one with which the car does not spin when it is only steered, at a
- * steady throttle (tests/suspensionKinds.test.ts): that is what makers set their cars up for. The tail
- * comes out with the power, or when the throttle is lifted in a bend.
+ * Within what is known, the share is the smallest one with which a car does not spin when it is only steered, at a
+ * steady throttle, nor when the throttle is then lifted and nothing else is done, up to 130 km/h
+ * (tests/suspensionKinds.test.ts): that is what makers set their cars up for. Not so for some old ones on
+ * tyres narrow for their weight or their power (they are named there), which would need more than anybody gave
+ * them. The tail comes out with the power, or with the brakes in a bend.
  */
 export type SuspensionKind =
   | 'hatch' // front-wheel drive, soft at the front to pull out of a bend, held up by its stiff rear: known on three wheels
@@ -55,18 +59,18 @@ interface Kind {
 }
 
 export const SUSPENSION_KINDS: Record<SuspensionKind, Kind> = {
-  hatch: { over: -13, up: 80, down: 100, damping: 0.3 },
+  hatch: { over: -9, up: 80, down: 100, damping: 0.3 },
   frontDrive: { over: -3, up: 85, down: 100, damping: 0.28 },
   longTravel: { over: -3, up: 150, down: 150, damping: 0.25 },
   frontEngine: { over: 12, up: 80, down: 80, damping: 0.3 },
   liveAxle: { over: 12, up: 90, down: 100, damping: 0.27 },
-  swingAxle: { over: 10, up: 80, down: 90, damping: 0.27 },
-  midSport: { over: 8, up: 75, down: 70, damping: 0.3 },
+  swingAxle: { over: 12, up: 80, down: 90, damping: 0.27 },
+  midSport: { over: 12, up: 75, down: 70, damping: 0.3 },
   midSuper: { over: 8, up: 65, down: 60, damping: 0.33, stop: 0.5 },
   rearEngine: { over: 11, up: 80, down: 75, damping: 0.3 },
   fourWheel: { over: 8, up: 80, down: 85, damping: 0.3 },
   electric: { over: 6, up: 75, down: 75, damping: 0.32 },
-  offroad: { over: 9, up: 120, down: 140, damping: 0.27 },
+  offroad: { over: 11, up: 120, down: 140, damping: 0.27 },
   raceGt: { over: 7, up: 65, down: 60, damping: 0.5, stop: 0.5 },
   racer: { over: 6, up: 60, down: 55, damping: 0.55, stop: 0.5 },
   prototype: { over: 5, up: 35, down: 25, damping: 0.6, stop: 0.5 },

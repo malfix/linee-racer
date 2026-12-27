@@ -281,7 +281,8 @@ l'aderenza è la stessa con o senza.
 **Le ruote sono appese all'auto.** Una ruota è disegnata dove la mette la fisica:
 segue la strada in giù finché ha corsa, poi se ne stacca con la cassa. Lo fanno
 tutte e quattro su un dosso, una su un cordolo o in una curva forte, e una
-sportiva a trazione anteriore alza la ruota interna dietro. Finché è alzata,
+sportiva a trazione anteriore alza la ruota interna dietro se ci
+entra frenando. Finché è alzata,
 l'ombra dell'auto sulla strada sotto di lei fa vedere anche da dietro quanto è in
 alto. I replay tengono la posizione di ogni ruota; per i ghost e i replay delle
 versioni precedenti si ricava dall'assetto dell'auto.

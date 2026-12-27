@@ -60,7 +60,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
 | Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (74 auto; in altre 12 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
-| Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
+| Sospensioni | per tipo di auto (`src/realCars/suspension.ts`): corsa in su e in giù, tamponi, smorzamento, quota di rollio di ogni asse; frequenze di molleggio per categoria. Quasi tutte stime. Il fondo tocca la strada all'altezza da terra del disegno |
 
 ## I 5 punteggi (1–100)
 
@@ -153,8 +153,8 @@ su quella pista.
 - **Ford Sierra RS500 Cosworth**: 0-100 in 6,3 s contro 6,0 e 243 km/h contro 248. Il carico dell'alettone (20 kg a 240 km/h) non è simulato.
 - **Bugatti Type 35**: 176 km/h contro 177. Gomme e freni sono migliori dei veri: nessuna mescola del gioco è così vecchia, e i tamburi
   dell'auto erano comandati a cavo.
-- **Triumph Spitfire Mk IV**: 161 km/h contro 153 e 0-100 in 14,7 s contro 15,5. I semiassi oscillanti posteriori non sono simulati, né
-  l'overdrive, che era a richiesta.
+- **Triumph Spitfire Mk IV**: 161 km/h contro 153 e 0-100 in 14,7 s contro 15,5. Dei semiassi oscillanti posteriori si conta
+  solo quanto rollio reggono; l'overdrive, che era a richiesta, non c'è.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
 - **Dodge Charger R/T**: 188 km/h contro 198. I 375 CV sono lordi, circa 319 netti; con il
@@ -168,7 +168,7 @@ su quella pista.
   ponte sono stime. Nessuno 0-100 è stato pubblicato: la simulazione dà 8,6 s, Road & Track 8,2 s da 0 a 60 mph (97 km/h).
 - **Pontiac GTO**: 180 km/h contro 183: con il ponte 4,11 è il regime massimo a fermarla. Nessuno 0-100 è stato pubblicato per il motore
   Tri-Power, e la scheda mette un trattino: la simulazione dà 7,4 s; Car Life misurò 5,8 s da 0 a 60 mph (97 km/h). I 360 CV sono lordi, circa 306 netti.
-- **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
+- **Fiat Uno Turbo i.e.**: 0-100 in 9,0 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Buick GNX**: 196 km/h contro 200 e 0-100 in 6,6 s; Car and Driver misurò 4,7 s da 0 a 60 mph (97 km/h), e la scheda mette un trattino. La potenza simulata è quella
   dichiarata, 280 CV, che più fonti dicono più bassa del vero (oltre 300), e la simulazione parte da ferma senza «rollout».
@@ -203,8 +203,8 @@ su quella pista.
   che in frenata fa da freno aerodinamico, non è simulato.
 - **Jaguar XJ220**: 330 km/h contro 341,7, misurati a Nardò, e 0-100 in 4,0 s contro 3,8. Area frontale e deportanza sono stime; la deportanza
   scelta sta tra i 270 e i 318 kg a 322 km/h di due fonti, e i circa 1.360 kg che si leggono altrove non sono usati.
-- **Chaparral 2J**: la deportanza dei ventilatori è costante (9.875 N) e non si interrompe mai. Mancano la tenuta che cala di colpo quando le bandelle si
-  staccano da terra, su un cordolo o su un dosso, il guasto del motore dei ventilatori e la deportanza della carrozzeria, che non è pubblicata. I 330 km/h di partenza
+- **Chaparral 2J**: la deportanza dei ventilatori è la stessa a ogni velocità (9.875 N) e cala fino a zero se l'auto si alza dai 4 agli 8 cm (stime). Mancano
+  la bandella che si stacca da un lato solo, il guasto del motore dei ventilatori e la deportanza della carrozzeria, che non è pubblicata. I 330 km/h di partenza
   sono una stima, e la scheda mostra un trattino (`vmaxEstimated`); in simulazione 336 km/h e 0-100 in 2,0 s, mai pubblicato. In curva tiene 1,64 g a 72 km/h, contro gli 1,7 della prova dell'epoca.
 - **Mazda MX-5 (NA)**: 0-100 in 10,0 s contro 8,8 e 191 km/h contro 195. La simulazione parte senza «rollout» e usa il Cx a capote abbassata
   (0,44, da una sola fonte; 0,38 con la capote). Altre fonti danno 185 km/h.
@@ -294,11 +294,11 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Bugatti Veyron Super Sport | 2010 | 1200 (1200) | 1913 (1838) | 2.5 (2.5) | 421 (431) | 91 | 91 | 45 | 44 | 36 | 1:50.88 | 1:55.42 |
 | Ferrari F40 | 1987 | 478 (478) | 1325 (1100) | 3.9 (4.1) | 324 (324) | 66 | 60 | 44 | 34 | 31 | 1:55.73 | 2:04.10 |
 | Ferrari LaFerrari | 2013 | 964 (963) | 1555 (1255) | 3.0 (2.9) | 353 (350) | 84 | 69 | 50 | 51 | 46 | 1:43.54 | 1:48.10 |
-| Ferrari Testarossa | 1984 | 390 (390) | 1775 (1506) | 5.2 (5.8) | 294 (290) | 47 | 50 | 32 | 27 | 25 | 2:04.88 | 2:15.97 |
+| Ferrari Testarossa | 1984 | 390 (390) | 1775 (1506) | 5.2 (5.8) | 294 (290) | 47 | 50 | 32 | 27 | 24 | 2:05.31 | 2:16.42 |
 | Jaguar XJ220 | 1992 | 550 (550) | 1545 (1470) | 4.0 (3.8) | 330 (341.7) | 64 | 62 | 39 | 37 | 33 | 1:55.66 | 2:03.66 |
 | Koenigsegg Agera RS | 2015 | 1176 (1176) | 1470 (1395) | 3.0 (3) | 428 (447) | 86 | 93 | 55 | 55 | 47 | 1:43.12 | 1:44.67 |
 | Lamborghini Aventador SVJ | 2018 | 770 (770) | 1775 (1525) | 3.0 (2.8) | 352 (350) | 78 | 69 | 46 | 52 | 45 | 1:47.68 | 1:55.90 |
-| Lamborghini Countach LP 400 | 1974 | 375 (375) | 1375 (1065) | 5.4 (5.4) | 284 (288) | 47 | 47 | 38 | 24 | 25 | 2:03.12 | 2:15.18 |
+| Lamborghini Countach LP 400 | 1974 | 375 (375) | 1375 (1065) | 5.4 (5.4) | 284 (288) | 47 | 47 | 38 | 24 | 24 | 2:03.52 | 2:15.44 |
 | Lamborghini Huracán LP 610-4 | 2014 | 610 (610) | 1628 (1422) | 3.4 (3.2) | 328 (325) | 70 | 61 | 45 | 43 | 36 | 1:53.78 | 2:03.33 |
 | Lamborghini Murciélago | 2001 | 580 (580) | 1916 (1650) | 4.2 (3.8) | 336 (330) | 60 | 64 | 42 | 39 | 35 | 1:55.42 | 2:05.06 |
 | McLaren F1 | 1992 | 627 (627) | 1215 (1140) | 3.9 (3.4) | 365 (372) | 70 | 73 | 50 | 32 | 31 | 1:54.75 | 2:00.94 |
@@ -314,19 +314,19 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Alfa Romeo 8C Competizione | 2007 | 450 (450) | 1660 (1585) | 4.4 (4.2) | 293 (292) | 56 | 50 | 42 | 37 | 34 | 1:55.81 | 2:08.02 |
-| Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.6 (4.5) | 244 (250) | 51 | 34 | 49 | 37 | 36 | 1:56.69 | 2:12.69 |
+| Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.6 (4.5) | 244 (250) | 51 | 34 | 49 | 37 | 35 | 1:57.02 | 2:13.09 |
 | Audi quattro | 1980 | 200 (200) | 1365 (1290) | 7.0 (7.1) | 224 (222) | 23 | 28 | 32 | 28 | 24 | 2:09.94 | 2:28.46 |
 | Audi RS6 (C5) | 2002 | 450 (450) | 1915 (1840) | 4.8 (4.9) | 245 (250) | 49 | 35 | 31 | 34 | 30 | 2:00.64 | 2:14.59 |
-| BMW M1 | 1978 | 277 (277) | 1375 (1300) | 5.8 (5.6) | 257 (262) | 39 | 38 | 39 | 24 | 25 | 2:05.97 | 2:20.22 |
-| BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.73 | 2:25.39 |
+| BMW M1 | 1978 | 277 (277) | 1375 (1300) | 5.8 (5.6) | 257 (262) | 39 | 38 | 38 | 24 | 24 | 2:06.35 | 2:20.42 |
+| BMW M3 E30 | 1986 | 200 (200) | 1275 (1200) | 7.0 (6.7) | 240 (235) | 27 | 33 | 36 | 25 | 23 | 2:09.84 | 2:25.46 |
 | Chevrolet Corvette C8 Z06 | 2023 | 679 (679) | 1735 (1560) | 3.5 (2.9) | 316 (314) | 70 | 57 | 43 | 40 | 37 | 1:51.78 | 2:01.41 |
 | Dodge Viper GTS | 1996 | 456 (456) | 1635 (1560) | 4.7 (4.1) | 298 (298) | 55 | 51 | 35 | 31 | 29 | 1:58.62 | 2:09.50 |
-| Ferrari 348 TB | 1989 | 300 (300) | 1575 (1393) | 6.3 (5.6) | 284 (275) | 37 | 47 | 40 | 30 | 30 | 2:03.50 | 2:18.37 |
+| Ferrari 348 TB | 1989 | 300 (300) | 1575 (1393) | 6.3 (5.6) | 284 (275) | 37 | 47 | 40 | 30 | 29 | 2:03.98 | 2:18.77 |
 | Ferrari 550 Maranello | 1996 | 485 (485) | 1765 (1690) | 4.7 (4.4) | 314 (320) | 54 | 56 | 33 | 30 | 30 | 1:58.83 | 2:08.48 |
 | Ford Sierra RS500 Cosworth | 1987 | 227 (227) | 1282 (1207) | 6.3 (6) | 243 (248) | 33 | 34 | 35 | 26 | 23 | 2:08.38 | 2:22.99 |
-| Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 42 | 29 | 30 | 2:02.37 | 2:16.13 |
+| Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 41 | 29 | 29 | 2:02.80 | 2:16.56 |
 | Honda S2000 | 1999 | 240 (240) | 1335 (1260) | 6.8 (6.2) | 251 (241) | 31 | 36 | 42 | 29 | 31 | 2:04.93 | 2:21.55 |
-| Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 53 | 26 | 30 | 2:06.14 | 2:27.30 |
+| Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.61 | 2:27.79 |
 | Mazda MX-5 (NA) | 1990 | 115 (115) | 1030 (955) | 10.0 (8.8) | 191 (195) | 7 | 17 | 43 | 26 | 29 | 2:13.15 | 2:38.40 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.82 | 2:16.86 |
 | Nissan GT-R R35 | 2007 | 480 (480) | 1815 (1740) | 3.8 (3.6) | 309 (310) | 62 | 55 | 40 | 39 | 35 | 1:55.39 | 2:07.20 |
@@ -335,7 +335,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 51 | 48 | 1:48.72 | 1:59.34 |
 | Porsche 911 Turbo 3.0 (930) | 1975 | 260 (260) | 1270 (1140) | 5.7 (5.5) | 248 (250) | 40 | 36 | 31 | 23 | 24 | 2:05.62 | 2:20.14 |
 | Porsche Taycan Turbo S | 2019 | 762 (761) | 2370 (2295) | 3.3 (2.8) | 262 (260) | 74 | 40 | 38 | 42 | 36 | 1:51.07 | 2:00.06 |
-| Toyota MR2 Turbo SW20 | 1993 | 203 (203) | 1385 (1310) | 6.7 (—) | 246 (229) | 30 | 35 | 42 | 30 | 30 | 2:04.69 | 2:22.19 |
+| Toyota MR2 Turbo SW20 | 1993 | 203 (203) | 1385 (1310) | 6.7 (—) | 246 (229) | 30 | 35 | 42 | 30 | 29 | 2:05.15 | 2:22.62 |
 | Toyota Sprinter Trueno AE86 | 1983 | 111 (130) | 1015 (940) | 10.0 (8.5) | 196 (200) | 7 | 19 | 39 | 18 | 22 | 2:17.97 | 2:40.72 |
 | Toyota Supra MK4 | 1993 | 330 (330) | 1640 (1565) | 5.9 (5.1) | 245 (250) | 42 | 35 | 35 | 30 | 29 | 2:02.00 | 2:15.68 |
 | Volvo 240 Turbo | 1982 | 155 (155) | 1380 (1305) | 9.0 (9) | 198 (190) | 10 | 19 | 30 | 22 | 21 | 2:15.50 | 2:37.52 |
@@ -361,12 +361,12 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Hummer H1 | 2000 | 198 (198) | 3291 (3216) | 18.1 (—) | 144 (134) | 1 | 2 | 19 | 15 | 9 | 2:40.94 | 3:12.50 |
-| Lada Niva (VAZ-2121) | 1977 | 78 (78) | 1225 (1150) | 18.4 (23) | 134 (132) | 1 | 1 | 26 | 15 | 11 | 2:38.86 | 3:15.38 |
-| Lancia Stratos HF | 1974 | 190 (190) | 1055 (980) | 6.2 (6.8) | 226 (232) | 33 | 28 | 43 | 22 | 24 | 2:07.68 | 2:23.14 |
-| Land Rover Defender 90 300Tdi | 1994 | 113 (113) | 1793 (1718) | 16.7 (18.6) | 137 (137) | 1 | 1 | 20 | 13 | 8 | 2:39.07 | 3:14.45 |
-| Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3850 (3775) | 7.3 (7.9) | 156 (160) | 16 | 6 | 11 | 15 | 5 | 2:26.54 | 2:47.12 |
+| Lada Niva (VAZ-2121) | 1977 | 78 (78) | 1225 (1150) | 18.4 (23) | 134 (132) | 1 | 1 | 26 | 14 | 10 | 2:39.06 | 3:15.60 |
+| Lancia Stratos HF | 1974 | 190 (190) | 1055 (980) | 6.2 (6.8) | 226 (232) | 33 | 28 | 42 | 22 | 23 | 2:08.08 | 2:23.50 |
+| Land Rover Defender 90 300Tdi | 1994 | 113 (113) | 1793 (1718) | 16.7 (18.6) | 137 (137) | 1 | 1 | 19 | 13 | 7 | 2:39.46 | 3:14.78 |
+| Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3850 (3775) | 7.3 (7.9) | 156 (160) | 16 | 6 | 11 | 15 | 4 | 2:27.07 | 2:47.52 |
 | Mitsubishi Lancer Evolution VI T.M.E. | 2000 | 280 (280) | 1435 (1360) | 5.4 (4.6) | 245 (241) | 41 | 35 | 39 | 34 | 29 | 2:03.15 | 2:17.65 |
-| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.3 (—) | 213 (210) | 47 | 24 | 21 | 15 | 12 | 2:16.74 | 2:25.26 |
+| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.3 (—) | 213 (210) | 47 | 24 | 20 | 15 | 11 | 2:18.08 | 2:26.43 |
 | Subaru Impreza 22B STI | 1998 | 280 (280) | 1345 (1270) | 5.1 (5) | 240 (248) | 44 | 33 | 39 | 35 | 29 | 2:02.02 | 2:16.03 |
 | Willys MB Jeep | 1943 | 55 (55) | 1188 (1113) | 30.4 (—) | 108 (105) | 1 | 1 | 28 | 9 | 8 | 2:49.74 | 3:32.32 |
 
@@ -381,24 +381,24 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Bugatti Type 35 | 1924 | 91 (91) | 825 (750) | 10.7 (—) | 176 (177) | 5 | 12 | 45 | 11 | 12 | 2:21.63 | 2:45.49 |
 | Citroën 2CV6 Charleston | 1986 | 29 (29) | 660 (585) | 33.4 (33.5) | 114 (115) | 1 | 1 | 49 | 19 | 21 | 2:50.75 | 3:30.16 |
 | Citroën DS 19 | 1961 | 80 (80) | 1327 (1220) | 16.7 (—) | 159 (150) | 1 | 7 | 33 | 19 | 17 | 2:34.08 | 3:08.38 |
-| De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 25 | 2:06.74 | 2:21.26 |
+| De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.15 | 2:21.62 |
 | DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 31 | 20 | 24 | 2:15.84 | 2:39.12 |
 | Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (—) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.42 | 2:08.90 |
-| Fiat 500 F | 1970 | 18 (18) | 595 (520) | 59.6 (—) | 103 (95) | 1 | 1 | 43 | 5 | 11 | 3:05.79 | 3:45.52 |
+| Fiat 500 F | 1970 | 18 (18) | 595 (520) | 59.6 (—) | 103 (95) | 1 | 1 | 43 | 5 | 10 | 3:06.21 | 3:45.94 |
 | Fiat Uno Turbo i.e. | 1989 | 118 (118) | 1000 (925) | 9.0 (7.7) | 209 (204) | 10 | 23 | 42 | 22 | 22 | 2:16.59 | 2:36.11 |
 | Ford Model T | 1925 | 20 (20) | 961 (886) | — (—) | 72 (68) | 1 | 1 | 40 | 11 | 8 | 3:27.46 | 4:56.13 |
 | Jaguar E-Type Series 1 | 1961 | 226 (265) | 1305 (1230) | 7.6 (7) | 221 (241) | 24 | 27 | 24 | 16 | 14 | 2:16.91 | 2:32.66 |
-| Lamborghini Miura SV | 1971 | 385 (385) | 1368 (1245) | 4.8 (5.8) | 290 (290) | 52 | 49 | 37 | 23 | 24 | 2:01.65 | 2:13.30 |
+| Lamborghini Miura SV | 1971 | 385 (385) | 1368 (1245) | 4.8 (5.8) | 290 (290) | 52 | 49 | 37 | 23 | 23 | 2:01.87 | 2:13.58 |
 | Lotus Seven S3 | 1968 | 85 (85) | 655 (549) | 8.1 (—) | 162 (163) | 13 | 8 | 53 | 18 | 23 | 2:13.07 | 2:39.47 |
-| Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.6 (9.3) | 221 (235) | 23 | 27 | 21 | 11 | 15 | 2:17.20 | 2:32.54 |
-| Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.5 (11.5) | 162 (157) | 5 | 8 | 45 | 13 | 14 | 2:25.79 | 2:51.90 |
-| Porsche 550 Spyder | 1955 | 110 (110) | 760 (590) | 8.6 (—) | 212 (220) | 11 | 24 | 43 | 6 | 16 | 2:16.56 | 2:35.20 |
-| Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 22 | 2:11.31 | 2:30.30 |
+| Mercedes-Benz 300 SL Gullwing | 1954 | 215 (215) | 1370 (1295) | 7.6 (9.3) | 221 (235) | 23 | 27 | 21 | 11 | 15 | 2:17.28 | 2:32.70 |
+| Mini Cooper S | 1965 | 77 (77) | 710 (635) | 10.5 (11.5) | 162 (157) | 5 | 8 | 44 | 13 | 13 | 2:26.22 | 2:52.24 |
+| Porsche 550 Spyder | 1955 | 110 (110) | 760 (590) | 8.6 (—) | 212 (220) | 11 | 24 | 42 | 6 | 15 | 2:16.74 | 2:35.36 |
+| Renault 5 Turbo 2 | 1983 | 160 (160) | 1075 (1000) | 6.9 (7) | 208 (200) | 21 | 23 | 47 | 21 | 20 | 2:11.90 | 2:30.82 |
 | Saab 99 | 1972 | 88 (88) | 1172 (1097) | 12.9 (15) | 162 (153) | 1 | 8 | 34 | 21 | 21 | 2:24.78 | 2:51.81 |
 | Tesla Cybertruck | 2024 | 609 (608) | 3084 (3009) | 4.7 (—) | 178 (180) | 29 | 13 | 27 | 27 | 21 | 2:04.70 | 2:23.47 |
 | Tesla Model S Plaid | 2021 | 1035 (1034) | 2235 (2160) | 2.5 (2.1) | 321 (322) | 90 | 59 | 39 | 40 | 37 | 1:48.29 | 1:55.18 |
 | Toyota 2000GT | 1967 | 128 (150) | 1195 (1120) | 10.9 (8.6) | 213 (220) | 4 | 24 | 35 | 17 | 23 | 2:20.26 | 2:44.08 |
 | Trabant 601 | 1987 | 26 (26) | 690 (615) | 32.6 (—) | 111 (105) | 1 | 1 | 45 | 9 | 21 | 2:45.07 | 3:28.10 |
-| Triumph Spitfire Mk IV | 1972 | 63 (63) | 850 (775) | 14.7 (15.5) | 161 (153) | 1 | 8 | 41 | 17 | 24 | 2:24.54 | 2:55.60 |
-| Volkswagen Beetle 1500 | 1967 | 44 (44) | 880 (805) | 22.2 (23) | 128 (125) | 1 | 1 | 33 | 8 | 13 | 2:41.25 | 3:20.26 |
-| Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.3 (9) | 185 (182) | 9 | 15 | 45 | 21 | 24 | 2:17.06 | 2:40.27 |
+| Triumph Spitfire Mk IV | 1972 | 63 (63) | 850 (775) | 14.7 (15.5) | 161 (153) | 1 | 8 | 41 | 17 | 23 | 2:24.72 | 2:55.81 |
+| Volkswagen Beetle 1500 | 1967 | 44 (44) | 880 (805) | 22.2 (23) | 128 (125) | 1 | 1 | 33 | 8 | 12 | 2:41.58 | 3:20.58 |
+| Volkswagen Golf GTI Mk1 | 1976 | 110 (110) | 885 (810) | 9.3 (9) | 185 (182) | 9 | 15 | 44 | 21 | 23 | 2:18.06 | 2:40.96 |

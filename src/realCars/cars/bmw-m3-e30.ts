@@ -12,7 +12,7 @@ export default {
     aero: { cd: 0.33, area: 1.9 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 5, type: 'manuale', ratios: [3.72, 2.4, 1.77, 1.26, 1], finalDrive: 3.25 },
-    suspension: { kind: 'frontEngine', front: 62 },
+    suspension: { kind: 'frontEngine' },
     brakes: 'dischi90', aids: { abs: true, tc: false },
     real: { zeroTo100: 6.7, vmax: 235 },
   },

@@ -12,7 +12,7 @@ export default {
     aero: { cd: 0.42, area: 1.82 },
     drive: 'FWD', diff: 'aperto',
     gearbox: { gears: 4, type: 'manuale', ratios: [3.45, 1.94, 1.37, 0.97], finalDrive: 3.7, shiftTime: 0.3 },
-    suspension: { kind: 'hatch', front: 42, roll: 4.5 },
+    suspension: { kind: 'hatch', roll: 4.5 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: 9.0, vmax: 182 },
   },

@@ -284,7 +284,6 @@ describe('what is drawn solid is solid', () => {
   };
 
   it('a grandstand and the pit building stop a car, from 30 to 400 km/h, head on and at a slant', () => {
-    const slid: number[] = [];
     for (const key of ['shanghai', 'interlagos', 'monza']) {
       const track = trackOf(key), plan = sceneryOf(track);
       for (const p of [plan.stands[0], plan.pits[2] ?? plan.stands[1]]) {
@@ -310,15 +309,34 @@ describe('what is drawn solid is solid', () => {
           if (deg === 90) expect(into, what).toBeGreaterThan((kmh / 3.6) * 0.75);
           // head on it stops; at a slant it slides on along the wall
           if (deg === 90) expect(car.speed, what).toBeLessThan(0.36 * (kmh / 3.6) + 2);
-          if (deg === 15 && kmh === 120) slid.push(car.speed * 3.6);
         }
       }
     }
-    // nearly always it keeps two thirds of its speed; the odd one hops on the bank, grazes the wall again and spins
-    slid.sort((a, b) => a - b);
-    expect(slid).toHaveLength(6);
-    expect(slid[1]).toBeGreaterThan(70);
-    expect(slid[0]).toBeGreaterThan(55);
+  }, 60_000);
+
+  it('at a slant and 120 km/h a car slides on along the wall and keeps most of its speed, wherever it meets it', () => {
+    for (const id of ['ferrari-f40', 'vw-golf-gti-mk1', 'ferrari-f2004']) {
+      const slid: number[] = [];
+      for (const key of ['shanghai', 'interlagos', 'monza']) {
+        const track = trackOf(key), plan = sceneryOf(track);
+        for (const p of [plan.stands[0], plan.pits[2] ?? plan.stands[1]]) {
+          const m = track.samples[track.closest(p.x, p.z).index];
+          const out = Math.sign((m.x - p.x) * p.az - (m.z - p.z) * p.ax);
+          const nx = p.az * out, nz = -p.ax * out;
+          for (const back of [4, 5, 6]) for (const deg of [14, 15, 16]) {
+            const a = (deg * Math.PI) / 180, off = p.across + back * Math.sin(a) + 1.2;
+            const { car, sim } = drive(track, p.x + nx * off, p.z + nz * off, Math.atan2(-nx * Math.sin(a) + p.ax * Math.cos(a), -nz * Math.sin(a) + p.az * Math.cos(a)), 120 / 3.6, id);
+            for (let t = 0; t < 2500; t++) sim.step(DT, idle);
+            slid.push(car.speed * 3.6);
+          }
+        }
+      }
+      slid.sort((q, w) => q - w);
+      // a car can land from the bank on its bump stops, hop into the wall a second time and come round: seldom, and it keeps half
+      expect(slid[0], id).toBeGreaterThan(56);
+      expect(slid.filter((v) => v < 62).length, id).toBeLessThan(8);
+      expect(slid.reduce((q, v) => q + v, 0) / slid.length, id).toBeGreaterThan(73);
+    }
   }, 60_000);
 
   it('nobody goes through anything: a thousand cars thrown at whatever stands there', () => {

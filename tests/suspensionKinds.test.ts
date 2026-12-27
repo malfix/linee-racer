@@ -1,10 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Input } from '../src/input';
 import { axleRoll, axleSprings, Car, type CarInput, type CarParams } from '../src/physics/car';
-import { CARS, carById } from '../src/realCars/catalogue';
+import { CARS, carById, REAL_CARS } from '../src/realCars/catalogue';
 import { decodeLineModel } from '../src/render/lineModel';
+import { applySetup, DEFAULT_SETUP } from '../src/setup';
 import { Sim } from '../src/sim';
 import { Track } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
+import { installPage, type Page } from './helpers/racePage';
 
 /** wheels with a travel of their own, on tyres that give (src/physics/car.ts, src/realCars/suspension.ts) */
 
@@ -81,24 +84,29 @@ describe('a wheel and the road', () => {
 
   it('a bar twists against nothing when the other wheel hangs: the one on the road gets no more than its spring gives', () => {
     // the left wheels over a hole deeper than their travel: they hang, and the right ones hold the car up
+    let seen = 0;
     for (const id of ['vw-golf-gti-mk1', 'porsche-911-gt3-rs', 'ferrari-f40']) {
       const p = params(id), car = new Car(p);
-      car.ground = (x) => (x > 0 ? -1 : 0);
       car.reset(0, 0, 0);
+      car.ground = (x) => (x > 0 ? -1 : 0);
       for (const w of car.wheels) w.ground = car.ground(w.y, 0);
-      car.step(DT, idle);
+      const { rest, end } = axleSprings(p, true);
       for (let i = 0; i < 60; i++) {
+        const was = car.wheels.map((w) => w.comp);
         car.step(DT, idle);
         const [FL, FR] = car.wheels;
-        if (FL.gap === 0) continue;
-        const { rest, end } = axleSprings(p, true);
-        // both at their travel: what is on the road is spring + bar as far as the hanging one has the strength to hold the bar
-        const hold = Math.max(0, rest + p.springFront * FL.comp) + (rest * (FL.comp - end)) / 0.01;
-        const most = rest + p.springFront * FR.comp + Math.max(0, hold) + p.damperFront * 2 * 1.5 + p.stopLoadFront * 3;
+        // (off its rubbers at both ends: there spring and damper are all there is)
+        if (FL.gap === 0 || FL.comp < end + 0.02 || FR.comp > p.stopAt * p.bumpTravel) continue;
+        seen++;
+        const damper = (now: number, before: number): number => ((now > before ? 2 : 4) / 3) * p.damperFront * Math.abs(now - before) / DT;
+        // the bar twists until the hanging wheel pulls on it with all its own spring has: no more than that comes over
+        const own = rest + p.springFront * FR.comp + damper(FR.comp, was[1]);
+        const across = rest + p.springFront * FL.comp + damper(FL.comp, was[0]);
         expect(FL.Fz, id).toBe(0);
-        expect(FR.Fz, id).toBeLessThan(most);
+        expect(FR.Fz, id).toBeLessThan((own + across) * 1.02);
       }
     }
+    expect(seen).toBeGreaterThan(20);
   });
 
   it('the bar of a car in the air pushes no wheel down past its travel, however far apart the two sides are', () => {
@@ -167,7 +175,7 @@ describe('a driven wheel in the air', () => {
   it('with an open differential the other loses nearly all its drive; a limited-slip keeps a part of it, a locked one the most', () => {
     for (const id of ['mini-cooper-s', 'vw-golf-gti-mk1', 'porsche-930-turbo']) {
       const open = thrust(id, 'aperto'), lsd = thrust(id, 'autobloccante'), locked = thrust(id, 'bloccato');
-      expect(open, `${id} open`).toBeLessThan(0.55);
+      expect(open, `${id} open`).toBeLessThan(0.15);
       expect(lsd, `${id} limited-slip`).toBeGreaterThan(open);
       expect(locked, `${id} locked`).toBeGreaterThan(lsd);
       expect(locked, `${id} locked`).toBeGreaterThan(open + 0.2);
@@ -254,16 +262,17 @@ describe('which wheel comes up in a bend', () => {
     }, input);
     return out;
   };
-  /** lifting off the throttle and brushing the brake on the way in */
-  const trail = (_: Car, t: number): Partial<CarInput> => (t > 2.5 && t < 3.2 ? { throttle: 0, brake: 0.25 } : {});
+  /** off the throttle and on the brake, two fifths of it, on the way in */
+  const trail = (_: Car, t: number): Partial<CarInput> => (t > 2.5 && t < 3.2 ? { throttle: 0, brake: 0.4 } : {});
 
   it('the inner rear one of a front-drive hatch', () => {
-    const golf = inner('vw-golf-gti-mk1', 20);
-    expect(golf.rear).toBe(0);
-    expect(golf.rearUp).toBeGreaterThan(0.003);
-    expect(golf.front).toBeGreaterThan(0.3);
     for (const id of ['vw-golf-gti-mk1', 'mini-cooper-s', 'fiat-uno-turbo']) {
-      const r = inner(id, 20, trail);
+      // at a steady throttle it is nearly off the road, well before the front one (it had 55 to 60% of its load, the front one a quarter)
+      const steady = inner(id, 20);
+      expect(steady.rear, id).toBeLessThan(0.27);
+      expect(steady.front, id).toBeGreaterThan(steady.rear + 0.08);
+      // braked into the bend, and it is up
+      const r = inner(id, 25, trail);
       expect(r.rear, id).toBe(0);
       expect(r.rearUp, id).toBeGreaterThan(0.003);
       expect(r.front, id).toBeGreaterThan(0.2);
@@ -303,6 +312,66 @@ describe('the set-up of each car', () => {
       expect((tail * 180) / Math.PI, id).toBeLessThan(15);
     }
   }, 60_000);
+
+  /**
+   * The left arrow held on a keyboard, the speed held for two seconds, and the throttle let go with the steering still
+   * there: the most the car then slides (degrees).
+   */
+  function lift(p: CarParams, kmh: number): number {
+    const inp = new Input(), car = new Car(p), v = kmh / 3.6;
+    car.setSpeed(v);
+    while (car.gear < p.gears.length && car.wheelRpm() > p.shiftUpRpm * 0.75) car.gear++;
+    page.key('ArrowLeft');
+    let tail = 0;
+    for (let t = 0; t < 5; t += 0.016) {
+      page.key('ArrowUp', t < 2 && car.vx < v ? 'keydown' : 'keyup');
+      const r = inp.read(0.016), steer = car.assistSteer(r.steer);
+      inp.limitSteer(steer);
+      for (let k = 0; k < 16; k++) car.step(DT, { throttle: r.throttle, brake: r.brake, steer, handbrake: 0 });
+      if (car.vx > 4) tail = Math.max(tail, Math.abs(Math.atan2(car.vy, car.vx)));
+      else if (Math.abs(car.vy) > 4) tail = 2;
+    }
+    page.key('ArrowLeft', 'keyup');
+    return (tail * 180) / Math.PI;
+  }
+  let page: Page;
+  beforeEach(() => { page = installPage(); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('a front-drive car whose throttle is only lifted runs on through the bend: it does not spin, up to 130 km/h', () => {
+    const front = CARS.filter((c) => c.params.drive === 'FWD');
+    expect(front.map((c) => c.id)).toContain('vw-golf-gti-mk1');
+    for (const { id, params: p } of front) for (const kmh of [80, 90, 101, 115, 130]) {
+      if (kmh > REAL_CARS.find((c) => c.id === id)!.real.vmax) continue;
+      // (from the fastest the tail may come round, and goes back by itself)
+      expect(lift(p, kmh), `${id} at ${kmh} km/h`).toBeLessThan(kmh > 115 ? 26 : 12);
+    }
+  });
+
+  it('nor do the others, but the ones that always did: old, on tyres narrow for their weight or their power', () => {
+    const spun = CARS.filter(({ id, params: p }) => {
+      const top = REAL_CARS.find((c) => c.id === id)!.real.vmax;
+      return [80, 90, 101, 115, 130].some((kmh) => kmh <= top && lift(p, kmh) > 26);
+    }).map((c) => c.id).sort();
+    expect(spun).toEqual([
+      'alfa-giulia-gta', 'chevrolet-chevelle-ss', 'chevrolet-corvette-c1', 'dodge-charger-rt-1969', 'ford-mustang-1965', 'ford-sierra-rs500', 'jaguar-e-type',
+      'lotus-seven', 'mercedes-300sl', 'mustang-boss-302', 'pontiac-gto', 'porsche-550-spyder', 'shelby-cobra-427', 'shelby-gt500-1967',
+    ]);
+  }, 60_000);
+
+  it('a step of the anti-roll balance always does something, on every car', () => {
+    for (const { id, params } of CARS) {
+      let was = Infinity;
+      for (const balance of [-2, -1, 0, 1, 2]) {
+        const car = new Car(params);
+        applySetup(car, { ...DEFAULT_SETUP, balance });
+        const front = axleRoll(car.p, true) / (axleRoll(car.p, true) + axleRoll(car.p, false));
+        expect(front, `${id} ${balance}`).toBeLessThan(was - 0.01);
+        expect(Math.min(car.p.arbFront, car.p.arbRear), `${id} ${balance}`).toBeGreaterThan(0);
+        was = front;
+      }
+    }
+  });
 
   it('springs, bars, tyres and travel are all there', () => {
     for (const { id, params: p } of CARS) {

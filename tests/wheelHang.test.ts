@@ -104,7 +104,7 @@ describe('where a wheel hangs', () => {
         apart = Math.max(apart, Math.abs(m.gap(i) - w.gap));
         if (m.gap(i) > 0 ? w.Fz !== 0 : height + squeeze < end - 0.02) wrong++;
         if (m.gap(i) > 0) below = Math.max(below, end - (height + squeeze + m.gap(i)));
-        // the gap moves no faster than body, road and a wheel pushed out by its spring do (4 cm in 8 ms are 5 m/s)
+        // the gap moves no faster than body, road and a wheel pushed out by its spring do (18 mm in 8 ms are a little over 2 m/s)
         jumped = Math.max(jumped, Math.abs(m.gap(i) - was[i]) - Math.abs(height - had[i]));
         was[i] = m.gap(i);
         had[i] = height;
@@ -113,8 +113,8 @@ describe('where a wheel hangs', () => {
     expect(flown).toBeGreaterThan(3);
     expect(apart).toBe(0);
     expect(wrong).toBe(0);
-    expect(below).toBeLessThan(0.004); // the rubber at the end of the travel gives a little
-    expect(jumped).toBeLessThan(0.04);
+    expect(below).toBeLessThan(0.0015); // the rubber at the end of the travel gives a little
+    expect(jumped).toBeLessThan(0.018);
   });
 
   it('it follows the body without a jump, and high enough it hangs at the end of its travel', () => {
@@ -163,7 +163,10 @@ describe('a car that jumps', () => {
     });
     expect(flown).toBeGreaterThan(3);
     expect(high).toBeGreaterThan(0.2);
-    jump(id, (car, m, t) => { if (t > 3.6) car.wheels.forEach((_, i) => { expect(Math.abs(over(m, car, i))).toBeLessThan(0.002); }); }, 4.5);
+    let last = 0;
+    jump(id, (car, m, t) => { if (car.wheels.some((_, i) => Math.abs(over(m, car, i)) >= 0.002)) last = t; }, 4.5);
+    expect(last).toBeGreaterThan(0.5);
+    expect(last).toBeLessThan(2.9);
   });
 
   it('its reflection on a wet road stays under the road: it parts from the car', () => {

@@ -12,7 +12,7 @@ export default {
     aero: { cd: 0.42, area: 2.25 },
     drive: 'AWD', awdFront: 0.4, diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', topKmh: 215, spread: 4.2 },
-    suspension: { kind: 'offroad', front: 42, up: 130, down: 140 },
+    suspension: { kind: 'offroad', up: 130, down: 140 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 210 },
     ride: 1.5,
