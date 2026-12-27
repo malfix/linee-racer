@@ -98,7 +98,7 @@ export const A110_1973: Recipe = {
     { kind: 'laid', view: 'side', through: shut([[-0.81, 0.758], [-0.61, 0.742], [-0.45, 0.744], [0, 0.75], [0.32, 0.756], [0.19, 0.88], [0.07, 0.985], [-0.01, 1.008], [-0.13, 1.016], [-0.29, 1.008], [-0.49, 0.98], [-0.58, 0.963], [-0.68, 0.916], [-0.77, 0.85], [-0.815, 0.794]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: [[-0.4, 0.995], [-0.45, 0.744]], rank: 1, tone: 'glass' },
     // arches and sill
-    { kind: 'trace', view: 'side', snap: 0.001, through: dense(RIM), rank: 1, rim: true, drawn: false },
+    { kind: 'trace', view: 'side', snap: 0.001, through: dense(RIM), rank: 1, rim: true, round: true, drawn: false },
     { kind: 'free', through: RIM.map(([z, y]): V3 => [y > 0.45 ? 0.75 : y > 0.25 ? 0.75 - (0.45 - y) * 0.2 : 0.655, y, z]), rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.47, 0.545], [-0.55, 0.51], [-0.61, 0.42], [-0.632, 0.32], [-0.63, 0.27]], rank: 2 },
     // door, the strip along it
