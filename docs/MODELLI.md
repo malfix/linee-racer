@@ -294,6 +294,10 @@ quanto: qui 3 cm (due fotografie di fianco ne danno 1-2, con un errore di circa 
 di punti, scarto di 1-3 cm). I pannelli del tetto sono montati, come nelle foto, e l'ala posteriore è alzata,
 come in velocità: sotto si vedono i fanali.
 
+`audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
+staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
+arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

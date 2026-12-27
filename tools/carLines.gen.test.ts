@@ -8,6 +8,7 @@ import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { GIULIA_GTA } from './carLines/alfa-giulia-gta';
 import { alpineA110 } from './carLines/alpine-a110';
+import { audiR18 } from './carLines/audi-r18';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
@@ -112,7 +113,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
   miuraSV, audiS1E2, dodgeViperGts, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs, paganiZondaCinque,
-  porsche911Gt3Rs, porsche918,
+  porsche911Gt3Rs, porsche918, audiR18,
 ];
 
 const write = (c: CarDrawing): void => {

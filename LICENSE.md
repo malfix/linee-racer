@@ -399,6 +399,15 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "AUDI R18" by Godheim.** The line model of the Audi R18 e-tron
+quattro (`src/data/carLines/audi-r18.json`) is derived from the 3D model "AUDI R18"
+(https://sketchfab.com/3d-models/audi-r18-3a5f4938e662429b8633120aa62805a4)
+by Godheim (https://sketchfab.com/Godheim), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: the car is redrawn by
+hand on sections measured on the model, scaled to the published size, with wheel arches
+for the real tyres; livery, numbers, lettering, aerials, wheels and textures left out
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
