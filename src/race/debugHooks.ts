@@ -58,6 +58,8 @@ export function installDebugHook(deps: { world: World; stage: Stage; state: Race
     get carShown() { return carModel.shellVisible; },
     /** only the front of the player's car is drawn: what is seen of it from the bonnet */
     get frontShown() { return carModel.frontVisible; },
+    /** how far off the road each wheel of the player's car is drawn (m): FL, FR, RL, RR */
+    get gaps() { return [0, 1, 2, 3].map((i) => carModel.gap(i)); },
     /** how many cars are drawn as the stand-in of a drawing that has not arrived (src/render/standIn.ts) */
     get standIns() { return models.filter((m) => m.provisional).length; },
     /** simulate this many frames of a tenth of a second per drawn frame; 0 = the real clock */

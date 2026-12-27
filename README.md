@@ -27,6 +27,7 @@ npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a fe
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
 npm run camera:measure  # the camera from above: how much road shows at the braking points, size of the car
+npm run wheels:measure  # how light the wheels get and how far off the road they are drawn: in a bend, off a ramp, on whole laps
 npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps (over ten minutes)
 ```
 
@@ -275,6 +276,11 @@ the oldest fading out. Rubber is darker than the grey of the road: by day the
 ribs of a tread, nearly black, at night a darker streak in the pool of the
 headlights, in the rain a dull streak in the sheen.
 The marks are a picture only: the grip is the same with or without them.
+
+**The wheels hang from the car.** A wheel whose springs push nothing onto the
+road leaves it with the body, once it is at the end of its travel: all four over
+a crest, the inner one on a kerb or in a hard bend. While it is up, the
+shadow of the car on the road under it shows from behind how high it is.
 
 ## Cars
 

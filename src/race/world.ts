@@ -21,6 +21,7 @@ import { sanitizeSetup } from '../menu/safe';
 import { buildSky } from '../render/weather';
 import { Atmosphere } from '../render/atmosphere';
 import { CarModel } from '../render/carModel';
+import { CarShadows } from '../render/carShadow';
 import { lineModelOf } from '../render/lineModels';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
@@ -108,6 +109,9 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const ownColor = setup.carColor === 'bianco' ? undefined : carEntry.color;
   const carModel = new CarModel(car, carEntry.size, { color: ownColor, night, lines: lineModelOf(carEntry.id) });
   scene.add(carModel.root);
+  /** what the cars drop on the road when their wheels are off it */
+  const shadows = new CarShadows();
+  scene.add(shadows.object);
   // headlights, rain, wet road, spray: after the track and the car are in the scene
   const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
@@ -119,7 +123,13 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const twins = new TwinView(track, model);
   const refreshModels = () => {
     twins.at(carModel.root.position.x, carModel.root.position.z);
-    for (const m of models) if (m.root.visible) m.refresh(camera.position, aboveView.detail);
+    shadows.begin();
+    for (const m of models) {
+      if (!m.root.visible) continue;
+      m.refresh(camera.position, aboveView.detail);
+      m.castShadow(shadows);
+    }
+    shadows.end();
     sky?.position.copy(camera.position);
   };
 

@@ -2,10 +2,15 @@ import type { Car } from '../physics/car';
 import { ASPHALT, GRASS, KERB, kerbFlick, markIntensity, rubSpeed, rutIntensity, smokeAmount, surfaceOf, tuftAmount } from './markRules';
 import type { Particles } from './particles';
 import { MARK_WHEELS, type TyreMarks } from './tyreMarks';
+import { wheelGaps } from './wheelHang';
 
 const G = 9.81;
 /** cars whose tyres leave traces: the player and seven opponents */
 export const TRACE_CARS = MARK_WHEELS / 4;
+/** a wheel drawn this far off the road leaves nothing on it (m) */
+const OFF = 0.01;
+/** the floor strikes sparks when it comes down on the road faster than this (m/s), with the car going at least at the other */
+const FLOOR_FALL = 0.5, FLOOR_SPEED = 5;
 
 /**
  * What the tyres of the cars leave this frame, read from the physics as it
@@ -16,15 +21,21 @@ export const TRACE_CARS = MARK_WHEELS / 4;
 export class TyreTraces {
   /** the surface each wheel stood on a frame ago (255 = not seen yet) */
   private readonly surface = new Uint8Array(MARK_WHEELS).fill(255);
+  /** how deep in the road the floor of each car was over each axle a frame ago (m, under zero = clear of it; NaN = not seen yet) */
+  private readonly floors = new Float32Array(TRACE_CARS * 2).fill(NaN);
+  private readonly comps = [0, 0, 0, 0];
+  private readonly gaps = [0, 0, 0, 0];
 
   constructor(private readonly marks: TyreMarks, private readonly particles: Particles | null, private readonly wet = false) {}
 
   /**
    * Car number `c` (0 = the player) after its physics of this frame.
    * `airborne`: draw what passes too (smoke, grass); far from the camera only
-   * the marks are worth the work.
+   * the marks are worth the work. `floor`: how high the lowest part of the
+   * body is at rest (m): on a hard landing it strikes the road. `droop`: how
+   * far down its wheels hang (m): one drawn in the air leaves nothing.
    */
-  car(c: number, car: Car, dt: number, airborne = true): void {
+  car(c: number, car: Car, dt: number, airborne = true, floor = Infinity, droop = Infinity): void {
     if (c >= TRACE_CARS) return;
     const p = car.p, marks = this.marks, particles = airborne ? this.particles : null;
     const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
@@ -40,11 +51,26 @@ export class TyreTraces {
     const speed = car.speed;
     // the car's velocity over the ground
     const vx = car.vx * sh + car.vy * ch, vz = car.vx * ch - car.vy * sh;
+    for (let i = 0; i < 4; i++) this.comps[i] = car.wheels[i].comp;
+    wheelGaps(p, droop, this.comps, this.gaps);
+    if (particles) for (let axle = 0; axle < 2; axle++) {
+      const left = car.wheels[axle * 2], right = car.wheels[axle * 2 + 1];
+      const was = this.floors[c * 2 + axle], z = axle ? -p.b : p.a;
+      const deep = (this.comps[axle * 2] + this.comps[axle * 2 + 1]) / 2 - floor;
+      this.floors[c * 2 + axle] = deep;
+      const fall = (deep - was) / dt;
+      // earth strikes none
+      const hard = surfaceOf(left.surfMu, left.kerb) !== GRASS || surfaceOf(right.surfMu, right.kerb) !== GRASS;
+      if (hard && deep > 0 && was <= 0 && fall > FLOOR_FALL && speed > FLOOR_SPEED) {
+        const y = (left.ground + right.ground) / 2;
+        particles.sparksAt(car.x + sh * z, y + 0.03, car.z + ch * z, vx / speed, vz / speed, Math.min(8, 3 * fall), y);
+      }
+    }
     for (let i = 0; i < 4; i++) {
       const w = car.wheels[i], k = c * 4 + i;
       const x = car.x + sh * w.x + ch * w.y, z = car.z + ch * w.x - sh * w.y, y = w.ground;
       const surface = surfaceOf(w.surfMu, w.kerb);
-      const load = w.Fz / static4;
+      const load = this.gaps[i] > OFF ? 0 : w.Fz / static4;
       const before = this.surface[k];
       this.surface[k] = surface;
       if (surface === GRASS) {
@@ -66,6 +92,7 @@ export class TyreTraces {
   moved(): void {
     this.marks.liftAll();
     this.surface.fill(255);
+    this.floors.fill(NaN);
     this.particles?.clear();
   }
 }

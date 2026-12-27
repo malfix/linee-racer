@@ -38,6 +38,8 @@ interface Lit {
 
 /** faster than any car: the model was moved, not driven (a restart, a replay looping, a camera cut) */
 const JUMP = 140;
+/** a wheel this far off the road lifts no water (m) */
+const WHEEL_OFF = 0.01;
 /** colour of the mist by day (the wet sky's) and at night (what headlights make of it) */
 const MIST_NIGHT = new THREE.Color(0.55, 0.56, 0.6);
 const MIST_DAY = new THREE.Color(0.74, 0.78, 0.82);
@@ -186,7 +188,7 @@ export class Atmosphere {
       const y = c.model.groundY;
       const ax = p.x - fx * c.back, az = p.z - fz * c.back;
       const amount = c.cover.at(ax, y + 1, az) ? 0 : sprayAmount(speed, true);
-      if (forward && k < 8) this.spray!.emit(k, ax, y, az, vx, vz, fz, -fx, c.half, amount, dt);
+      if (forward && k < 8) this.spray!.emit(k, ax, y, az, vx, vz, fz, -fx, c.half, amount, dt, c.model.gap(2) < WHEEL_OFF, c.model.gap(3) < WHEEL_OFF);
       // what the plume of the cars ahead hides (not the player's own: the camera that follows it is not in the race)
       if (k > 0 && !this.above) {
         const rx = cam.x - ax, rz = cam.z - az;

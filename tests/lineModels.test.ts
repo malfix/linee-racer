@@ -271,6 +271,7 @@ describe('line models in the race', () => {
       expect(z[1] - z[2]).toBeCloseTo(1.1, 2);
       // a road that climbs forward and to the left, wheels half a turn on
       car.wheels.forEach((q) => { q.ground = 0.1 * q.x + 0.05 * q.y; q.angle = 1.3; });
+      car.pitch = 0.1; car.roll = 0.05; // the car on it: over a road that falls away from a level body the wheels hang (tests/wheelHang.test.ts)
       m.update(car);
       for (const q of wheels(m).filter((x) => Math.abs(x.at.x) > 0.5)) {
         expect(q.angle).toBe(1.3);
