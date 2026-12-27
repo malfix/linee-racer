@@ -7,6 +7,7 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { alpineA110 } from './carLines/alpine-a110';
+import { QUATTRO } from './carLines/audi-quattro';
 import { RS6 } from './carLines/audi-rs6-c5';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
@@ -97,6 +98,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: DELOREAN, folder: 'delorean-dmc-12' },
   { recipe: FIAT_500, folder: 'fiat-500' },
   { recipe: AE86, folder: 'toyota-ae86' },
+  { recipe: QUATTRO, folder: 'audi-quattro-ur' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

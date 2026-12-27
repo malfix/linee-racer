@@ -344,6 +344,18 @@ reduced to a low-poly surface and a few lines, scaled to the published size of
 the car, and raised headlamps, door mirrors and the ends of the rear bumper
 redrawn (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1980 Audi Ur Quattro" by Robert Doman.** The line model of the
+Audi quattro (`src/data/carLines/audi-quattro.json`) is derived from the 3D
+model "1980 Audi Ur Quattro"
+(https://sketchfab.com/3d-models/1980-audi-ur-quattro-b9ccdd8ddc154ee99ab153794042fd07)
+by Robert Doman (https://sketchfab.com/RDoman), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: rally lamps,
+livery, interior, wheels, exhaust, badges and textures left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, the
+crease over the front wheels raised by a centimetre, and bumpers, lamp band,
+sills and rear spoiler redrawn (tools/carLines). The author does not endorse
+this game.
+
 **Car drawing: "Shelby Cobra 427" by dmitry04.** The line model of the Shelby
 Cobra 427 (`src/data/carLines/shelby-cobra-427.json`) is derived from the 3D
 model "Shelby Cobra 427"
