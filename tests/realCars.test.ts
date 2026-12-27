@@ -64,7 +64,8 @@ describe('legendary cars', () => {
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeGreaterThan(least);
       expect(p.topSpeed / vmax, `${c.name} vmax ${p.topSpeed.toFixed(0)} vs ${vmax}`).toBeLessThan(1.1);
       // a car whose maker gives less than 100 km/h has no such time, and nobody made one up
-      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100);
+      // (for the DS 19 only times to 60 mph were found, and its notes say so)
+      expect(real.zeroTo100 === null, c.name).toBe(real.vmax < 100 || c.id === 'citroen-ds');
       if (real.zeroTo100 === null) continue;
       // the sim launches perfectly (no driver, ideal clutch): period road tests were slower;
       // magazine figures use rollout and prepared surfaces, the sim a plain standing start

@@ -399,6 +399,17 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Citroën DS 19" by Jitske Bauwens.** The line model of the
+Citroën DS 19 (`src/data/carLines/citroen-ds.json`) is derived from the 3D model
+"Citroën DS 19"
+(https://sketchfab.com/3d-models/citroen-ds-19-0f18d5dc34324abc9c1386cc30e961d7)
+by Jitske Bauwens (https://sketchfab.com/Jitske_Bauwens), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, badges and number plates left out, reduced to a low-poly surface and a
+few lines, scaled to the published size and wheelbase of the car, front arches
+raised, rear skirts widened, sills, mirrors, side lamps and roof flashers redrawn
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

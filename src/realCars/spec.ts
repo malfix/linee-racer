@@ -152,7 +152,7 @@ export interface RealCarSpec {
   brakes: Brakes;
   /** driver aids fitted by the factory */
   aids: { abs: boolean; tc: boolean };
-  /** published performance, the yardstick for the sim; zeroTo100: null for a car declared under 100 km/h, never a figure made up */
+  /** published performance, the yardstick for the sim; zeroTo100: null for a car declared under 100 km/h, or when no such time was published: never a figure made up */
   real: { zeroTo100: number | null; vmax: number; limiter?: number };
   /** ride frequency (Hz) */
   ride?: number;
