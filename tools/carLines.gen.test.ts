@@ -109,6 +109,7 @@ import { TRABANT_601 } from './carLines/trabant-601';
 import { TAYCAN } from './carLines/porsche-taycan';
 import { SAAB_99 } from './carLines/saab-99';
 import { VOLVO_240 } from './carLines/volvo-240';
+import { hummerH1 } from './carLines/hummer-h1';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -178,7 +179,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
   miuraSV, audiS1E2, dodgeViperGts, lotus49, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs, paganiZondaCinque,
-  porsche911Gt3Rs, porsche918, bugattiType35, audiR18, lotusSeven, jeepWillys, chaparral2J,
+  porsche911Gt3Rs, porsche918, bugattiType35, audiR18, lotusSeven, jeepWillys, chaparral2J, hummerH1,
 ];
 
 const write = (c: CarDrawing): void => {

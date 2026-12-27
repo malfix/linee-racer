@@ -794,6 +794,18 @@ surface and a few lines, scaled to the published size and wheelbase of the car,
 rear arches rounded, roof slightly domed, underside closed, bumpers and mirrors
 redrawn, bar of the grille added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Hummer H1 (Retry School)" by Voxel_CG.** The line model of the
+Hummer H1 (`src/data/carLines/hummer-h1.json`) is derived from the 3D model
+"Hummer H1 (Retry School)"
+(https://sketchfab.com/3d-models/hummer-h1-retry-school-580511d3b2df43f2bd2edda79655428c)
+by Voxel_CG (https://sketchfab.com/voxel_cg), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand
+on its measurements as a low-poly surface and a few lines, interior, wheels,
+aerials, brush guard, tow hooks, intake cap and rivets left out, doors, quarter
+windows, lamps, mirrors and bumpers changed to those of the civilian car, the cab
+made to lean in above the waist, and scaled to the published size and wheelbase
+of the car (tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

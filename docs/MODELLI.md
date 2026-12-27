@@ -470,6 +470,10 @@ trasparenti, sono una superficie chiusa. Niente fari: l'auto non ne aveva.
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
 
+`hummer-h1.ts` è fatta di piani, come la G 63, sulle misure di un modello altrui (e il suo `credit`): la carrozzeria è tutta pannelli
+piatti, e poche facce grandi tengono interi i bordi. Il modello è l'HMMWV militare; dalle fotografie della Slant Back civile vengono
+porte lisce, finestrini nella coda, fari tondi accanto alla griglia, specchietti e paraurti. Il fungo della presa d'aria, solo a destra, non c'è.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
