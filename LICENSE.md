@@ -366,6 +366,16 @@ engine, wheels, mirrors, exhaust, plate, number, badges and stickers left out,
 reduced to a low-poly surface and a few lines, and scaled to the published size
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Dodge Charger 1969" by Ilya_1392.** The line model of the
+Dodge Charger R/T (`src/data/carLines/dodge-charger-rt-1969.json`) is derived
+from the 3D model "Dodge Charger 1969"
+(https://sketchfab.com/3d-models/dodge-charger-1969-5d0a26841d5145289b72b7198469d872)
+by Ilya_1392 (https://sketchfab.com/Ilya_1392), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+engine, chassis, wheels, badges, lettering, number plate and textures left out,
+bonnet and door shut, reduced to a low-poly surface and a few lines, scaled to
+the published size of the car, stripes round the tail added.
+
 The other line models are drawn for this game.
 
 ## Third-party software
