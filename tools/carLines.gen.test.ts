@@ -13,6 +13,7 @@ import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
 import { M3_E30 } from './carLines/bmw-m3-e30';
 import { corvetteC8Z06 } from './carLines/corvette-c8-z06';
+import { CHIRON } from './carLines/bugatti-chiron';
 import { VEYRON } from './carLines/bugatti-veyron-ss';
 import { CAMARO_ZL1 } from './carLines/camaro-zl1-1le';
 import { dodgeViperGts } from './carLines/dodge-viper-gts';
@@ -105,6 +106,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CHARGER_RT, folder: 'dodge-charger-r-t-1969' },
   { recipe: P930, folder: 'porsche-911-turbo' },
   { recipe: BEETLE, folder: 'volkswagen-beetle' },
+  { recipe: CHIRON, folder: 'bugatti-chiron' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

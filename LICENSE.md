@@ -399,6 +399,17 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Free Bugatti Chiron" by ALIEEEN.** The line model of the
+Bugatti Chiron (`src/data/carLines/bugatti-chiron.json`) is derived from the 3D
+model "Free Bugatti Chiron"
+(https://sketchfab.com/3d-models/free-bugatti-chiron-374890e62c5a44e9a739ca638b6e0a18)
+by ALIEEEN (https://sketchfab.com/ALIEEEN), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+engine, wheels, textures, badges and wipers left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, front wheel
+arches narrowed, tail closed and its lamp redrawn, mirrors remade
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

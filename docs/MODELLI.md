@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `bugatti-chiron`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -149,6 +149,10 @@ Le linee che girano l'angolo della coda sono `free`, con le posizioni lette su s
 `vw-beetle.ts`: il modello si chiama «1969», ma mostra l'auto americana dell'anno-modello 1967: fari verticali
 scoperti insieme ai paraurti con i tubi e ai fanali piccoli, che stanno insieme solo quell'anno. Paraurti, specchietti e
 scarichi sono rifatti con `extra`, i fanali posati sul parafango.
+
+`bugatti-chiron.ts`: è la prima serie del 2016, riconoscibile dallo scarico largo e piatto al centro, con l'ala abbassata. Il modello
+ha già le proporzioni vere (scarto sotto l'1%): si stringono solo gli archi anteriori (`shape`), si chiude la coda con `plugs` e
+si rifanno gli specchietti con `patch`.
 
 ## A mano (`tools/carLines/build.ts`)
 
