@@ -97,6 +97,66 @@ for i in range(n):
     p0, p1, p2 = out[i - 1], out[i], out[(i + 1) % n]
     sm.append([(p0[0] + 2 * p1[0] + p2[0]) / 4, (p0[1] + 2 * p1[1] + p2[1]) / 4, p1[2], p1[3]])
 
+
+def without_sidestep(xz, step, join=3, reach=20):
+    """The line without the sidestep where two ways of OSM are joined (before Massenet).
+
+    There the chain goes back and to one side for a few metres: smoothing leaves a turn
+    of 21 degrees and back within 8 m, with the points at half a step from each other. No street does that,
+    and since heights go with the points, the climb had a dip and a crest there too. The points around
+    the short gaps, `join` on each side, give way to one smooth curve, and over `reach` points on
+    each side the line is divided evenly again, so that heights and widths are where they were meant.
+    """
+    n = len(xz)
+    p = lambda k: xz[k % n]
+    gap = lambda k: math.hypot(p(k + 1)[0] - p(k)[0], p(k + 1)[1] - p(k)[1])
+    out, i = [tuple(q[:2]) for q in xz], 0
+    while i < n:
+        if gap(i) >= 0.6 * step:
+            i += 1
+            continue
+        j = i
+        while gap(j + 1) < 0.6 * step:
+            j += 1
+        a, b = i - join, j + 1 + join
+        lo, hi = a - reach, b + reach
+        knots = [p(k) for k in range(lo - 1, a + 1)] + [p(k) for k in range(b, hi + 2)]
+        cut = a - lo + 1  # the long piece: between these two knots
+        line = []
+        for k in range(1, len(knots) - 2):
+            q0, q1, q2, q3 = knots[k - 1:k + 3]
+            d = math.hypot(q2[0] - q1[0], q2[1] - q1[1])
+            # the direction at each end is that of the neighbouring points, across the cut only of those on its own side
+            t1 = (q1[0] - q0[0], q1[1] - q0[1]) if k == cut else (q2[0] - q0[0], q2[1] - q0[1])
+            t2 = (q3[0] - q2[0], q3[1] - q2[1]) if k == cut else (q3[0] - q1[0], q3[1] - q1[1])
+            if k == cut - 1:
+                t2 = (q2[0] - q1[0], q2[1] - q1[1])
+            if k == cut + 1:
+                t1 = (q2[0] - q1[0], q2[1] - q1[1])
+            l1, l2 = math.hypot(*t1), math.hypot(*t2)
+            for s in range(40):
+                u = s / 40
+                h0, h1 = 2 * u**3 - 3 * u**2 + 1, u**3 - 2 * u**2 + u
+                h2, h3 = 3 * u**2 - 2 * u**3, u**3 - u**2
+                line.append(tuple(h0 * q1[c] + h1 * d * t1[c] / l1 + h2 * q2[c] + h3 * d * t2[c] / l2 for c in (0, 1)))
+        line.append(knots[-2])
+        at = [0.0]
+        for q, r in zip(line, line[1:]):
+            at.append(at[-1] + math.hypot(r[0] - q[0], r[1] - q[1]))
+        m = 0
+        for k in range(lo + 1, hi):
+            s = at[-1] * (k - lo) / (hi - lo)
+            while at[m + 1] < s:
+                m += 1
+            u = (s - at[m]) / (at[m + 1] - at[m])
+            out[k % n] = tuple(line[m][c] + (line[m + 1][c] - line[m][c]) * u for c in (0, 1))
+        i = hi
+    return out
+
+
+for p, (x, z) in zip(sm, without_sidestep(sm, L / n)):
+    p[0], p[1] = x, z
+
 # smooth elevation with a wide window so gradients stay realistic
 ys = [elev(p[3]) for p in sm]
 W = 4
