@@ -56,6 +56,8 @@ export interface WheelLook {
   twin?: boolean;
   /** a star: every spoke is as wide as its share of the hub and narrows towards the rim */
   star?: boolean;
+  /** a star of flat blades: they do not narrow, about half the rim is theirs */
+  blades?: boolean;
 }
 
 export interface Shell { tone: Tone; pos: Float32Array; index: Uint16Array }

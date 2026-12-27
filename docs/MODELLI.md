@@ -19,7 +19,7 @@ menu.
 - **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
   Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
 - **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
-- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio). Posizione e misure vengono dalla fisica.
+- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio; con `blades` restano larghe fino al cerchio). Posizione e misure vengono dalla fisica.
 
 Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
 passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
@@ -339,6 +339,11 @@ quanto: qui 3 cm (due fotografie di fianco ne danno 1-2, con un errore di circa 
 `porsche-918.ts` usa la stessa griglia, senza alcun modello: otto fotografie risolte insieme (una quarantina
 di punti, scarto di 1-3 cm). I pannelli del tetto sono montati, come nelle foto, e l'ala posteriore è alzata,
 come in velocità: sotto si vedono i fanali.
+
+`bugatti-type-35.ts` è a mano sulle sezioni di un modello altrui (e il suo `credit`), come la F1-75: ruote, assale e
+molle stanno all'aria e le quattro viste di `fromModel.ts` li chiuderebbero in un blocco. È la prima Type 35, senza
+compressore: nel cofano manca il foro della valvola. Pilota, parabrezza e leva sono solo a destra, il lato di guida; la ruota di
+scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l'auto da Gran Premio non ne aveva.
 
 ## Aggiungere un disegno
 

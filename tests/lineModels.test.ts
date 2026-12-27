@@ -73,13 +73,26 @@ describe('wheels: a star', () => {
       expect(Math.min(turn(rim), 72 - turn(rim))).toBeLessThan(18);
     }
   });
+  it('blades are no narrower at the rim than at the hub, with the same number of lines', () => {
+    const look = { rim: 0.7, spokes: 8, grooves: 0, star: true };
+    const edges = (blades: boolean) => wheelLines({ ...look, blades }, 0.35, 0.3).rim.filter((l) => l.length === 2);
+    expect(edges(true)).toHaveLength(edges(false).length);
+    const gap = (a: P3, b: P3): number => Math.hypot(a[1] - b[1], a[2] - b[2]);
+    // the two edges of a spoke come one after the other
+    const [[hubA, rimA], [hubB, rimB]] = edges(true);
+    expect(gap(rimA, rimB)).toBeGreaterThan(gap(hubA, hubB));
+    expect(gap(rimA, rimB)).toBeLessThan(gap(hubA, hubB) * 1.5);
+  });
 });
 
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */
 const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-maranello': 0.17, 'audi-rs6-c5': 0.16, 'land-rover-defender-90': 0.16, 'vw-golf-gti-mk1': 0.15, 'ferrari-laferrari': 0.12, 'mclaren-f1': 0.19, 'nissan-skyline-r34': 0.16, 'toyota-supra-mk4': 0.1, 'toyota-ae86': 0.27, 'mazda-rx7-fd': 0.25, 'honda-nsx': 0.14, 'rimac-nevera': 0.12, 'lamborghini-aventador-svj': 0.19, 'camaro-zl1-1le': 0.07, 'alpine-a110': 0.18, 'dodge-viper-gts': 0.1, 'mitsubishi-evo6-tme': 0.07, 'lotus-elise-s1': 0.13, 'corvette-c8-z06': 0.16, 'dodge-challenger-redeye': 0.25, 'tesla-model-s-plaid': 0.2, 'koenigsegg-agera-rs': 0.28, 'porsche-911-gt3-rs': 0.13, 'porsche-930-turbo': 0.08, 'porsche-918': 0.12, 'delorean-dmc-12': 0.12, 'lamborghini-huracan': 0.31, 'fiat-uno-turbo': 0.34, 'audi-quattro': 0.18, 'lamborghini-murcielago': 0.08 };
 
-/** what an open car has on the driver's side only, above the doors: the box it is in (x from side to side, y and z from–to, m) */
-const ONE_SIDE: Record<string, { y: [number, number]; z: [number, number] }> = { 'shelby-cobra-427': { y: [0.44, 1.25], z: [-1.42, 0.02] } };
+/** what an open car has on the driver's side only (left: 1, right: -1): the box it is in (y and z from–to, m) */
+const ONE_SIDE: Record<string, { side: 1 | -1; y: [number, number]; z: [number, number] }> = {
+  'shelby-cobra-427': { side: 1, y: [0.44, 1.25], z: [-1.42, 0.02] },
+  'bugatti-type-35': { side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] },
+};
 
 describe.each(files)('line model of $id', ({ id, text }) => {
   const m = model(id), spec = REAL_CARS.find((c) => c.id === id)!;
@@ -101,6 +114,7 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     expect(most(0) - least(0), 'width with the mirrors').toBeLessThan(spec.dims.width + (MIRRORS[id] ?? 0.05));
     expect(width, 'width').toBeLessThan(spec.dims.width + 0.05);
     if (!['ferrari-f2004', 'mclaren-mp4-4', 'lotus-79', 'lotus-49'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
+    if (!['ferrari-f2004', 'mclaren-mp4-4', 'lotus-79', 'bugatti-type-35'].includes(id)) expect(width, 'width').toBeGreaterThan(spec.dims.width - 0.05);
     expect(least(1), 'nothing under the ground').toBeGreaterThan(0);
   });
   it('the same left and right', () => {
@@ -108,7 +122,7 @@ describe.each(files)('line model of $id', ({ id, text }) => {
     const have = new Set(all.map(key));
     const box = ONE_SIDE[id];
     const odd = all.filter(([x, y, z]) => !have.has(key([-x, y, z])));
-    for (const [x, y, z] of odd) expect(box && x > 0 && y >= box.y[0] && y <= box.y[1] && z >= box.z[0] && z <= box.z[1], `${x} ${y} ${z}`).toBe(true);
+    for (const [x, y, z] of odd) expect(box && x * box.side > 0 && y >= box.y[0] && y <= box.y[1] && z >= box.z[0] && z <= box.z[1], `${x} ${y} ${z}`).toBe(true);
     // a car in the list has something there: the driver
     expect(odd.length > 0).toBe(!!box);
   });
