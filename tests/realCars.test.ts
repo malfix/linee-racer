@@ -22,6 +22,7 @@ const NO_0_100: Record<string, string> = {
   'ferrari-f1-75': 'no published figure was found for the racing car',
   'porsche-917k': 'no published figure was found for the racing car',
   'porsche-959-dakar': 'no published figure was found for the rally raid car',
+  'chevrolet-corvette-c1': 'only times to 60 mph were found',
 };
 
 describe('legendary cars', () => {

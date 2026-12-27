@@ -85,6 +85,7 @@ import { viewSheet } from './carLines/png';
 import { renault5Turbo2 } from './carLines/renault-5-turbo-2';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
 import { BEETLE } from './carLines/vw-beetle';
+import { CORVETTE_C1 } from './carLines/chevrolet-corvette-c1';
 import { porsche917K } from './carLines/porsche-917k';
 import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
 import { CHARGER_RT } from './carLines/dodge-charger-rt-1969';
@@ -136,6 +137,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: SIERRA_RS500, folder: 'ford-sierra-rs500' },
   { recipe: CITROEN_DS, folder: 'citroen-ds' },
   { recipe: A110_1973, folder: 'alpine-a110-1973' },
+  { recipe: CORVETTE_C1, folder: 'chevrolet-corvette-c1' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,

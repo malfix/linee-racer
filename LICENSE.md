@@ -586,6 +586,17 @@ left out, reduced to a low-poly surface and a few lines, scaled to the published
 size of the car, rear wheel arches raised, bumpers, round lamps and mirrors redrawn
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1961 Chevrolet Corvette" by Nathaniel Onandia.** The line model
+of the Chevrolet Corvette C1 (`src/data/carLines/chevrolet-corvette-c1.json`) is
+derived from the 3D model "1961 Chevrolet Corvette"
+(https://sketchfab.com/3d-models/1961-chevrolet-corvette-8cddfa57a7d749adb5ddc279d3a56393)
+by Nathaniel Onandia (https://sketchfab.com/nathanielonandia), licensed under
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). It was modified:
+interior, wheels, textures, badges, lettering, number plates, wipers, aerial and
+door mirror left out, reduced to a low-poly surface and a few lines, scaled to
+the published size of the car, bumpers, overriders and plate frame redrawn
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
