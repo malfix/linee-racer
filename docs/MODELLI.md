@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `lada-2101-or-niva`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -120,7 +120,7 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `over`: a che altezza sulla superficie si posano le linee (m, 0,004 se non è scritto). Su un'auto bassa, vista quasi di
   taglio, la faccia accanto nasconde la linea a tratti e da lontano sembra tratteggiata: `lamborghini-huracan.ts` usa 0,012,
   `nissan-skyline-r32.ts`, `citroen-2cv.ts`, `toyota-2000gt.ts`, `alfa-romeo-8c.ts`, `lamborghini-murcielago.ts`, `pagani-huayra.ts`,
-  `bugatti-chiron.ts`, `ford-sierra-rs500.ts` e `citroen-ds.ts` 0,01.
+  `bugatti-chiron.ts`, `ford-sierra-rs500.ts`, `citroen-ds.ts` e `lada-niva.ts` 0,01.
 - `lamps` accetta anche gli angoli di una lente, se è dietro una griglia.
 
 `aston-martin-db5.ts`: i passaruota arrivano molto dietro le gomme, e la superficie resterebbe aperta da parte a parte: due
@@ -210,6 +210,11 @@ resta a fogli sottili.
 pareti piane (`patch`) chiudono il fondo dietro il muso e sotto la coda, o la superficie resta a fogli sottili e non si riduce.
 La fisica ha una sola carreggiata: `shape` porta in fuori di pochi centimetri le minigonne posteriori, che altrimenti
 la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo contorno si spezzava. Lo stesso in `ford-sierra-rs500.ts`, da dietro.
+
+`lada-niva.ts` è la prima Niva, la VAZ-2121 del 1977: fanali orizzontali e portellone che finisce sopra la targa (la 21213 li ha
+verticali, con il portellone fino al paraurti). Il modello ha già le proporzioni vere (scarto sotto il 2%), ma i finestrini mezzi aperti e niente
+sotto la scocca: li chiudono vetri, fondo e pareti `patch`. Paraurti e specchietti sono rifatti con `extra`: gli specchietti
+piccoli e cromati delle fotografie al posto di quelli neri, più recenti. `shape` abbassa il labbro degli archi e bomba il tetto di 2 cm.
 
 ## A mano (`tools/carLines/build.ts`)
 
