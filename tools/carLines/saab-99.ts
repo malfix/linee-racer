@@ -71,6 +71,13 @@ function bumper(c: HandMade, plan: P[], y0: number, y1: number, back: number, gu
 function byHand(c: HandMade): void {
   bumper(c, [[0, 2.06], [0.35, 2.045], [0.58, 1.98], [0.7, 1.87], [0.765, 1.68]], 0.3, 0.4, 1.9, { x: 0.28, y: [0.275, 0.44], z: [2.0, 2.095] });
   bumper(c, [[0, -2.225], [0.38, -2.205], [0.65, -2.14], [0.745, -2.03], [0.775, -1.83]], 0.335, 0.44, -2.05, { x: 0.36, y: [0.315, 0.475], z: [-2.15, -2.255] });
+  // the flasher under the headlamp, round the corner: laid on the body, which is uneven there, it broke up
+  const lens = (y: number, back = 0): V3[] => [[0.45, y, 1.955 - back], [0.575, y, 1.905 - back], [0.635, y, 1.8 - back]];
+  const top = lens(0.472), low = lens(0.424), f = new Panels();
+  f.face([low[0], low[1], top[1], top[0]], AHEAD).face([low[1], low[2], top[2], top[1]], LEFT);
+  f.face([...top, ...lens(0.472, 0.06).reverse()], UP).face([...low, ...lens(0.424, 0.06).reverse()], DOWN);
+  c.shell({ v: f.v, t: f.t }, 'chrome');
+  c.line([...top, ...[...low].reverse(), top[0]], 1, 'chrome');
   // the small bright mirror on the door
   const plate = (z: number): V3[] => [[0.79, 0.945, z], [0.9, 0.945, z - 0.015], [0.9, 1.025, z - 0.015], [0.79, 1.025, z]];
   const m = new Panels(), behind = plate(0.42), front = plate(0.46);
@@ -92,7 +99,7 @@ const slat = (k: number): P[] => [[-1.504 + 0.3 * k, 0.942], [-1.466 + 0.3 * k, 
  * Saab 99 two-door of 1972, from the model by bovee.senne. The model is 7%
  * wide and 6% low for its length: fitted to the published size it has the
  * proportions of the photographs. Its wheel arches are made round and higher; the bumpers and the
- * mirrors are made again of flat faces; the headlamps are as wide as in the photographs.
+ * mirrors are made again of flat faces, and so are the front flashers; the headlamps are as wide as in the photographs.
  */
 export const SAAB_99: Recipe = {
   id: 'saab-99',
@@ -117,8 +124,11 @@ export const SAAB_99: Recipe = {
   ],
   shells: [],
   bodyTriangles: 510,
-  // the rear side window flush with its frame: the step behind it was a stray line
-  plugs: [{ view: 'side', lo: [-1.2, 0.92], hi: [-0.42, 1.33], width: 0.45 }],
+  // the rear side window flush with its frame and the recess of the plate closed: their steps were stray lines
+  plugs: [
+    { view: 'side', lo: [-1.2, 0.92], hi: [-0.42, 1.33], width: 0.45 },
+    { view: 'rear', lo: [-0.42, 0.44], hi: [0.42, 0.74], width: 0.8 },
+  ],
   fill: { side: 0.05, front: 0.05, rear: 0.05, top: 0.05 },
   over: 0.01,
   tidy: 0.004,
@@ -138,8 +148,9 @@ export const SAAB_99: Recipe = {
     { kind: 'laid', view: 'side', through: [[-2.2, 0.736], [-0.39, 0.736], [0.712, 0.736], [1.31, 0.724], [1.7, 0.712], [1.86, 0.71]], rank: 1 },
     // gutter: up the windscreen pillar, along the roof, down beside the rear window
     { kind: 'laid', view: 'side', through: [[0.6, 0.9], [0.382, 1.31], [0.282, 1.348], [-0.448, 1.378], [-1.0, 1.352], [-1.118, 1.34], [-1.54, 1.03]], rank: 1 },
-    // door
-    { kind: 'laid', view: 'side', through: [[-0.448, 1.366], [-0.4, 0.94], [-0.392, 0.736], [-0.368, 0.49], [-0.31, 0.29], [-0.28, 0.272], [0.62, 0.272], [0.672, 0.32], [0.708, 0.45], [0.712, 0.736], [0.606, 0.89]], rank: 1 },
+    // door: it ends at the sill, whose line is its lower edge
+    { kind: 'laid', view: 'side', through: [[-0.448, 1.366], [-0.4, 0.94], [-0.392, 0.736], [-0.372, 0.49], [-0.345, 0.225]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[0.68, 0.225], [0.704, 0.45], [0.712, 0.736], [0.606, 0.89]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.345, 0.835], [-0.22, 0.835], [-0.22, 0.812], [-0.345, 0.812], [-0.345, 0.835]], rank: 2, tone: 'chrome' },
     // air outlet
     { kind: 'laid', view: 'side', through: [...slat(0), ...slat(1).reverse(), slat(0)[0]], rank: 1, tone: 'chrome' },
@@ -152,7 +163,6 @@ export const SAAB_99: Recipe = {
     { kind: 'laid', view: 'front', through: [[0.52, 0.488], [0.3, 0.486], [0, 0.484]], rank: 1, tone: 'chrome' },
     { kind: 'laid', view: 'front', through: [[0, 0.704], [0.078, 0.7], [0.092, 0.6], [0.08, 0.5], [0, 0.484]], rank: 1, tone: 'chrome' },
     ...[0.664, 0.628, 0.592, 0.556, 0.52].map((y, i): LineRule => ({ kind: 'laid', view: 'front', through: [[0.092, y], [0.29, y]], rank: i % 2 ? 3 : 2, tone: 'chrome' })),
-    { kind: 'laid', view: 'front', through: [[0.42, 0.46], [0.47, 0.46], [0.52, 0.46], [0.57, 0.46], [0.56, 0.43], [0.52, 0.415], [0.47, 0.415], [0.42, 0.415], [0.42, 0.46]], rank: 2, tone: 'chrome' },
     // tail: boot lid, its lip, the corners, the plate
     { kind: 'laid', view: 'top', through: [[0.6, -1.5], [0.602, -1.7], [0.6, -2], [0.588, -2.19]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.868], [0.4, 0.852], [0.59, 0.836]], rank: 1 },
@@ -162,7 +172,7 @@ export const SAAB_99: Recipe = {
   extra: byHand,
   lamps: {
     head: [[[0.305, 0.69], [0.575, 0.684], [0.562, 0.6], [0.535, 0.535], [0.5, 0.51], [0.305, 0.506]]],
-    tail: [[...across(0.37, 0.628, 0.652), ...across(0.628, 0.37, 0.568)]],
-    reverse: [[[0.302, 0.652], [0.355, 0.652], [0.355, 0.568], [0.302, 0.568]]],
+    tail: [[...across(0.37, 0.632, 0.658), ...across(0.632, 0.37, 0.556)]],
+    reverse: [[[0.302, 0.658], [0.355, 0.658], [0.355, 0.556], [0.302, 0.556]]],
   },
 };

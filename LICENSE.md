@@ -715,7 +715,7 @@ by bovee.senne (https://sketchfab.com/bovee.senne), licensed under CC BY 4.0
 lettering, wipers, number plates, exhaust, stripes and textures left out, reduced to a
 low-poly surface and a few lines, scaled to the published size and wheelbase of the car,
 wheel arches made round and higher, roof slightly domed, underside closed, bumpers,
-mirrors and headlamps redrawn (tools/carLines). The author does not endorse this game.
+mirrors, flashers and headlamps redrawn (tools/carLines). The author does not endorse this game.
 
 The other line models are drawn for this game.
 

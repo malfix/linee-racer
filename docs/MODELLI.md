@@ -271,7 +271,7 @@ larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli
 
 `saab-99.ts`: è la due porte del 1972, con i paraurti cromati e le frecce piccole sotto i fari. `shape` porta gli archi, poligoni più bassi delle
 gomme vere, a una curva tonda, ne dimezza il labbro e bomba il tetto di 2 cm; la linea degli archi è `free` sulla stessa curva, perché posata
-sul bordo seghettava. `round` qui non serve: aggiungeva 170 triangoli. Paraurti e specchietti sono rifatti con `extra`, e i fari sono larghi come nelle fotografie.
+sul bordo seghettava. `round` qui non serve: aggiungeva 170 triangoli. Paraurti, specchietti e frecce sono rifatti con `extra`, `plugs` chiude l'incavo della targa, e i fari sono larghi come nelle fotografie.
 
 ## A mano (`tools/carLines/build.ts`)
 
