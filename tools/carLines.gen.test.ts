@@ -68,6 +68,7 @@ import { mclarenMp44 } from './carLines/mclaren-mp4-4';
 import { MINI } from './carLines/mini-cooper-s';
 import { NEVERA } from './carLines/rimac-nevera';
 import { mitsubishiEvo6Tme } from './carLines/mitsubishi-evo6-tme';
+import { MUSTANG_65 } from './carLines/ford-mustang-1965';
 import { mustangBoss302 } from './carLines/mustang-boss-302';
 import { R32 } from './carLines/nissan-skyline-r32';
 import { R34 } from './carLines/nissan-skyline-r34';
@@ -146,6 +147,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: P550, folder: 'porsche-550-spyder' },
   { recipe: S2000, folder: 'honda-s2000' },
   { recipe: MR2, folder: 'toyota-mr2' },
+  { recipe: MUSTANG_65, folder: 'ford-mustang-1965' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
