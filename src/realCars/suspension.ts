@@ -26,8 +26,8 @@ import type { CarParams } from '../physics/car';
  *
  * The rule, for every car that does not drive its front wheels alone: a share 12 points over that of the weight. 13 with
  * a rigid rear axle (most had a bar at the front only), 10 before the war, 8 on racing saloons and the old
- * prototypes, 5 on single-seaters. Within a point or two it is the least with which a car steered with a key, up to its
- * top speed, at a steady throttle, at full throttle, lifting or braking in the bend, holds the road wherever it did
+ * prototypes, 5 on single-seaters. Within a point or two it is the least with which a car steered with a key, up to
+ * some 200 km/h, at a steady throttle, at full throttle, lifting or braking in the bend, holds the road wherever it did
  * before its wheels could lift (tests/keyBends.test.ts): makers set their cars up for that. Old ones on tyres narrow for
  * their weight or their power spin all the same, as they did: they would need more than anybody gave them.
  *
@@ -35,7 +35,8 @@ import type { CarParams } from '../physics/car';
  * km/h) the Golf GTI and the Mini Cooper S let their tail go. The Golf "cocks" an inside rear wheel and slides when lifted
  * (CAR), its tail answers a shut throttle with a jerk (auto motor und sport, 1976); the Cooper S goes over to
  * oversteer with "a snap change" (Wheels, February 1966, as quoted since). They keep the soft front that lifts that
- * wheel. The Uno Turbo has as much at the front as still lifts it: no road test that says so was found for it.
+ * wheel. (These quotes come from later pages and search summaries: the original tests were not read.) The Uno Turbo has
+ * as much at the front as still lifts it: no road test that says so was found for it.
  */
 export type SuspensionKind =
   | 'hatch' // front-wheel drive, soft at the front to pull out of a bend, held up by its stiff rear: known on three wheels

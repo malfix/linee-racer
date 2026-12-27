@@ -58,8 +58,9 @@ export class CarModel {
   private readonly tyres: [r: number, width: number][] = [];
   /** wheels of a second rear axle, drawn only (6x6): `like` = the physics' own rear wheel, `along` = how far on the way from it to the front one (0..1); left and right in turn */
   private extra: { pivot: THREE.Object3D; spin: THREE.Object3D; r: number; x: number; z: number; along: number; like: number }[] = [];
-  /** of the two wheels of such an axle: the road under them, how near the body it is, how far off it they are */
+  /** how much further off the road the physics has its own rear wheels, still coming down, than their hang alone says (m; left, right) */
   private readonly late = [0, 0];
+  /** of the two wheels of such an axle: the road under them, how near the body it is, how far off it they are */
   private readonly pair = { level: [0, 0], comp: [0, 0], gap: [0, 0] };
   /** what it drops on the road under it when its wheels are in the air (src/render/carShadow.ts) */
   private readonly shadow: ShadowShape;
