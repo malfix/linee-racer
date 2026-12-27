@@ -16,7 +16,7 @@ export default {
     gearbox: { gears: 6, type: 'manuale', ratios: [2.941, 2.056, 1.52, 1.179, 1.03, 0.914], topKmh: 338 },
     brakes: 'dischi', aids: { abs: true, tc: true },
     real: { zeroTo100: 3.8, vmax: 330 },
-    notes: 'Prima serie, la 6.2 del 2001-2006. 1.650 kg dichiarati: in simulazione 1.841 kg in ordine di marcia, da una sola fonte. 0-100: altre fonti danno da 3,6 a 3,9 s. Seconda marcia: 2,056 in una fonte e 2,256 in un’altra, le cui velocità per marcia però danno 2,056. Ripartizione dei pesi e Cx da una sola fonte; il Cx sale a 0,36 con prese d’aria e alettone aperti, che nel gioco restano chiusi. Stime: area frontale, regime massimo, altezza del baricentro, sbalzo anteriore, velocità a fondo scala in sesta.',
+    notes: 'Prima serie, la 6.2 del 2001-2006. 1.650 kg dichiarati: in simulazione 1.841 kg in ordine di marcia, da una sola fonte. 0-100: altre fonti danno da 3,6 a 3,9 s. Seconda marcia: 2,056 in una fonte e 2,256 in un’altra, le cui velocità per marcia però danno 2,056. Ripartizione dei pesi, ripartizione della coppia (30:70) e Cx da una sola fonte; il Cx sale a 0,36 con prese d’aria e alettone aperti, che nel gioco restano chiusi. Stime: area frontale, regime massimo, altezza del baricentro, sbalzo anteriore, velocità a fondo scala in sesta.',
   },
   color: 0xff8a1e, // orange
   shape: {
@@ -26,6 +26,6 @@ export default {
   en: {
     trait: 'Heir to the Diablo',
     description: 'The first Lamborghini developed under Audi: a 6.2-litre V12 behind the seats, a six-speed manual, four-wheel drive through a viscous coupling. Two metres wide and heavy: steady in fast corners, needs early braking for hairpins.',
-    notes: 'First series, the 6.2 of 2001-2006. 1,650 kg declared: 1,841 kg ready to drive in the simulation, from a single source. 0-100: other sources give 3.6 to 3.9 s. Second gear: 2.056 in one source and 2.256 in another, whose own speeds in each gear however give 2.056. Weight distribution and drag coefficient from a single source each; the latter rises to 0.36 with air intakes and rear wing open, which stay shut in the game. Estimates: frontal area, rev limit, height of the centre of gravity, front overhang, speed at the rev limit in sixth.',
+    notes: 'First series, the 6.2 of 2001-2006. 1,650 kg declared: 1,841 kg ready to drive in the simulation, from a single source. 0-100: other sources give 3.6 to 3.9 s. Second gear: 2.056 in one source and 2.256 in another, whose own speeds in each gear however give 2.056. Weight distribution, torque split (30:70) and drag coefficient from a single source each; the last rises to 0.36 with air intakes and rear wing open, which stay shut in the game. Estimates: frontal area, rev limit, height of the centre of gravity, front overhang, speed at the rev limit in sixth.',
   },
 } satisfies CarSource;

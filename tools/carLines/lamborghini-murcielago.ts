@@ -36,7 +36,7 @@ export const MURCIELAGO: Recipe = {
   bodyTriangles: 350,
   tidy: 0.002,
   // the sill has a gap between the door and the intake
-  patch: [{ as: 'sill', corners: [[1.03, 0.115, -0.9], [0.975, 0.115, -0.2], [0.975, 0.23, -0.2], [1.03, 0.23, -0.9]] }],
+  patch: [{ as: 'sill', corners: [[1.03, 0.115, -0.9], [0.966, 0.115, 0.3], [0.966, 0.23, 0.3], [1.03, 0.23, -0.9]] }],
   fill: { side: 0.06, front: 0.09, rear: 0.12, top: 0.08 },
   plugs: [
     { view: 'front', lo: [0, 0.1], hi: [0.8, 0.44], width: 0.34 },
@@ -52,19 +52,19 @@ export const MURCIELAGO: Recipe = {
     // arches, sill
     { kind: 'trace', view: 'side', snap: 0.006, through: [[1.6925, 0.135], [1.6885, 0.309], [1.6725, 0.409], [1.6125, 0.549], [1.5325, 0.639], [1.4325, 0.689], [1.3325, 0.703], [1.2325, 0.689], [1.1325, 0.629], [1.0425, 0.529], [0.9825, 0.399], [0.9725, 0.289], [0.9725, 0.13]], rank: 1, rim: true, round: true, tol: 0.004 },
     { kind: 'trace', view: 'side', snap: 0.006, through: [[-0.9615, 0.13], [-0.9655, 0.389], [-0.9875, 0.489], [-1.0675, 0.603], [-1.1875, 0.683], [-1.3275, 0.705], [-1.4675, 0.685], [-1.5875, 0.619], [-1.6675, 0.509], [-1.7015, 0.389], [-1.7315, 0.193]], rank: 1, rim: true, round: true, tol: 0.004 },
-    { kind: 'laid', view: 'side', through: [[0.9, 0.303], [0.532, 0.353], [0.132, 0.375], [-0.3555, 0.401]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[0.9, 0.303], [0.532, 0.353], [0.132, 0.375], [-0.3, 0.397]], rank: 1 },
     // the shoulder and the line that comes down to it from the roof
     { kind: 'laid', view: 'side', through: [[-1.95, 0.845], [-1.9, 0.863], [-1.7, 0.873], [-1.4675, 0.883], [-1.2, 0.879], [-0.9875, 0.879], [-0.7175, 0.867]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0.444, -0.53], [0.538, -0.61], [0.7, -0.79], [0.876, -0.9875]], rank: 1, filled: true },
-    { kind: 'laid', view: 'side', through: [[-0.9875, 0.879], [-0.9775, 0.799], [-0.9515, 0.713], [-0.8675, 0.619], [-0.7975, 0.529], [-0.7635, 0.425]], rank: 2 },
+    { kind: 'laid', view: 'side', through: [[-0.9875, 0.879], [-0.9775, 0.799], [-0.9515, 0.713], [-0.8675, 0.619], [-0.7975, 0.529], [-0.76, 0.435], [-0.75, 0.4]], rank: 2 },
     // doors
     { kind: 'laid', view: 'side', through: [[-0.2095, 0.837], [-0.2335, 0.695], [-0.2235, 0.589], [-0.1875, 0.395]], rank: 2 },
     { kind: 'laid', view: 'side', through: [[1.1685, 0.809], [1.1685, 0.743], [1.0525, 0.659], [0.9525, 0.539], [0.9125, 0.429], [0.9025, 0.309]], rank: 2 },
     // the intake in front of the rear wheel
     // (the slope of the model there is broken up in small pieces: a lid closes it, and its edges are read from photographs)
-    { kind: 'laid', view: 'side', through: shut<P2>([[-0.3, 0.375], [-0.64, 0.415], [-0.71, 0.36], [-0.77, 0.2], [-0.46, 0.245]]), rank: 1, filled: true },
+    { kind: 'laid', view: 'side', through: shut<P2>([[-0.3, 0.397], [-0.64, 0.415], [-0.71, 0.36], [-0.77, 0.2], [-0.46, 0.245]]), rank: 1, filled: true },
     { kind: 'laid', view: 'side', through: [[-0.64, 0.415], [-0.7, 0.425], [-0.75, 0.4], [-0.84, 0.26], [-0.89, 0.125]], rank: 1, filled: true },
-    { kind: 'free', through: [[0.972, 0.13, 0.9725], [0.972, 0.13, 0.6], [0.966, 0.13, 0.2], [0.972, 0.13, -0.2], [0.981, 0.13, -0.3], [0.998, 0.13, -0.4], [1.024, 0.13, -0.8], [1.031, 0.13, -0.9615]], rank: 1 },
+    { kind: 'free', through: [[0.972, 0.13, 0.9725], [0.972, 0.13, 0.6], [0.966, 0.13, 0.2], [0.973, 0.13, -0.15], [1.042, 0.13, -0.42], [1.024, 0.13, -0.9615]], rank: 1 },
     // nose: bonnet, mouth, chin
     { kind: 'laid', view: 'top', through: [[0.384, 1.435], [0.49, 1.8285]], rank: 1 },
     { kind: 'laid', view: 'front', through: [[0, 0.517], [0.3, 0.517], [0.574, 0.515]], rank: 1 },
