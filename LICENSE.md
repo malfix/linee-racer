@@ -490,6 +490,18 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Alfa Romeo Competizione 8c" by lazercar.** The line model of the
+Alfa Romeo 8C Competizione (`src/data/carLines/alfa-romeo-8c.json`) is derived
+from the 3D model "Alfa Romeo Competizione 8c"
+(https://sketchfab.com/3d-models/alfa-romeo-competizione-8c-f866f83f56c94bb282481053420ee6d4)
+by lazercar (https://sketchfab.com/lazercar), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
+textures, badges, lettering and number plate left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, wheel arches
+made round, rear wings widened, roof edge, boot lid, shield and exhaust panel
+corrected, tail lamps and exhausts redrawn (tools/carLines). The author does not
+endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

@@ -7,6 +7,7 @@ import { wheelSizes } from '../src/realCars/spec';
 import { decodeLineModel, segmentsOf } from '../src/render/lineModel';
 import { encode, type CarDrawing } from './carLines/encode';
 import { GIULIA_GTA } from './carLines/alfa-giulia-gta';
+import { ALFA_8C } from './carLines/alfa-romeo-8c';
 import { alpineA110 } from './carLines/alpine-a110';
 import { DB5 } from './carLines/aston-martin-db5';
 import { QUATTRO } from './carLines/audi-quattro';
@@ -120,6 +121,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: R32, folder: 'nissan-skyline-r32-gt-r' },
   { recipe: QUATTRO, folder: 'audi-quattro-ur' },
   { recipe: CITROEN_2CV, folder: 'citroen-2cv' },
+  { recipe: ALFA_8C, folder: 'alfa-romeo-8c' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
