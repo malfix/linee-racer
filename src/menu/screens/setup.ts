@@ -9,6 +9,7 @@ import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
 import { QUALITY_CHOICES, QUALITY_LABEL } from '../../render/quality';
 import type { NavItem } from '../nav';
+import { canFullScreen, loadFullScreen, saveFullScreen, screenFacts } from '../../fullScreen';
 import { loadSense, nextSense, saveSense } from '../../steerSense';
 import { sanitizeSetup } from '../safe';
 import { cueVolume, menuCues, menuMusic } from '../menuAudio';
@@ -80,6 +81,10 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
     { label: 'RILIEVO', group: 'grafica', value: () => ELEVATION_LABEL[s.elevation],
       step: (d) => (s.elevation = cycle(ELEVATION_STYLES, s.elevation, d)),
       help: () => ELEVATION_HELP[s.elevation] },
+    // during a race, on a phone or a tablet whose browser can (kept apart from the setup: the pause menu changes it too)
+    ...(canFullScreen(screenFacts()) ? [{ label: 'SCHERMO INTERO', group: 'grafica' as const, value: () => (loadFullScreen() ? 'SÌ' : 'NO'),
+      step: () => saveFullScreen(!loadFullScreen()),
+      help: 'In gara, dal primo tocco: spariscono le barre del browser e del telefono. Se esci dallo schermo intero, torna alla gara dopo.' }] : []),
     { label: 'MUSICA', group: 'audio', value: () => (s.music === 0 ? 'OFF' : '▮'.repeat(s.music) + '▯'.repeat(10 - s.music)),
       step: (d) => { s.music = Math.max(0, Math.min(10, s.music + d)); menuMusic?.setVolume(s.music); },
       help: 'Musica anni 80 e 90 composta dal gioco in tempo reale: in gara outrun, eurobeat, italo disco, chiptune e big beat (un brano per pista, J o il menu di pausa per cambiarlo); nel menu synthwave, chillwave e ambient.' },

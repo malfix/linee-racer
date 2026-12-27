@@ -201,6 +201,15 @@ c'è lo sterzo per il controsterzo. **SENSIBILITÀ STERZO** (bassa, media, alta)
 nel menu di pausa, con trascina / inclina e il lato dei pedali, e in *Guida e
 aiuti*.
 
+Su telefono e tablet la gara va a **schermo intero** al primo tocco, e tiene il
+dispositivo in orizzontale dove il browser lo permette (`src/fullScreen.ts`). Il
+browser lo concede solo a un tocco sulla pagina, e caricare una pagina lo chiude:
+ogni gara lo chiede di nuovo. Se esci apposta, non torna fino alla gara dopo.
+**SCHERMO INTERO** (sì, no) è nel menu di pausa e in *Grafica*. Su iPhone nessun
+browser lo concede a una pagina: lì il titolo dice, una volta, come aggiungere il
+gioco alla schermata Home, da cui si apre senza il browser. Durante la gara lo
+schermo resta acceso.
+
 Il volante il browser lo vede come joypad: lo sterzo di solito funziona (asse 0),
 i pedali variano per marca. Niente force feedback nel browser.
 
@@ -435,6 +444,7 @@ src/
   hud.ts gauges.ts    HUD di gara, contagiri e minimappa
   input.ts gamepad.ts touch.ts rumble.ts   tastiera, joypad, comandi a schermo, vibrazione
   touchSteer.ts steerSense.ts   dal pollice (o dall'inclinazione) allo sterzo, secondo la velocità dell'auto; la sensibilità
+  fullScreen.ts       schermo intero in gara sul telefono: quando chiederlo, quando lasciar stare il giocatore
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   motore, gomme e vento sintetizzati
   rivalSound.ts rivalAudio.ts cues.ts   motori degli avversari (distanza, lato, Doppler), segnali degli eventi
   music.ts            musica composta mentre suona

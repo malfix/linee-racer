@@ -29,6 +29,10 @@ export const KEYS = {
   touchPedals: 'linee-racer-pedali',
   /** 'bassa' | 'media' | 'alta': sensitivity of the steering on a touch screen, by drag and by tilt */
   touchSense: 'linee-racer:sterzo-touch',
+  /** '1' | '0': full screen during a race, on a touch screen in the browser (never chosen = yes) */
+  fullScreen: 'linee-racer:schermo-intero',
+  /** '1': the player has put away the tip about the Home Screen (src/menu/homeScreen.ts) */
+  homeTip: 'linee-racer:consiglio-home',
 
   // ---------- tracks drawn by the player ----------
   /** [CustomTrack] as JSON */

@@ -9,7 +9,9 @@ import { Input } from './input';
 import { Hud } from './hud';
 import { Gauges } from './gauges';
 import { Autopilot } from './ai/autopilot';
+import { raceScreen } from './fullScreen';
 import { TouchControls } from './touch';
+import { keepAwake } from './race/awake';
 import { FlashQueue } from './race/flashQueue';
 import { createAids } from './race/aids';
 import { championshipRace, type ChampionshipRace } from './race/championship';
@@ -200,8 +202,8 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const overlay = createOverlay({ onAction: (kind) => audio.cue(kind) });
   const control = createSessionControl({ world, state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS });
   const startReplay = (what: 'lap' | 'recent') => replay.start(what);
-  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, startReplay });
-  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, startReplay });
+  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay });
+  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay });
   const replay = createReplay({ world, stage, state, laps, ghosts, overlay, audio, input, hud, chase, say, pause, showResults: results.show });
   yield 'session';
 
@@ -223,6 +225,7 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
 
   return function begin(paused: boolean): void {
     installAutoPause({ state, audio, canvas: stage.renderer.domElement, demo, replayActive: () => replay.active, replayPlaying: () => replay.playing, pause });
+    keepAwake(() => !state.stopped && (replay.active ? replay.playing : !state.paused));
     setTimeout(() => { if (!audio.started) say('audio: premi un tasto, clicca o tocca lo schermo'); }, 600);
     // the camera comes down from above the circuit while the countdown runs
     state.intro = entrance?.open(state.field ? DESCENT_RACE : DESCENT_FREE) ?? null;

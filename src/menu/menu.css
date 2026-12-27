@@ -7,6 +7,8 @@
   letter-spacing: 0.12em; text-transform: uppercase;
   text-shadow: 0 0 6px rgba(255, 255, 255, 0.45);
   overflow-y: auto;
+  /* clear of the notch, on whichever side the phone is turned */
+  box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .overlay {
   display: none; z-index: 10;
@@ -26,7 +28,7 @@
 /* way back for touch and mouse, on every screen that has one (added by the menu's setNav);
    fixed, so it stays in reach when a tall card scrolls the page */
 .back-btn {
-  position: fixed; top: 6px; left: 8px; z-index: 2; background: #000;
+  position: fixed; top: max(6px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); z-index: 2; background: #000;
   min-width: 44px; min-height: 44px; box-sizing: border-box; padding: 0 12px;
   display: flex; align-items: center; gap: 8px;
   font-size: 11px; letter-spacing: 0.18em; opacity: 0.6; cursor: pointer; user-select: none;
@@ -132,7 +134,7 @@ table.calendar td:first-child { white-space: nowrap; }
 .podium .me .who { text-decoration: underline; text-underline-offset: 4px; }
 
 /* --- track editor --- */
-.editor { position: fixed; inset: 0; display: flex; }
+.editor { position: fixed; inset: 0; display: flex; box-sizing: border-box; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 .editor canvas { flex: 1; min-width: 0; height: 100%; cursor: crosshair; display: block; }
 .ed-panel {
   width: 340px; border-left: 1px solid rgba(255, 255, 255, 0.4); padding: 22px 20px;
@@ -263,6 +265,13 @@ table.scores td:first-child { font-size: 11px; }
 .mode-data tr.legacy.era td { text-align: left; padding-top: 6px; opacity: 0.8; }
 .physics-news { text-align: center; margin: -8px 0; }
 
+/* how to have the whole screen where the browser gives none (src/menu/homeScreen.ts) */
+.home-tip { max-width: 460px; font-size: 12px; letter-spacing: 0.04em; text-transform: none; text-align: center; opacity: 0.9; }
+.home-tip button {
+  font: inherit; color: inherit; letter-spacing: 0.12em; background: none; border: 0; text-decoration: underline;
+  text-underline-offset: 4px; padding: 14px 10px; margin: -14px 0; cursor: pointer;
+}
+
 /* garage: position in pace order, locked cars */
 .car-card .pos { opacity: 0.55; margin-right: 12px; font-size: 0.8em; }
 .car-card .lock { font-size: 12px; letter-spacing: 0.12em; border: 1px solid rgba(255, 255, 255, 0.6); padding: 4px 8px; align-self: flex-start; }
@@ -318,8 +327,9 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .screen:has(> .main-menu) > .main-menu { grid-column: 2; grid-row: 1 / -1; gap: 2px; }
   .screen:has(> .main-menu) > .lang-switch { grid-column: 1; }
   /* one more row beside the menu, as narrow as the drawing above it */
-  .screen:has(> .physics-news) { grid-template-rows: repeat(4, auto); }
+  .screen:has(> .physics-news), .screen:has(> .home-tip) { grid-template-rows: repeat(4, auto); }
   .physics-news { grid-column: 1; max-width: 280px; margin: 0; font-size: 10px; }
+  .home-tip { grid-column: 1; max-width: 330px; font-size: 11px; }
   .main-menu .item.primary { padding: 9px 18px; }
   .screen > .heading { order: -2; }
   .screen > .garage-progress { order: -1; }

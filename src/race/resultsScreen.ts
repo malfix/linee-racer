@@ -3,6 +3,7 @@ import { roundPoints } from '../championship/series';
 import { tableOf } from '../championship/save';
 import { PLAYER } from '../championship/standings';
 import { driverById } from '../drivers';
+import type { ScreenChoice } from '../fullScreen';
 import { startRound } from '../menu/launch';
 import { trackByKey } from '../tracks';
 import { SKILL_MAX } from '../opponents';
@@ -25,6 +26,8 @@ export function createResultsScreen(deps: {
   control: SessionControl;
   audio: CarAudio;
   flashQ: FlashQueue;
+  /** full screen, where the browser can give it */
+  screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
 }) {
   const { state, laps, overlay, control, audio, flashQ, startReplay } = deps;
@@ -109,6 +112,7 @@ export function createResultsScreen(deps: {
     };
     const next = round?.save.rounds[round.round + 1];
     const again = () => {
+      deps.screen?.newRace(); // left during the last race: this one asks again
       control.restart();
       state.paused = false;
       audio.suspend(false);

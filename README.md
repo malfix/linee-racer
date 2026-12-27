@@ -202,6 +202,15 @@ slide, there is lock for the countersteer. **STEERING SENSITIVITY** (low, medium
 high) is in the pause menu, with drag / tilt and the side of the pedals, and in
 *Driving and aids*.
 
+On a phone or tablet the race takes the **full screen** at the first tap, and
+holds the device on its side where the browser allows it (`src/fullScreen.ts`).
+A browser gives it only to a tap on the page, and a page load ends it: every
+race asks again. Left on purpose, it does not come back until the next race.
+**FULL SCREEN** (yes, no) is in the pause menu and in *Graphics*. No browser on
+an iPhone gives it to a page: there the title says, once, how to add the game to
+the Home Screen, where it opens without the browser. The screen stays on while
+you race.
+
 A steering wheel shows up as a gamepad: steering usually works (axis 0), pedals
 vary by brand. No force feedback in the browser.
 
@@ -425,6 +434,7 @@ src/
   hud.ts gauges.ts    race HUD, rev counter and minimap
   input.ts gamepad.ts touch.ts rumble.ts   keyboard, gamepad, on-screen controls, vibration
   touchSteer.ts steerSense.ts   from the thumb (or the tilt) to the steering, by the speed of the car; its sensitivity
+  fullScreen.ts       full screen during a race on a phone: when to ask, when to leave the player alone
   audio.ts engineSound.ts engineDsp.ts engineWorklet.ts   synthesised engine, tyres, wind
   rivalSound.ts rivalAudio.ts cues.ts   the rivals' engines (distance, side, Doppler), event cues
   music.ts            music composed as it plays

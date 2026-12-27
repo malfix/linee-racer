@@ -26,6 +26,7 @@
  * layout is a separate matter: the size of the screen decides it (index.html).
  */
 import { pedalSide, SteerGrab, TouchModeSwitch, type DriveSource, type PedalSide } from './hudLogic';
+import { onWindowLeft, screenChanges, screenChanging } from './fullScreen';
 import { KEYS } from './storage/keys';
 import { browserStore, loadItem, putItem } from './storage/store';
 import { loadSense, nextSense, saveSense, type SteerSense } from './steerSense';
@@ -108,7 +109,13 @@ export class TouchControls {
     const coarse = matchMedia?.('(pointer: coarse)').matches;
     this.forced = new URLSearchParams(location.search).has('touch');
     if (coarse || this.forced) this.show();
-    addEventListener('touchstart', () => this.show(), { passive: true });
+    addEventListener('touchstart', (e) => {
+      this.show();
+      // while driving a finger does nothing else: no swipe back from the edge, no magnifier, no double-tap zoom
+      if (e.cancelable && !(e.target as Element | null)?.closest?.('.overlay, #fatal, button')) e.preventDefault();
+    }, { passive: false });
+    // the pinch of Safari, which touch-action does not always stop
+    addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 
     this.root.querySelectorAll<HTMLElement>('[data-pedal]').forEach((el) => this.bindPedal(el));
     this.bindSteer(this.root.querySelector('[data-zone="steer"]')!);
@@ -125,7 +132,7 @@ export class TouchControls {
     // The page left behind with a finger down (another app, the lock screen, a system
     // gesture): the browser does not always say that the touch ended, and the pedal
     // would still be pressed when the player comes back.
-    addEventListener('blur', () => this.release());
+    onWindowLeft(() => this.release());
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.release(); });
     this.steering.sense = loadSense();
     const saved = browserStore();
@@ -223,15 +230,20 @@ export class TouchControls {
   private bindPedal(el: HTMLElement): void {
     const key = el.dataset.pedal as 'throttle' | 'brake' | 'handbrake';
     const ids = new Set<number>();
+    /** the pedal changed size under a finger (full screen began): what that place gives stays what it gave */
+    let resized = false, bias = 0;
+    addEventListener('resize', () => { resized = ids.size > 0; });
     const set = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       // bottom of the pedal = 35%, top = 100%: a resting thumb already pushes
-      const v = key === 'handbrake' ? 1 : Math.max(0.35, Math.min(1, 0.35 + (0.65 * (r.bottom - e.clientY)) / r.height));
-      this.state[key] = v;
+      const at = 0.35 + (0.65 * (r.bottom - e.clientY)) / r.height;
+      if (resized) { bias = this.state[key] - at; resized = false; }
+      this.state[key] = key === 'handbrake' ? 1 : Math.max(0.35, Math.min(1, at + bias));
     };
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.touched();
+      if (ids.size === 0) { resized = false; bias = 0; }
       ids.add(e.pointerId);
       try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       el.classList.add('on');
@@ -248,6 +260,28 @@ export class TouchControls {
   }
 
   private bindSteer(el: HTMLElement): void {
+    /** where the thumb landed, on the page as it is now */
+    let x0 = 0, y0 = 0;
+    /** from the screen to the page: it changes when the bars of the browser go away beside a finger that rests */
+    let offX = 0, offY = 0;
+    let changes = 0;
+    const place = (): void => {
+      const r = el.getBoundingClientRect();
+      for (const mark of [this.knob, this.zero]) {
+        mark.style.left = `${x0 - r.left}px`;
+        mark.style.top = `${y0 - r.top}px`;
+      }
+    };
+    /** full screen came or went with the thumb down: the page moved, not the thumb, and the steering must not */
+    const follow = (e: PointerEvent): void => {
+      changes = screenChanges();
+      const dx = e.clientX - e.screenX - offX, dy = e.clientY - e.screenY - offY;
+      if (!dx && !dy) return;
+      offX += dx; offY += dy; x0 += dx; y0 += dy;
+      this.grab.slip(dx);
+      place();
+    };
+    addEventListener('resize', () => { if (this.grab.active) place(); });
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.touched();
@@ -255,16 +289,16 @@ export class TouchControls {
       // a palm or a second finger must not take the steering from the thumb
       if (!this.grab.down(e.pointerId, e.clientX)) return;
       try { el.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-      const r = el.getBoundingClientRect();
-      for (const mark of [this.knob, this.zero]) {
-        mark.style.left = `${e.clientX - r.left}px`;
-        mark.style.top = `${e.clientY - r.top}px`;
-      }
+      x0 = e.clientX; y0 = e.clientY;
+      offX = e.clientX - e.screenX; offY = e.clientY - e.screenY;
+      changes = screenChanges();
+      place();
       this.steering.down();
       this.drawRing();
       el.classList.add('on');
     });
     el.addEventListener('pointermove', (e) => {
+      if (this.grab.owns(e.pointerId) && (screenChanging() || changes !== screenChanges())) follow(e);
       const drag = this.grab.move(e.pointerId, e.clientX);
       if (drag !== null) this.steering.move(drag);
     });
