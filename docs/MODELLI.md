@@ -294,6 +294,11 @@ quanto: qui 3 cm (due fotografie di fianco ne danno 1-2, con un errore di circa 
 di punti, scarto di 1-3 cm). I pannelli del tetto sono montati, come nelle foto, e l'ala posteriore è alzata,
 come in velocità: sotto si vedono i fanali.
 
+`bugatti-type-35.ts` è a mano sulle sezioni di un modello altrui (e il suo `credit`), come la F1-75: ruote, assale e
+molle stanno all'aria e le quattro viste di `fromModel.ts` li chiuderebbero in un blocco. È la prima Type 35, senza
+compressore: nel cofano manca il foro della valvola. Pilota, parabrezza e leva sono solo a destra, il lato di guida; la ruota di
+scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l'auto da Gran Premio non ne aveva.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).

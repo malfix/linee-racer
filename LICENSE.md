@@ -399,6 +399,17 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "HW [XYZ]School (Detailing)" by Wearman.** The line model of the
+Bugatti Type 35 (`src/data/carLines/bugatti-type-35.json`) is derived from the
+3D model "HW [XYZ]School (Detailing)"
+(https://sketchfab.com/3d-models/hw-xyzschool-detailing-911f869b1a7b4e91a75c96bd0eeb89ec)
+by Wearman (https://sketchfab.com/wearman88), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand
+on its cross-sections as a low-poly surface and a few lines, engine, interior,
+wheels, spare wheel, exhaust and brake cables left out, a driver added, and
+scaled to the published wheelbase of the car (tools/carLines). The author does
+not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
