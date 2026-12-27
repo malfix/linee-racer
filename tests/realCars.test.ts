@@ -19,6 +19,7 @@ const NO_0_100: Record<string, string> = {
   'bugatti-type-35': 'a car of the 1920s: nobody measured it',
   'citroen-ds': 'for this version only times to 60 mph were found, and its notes say so',
   'pontiac-gto': 'for the Tri-Power engine only times to 60 mph were found, and its notes say so',
+  'trabant-601': 'the one figure found (21 s) cannot stand next to the 22.5 s published from 0 to 80 km/h, and its notes say so',
   'audi-r18': 'no published figure was found for the racing car',
   'lotus-49': 'no published figure was found for the racing car',
   'ferrari-f1-75': 'no published figure was found for the racing car',

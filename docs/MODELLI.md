@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`, `triumph-spitfire`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`, `honda-s2000`, `toyota-mr2`, `ford-mustang-1965`, `buick-gnx`, `audi-r8`, `lada-2101-or-niva`, `pontiac-gto`, `triumph-spitfire`, `trabant-601`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -273,6 +273,11 @@ larghezza e altezza: portato alle misure pubblicate torna con le fotografie. Gli
 cofano senza giunte sui parafanghi, rostri neri sotto il paraurti. È aperta come la Cobra: del parabrezza c'è solo la cornice, e il
 pilota è da un lato solo. Un `patch` fa da piano del cruscotto: senza, il bordo posteriore del cofano si vedeva frastagliato
 dall'abitacolo. Gli archi sono `exact` senza `round`, che piegava la superficie lungo tutto il fianco.
+
+`trabant-601.ts`: è la 601 S de luxe degli anni Ottanta, con i paraurti squadrati. Il modello ha già le proporzioni vere (scarto sotto
+il 2%), ma carrozzeria, vetri e interni sono un pezzo solo: `loose` serve a togliere ruote, specchietto e scarico, e i vetri sono linee
+`laid`. Il lunotto è un pezzo a parte: senza, da dietro si vede dentro l'auto. Paraurti e fari sono rifatti con `extra`, i
+fanali con `patch`; lo sfiato sul montante posteriore viene dalle fotografie.
 
 ## A mano (`tools/carLines/build.ts`)
 

@@ -176,6 +176,8 @@ su quella pista.
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
   di propri. La velocità massima non è pubblicata: la fisica parte da una stima di 280 km/h, la scheda mostra un
   trattino (`vmaxEstimated` nella scheda tecnica); in simulazione 275.
+- **Trabant 601**: 111 km/h contro 105 (la fabbrica scriveva 100; altre fonti danno 107 e 108). L'unico 0-100 trovato, 21 s, non sta insieme ai
+  22,5 s pubblicati da 0 a 80 km/h, e la scheda mette un trattino: la simulazione dà 32,6 s. La ruota libera in quarta non è simulata.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar,
   e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO, Dodge Charger R/T,

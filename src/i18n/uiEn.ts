@@ -754,6 +754,7 @@ export const WORDS_EN: [RegExp, string][] = [
   [/\b(\d+) CILINDRI IN LINEA\b/g, 'STRAIGHT-$1'],
   [/\b(\d+) CILINDRI BOXER\b/g, 'FLAT-$1'],
   [/\b(\d+) CILINDRI\b/g, '$1-CYL.'],
+  [/ A DUE TEMPI\b/g, ' TWO-STROKE'],
   [/\b(\d+) cilindri\b/g, '$1-cyl.'],
   // "NA", not "N/A": on a spec line that reads as "not available"
   [/\bASPIRATO\b/g, 'NA'],
