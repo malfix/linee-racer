@@ -186,6 +186,8 @@ su quella pista.
   torna: 9,0 s contro 9.
 - **Chevrolet Chevelle SS 396**: nessuno 0-100 è stato pubblicato, e la scheda mette un trattino: la simulazione dà 7,5 s; Car Life misurò 6,8 s da
   0 a 60 mph (97 km/h) su un El Camino automatico con lo stesso motore. I 350 CV sono lordi, circa 298 netti.
+- **Mazda MX-5 (NA)**: 0-100 in 10,0 s contro 8,8 e 191 km/h contro 195. La simulazione parte senza «rollout» e usa il Cx a capote abbassata
+  (0,44, da una sola fonte; 0,38 con la capote). Altre fonti danno 185 km/h.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar,
   e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO, Dodge Charger R/T,

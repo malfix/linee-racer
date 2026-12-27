@@ -439,6 +439,12 @@ coda. Le posizioni vengono da sei fotografie risolte insieme, con le gomme a dar
 1-3 cm, di più agli angoli dello splitter e all'ala. Dei tre fanali tondi di coda il più alto è in realtà la
 freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
 
+`mazda-mx-5-na.ts` (la prima MX-5, 1989-90) usa la griglia della Elise, senza alcun modello: quello trovato aveva parti di origine
+mista e non è stato aperto. Le posizioni vengono da sei fotografie risolte insieme (37 punti, le ruote a dare la scala), con uno scarto di circa
+1 cm, 2-3 agli angoli del parabrezza; il disegno è stato poi sovrapposto alle stesse fotografie. I fari a scomparsa sono chiusi: di notte la luce
+parte dalle luci fisse nel muso. Nei paraurti ogni livello curva allo stesso modo in pianta: con curve diverse, di lato il contorno si spezzava.
+Lo scarico, che l'auto ha solo a destra, non c'è.
+
 `porsche-911-gt3-rs.ts` (la 992 del 2022) usa la stessa griglia, con muso e coda come superfici a parte. Le posizioni
 vengono da quattro fotografie risolte insieme, due da davanti e due da dietro, con uno scarto di 3-6 cm. L'ala è
 tenuta da sopra da due colli di cigno e il suo bordo più alto supera il tetto, come dichiara Porsche senza dire di
