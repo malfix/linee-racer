@@ -25,6 +25,8 @@ export const FRONT_DROP = 0.34;
 export const CLEARANCE = 0.24;
 /** ...and at most this much above the roof (m) */
 export const OVER_ROOF = 0.12;
+/** ...nor this much above the published height, on the open cars whose drawing is taller than the car by the head of its driver (m) */
+const OVER_HEIGHT = 0.14;
 /** the eye is behind the cut by its height over the metal divided by this, the slope of the lower edge of the picture at its widest and a little more: the cut stays out of it... */
 const EDGE_SLOPE = Math.tan((41 * Math.PI) / 180);
 /** ...but never by more than this (m) */
@@ -33,10 +35,20 @@ const BACK_MAX = 0.45;
 export const FRONT_DROP_MAX = 0.42;
 /** ...or this far from the cut (m) */
 const STAND_BACK_MAX = 0.8;
+/**
+ * the wings may be up to that slope and yet stand outside the picture, beside the eye: it goes back further, within the
+ * same limit, until something that is in the picture is up to this slope (a low flat nose between tall wings)...
+ */
+const SEEN_DROP_MAX = 0.44;
+/** ...where the picture is this wide: half of it for each metre ahead of the eye, on a wide screen at rest */
+const SEEN_HALF = 1;
 /** half the width of the nose of a single-seater: what stands beside it, over the wheels, does not raise the eye (m) */
 const NOSE_HALF = 0.4;
 /** the cut is this far ahead of the base of the windscreen, whose lines and lower corners stay out (m) */
 const CUT_AHEAD = 0.02;
+
+/** the first line of glass across the middle is not the base of the windscreen when the metal has already climbed this much to it: the glass is drawn only higher up, or set in behind the front of the cab (m) */
+const CLIMB = 0.15;
 
 /** the profile of a car down its middle is read every so many metres */
 const STEP = 0.05;
@@ -109,17 +121,19 @@ function kink(z: readonly number[], y: readonly number[]): number | null {
  * The place of the bonnet camera on a car with this surface.
  * `glass`: the lines drawn on its windows; `open`: a single-seater, whose
  * windscreen, if any, is a deflector on the nose; `screen`: the base of the
- * windscreen, where the shape itself says it.
+ * windscreen, where the shape itself says it; `height`: the published height
+ * of the car (m).
  */
-export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]; open?: boolean; screen?: number } = {}): BonnetSeat {
+export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]; open?: boolean; screen?: number; height?: number } = {}): BonnetSeat {
   let front = -Infinity, roof = -Infinity;
   for (let i = 0; i < s.pos.length; i += 3) { roof = Math.max(roof, s.pos[i + 1]); front = Math.max(front, s.pos[i + 2]); }
   const z: number[] = [], y: number[] = [];
   // (a hair off the middle, where the two halves of a mirrored surface meet)
   for (let at = front - STEP; at > front - 3.2; at -= STEP) { z.push(at); y.push(topAt(s, 1e-4, at)); }
 
-  const screen = how.screen ?? screenBase(how.glass ?? []);
   const rim = cockpitRim(z, y), turn = kink(z, y);
+  let screen = how.screen ?? screenBase(how.glass ?? []);
+  if (!how.open && screen !== null && turn !== null && turn > screen && topAt(s, 1e-4, screen) - topAt(s, 1e-4, turn) > CLIMB) screen = turn;
   const base = (how.open ? rim ?? screen ?? turn : screen ?? turn ?? rim) ?? front - 1.4;
   const cut = base + CUT_AHEAD;
   const cowl = Math.max(topAt(s, 1e-4, cut), 0.3);
@@ -128,15 +142,29 @@ export function bonnetSeat(s: Surface, how: { glass?: readonly (readonly P3[])[]
   const ahead: [number, number][] = [];
   for (let i = 0; i < s.pos.length; i += 3) if (s.pos[i + 2] > cut && !(how.open && Math.abs(s.pos[i]) > NOSE_HALF)) ahead.push([s.pos[i + 1], s.pos[i + 2]]);
 
+  const tall = (how.height ?? Infinity) + OVER_HEIGHT;
+  // (the plain shape of a single-seater has no driver and no roll bar: how high it is does not say how tall the car is)
+  const most = how.open && how.height ? tall : Math.min(roof + OVER_ROOF, tall);
   let eye = cowl + CLEARANCE, back = 0;
   // the eye moves back as it goes up, and up as it moves back: a few rounds settle it
   for (let k = 0; k < 6; k++) {
     back = Math.min(BACK_MAX, (eye - cowl) / EDGE_SLOPE);
     const up = ahead.reduce((m, [h, at]) => Math.max(m, h + FRONT_DROP * (at - cut + back)), 0);
-    eye = Math.max(cowl + CLEARANCE, Math.min(roof + OVER_ROOF, up));
+    eye = Math.max(cowl + CLEARANCE, Math.min(most, up));
   }
   const need = ahead.reduce((m, [h, at]) => Math.min(m, (eye - h) / FRONT_DROP_MAX - (at - cut)), STAND_BACK_MAX);
-  return { cut, cowl, y: eye, z: cut - Math.max(back, need) };
+  back = Math.max(back, need);
+  /** the least slope down to what is ahead of the cut and in the picture, with the eye this far behind it */
+  const seen = (b: number): number => {
+    let least = Infinity;
+    for (let i = 0; i < s.pos.length; i += 3) {
+      const far = s.pos[i + 2] - cut + b;
+      if (s.pos[i + 2] > cut && Math.abs(s.pos[i]) < SEEN_HALF * far) least = Math.min(least, (eye - s.pos[i + 1]) / far);
+    }
+    return least;
+  };
+  while (back + 0.02 <= STAND_BACK_MAX && seen(back) > SEEN_DROP_MAX) back += 0.02;
+  return { cut, cowl, y: eye, z: cut - back };
 }
 
 /** the part of a surface ahead of the cut; `tint` is a colour per vertex, carried along. `rim`: the segments where it is cut, two points each */

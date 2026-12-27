@@ -85,6 +85,11 @@ describe.each(CASES)('the bonnet view of %s (its own drawing: %s)', (id, lines) 
     expect(camera.position.z).toBeCloseTo(seat.z, 5);
   });
 
+  it('the edge of what is drawn is the foot of the windscreen, not somewhere up the glass or on the roof', () => {
+    const roof = Math.max(...body.filter((p) => p.z > seat.cut).map((p) => p.y), entry.shape.height!);
+    expect(seat.cowl).toBeLessThan(0.85 * roof);
+  });
+
   it('nothing of the car is within reach of the near plane, beside the eye or above it', () => {
     for (const p of body) {
       if (p.z < seat.cut - 1e-4) expect(p.y).toBeLessThan(camera.position.y + 1e-6); // the black under the edge, only

@@ -439,6 +439,7 @@ export class LoftCarModel {
     this.lenses = model?.lamps.head ?? [];
     this.screen = {
       open: this.openWheel,
+      height: shape.height,
       ...(model ? { glass: model.lines.filter((l) => l.tone === 'glass').map((l) => l.points) } : shape.cabin ? { screen: Math.max(...shape.cabin.profile.map(([u]) => u)) } : {}),
     };
     /** many colours in one set of lines: the colour is in the vertices */

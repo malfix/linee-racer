@@ -1,6 +1,6 @@
 # Le auto
 
-Ci sono **<!--n:cars-->105<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->107<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
 10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->9<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
@@ -57,7 +57,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (72 auto; in altre 12 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (74 auto; in altre 12 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -327,7 +327,9 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 41 | 30 | 29 | 2:02.83 | 2:16.56 |
 | Honda S2000 | 1999 | 240 (240) | 1335 (1260) | 6.8 (6.2) | 251 (241) | 31 | 36 | 41 | 29 | 29 | 2:05.12 | 2:21.90 |
 | Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.67 | 2:27.78 |
+| Mazda MX-5 (NA) | 1990 | 115 (115) | 1030 (955) | 10.0 (8.8) | 191 (195) | 7 | 17 | 42 | 26 | 29 | 2:13.09 | 2:38.42 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
+| Nissan GT-R R35 | 2007 | 480 (480) | 1815 (1740) | 3.8 (3.6) | 309 (310) | 62 | 55 | 40 | 40 | 34 | 1:55.92 | 2:07.58 |
 | Nissan Skyline GT-R R32 | 1989 | 330 (280) | 1505 (1430) | 5.1 (5.4) | 264 (251) | 46 | 40 | 37 | 34 | 29 | 2:02.43 | 2:16.53 |
 | Nissan Skyline GT-R R34 | 1999 | 330 (280) | 1635 (1560) | 5.1 (4.9) | 269 (265) | 45 | 42 | 36 | 34 | 29 | 2:02.62 | 2:16.83 |
 | Porsche 911 GT3 RS (992) | 2022 | 525 (525) | 1525 (1450) | 3.5 (3.2) | 299 (296) | 68 | 52 | 44 | 52 | 47 | 1:48.99 | 1:59.46 |

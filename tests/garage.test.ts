@@ -219,9 +219,9 @@ describe('garage', () => {
       awardPoints(CAR_COST * 20);
       const had = unlockedIds();
       const fresh = { ...ORDER[0], id: 'new-car', name: 'New car' };
-      // where the next car stands: four of the free ones are faster than it, so it is the 27th of the garage and not the 31st
+      // where the next car stands: seven of the free ones are faster than it, so it is the 24th of the garage and not the 31st
       const next = garageProgress().next!, frontier = GARAGE.indexOf(next);
-      expect([next.id, frontier]).toEqual(['aston-martin-db5', 26]);
+      expect([next.id, frontier]).toEqual(['mazda-mx-5-na', 23]);
       for (const at of [0, 5, 25, frontier, frontier + 1, GARAGE.length]) {
         const g = [...GARAGE];
         g.splice(at, 0, fresh);

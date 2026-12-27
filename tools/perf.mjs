@@ -43,7 +43,7 @@ const SCENES = [
   // scenery unseen (tests/lineModels.test.ts checks that this is still the heaviest one)
   { key: 'monaco-heavy', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta` },
   // from the bonnet: another height over the road, and the front of the car in place of the whole of it
-  { key: 'monaco-bonnet', budget: 'monaco', url: 'pista=monaco&auto=ferrari-550-maranello&pilota=nauda&demo&qualita=alta&cam=2' },
+  { key: 'monaco-bonnet', budget: 'monaco', url: `pista=monaco&auto=${process.env.PERF_CAR ?? 'ferrari-550-maranello'}&pilota=nauda&demo&qualita=alta&cam=2` },
   { key: 'monza', url: 'pista=monza&auto=ferrari-f40&pilota=nauda&demo&qualita=alta' },
   { key: 'spa-race', url: 'pista=spa&auto=ferrari-f40&pilota=nauda&gara=3&qualita=alta' },
 ];
