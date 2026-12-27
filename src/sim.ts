@@ -27,6 +27,13 @@ const CRUSH = 0.45;
 const CRUSH_RATE = 400_000;
 const GIVE_BACK = 0.04;
 const TYRE_SCRUB = 0.7;
+/**
+ * A car that came down on top of a tyre wall, or was turned across one, has it
+ * under its body, where it holds nothing up and lets nothing go: it slides off
+ * the stack, to the side it hangs over most, its own width in about a second
+ * (m/s).
+ */
+const SLIDE_OFF = 2;
 
 /**
  * Car + track: ground and surface under each wheel (asphalt / kerb / grass), collisions
@@ -51,6 +58,9 @@ export class Sim {
   private hit = 0;
   /** what stands beside an open circuit, once the car has come near it */
   private solids: Solids | null = null;
+  /** a wall is under the body: the way the car is sliding off it (0, 0 when it is not) */
+  private slideX = 0;
+  private slideZ = 0;
   /** the last contact was with something that gives way (tyres, sand): no sparks, a duller knock */
   softHit = false;
   trackIndex = -1;
@@ -105,6 +115,7 @@ export class Sim {
    */
   seedGround(index: number): void {
     this.pinned = this.backing = 0;
+    this.slideX = this.slideZ = 0;
     this.groundHint[0] = index;
     this.wallHint[0] = index;
     this.level = this.track.samples[index].y;
@@ -382,7 +393,9 @@ export class Sim {
    * What stands beside an open circuit: segments with a radius (see
    * src/track/solids.ts). The six points of the body against each of them, as
    * against the barriers of a street circuit, and its round ends against the
-   * whole box: an end can meet the middle of a side.
+   * whole box: an end can meet the middle of a side. A wall that runs right
+   * through the box is between the points, or has some of them on each side:
+   * they would hold the car there for good, so the car slides off it instead.
    */
   private collideSolids(dt: number): void {
     const car = this.car, p = car.p;
@@ -393,6 +406,7 @@ export class Sim {
     const hw = p.trackWidth / 2 + BODY_SIDE;
     const reach = Math.hypot(Math.max(front, -rear), hw);
     const { items, x0, z0, x1, z1, r } = so;
+    let across = -1, longest = 0;
     for (let m = so.start[cell], end = so.start[cell + 1]; m < end; m++) {
       const s = items[m];
       const ax = x0[s], az = z0[s], dx = x1[s] - ax, dz = z1[s] - az, len2 = dx * dx + dz * dz, rad = r[s];
@@ -401,6 +415,11 @@ export class Sim {
       // a car in the air passes over what is low
       if (car.bodyY > so.top[s]) continue;
       const soft = so.soft[s] === 1;
+      const inside = len2 > 0 ? this.lengthInside(ax, az, dx, dz, front, rear, hw) : 0;
+      if (inside > 0) {
+        if (inside > longest) { longest = inside; across = s; }
+        continue;
+      }
       for (let k = 0; len2 > 0 && k < 6; k++) {
         const f = k < 2 ? front : k < 4 ? rear : 0;
         const l = k % 2 === 0 ? hw : -hw;
@@ -418,6 +437,72 @@ export class Sim {
       if (round & 1) this.collideRound(ax, az, rad, front, rear, hw, soft ? dt : 0);
       if (round & 2 && len2 > 0) this.collideRound(x1[s], z1[s], rad, front, rear, hw, soft ? dt : 0);
     }
+    if (across >= 0) this.slideOff(so, across, front, rear, hw, dt);
+    else this.slideX = this.slideZ = 0;
+  }
+
+  /** how much of the segment from (ax, az), (dx, dz) long, is inside the body seen from above (m) */
+  private lengthInside(ax: number, az: number, dx: number, dz: number, front: number, rear: number, hw: number): number {
+    const car = this.car, sh = Math.sin(car.heading), ch = Math.cos(car.heading);
+    const px = ax - car.x, pz = az - car.z;
+    let t0 = 0, t1 = 1;
+    for (let axis = 0; axis < 2; axis++) {
+      // the start and the run of the segment along the car, then across it
+      const p = axis ? px * ch - pz * sh : px * sh + pz * ch, d = axis ? dx * ch - dz * sh : dx * sh + dz * ch;
+      const lo = axis ? -hw : rear, hi = axis ? hw : front;
+      if (Math.abs(d) < 1e-9) {
+        if (p <= lo || p >= hi) return 0;
+        continue;
+      }
+      const a = (lo - p) / d, b = (hi - p) / d;
+      t0 = Math.max(t0, Math.min(a, b));
+      t1 = Math.min(t1, Math.max(a, b));
+    }
+    return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dz) : 0;
+  }
+
+  /**
+   * Segment s runs through the body: the car is moved off it the shortest way,
+   * a little at each step, and cannot move the other way. Off to either side
+   * of it, or past an end that is one; off the wall of a building only to its
+   * outside. A way once taken is kept.
+   */
+  private slideOff(so: Solids, s: number, front: number, rear: number, hw: number, dt: number): void {
+    const car = this.car, sh = Math.sin(car.heading), ch = Math.cos(car.heading);
+    const ax = so.x0[s], az = so.z0[s], bx = so.x1[s], bz = so.z1[s], rad = so.r[s], out = so.out[s];
+    const len = Math.hypot(bx - ax, bz - az), ux = (bz - az) / len, uz = -(bx - ax) / len;
+    let least = Infinity, ox = 0, oz = 0, f = 0, l = 0;
+    // to the two sides of the wall
+    for (let side = -1; side <= 1; side += 2) {
+      if (out !== 0 && out !== side) continue;
+      const x = ux * side, z = uz * side;
+      if (x * this.slideX + z * this.slideZ < 0) continue;
+      // the part of the body that is deepest on the wrong side (its middle where the body is square to the wall)
+      const of = x * sh + z * ch, ol = x * ch - z * sh;
+      const pf = Math.abs(of) < 0.05 ? 0 : of > 0 ? rear : front, pl = Math.abs(ol) < 0.05 ? 0 : ol > 0 ? -hw : hw;
+      const depth = rad - ((car.x - ax) * x + (car.z - az) * z + of * pf + ol * pl);
+      if (depth < least) { least = depth; ox = x; oz = z; f = pf; l = pl; }
+    }
+    // lengthways or sideways past its end, where nothing goes on
+    if (out === 0) {
+      const f0 = (ax - car.x) * sh + (az - car.z) * ch, l0 = (ax - car.x) * ch - (az - car.z) * sh;
+      const f1 = (bx - car.x) * sh + (bz - car.z) * ch, l1 = (bx - car.x) * ch - (bz - car.z) * sh;
+      for (let face = 0; face < 4; face++) {
+        const sign = face % 2 ? -1 : 1, long = face < 2;
+        const p0 = (long ? f0 : l0) * sign, p1 = (long ? f1 : l1) * sign;
+        if (!(so.round[s] & (p0 < p1 ? 1 : 2))) continue;
+        const depth = (long ? (sign > 0 ? front : -rear) : hw) - Math.min(p0, p1) + rad;
+        const x = long ? -sh * sign : -ch * sign, z = long ? -ch * sign : sh * sign;
+        if (depth >= least || x * this.slideX + z * this.slideZ < 0) continue;
+        least = depth; ox = x; oz = z;
+        f = long ? (sign > 0 ? front : rear) : Math.max(rear, Math.min(front, p0 < p1 ? f0 : f1));
+        l = long ? Math.max(-hw, Math.min(hw, p0 < p1 ? l0 : l1)) : hw * sign;
+      }
+    }
+    this.slideX = ox; this.slideZ = oz;
+    if (least === Infinity) return; // (it turned right round on the wall: from the next step a new way)
+    this.touch(f, l, car.x + sh * f + ch * l, car.z + ch * f - sh * l, -ox, -oz, Math.min(least, SLIDE_OFF * dt));
+    this.softHit = so.soft[s] === 1;
   }
 
   /**

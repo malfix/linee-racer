@@ -1,7 +1,7 @@
 import type { Track, TrackSample } from './track';
 import { type BankingGeometry, buildBankingGeometry } from './banking';
 import { findCorners } from './corners';
-import { BRIDGE_CLEAR, footprints, roadGap, tracksideOf } from './trackside';
+import { BRIDGE_CLEAR, footprints, roadGap, tracksideOf, TYRE_DEPTH } from './trackside';
 import { runNow, type Steps } from '../util/steps';
 
 /**
@@ -19,6 +19,10 @@ import { runNow, type Steps } from '../util/steps';
  * further along, further back, in two halves (each square to its own piece of
  * road) and shorter, in this order; what still does not fit is left out.
  *
+ * And one for the ground: a building is not sunk into a hillside. Its floor
+ * is at the height of its road, or higher, up to where every wall shows above
+ * the ground; where that would take too much, the place does not fit.
+ *
  * The same track gives the same plan (seeded, no clock).
  */
 
@@ -34,7 +38,7 @@ export interface Plot {
 }
 
 export interface Building extends Plot {
-  /** height of its floor: the road it stands beside; its walls reach down to the ground */
+  /** height of its floor: the road it stands beside, or more on a hillside (see floorOf); its walls reach down to the ground */
   y: number;
   /** height over the floor (m) */
   h: number;
@@ -85,6 +89,8 @@ export interface SceneryPlan {
 
 /** depth of a grandstand, and how high its roof is (m) */
 export const STAND_DEPTH = 9;
+/** its steps, from the front: how deep each goes and how high it is over the floor (m) */
+export const STAND_STEPS = [[3, 2], [6, 4.5], [STAND_DEPTH, 7]] as const;
 const STAND_HEIGHT = 12.5;
 /** pit building: length, depth, height (m) */
 const PIT_LENGTH = 30, PIT_DEPTH = 14;
@@ -93,6 +99,8 @@ export const PIT_HEIGHT = 8;
 /** front of a grandstand: wanted this far from the edge of its road, and its nearest corner never closer than this to any road (m) */
 const STAND_BACK = 22;
 export const STAND_CLEAR = 15;
+/** between a tyre wall and the stand behind it: the service road, where a car that ended up there has room to turn (m) */
+const BEHIND_TYRES = 6.2;
 /** the same for the pit building: a pit lane fits in between */
 const PIT_BACK = 12;
 export const PIT_CLEAR = 10;
@@ -105,6 +113,12 @@ export const POLE_CLEAR = 6;
 export const TREE_CLEAR = 15;
 /** a grandstand shorter than this is not worth building (m) */
 const STAND_MIN = 24;
+/** every wall of a building shows at least this much above the ground, all along: the height of the nose of a car and more (m) */
+export const WALL_SHOWS = 1.2;
+/** a building may stand this much higher than its road, not more (m): its foot is a black wall down to the ground */
+const LIFT_MAX = 3;
+/** the ground in front of the pits comes no higher than this over the floor of the garages (m) */
+const DOOR_SUNK = 1;
 /** kept between two things that are not one building (m) */
 const APART = 1.5;
 
@@ -146,6 +160,27 @@ export function plotGap(track: Track, p: Plot, reach = 24): number {
   return best;
 }
 
+/** how high a grandstand is over its floor, `d` metres behind its front (without the roof, which is on posts) */
+export const standTop = (d: number): number => STAND_STEPS.find(([deep]) => d < deep)?.[1] ?? STAND_STEPS[STAND_STEPS.length - 1][1];
+
+/**
+ * The height for the floor of a building: `y`, or as much higher as it takes
+ * for its walls to show above the ground all the way round. `allowed` is how
+ * high the ground may come over the floor, at v metres across from its middle
+ * (as in Plot). NaN when it would have to stand too high.
+ */
+function floorOf(track: Track, p: Plot, y: number, allowed: (v: number) => number): number {
+  let floor = y;
+  const look = (u: number, v: number): void => {
+    const ground = track.terrain.heightAt(p.x + p.ax * u + p.az * v, p.z + p.az * u - p.ax * v);
+    floor = Math.max(floor, ground - allowed(v));
+  };
+  const nu = Math.ceil(p.along), nv = Math.ceil(p.across * 2);
+  for (const v of [-p.across, p.across]) for (let k = 0; k <= nu; k++) look(-p.along + (2 * p.along * k) / nu, v);
+  for (const u of [-p.along, p.along]) for (let k = 0; k <= nv; k++) look(u, -p.across + (2 * p.across * k) / nv);
+  return floor - y > LIFT_MAX ? NaN : floor;
+}
+
 const plans = new WeakMap<Track, SceneryPlan>();
 
 /** the scenery of a track (worked out once per track) */
@@ -177,7 +212,9 @@ function* build(track: Track, monza: boolean): Steps<SceneryPlan> {
   }
 
   // ---- what is there already: the trackside furniture, the bridges, the banking ----
-  const discs = footprints(track, tracksideOf(track)).map(({ x, z, r }) => ({ x, z, r }));
+  const furniture = footprints(track, tracksideOf(track));
+  const discs = furniture.map(({ x, z, r }) => ({ x, z, r }));
+  const tyres = furniture.filter((f) => f.what === 'tyres');
   for (const c of track.crossings) discs.push({ x: c.x, z: c.z, r: BRIDGE_CLEAR });
   for (const q of plan.banking?.quads ?? []) for (const [a, b] of [[q.a0, q.a1], [q.b0, q.b1]]) {
     discs.push({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, r: Math.hypot(a[0] - b[0], a[2] - b[2]) / 2 + 1 });
@@ -205,7 +242,10 @@ function* build(track: Track, monza: boolean): Steps<SceneryPlan> {
       for (const [back, length] of [[PIT_BACK, PIT_LENGTH], [PIT_BACK + 6, PIT_LENGTH], [PIT_BACK, PIT_LENGTH * 0.6]]) {
         const p = beside(m, inside, back, length, PIT_DEPTH);
         if (plotGap(track, p) < PIT_CLEAR || clash(p, plots)) continue;
-        plan.pits.push({ ...p, y: m.y, h: PIT_HEIGHT, i, side: inside });
+        // (`across` runs to the left of the road, as the normal does: the doors are at -inside)
+        const y = floorOf(track, p, m.y, (v) => (v * inside < 0.1 - p.across ? DOOR_SUNK : PIT_HEIGHT - WALL_SHOWS));
+        if (isNaN(y)) continue;
+        plan.pits.push({ ...p, y, h: PIT_HEIGHT, i, side: inside });
         break;
       }
     }
@@ -217,16 +257,19 @@ function* build(track: Track, monza: boolean): Steps<SceneryPlan> {
     const m = sampleAt(s);
     const p = beside(m, side, back, length, STAND_DEPTH);
     if (plotGap(track, p) < STAND_CLEAR || clash(p, plots)) return null;
+    if (tyres.some((d) => offPlot(p, d.x, d.z) < TYRE_DEPTH / 2 + BEHIND_TYRES)) return null;
+    const y = floorOf(track, p, m.y, (v) => standTop(p.across + v * side) - WALL_SHOWS);
+    if (isNaN(y)) return null;
     const lat = side * (m.hw + back);
     return {
-      ...p, y: m.y, h: STAND_HEIGHT, length,
+      ...p, y, h: STAND_HEIGHT, length,
       front: [m.x + m.nx * lat, m.z + m.nz * lat],
       yaw: Math.atan2(m.tx, m.tz) + (side > 0 ? 0 : Math.PI),
     };
   };
   const stand = (s: number, side: number, length: number): void => {
     const tryAt = (at: number, len: number): Stand | null => {
-      for (const back of [STAND_BACK, STAND_BACK + 8]) {
+      for (const back of [STAND_BACK, STAND_BACK + 2.5, STAND_BACK + 8]) {
         for (const off of [0, 15, -15, 30, -30]) {
           const st = standAt(at + off, side, len, back);
           if (st) return st;
@@ -278,7 +321,9 @@ function* build(track: Track, monza: boolean): Steps<SceneryPlan> {
         for (const more of [0, 5, 10]) {
           const p = beside(m, side, back + more, w, d);
           if (plotGap(track, p, 12) < BLOCK_CLEAR || clash(p, plots)) continue;
-          const b: Building = { ...p, y: m.y - 0.5, h };
+          const y = floorOf(track, p, m.y - 0.5, () => h - WALL_SHOWS);
+          if (isNaN(y)) continue;
+          const b: Building = { ...p, y, h };
           plan.blocks.push(b);
           plots.push(b);
           break;

@@ -47,3 +47,30 @@ export const DRAWN_TRACKS: { key: string; data: TrackData }[] = Object.entries(D
   { key: `${key}-scenery`, data },
   { key: `${key}-street`, data: { ...data, walls: true } },
 ]);
+
+/** a start straight with the way back `apart` metres beside it (centre to centre), as the editor lets one draw it */
+export function backBeside(apart: number, width = 11): TrackData {
+  return {
+    name: 'Ritorno', width, scenery: 'anello',
+    points: [
+      { x: 0, z: -300 }, { x: 0, z: -150 }, { x: 0, z: 0 }, { x: 0, z: 150 }, { x: 0, z: 300 }, { x: apart / 2, z: 320 }, { x: apart, z: 300 },
+      { x: apart, z: 150 }, { x: apart, z: 0 }, { x: apart, z: -150 }, { x: apart, z: -300 }, { x: apart / 2, z: -320 },
+    ],
+  };
+}
+
+/** laps drawn at random: a ring of points at any distance from the middle, or (`crossed`) any points at all, one lap over the other */
+export function randomTracks(count: number, crossed: boolean): TrackData[] {
+  let seed = crossed ? 77 : 31;
+  const rnd = (): number => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  return Array.from({ length: count }, (_, k) => {
+    const n = 7 + Math.floor(rnd() * 8), size = 150 + rnd() * 350;
+    return {
+      name: `Caso ${k}`, width: 8 + Math.round(rnd() * 6), ...(k % 2 ? {} : { scenery: 'anello' as const }),
+      points: Array.from({ length: n }, (_, m) => {
+        const a = crossed ? rnd() * 2 * Math.PI : (m / n) * 2 * Math.PI, r = size * (0.3 + 0.7 * rnd());
+        return { x: Math.round(Math.cos(a) * r), z: Math.round(Math.sin(a) * r) };
+      }),
+    };
+  });
+}

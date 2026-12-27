@@ -174,23 +174,23 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
   };
 
   // ---- start gantry: a truss over the line, five pairs of red lights facing the grid ----
-  {
+  if (plan.gantry) {
     const s = S[0];
-    const lat = plan.gantry;
+    const { legs, from, to } = plan.gantry;
     const P = frame(s.x, s.y, s.z, s.nx, s.nz, s.tx, s.tz); // u across the road (left), w along it
     const half = GANTRY_HALF, top = BEAM + 1.2;
-    for (const side of [1, -1]) leg(main, 0, side * lat, half, top, WHITE);
+    for (const lat of legs) leg(main, 0, lat, half, top, WHITE);
     for (const w of [-half, half]) {
-      main.line(P(-lat, BEAM, w), P(lat, BEAM, w));
-      main.line(P(-lat, top, w), P(lat, top, w));
+      main.line(P(from, BEAM, w), P(to, BEAM, w));
+      main.line(P(from, top, w), P(to, top, w));
     }
-    const bays = Math.max(4, Math.round((2 * lat) / 2.4));
+    const bays = Math.max(4, Math.round((to - from) / 2.4));
     for (let k = 0; k <= bays; k++) {
-      const u = -lat + (2 * lat * k) / bays;
+      const u = from + ((to - from) * k) / bays;
       main.line(P(u, BEAM, -half), P(u, top, -half));
       main.line(P(u, top, -half), P(u, top, half));
       if (k < bays) {
-        const u2 = -lat + (2 * lat * (k + 1)) / bays;
+        const u2 = from + ((to - from) * (k + 1)) / bays;
         main.line(k % 2 ? P(u, top, -half) : P(u, BEAM, -half), k % 2 ? P(u2, BEAM, -half) : P(u2, top, -half));
       }
     }
@@ -346,8 +346,8 @@ export function buildTrackside(track: Track, ground?: HeightAt, plan: TracksideP
     mg.add(new THREE.LineSegments(bg, BEACON));
   }
   if (signs.lines.length) mg.add(signs.strokes(SIGN));
-  mg.add(lamps.strokes(LAMP));
-  if (conditions.wet) {
+  if (plan.gantry) mg.add(lamps.strokes(LAMP));
+  if (conditions.wet && plan.gantry) {
     // the gantry stands over the road: its truss and its lights show in the water under it
     const roadY = S[0].y;
     const mirror = (b: Batch, count: number, src: THREE.LineBasicMaterial, level: number, night: boolean): void => {
@@ -387,7 +387,7 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
   };
   const y0 = gy(0, 0);
   const P: Frame = frame(l.x, y0, l.z, rx, rz, fx, fz);
-  /** a point at height `v` above the middle, or on the ground itself when v is null */
+  /** a foot of something as high as its middle: down to the ground where that is lower */
   const G = (u: number, w: number): V3 => {
     const [x, z] = at(u, w);
     return [x, Math.min(y0, gy(u, w)), z];
@@ -563,7 +563,8 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
       break;
     }
     case 'dunes': {
-      // sand dunes: crests with a slip face, drawn in sand
+      // sand dunes: crests with a slip face, drawn in sand; they lie on the ground as it is, also where it rises
+      const onGround = (u: number, w: number): V3 => { const [x, z] = at(u, w); return [x, gy(u, w), z]; };
       LANDMARK_BODY.dunes.forEach(([cu, cw, half, low], m) => {
         const h = m === 1 ? low + vary * 4 : low;
         const N = 10;
@@ -571,10 +572,10 @@ function drawLandmark(b: Batch, beacons: number[], l: Landmark, land: (x: number
         for (let k = 0; k <= N; k++) {
           const t = k / N, u = cu + (t * 2 - 1) * half;
           const { bell, crest: ridge, front: near, back: far } = duneSection(t);
-          const g = G(u, cw + ridge);
+          const g = onGround(u, cw + ridge);
           crest.push([g[0], g[1] + bell * h, g[2]]);
-          front.push(G(u, cw + near));
-          back.push(G(u, cw + far));
+          front.push(onGround(u, cw + near));
+          back.push(onGround(u, cw + far));
         }
         b.path(crest, SAND);
         for (let k = 0; k < N; k++) {

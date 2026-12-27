@@ -41,6 +41,11 @@ export interface Solids {
    * building, the ends of a tyre wall; not where a tyre wall goes on, or the car would press on it twice
    */
   readonly round: Uint8Array;
+  /**
+   * where the free side is, for the wall of something closed: 1 on the side of (dz, -dx), -1 on the other
+   * (dx, dz: from the first end to the second); 0: free on both sides
+   */
+  readonly out: Int8Array;
   /** the segments a car centred at (x, z) may touch are items[start[c]] to items[start[c + 1]], c = cellAt(x, z); -1: none */
   cellAt(x: number, z: number): number;
   readonly start: Int32Array;
@@ -73,16 +78,17 @@ export function solidsOf(track: Track): Solids {
   return s;
 }
 
-/** six numbers a segment: x0, z0, x1, z1, r, top; whether it is soft, and its round ends */
-interface List { at: number[]; soft: number[]; round: number[] }
+/** six numbers a segment: x0, z0, x1, z1, r, top; whether it is soft, its round ends, its free side */
+interface List { at: number[]; soft: number[]; round: number[]; out: number[] }
 
 function collect(track: Track): List {
   const S = track.samples, n = S.length;
-  const list: List = { at: [], soft: [], round: [] };
-  const add: Add = (x0, z0, x1, z1, r, top = Infinity, soft = 0, round = 3) => {
+  const list: List = { at: [], soft: [], round: [], out: [] };
+  const add: Add = (x0, z0, x1, z1, r, top = Infinity, soft = 0, round = 3, out = 0) => {
     list.at.push(x0, z0, x1, z1, r, top);
     list.soft.push(soft);
     list.round.push(round);
+    list.out.push(out);
   };
   const post = (x: number, z: number, r: number): void => add(x, z, x, z, r);
   /** the walls of a building: their outer face is its outline */
@@ -90,7 +96,7 @@ function collect(track: Track): List {
     const A = p.along - WALL, C = p.across - WALL;
     const at = (u: number, v: number): [number, number] => [p.x + p.ax * u + p.az * v, p.z + p.az * u - p.ax * v];
     const c = [at(-A, -C), at(A, -C), at(A, C), at(-A, C)];
-    for (let k = 0; k < 4; k++) add(...c[k], ...c[(k + 1) % 4], WALL, top);
+    for (let k = 0; k < 4; k++) add(...c[k], ...c[(k + 1) % 4], WALL, top, 0, 3, -1);
   };
   const ground = (x: number, z: number): number => track.terrain.heightAt(x, z);
 
@@ -100,10 +106,8 @@ function collect(track: Track): List {
     const s = S[i], x = s.x + s.nx * lat, z = s.z + s.nz * lat;
     add(x - s.tx * half, z - s.tz * half, x + s.tx * half, z + s.tz * half, LEG);
   };
-  for (const side of [1, -1]) {
-    leg(0, side * plan.gantry, GANTRY_HALF);
-    for (const sp of plan.spans) leg(sp.i, side * sp.lat, SPAN_HALF);
-  }
+  for (const lat of plan.gantry?.legs ?? []) leg(0, lat, GANTRY_HALF);
+  for (const sp of plan.spans) for (const side of [1, -1]) leg(sp.i, side * sp.lat, SPAN_HALF);
   for (const m of plan.marshals) {
     const s = S[m.i], lat = m.side * m.lat;
     walls({ x: s.x + s.nx * lat, z: s.z + s.nz * lat, ax: s.tx, az: s.tz, along: MARSHAL_HALF[0], across: MARSHAL_HALF[1] });
@@ -129,7 +133,7 @@ function collect(track: Track): List {
   return list;
 }
 
-type Add = (x0: number, z0: number, x1: number, z1: number, r: number, top?: number, soft?: number, round?: number) => void;
+type Add = (x0: number, z0: number, x1: number, z1: number, r: number, top?: number, soft?: number, round?: number, out?: number) => void;
 
 function landmark(l: Landmark, add: Add, walls: (p: Plot) => void, post: (x: number, z: number, r: number) => void): void {
   const fx = Math.sin(l.yaw), fz = Math.cos(l.yaw);
@@ -151,7 +155,7 @@ function landmark(l: Landmark, add: Add, walls: (p: Plot) => void, post: (x: num
       // the drum is drawn with twelve sides: its walls are those, their face at the drawn one
       const r = B.dome - WALL / Math.cos(Math.PI / 12);
       const p = (m: number): [number, number] => at(Math.cos((m / 12) * Math.PI * 2) * r, Math.sin((m / 12) * Math.PI * 2) * r);
-      for (let m = 0; m < 12; m++) add(...p(m), ...p(m + 1), WALL);
+      for (let m = 0; m < 12; m++) add(...p(m), ...p(m + 1), WALL, Infinity, 0, 3, 1);
       break;
     }
     case 'wheel': for (const u of [-1, 1]) for (const w of [-1, 1]) post(...at(u * B.wheel[0], w * B.wheel[1]), LEG); break;
@@ -161,12 +165,18 @@ function landmark(l: Landmark, add: Add, walls: (p: Plot) => void, post: (x: num
     case 'mast': post(l.x, l.z, B.mast); break;
     case 'turbines': for (const [u, w] of B.turbines.at) post(...at(u, w), B.turbines.half); break;
     case 'dunes':
-      // the foot of each dune, front and back: a bank of sand
-      for (const [cu, cw, half] of B.dunes) {
+      // the bank of sand of each dune, front and back, from where it has become a step: its foot is level with the ground
+      for (const [cu, cw, half, high] of B.dunes) {
         const N = 10, foot: [number, number][] = [];
-        for (let k = 0; k <= N; k++) foot.push(at(cu + ((2 * k) / N - 1) * half, cw + duneSection(k / N).front - TYRE_DEPTH / 2));
-        for (let k = N; k >= 0; k--) foot.push(at(cu + ((2 * k) / N - 1) * half, cw + duneSection(k / N).back + TYRE_DEPTH / 2));
-        for (let k = 0; k < foot.length; k++) add(...foot[k], ...foot[(k + 1) % foot.length], TYRE_DEPTH / 2, Infinity, 1, k % (N + 1) === N ? 3 : 0);
+        const put = (k: number, near: boolean): void => {
+          const { bell, crest, front, back } = duneSection(k / N), edge = near ? front : back;
+          const up = Math.min(1, STEP_UP / Math.max(STEP_UP, bell * high));
+          foot.push(at(cu + ((2 * k) / N - 1) * half, cw + edge + (crest - edge) * up + ((near ? -1 : 1) * TYRE_DEPTH) / 2));
+        };
+        // (its two tips are nowhere a step)
+        for (let k = 1; k < N; k++) put(k, true);
+        for (let k = N - 1; k > 0; k--) put(k, false);
+        for (let k = 0; k < foot.length; k++) add(...foot[k], ...foot[(k + 1) % foot.length], TYRE_DEPTH / 2, Infinity, 1, k % (N - 1) === N - 2 ? 3 : 0, -1);
       }
       break;
   }
@@ -223,7 +233,7 @@ function banking(b: BankingGeometry, ground: (x: number, z: number) => number, a
 }
 
 /** the list as flat arrays, on a grid: for each cell, every segment that a car centred in it could touch */
-function index({ at, soft, round }: List): Solids {
+function index({ at, soft, round, out }: List): Solids {
   const count = soft.length;
   const field = (f: number): Float64Array => Float64Array.from({ length: count }, (_, k) => at[6 * k + f]);
   const x0 = field(0), z0 = field(1), x1 = field(2), z1 = field(3), r = field(4);
@@ -258,7 +268,7 @@ function index({ at, soft, round }: List): Solids {
   const items = new Int32Array(start[ni * nj]);
   for (let k = 0; k < count; k++) each(k, (c) => { items[fill[c]++] = k; });
   return {
-    count, x0, z0, x1, z1, r, top: field(5), soft: Uint8Array.from(soft), round: Uint8Array.from(round), start, items,
+    count, x0, z0, x1, z1, r, top: field(5), soft: Uint8Array.from(soft), round: Uint8Array.from(round), out: Int8Array.from(out), start, items,
     cellAt(x, z) {
       const i = Math.floor((x - minX) / size), j = Math.floor((z - minZ) / size);
       return i >= 0 && i < ni && j >= 0 && j < nj ? i * nj + j : -1;

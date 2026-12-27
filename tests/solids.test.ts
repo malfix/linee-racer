@@ -8,11 +8,11 @@ import { Track, type TrackData } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { type Plot, plotGap, plotsMeet, PIT_CLEAR, sceneryOf, STAND_CLEAR, BLOCK_CLEAR, TREE_CLEAR, offPlot } from '../src/track/scenery';
 import { SOLID_CLEAR, type Solids, solidsOf } from '../src/track/solids';
-import { roadGap, tracksideOf, TYRE_DEPTH, TYRE_LAT } from '../src/track/trackside';
+import { roadGap, sitePoint, tracksideOf, TYRE_DEPTH, TYRE_LAT } from '../src/track/trackside';
 import { twinRoads } from '../src/track/twinRoads';
 import { buildTrackModel, TALL, TwinView } from '../src/render/trackModel';
 import { TRACKSIDE_DETAIL } from '../src/render/trackside';
-import { DRAWN_TRACKS } from './helpers/drawnTracks';
+import { backBeside, DRAWN_TRACKS, randomTracks } from './helpers/drawnTracks';
 import { edgeGap, nearestApproach } from './helpers/roadAudit';
 
 const DT = 1 / 1000;
@@ -68,19 +68,51 @@ describe('nothing stands on a road', () => {
     }
   });
 
+  /** how near any solid comes to the edge of any road (m) */
+  const leastGap = (track: Track, so: Solids): number => {
+    let least = Infinity;
+    for (let k = 0; k < so.count; k++) {
+      const parts = Math.ceil(Math.hypot(so.x1[k] - so.x0[k], so.z1[k] - so.z0[k])) + 1;
+      for (let m = 0; m <= parts; m++) {
+        const t = m / parts;
+        least = Math.min(least, roadGap(track, so.x0[k] + (so.x1[k] - so.x0[k]) * t, so.z0[k] + (so.z1[k] - so.z0[k]) * t) - so.r[k]);
+      }
+    }
+    return least;
+  };
+
   it('every solid is out of reach of a car on the road (what lets the physics skip them there)', () => {
     for (const key of OPEN) {
       const track = trackOf(key), so = solidsOf(track);
       expect(so.count, key).toBeGreaterThan(5);
-      let least = Infinity;
-      for (let k = 0; k < so.count; k++) {
-        const parts = Math.ceil(Math.hypot(so.x1[k] - so.x0[k], so.z1[k] - so.z0[k])) + 1;
-        for (let m = 0; m <= parts; m++) {
-          const t = m / parts;
-          least = Math.min(least, roadGap(track, so.x0[k] + (so.x1[k] - so.x0[k]) * t, so.z0[k] + (so.z1[k] - so.z0[k]) * t) - so.r[k]);
-        }
-      }
-      expect(least, key).toBeGreaterThan(SOLID_CLEAR);
+      expect(leastGap(track, so), key).toBeGreaterThan(SOLID_CLEAR);
+    }
+  }, 60_000);
+
+  it('nor on any lap a player may draw: a way back right beside the start, random laps, laps that cross themselves', () => {
+    const cases: [string, TrackData][] = [];
+    for (const width of [8, 11, 14]) for (let apart = width + 1; apart <= width + 26; apart += 1.5) cases.push([`${width} m wide, ${apart} m apart`, backBeside(apart, width)]);
+    for (const crossed of [false, true]) randomTracks(60, crossed).forEach((data, k) => cases.push([`random ${crossed ? 'crossed ' : ''}${k}`, data]));
+    for (const [what, data] of cases) {
+      const track = new Track(data);
+      if (track.hasWalls || track.bridges.length) continue;
+      expect(leastGap(track, solidsOf(track)), what).toBeGreaterThan(SOLID_CLEAR);
+    }
+  }, 120_000);
+
+  it('the start gantry stands on two legs where there is room, on one where another stretch runs beside the start', () => {
+    for (const { key } of TRACKS) expect(tracksideOf(trackOf(key)).gantry?.legs.length, key).toBe(2);
+    for (const apart of [15, 16, 17, 18, 21]) {
+      const track = new Track(backBeside(apart)), g = tracksideOf(track).gantry!, half = track.halfWidth(0);
+      expect(g.legs.length, `${apart} m`).toBe(1);
+      // the beam still spans the whole road, and rests on the leg
+      expect(g.from).toBeLessThanOrEqual(-half);
+      expect(g.to).toBeGreaterThanOrEqual(half);
+      expect(g.legs[0] === g.from || g.legs[0] === g.to).toBe(true);
+      const [x, z] = sitePoint(track, { i: 0, side: 1, lat: g.legs[0] });
+      expect(roadGap(track, x, z)).toBeGreaterThan(SOLID_CLEAR);
+      const w = nearestApproach(track, buildTrackModel(track).children.find((c) => c.getObjectByName('trackside'))!);
+      expect(w.gap, `${apart} m: drawn at ${w.x.toFixed(0)}, ${w.z.toFixed(0)}`).toBeGreaterThan(2.8);
     }
   }, 60_000);
 });
@@ -146,30 +178,53 @@ describe('what is drawn solid is solid', () => {
     return best;
   };
 
+  /** marks the squares of half a metre where the triangle shows between a foot and two and a half metres above the ground */
+  const sight = (track: Track, into: Set<string>, [a, b, c]: THREE.Vector3[]): void => {
+    const size = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a)), rows = Math.ceil(size / 0.4) + 1;
+    const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3();
+    for (let m = 0; m <= rows; m++) {
+      q.lerpVectors(a, b, m / rows); r.lerpVectors(a, c, m / rows);
+      const cols = Math.ceil(q.distanceTo(r) / 0.4) + 1;
+      for (let k = 0; k <= cols; k++) {
+        p.lerpVectors(q, r, k / cols);
+        const up = p.y - track.terrain.heightAt(p.x, p.z);
+        if (up > 0.3 && up < 2.5) into.add(`${Math.round(p.x / 0.5)},${Math.round(p.z / 0.5)}`);
+      }
+    }
+  };
+
   it('every face drawn from the ground up beside an open circuit has a solid under it, and every solid a drawing', () => {
-    for (const key of ['shanghai', 'suzuka', 'bahrain', 'zandvoort', 'yas-marina', 'silverstone', 'monza', 'campo-scenery']) {
+    for (const key of OPEN) {
       const track = trackOf(key), so = solidsOf(track);
       const model = buildTrackModel(track);
       // as the lowest quality step draws it: what is not seen must not stop a car
       model.getObjectByName(TRACKSIDE_DETAIL)?.removeFromParent();
       const feet: [number, number][] = [];
+      const inSight = new Set<string>();
       const v = new THREE.Vector3(), e = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
       model.updateMatrixWorld(true);
       let walls = 0;
       for (const o of model.children.filter((c) => c.userData[TALL] && c.name !== 'bridges')) o.traverse((c) => {
-        const p = c instanceof THREE.Mesh || c instanceof THREE.LineSegments ? c.geometry.attributes.position : null;
-        if (!p) return;
+        if (!(c instanceof THREE.Mesh || c instanceof THREE.LineSegments)) return;
+        const p = c.geometry.attributes.position, at = c.geometry.index;
         for (let k = 0; k < p.count; k++) {
           v.fromBufferAttribute(p, k).applyMatrix4(c.matrixWorld);
           if (v.y - track.terrain.heightAt(v.x, v.z) < 1.2) feet.push([v.x, v.z]);
         }
+        if (c instanceof THREE.LineSegments) {
+          for (let k = 0; k + 1 < (at ? at.count : p.count); k += 2) {
+            e.forEach((q, m) => q.fromBufferAttribute(p, at ? at.getX(k + (m ? 1 : 0)) : k + (m ? 1 : 0)).applyMatrix4(c.matrixWorld));
+            sight(track, inSight, e);
+          }
+        }
         if (!(c instanceof THREE.Mesh)) return;
-        const at = c.geometry.index;
         for (let k = 0; k + 2 < (at ? at.count : p.count); k += 3) {
           e.forEach((q, m) => q.fromBufferAttribute(p, at ? at.getX(k + m) : k + m).applyMatrix4(c.matrixWorld));
+          sight(track, inSight, e);
           // an upright face with an edge near the ground: a wall
           const low = e.filter((q) => q.y - track.terrain.heightAt(q.x, q.z) < 0.45), high = Math.max(...e.map((q) => q.y));
-          if (low.length < 2) continue;
+          // (on the banks of the steepest drawn track a chevron board, which stops nobody, has its lower edge in the ground)
+          if (low.length < 2 || key.startsWith('tornanti')) continue;
           const [a, b] = low;
           const n = v.subVectors(e[1], e[0]).cross(e[2].clone().sub(e[0]));
           if (Math.abs(n.y) > 0.05 * n.length() || high - Math.min(a.y, b.y) < 1) continue;
@@ -181,7 +236,7 @@ describe('what is drawn solid is solid', () => {
           }
         }
       });
-      expect(walls, key).toBeGreaterThan(300);
+      if (!key.startsWith('tornanti')) expect(walls, key).toBeGreaterThan(track.data.scenery === 'anello' ? 100 : 300);
       // the other way: no invisible obstacle. (Along a wall the drawing has points only at its ends)
       const near = new Set(feet.map(([x, z]) => `${Math.round(x)},${Math.round(z)}`));
       for (let k = 0; k < so.count; k++) {
@@ -189,8 +244,18 @@ describe('what is drawn solid is solid', () => {
           const reach = Math.ceil(so.r[k]) + 1;
           let seen = false;
           for (let i = -reach; i <= reach && !seen; i++) for (let j = -reach; j <= reach && !seen; j++) seen = near.has(`${Math.round(x) + i},${Math.round(z) + j}`);
+          if (so.soft[k] && so.out[k]) continue; // (a dune stops a car where the sand has risen, between its foot and its crest: see below)
           if (!seen && key === 'monza') continue; // (the banking has its walls where the sheet is a step, not at its edges)
           expect(seen, `${key}: nothing drawn at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
+        }
+        // nor one that is under the ground: all along it something shows, at the height of a car
+        const parts = Math.ceil(Math.hypot(so.x1[k] - so.x0[k], so.z1[k] - so.z0[k]) / 2) + 1;
+        for (let m = 0; m <= parts && key !== 'monza'; m++) {
+          const x = so.x0[k] + ((so.x1[k] - so.x0[k]) * m) / parts, z = so.z0[k] + ((so.z1[k] - so.z0[k]) * m) / parts;
+          const reach = Math.ceil((so.r[k] + 0.4) / 0.5);
+          let shows = false;
+          for (let i = -reach; i <= reach && !shows; i++) for (let j = -reach; j <= reach && !shows; j++) shows = inSight.has(`${Math.round(x / 0.5) + i},${Math.round(z / 0.5) + j}`);
+          expect(shows, `${key}: an unseen wall at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBe(true);
         }
       }
     }
@@ -299,6 +364,66 @@ describe('what is drawn solid is solid', () => {
     }
     expect(met).toBeGreaterThan(10_000);
   }, 60_000);
+
+  /** pedals and steering of someone who wants to get out: how far he comes (m, no further than `enough`) */
+  const getOut = (car: Car, sim: Sim, enough = 3): number => {
+    const x = car.x, z = car.z;
+    let far = 0;
+    for (const [throttle, brake, steer] of [[1, 0, 0], [0, 1, 0], [1, 0, 1], [0, 1, 1], [1, 0, -1], [0, 1, -1]]) {
+      for (let t = 0; t < 4000 && far < enough; t++) {
+        sim.step(DT, { throttle, brake, steer, handbrake: 0 });
+        far = Math.max(far, Math.hypot(car.x - x, car.z - z));
+      }
+    }
+    return far;
+  };
+
+  it('a car that flies off a bank and lands on a tyre wall comes off it and drives away', () => {
+    // straight off the road at the middle of a tyre wall, on the brakes
+    let held = 0;
+    for (const [key, stretch] of [['spa', [3500, 3700]], ['interlagos', [200, 520]], ['interlagos', [3580, 3800]], ['spielberg', [3700, 3850]]] as const) {
+      const track = trackOf(key), so = solidsOf(track), S = track.samples, n = S.length;
+      for (let k = 0; k < so.count; k++) {
+        if (!so.soft[k]) continue;
+        const x = (so.x0[k] + so.x1[k]) / 2, z = (so.z0[k] + so.z1[k]) / 2, q = track.closest(x, z);
+        if (Math.abs(q.lateral) > 60 || S[q.index].s < stretch[0] || S[q.index].s > stretch[1]) continue;
+        for (const back of [10, 17, 25]) for (const [id, kmh] of [['mini-cooper-s', 240], ['ferrari-f40', 120], ['ferrari-f2004', 300], ['mini-cooper-s', 300]] as const) {
+          const j = (q.index - back + n) % n, s = S[j];
+          const { car, sim } = drive(track, s.x, s.z, Math.atan2(x - s.x, z - s.z), kmh / 3.6, id);
+          sim.seedGround(j);
+          car.gear = 4;
+          for (let t = 0; t < 4000; t++) sim.step(DT, { ...idle, brake: 1 });
+          if (!sim.scraping) continue;
+          held++;
+          expect(getOut(car, sim), `${key}: ${id} at ${kmh} km/h from sample ${j} onto solid ${k}`).toBeGreaterThan(1.5);
+        }
+      }
+    }
+    expect(held).toBeGreaterThan(50);
+  }, 120_000);
+
+  it('put down with a wall under it, whichever way it lies, a car comes off it by itself: from a building always to the outside', () => {
+    for (const key of ['spa', 'bahrain']) {
+      const track = trackOf(key), so = solidsOf(track), plan = sceneryOf(track);
+      const walls = [plan.stands[0], plan.pits[2]].flatMap((p) => Array.from({ length: so.count }, (_, k) => k).filter((k) => {
+        const x = (so.x0[k] + so.x1[k]) / 2, z = (so.z0[k] + so.z1[k]) / 2;
+        return so.out[k] !== 0 && !so.soft[k] && Math.abs(Math.hypot(x - p.x, z - p.z) - (p.across - 0.3)) < 0.01 && offPlot(p, x, z) === 0;
+      }).map((k) => ({ k, p })));
+      expect(walls.length).toBe(4);
+      const tyres = Array.from({ length: so.count }, (_, k) => k).filter((k) => so.soft[k] && so.out[k] === 0).filter((_, m) => m % 25 === 3);
+      expect(tyres.length).toBeGreaterThan(8);
+      for (const { k, p } of [...walls, ...tyres.map((k) => ({ k, p: null }))]) for (let a = 0; a < 12; a++) for (const off of [-0.6, 0, 0.5]) {
+        const x = (so.x0[k] + so.x1[k]) / 2, z = (so.z0[k] + so.z1[k]) / 2, h = (a * Math.PI) / 6;
+        const { car, sim } = drive(track, x + Math.sin(h) * off, z + Math.cos(h) * off, h, 0);
+        if (car.bodyY > so.top[k]) continue;
+        for (let t = 0; t < 2500; t++) sim.step(DT, { ...idle, handbrake: 1 });
+        const what = `${key}: solid ${k}, turned ${a * 30} degrees, ${off} m off its middle`;
+        if (p) expect(depth(car, p), what).toBeLessThan(0.02);
+        expect(getOut(car, sim), what).toBeGreaterThan(1.5);
+        expect(car.finite && sim.recoveries === 0, what).toBe(true);
+      }
+    }
+  }, 120_000);
 
   it('a contact adds no energy, also in a corner between two walls', () => {
     const track = trackOf('spa'), so = solidsOf(track);
