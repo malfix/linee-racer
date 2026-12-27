@@ -183,6 +183,9 @@ interni da rally sulla carrozzeria della stradale: restano fuori. Paraurti, fasc
 come poche facce piane con superfici proprie (`shells`): nel modello sono gusci sottili pieni di feritoie, e la
 riduzione vi spende quasi tutti i triangoli. Tolti i paraurti servono paratie interne, o davanti e dietro si vede attraverso l'auto.
 
+`bmw-m1.ts`: è la stradale, dallo stesso modello della Procar. Gli specchietti sono rifatti a facce piane e le stecche
+sul motore poggiano su un piano (`patch`); gli scarichi, che l'auto ha solo a sinistra, non ci sono.
+
 ## A mano (`tools/carLines/build.ts`)
 
 Sezioni, piastre, profili alari, bracci e linee, scritti in metri

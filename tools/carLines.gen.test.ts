@@ -11,6 +11,7 @@ import { alpineA110 } from './carLines/alpine-a110';
 import { DB5 } from './carLines/aston-martin-db5';
 import { QUATTRO } from './carLines/audi-quattro';
 import { RS6 } from './carLines/audi-rs6-c5';
+import { M1 } from './carLines/bmw-m1';
 import { M1_PROCAR } from './carLines/bmw-m1-procar';
 import { audiS1E2 } from './carLines/audi-s1-e2';
 import { M3_E30 } from './carLines/bmw-m3-e30';
@@ -107,6 +108,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
   { recipe: UNO_TURBO, folder: 'fiat-uno-turbo' },
+  { recipe: M1, folder: 'bmw-m1-road' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
   { recipe: DELOREAN, folder: 'delorean-dmc-12' },
   { recipe: FIAT_500, folder: 'fiat-500' },
