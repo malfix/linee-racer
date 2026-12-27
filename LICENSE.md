@@ -400,6 +400,18 @@ reduced to a low-poly surface and a few lines, scaled to the published size of
 the car, and raised headlamps, door mirrors and the ends of the rear bumper
 redrawn (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Toyota MR2 SW20 Rev 2 (1993)" by Nominous.** The line model of the
+Toyota MR2 Turbo (`src/data/carLines/toyota-mr2.json`) is derived from the 3D
+model "Toyota MR2 SW20 Rev 2 (1993)"
+(https://sketchfab.com/3d-models/toyota-mr2-sw20-rev-2-1993-2f371671ca984abea31e0f851e62918b)
+by Nominous (https://sketchfab.com/nominous), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, plate, badges, aerial and materials left out, reduced to a low-poly surface and a
+few lines, scaled to the published size of the car, the tail lamps replaced by
+those of 1993, the joints of the T-bar roof and the side markers added, the
+blade of the wing and the mirrors redrawn (tools/carLines). The author does not
+endorse this game.
+
 **Car drawing: "Toyota 2000GT" by AudreyGroneck.** The line model of the Toyota
 2000GT (`src/data/carLines/toyota-2000gt.json`) is derived from the 3D model
 "Toyota 2000GT"
