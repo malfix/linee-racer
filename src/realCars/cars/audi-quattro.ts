@@ -7,6 +7,7 @@ import type { CarSource } from '../source';
  * 1300 kg, and the ratios: 1.36 and 0.97 up to July 1983; supercars.net has the same ratios, 3.89 and 1290 kg.
  * auto-data.net and cars-data.com: 1290 kg, Cd 0.39. Motor Sport, April 1980 and May 1981: 205/60 VR15 on 6J
  * wheels, centre and rear differentials lockable by hand, an electronic limiter at about 6500 rpm.
+ * The 1494 mm of the rear track are probably with the wider wheels of the later cars, not with the 6J ones.
  * Autocar 1981: 60/40 front to rear. Estimates: front overhang (from the 3D model and photographs), height of the
  * centre of gravity, frontal area.
  */
@@ -24,7 +25,7 @@ export default {
     gearbox: { gears: 5, type: 'manuale', ratios: [3.6, 2.13, 1.36, 0.97, 0.78], finalDrive: 3.89 },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 7.1, vmax: 222 },
-    notes: 'Prima serie, con motore a 10 valvole (sigla WR) e quattro fari quadrati. Peso a vuoto: 1290 o 1300 kg secondo la fonte. Lo 0-100 è quello dichiarato da Audi; altre fonti danno 7,3 s. I differenziali centrale e posteriore si bloccavano a mano, per neve e fango: qui restano aperti. Ripartizione dei pesi da una prova del 1981; regime massimo: il limitatore, a circa 6500 giri. Sbalzo anteriore, altezza del baricentro e area frontale sono stime.',
+    notes: 'Prima serie, con motore a 10 valvole (sigla WR) e quattro fari quadrati. Peso a vuoto: 1290 o 1300 kg secondo la fonte. Lo 0-100 è quello dichiarato da Audi; altre fonti danno 7,3 s. I differenziali centrale e posteriore si bloccavano a mano, per neve e fango: qui restano aperti. Ripartizione dei pesi da una prova del 1981; regime massimo: il limitatore, a circa 6500 giri. Carreggiate: 1416 mm davanti e 1494 dietro; quella posteriore è probabilmente dell’auto successiva, con i cerchi più larghi. Sbalzo anteriore, altezza del baricentro e area frontale sono stime.',
   },
   color: 0xd9dde2, // Diamond silver
   shape: {
@@ -35,6 +36,6 @@ export default {
   en: {
     trait: 'Turbo and four-wheel drive',
     description: 'The coupé that brought permanent four-wheel drive to mass-produced sports cars: a 200 PS turbo five-cylinder and squared-off arches. The engine hangs ahead of the wheels and makes it run wide on turn-in; out of the corner it pulls while the others spin their wheels.',
-    notes: 'First series, with the 10-valve engine (code WR) and four square headlamps. Kerb weight: 1290 or 1300 kg depending on the source. The 0-100 time is the one declared by Audi; other sources give 7.3 s. The centre and rear differentials were locked by hand, for snow and mud: here they stay open. Weight distribution from a road test of 1981; maximum rpm: the limiter, at about 6500 rpm. Front overhang, height of the centre of gravity and frontal area are estimates.',
+    notes: 'First series, with the 10-valve engine (code WR) and four square headlamps. Kerb weight: 1290 or 1300 kg depending on the source. The 0-100 time is the one declared by Audi; other sources give 7.3 s. The centre and rear differentials were locked by hand, for snow and mud: here they stay open. Weight distribution from a road test of 1981; maximum rpm: the limiter, at about 6500 rpm. Tracks: 1416 mm at the front and 1494 at the rear; the rear one is probably that of the later car, with wider wheels. Front overhang, height of the centre of gravity and frontal area are estimates.',
   },
 } satisfies CarSource;

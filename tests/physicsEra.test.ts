@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadChampionship, loadRecord } from '../src/championship/save';
 import { eligibleCars } from '../src/championship/series';
-import { completedCars, GARAGE, garageProgress, isFreeCar, trackTotals } from '../src/garage';
+import { CAR_COST, completedCars, FREE_CARS, GARAGE, garageProgress, isFreeCar, trackTotals } from '../src/garage';
 import { Ghost, loadGhost } from '../src/ghost';
 import { buildGhostFile, loadRival, parseGhostFile } from '../src/ghostFile';
 import { translateText } from '../src/i18n';
@@ -126,10 +126,16 @@ describe('a save with times of both the older physics', () => {
     expect(loadChampionship()).toMatchObject({ kind: 'running', save: { id: 'primi-passi', car: CAR, results: [{ length: 4 }] } });
     expect(loadRecord()).toMatchObject({ completed: 2, won: 1, prizes: ['primi-passi@facile'] });
     expect(trackTotals('anello')).toMatchObject({ laps: 10, races: 2, wins: 1, bestFinish: 1 });
+    // the garage of that save is all open. A car costs less now that there are more of them (carCost), so the same
+    // points open some more, the slowest first: those are written after the saved ones, and nothing else changes
+    const saved: string[] = JSON.parse(second.save['linee-racer:garage']).auto;
+    const more = Math.floor(58.35 / CAR_COST) - (saved.length - FREE_CARS);
+    const opened = GARAGE.filter((c) => !saved.includes(c.id)).slice(0, more).map((c) => c.id);
+    expect(opened).toEqual(['fiat-500']);
+    expect([...g.open].sort()).toEqual([...saved, ...opened].sort());
+    both['linee-racer:garage'] = JSON.stringify({ punti: 58.35, auto: [...saved, ...opened] });
     allThere();
-    // the garage of that save is all open, and nothing else: the cars added since wait for their points
-    expect([...g.open].sort()).toEqual([...JSON.parse(second.save['linee-racer:garage']).auto].sort());
-    expect(g.next?.id).toBe('fiat-500');
+    expect(g.next?.id).toBe('citroen-2cv');
     // its championship can still be entered with its car and with every free one
     const open = eligibleCars(0, GARAGE, g.open).map((c) => c.id);
     for (const id of g.open) if (isFreeCar(id)) expect(open, id).toContain(id);

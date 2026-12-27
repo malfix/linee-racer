@@ -44,7 +44,7 @@ const WHOLE_GARAGE = 880;
 /**
  * Points that open one more car. The whole garage asks for about the same
  * driving however many cars it has, so with more cars each costs less: 15
- * points up to 70 cars (68 cars: 870 in all), 10 with 100, 8 with 124 (912).
+ * points up to 70 cars, 14 with 72 (868 in all), 10 with 100, 8 with 124 (912).
  * It never goes up when cars are added: points already earned open more, never fewer.
  */
 export function carCost(cars: number): number {

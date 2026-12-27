@@ -49,14 +49,14 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 
 | Dato reale | Come entra nella simulazione |
 |---|---|
-| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di sette auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86), × 0,85 (stima) |
+| Potenza, coppia, regimi | curva di coppia (forma per aspirato / turbo / compressore / elettrico / ibrido) limitata dall'iperbole a potenza costante; potenze in CV metrici (gli hp SAE delle auto americane e inglesi sono convertiti, × 1,0139; non le potenze lorde di sette auto d'epoca, lasciate in hp); potenze lorde, SAE o JIS (Toyota AE86 e 2000GT), × 0,85 (stima) |
 | Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (43 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (47 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -130,6 +130,10 @@ su quella pista.
   225 km/h.
 - **Toyota Sprinter Trueno AE86**: 0-100 in 10,0 s contro 8,5 e 196 km/h contro 200. I dati dichiarati sono
   dell'auto da esportazione (124 CV DIN); quella simulata è la giapponese, 130 CV lordi, circa 110 netti.
+- **Toyota 2000GT**: 0-100 in 10,9 s contro 8,6 e 213 km/h contro 220. I 150 CV sono lordi (JIS), circa 127 netti. Road & Track,
+  provandola, misurò 10,0 s da 0 a 60 mph (97 km/h) e 206 km/h: la simulazione è vicina alla prova, non ai dati dichiarati.
+- **Nissan Skyline GT-R R32**: 264 km/h contro 251. La velocità dichiarata va con i 280 CV ufficiali; quella simulata ne ha circa 330, la
+  potenza misurata al volano. Lo 0-100 è 5,1 s contro 5,4.
 - **Fiat 500 F**: 103 km/h contro i 95 dichiarati: la Fiat scriveva «oltre 95» e Quattroruote ne misurò 98,5. In
   simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
@@ -176,6 +180,7 @@ su quella pista.
   - Chevrolet Corvette C8 Z06: altezza (1,226 m, contro 1,234 pubblicati);
   - Dodge Challenger Hellcat Redeye: passo (2,946 m), sbalzo anteriore (1,06 m, contro circa 0,98 sulle fotografie) e massa (2.030 kg);
   - Dodge Charger R/T: sbalzo anteriore (1,00 m);
+  - Audi quattro: carreggiata posteriore (1,494 m, probabilmente con i cerchi più larghi venuti dopo), che entra nella media usata dalla fisica (1,455 m);
   - Lamborghini Huracán LP 610-4: coppia alle ruote anteriori (30%, da una sola fonte) e sbalzo anteriore (1,07 m);
   - Porsche 911 Turbo 3.0 (930): rapporto al ponte (4,22, contro 4,00 di una fonte);
   - Peugeot 905 Evo 1 Bis: sbalzo anteriore (1,10 m);
