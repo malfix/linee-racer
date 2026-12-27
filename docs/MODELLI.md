@@ -214,7 +214,8 @@ la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo cont
 `lada-niva.ts` è la prima Niva, la VAZ-2121 del 1977: fanali orizzontali e portellone che finisce sopra la targa (la 21213 li ha
 verticali, con il portellone fino al paraurti). Il modello ha già le proporzioni vere (scarto sotto il 2%), ma i finestrini mezzi aperti e niente
 sotto la scocca: li chiudono vetri, fondo e pareti `patch`. Paraurti e specchietti sono rifatti con `extra`: gli specchietti
-piccoli e cromati delle fotografie al posto di quelli neri, più recenti. `shape` abbassa il labbro degli archi e bomba il tetto di 2 cm.
+piccoli e cromati delle fotografie al posto di quelli neri, più recenti. `shape` abbassa il labbro degli archi, bomba il tetto di 2 cm e fa finire
+la coda dietro il paraurti. Gli sfoghi d’aria sul montante posteriore, che il modello non ha, sono presi dalle fotografie.
 
 ## A mano (`tools/carLines/build.ts`)
 

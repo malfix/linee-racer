@@ -5,6 +5,7 @@ export default {
   // (78 hp at 5400, 120 Nm at 3000, 1150 kg, 3720 x 1680 x 1640, 2200, tracks 1430 / 1400, 132 km/h, 0-100 in 23 s); a period page
   // in English (12'2.5", 2535 lb, same tracks, 0-62 mph in 23 s); Wikipedia RU (1150 kg, 132 km/h, gearbox 3.242 / 1.989 / 1.289 / 1);
   // Za Rulem 8/1979 (final drive 4.3, transfer box 1.2 and 2.135, gearbox as in the 2106).
+  // Tyres: kolesa.ru, 'history of the standard tyres of the VAZ cars' (cross-ply 6.95-16 from the start), and drums at the rear.
   // finalDrive = 4.3 x 1.2, the high range. Axles of 4.1 and 3.9 are in the manuals of later cars; so is a 3.67 / 2.10 / 1.36 box, which
   // one history of the car (Za Rulem) gives to the first ones too.
   spec: {

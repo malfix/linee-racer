@@ -583,7 +583,8 @@ by Greg McKechnie (https://sketchfab.com/mckechniegreg6), licensed under CC BY 4
 wheels, chassis, badges, wipers, number plate and textures left out, reduced to a
 low-poly surface and a few lines, scaled to the published size and wheelbase of
 the car, windows and underside closed, arch lips lowered, roof slightly domed,
-bumpers and mirrors redrawn (tools/carLines). The author does not endorse this game.
+bumpers and mirrors redrawn, air slots of the rear pillar added (tools/carLines).
+The author does not endorse this game.
 
 The other line models are drawn for this game.
 

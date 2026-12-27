@@ -38,6 +38,9 @@ function byHand(c: HandMade): void {
   c.line([[0.79, 1.04, 0.38], [0.84, 1.1, 0.35]], 2, 'chrome');
 }
 
+/** points along an edge of a tail lamp, which is not flat: drawn from corner to corner it would run under the surface */
+const across = (from: number, to: number, y: number): P[] => Array.from({ length: 6 }, (_, i): P => [from + ((to - from) * i) / 5, y]);
+
 /** the bars of the grille */
 const BARS = [0.788, 0.75, 0.712, 0.674, 0.636];
 
@@ -69,11 +72,12 @@ export const NIVA: Recipe = {
   ],
   // the lips of the arches stand 3 cm out of a flat flank: at this size the step is only stray outlines, so it is half as high
   // and the roof is almost flat between the pillars, where few triangles break its outline: domed by 2 cm
+  // the body ends behind the rear bumper, not under it
   shape: ([x, y, z]) => [
     y < 0.95 && Math.abs(x) > 0.805 ? Math.sign(x) * (0.805 + (Math.abs(x) - 0.805) * 0.4) : x,
-    y + 0.02 * Math.max(0, Math.min(1, (y - 1.52) / 0.08)) * Math.max(0, 1 - (x / 0.66) ** 2) * Math.max(0, 1 - ((z + 0.6) / 1) ** 2), z],
+    (z < -1.72 ? Math.max(y, 0.52) : y) + 0.02 * Math.max(0, Math.min(1, (y - 1.52) / 0.08)) * Math.max(0, 1 - (x / 0.66) ** 2) * Math.max(0, 1 - ((z + 0.6) / 1) ** 2), z],
   shells: [],
-  bodyTriangles: 440,
+  bodyTriangles: 470,
   fill: { side: 0.03, front: 0.05, rear: 0.05, top: 0.03 },
   over: 0.01,
   tidy: 0.0025,
@@ -96,6 +100,8 @@ export const NIVA: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.774, 0.62], [0.762, 1.1], [0.742, 1.5], [0.72, 1.6]], rank: 1 },
     // gutter over the doors, down the windscreen pillar and down the edge of the tail
     { kind: 'laid', view: 'side', through: [[0.48, 1.07], [0.182, 1.51], [0.106, 1.548], [-0.054, 1.566], [-0.494, 1.576], [-1.114, 1.566], [-1.374, 1.53], [-1.45, 1.47]], rank: 1 },
+    // the three air slots of the rear pillar, one over the other
+    ...[1.23, 1.3, 1.37].map((y): LineRule => ({ kind: 'laid', view: 'side', through: ([[0, 0], [0.018, 0.05], [0.048, 0.05], [0.03, 0], [0, 0]] as P[]).map(([z, h]): P => [z - 1.47 + (y - 1.23) * 0.36, y + h]), rank: 2, tone: 'trim' })),
     // door and its handle
     { kind: 'laid', view: 'side', through: [[-0.5, 1.56], [-0.5, 1.07], [-0.524, 1.05], [-0.524, 0.66], [-0.508, 0.55], [-0.474, 0.46], [-0.438, 0.444], [0.436, 0.444], [0.472, 0.47], [0.478, 0.51], [0.478, 0.7], [0.478, 0.866], [0.478, 0.926], [0.478, 1], [0.478, 1.06]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-0.44, 1.01], [-0.32, 1.01], [-0.32, 0.975], [-0.44, 0.975], [-0.44, 1.01]], rank: 2, tone: 'chrome' },
@@ -117,7 +123,7 @@ export const NIVA: Recipe = {
   extra: byHand,
   lamps: {
     head: [circle(0.572, 0.714, 0.1)],
-    tail: [[[0.37, 0.784], [0.652, 0.784], [0.652, 0.66], [0.37, 0.66]]],
+    tail: [[...across(0.37, 0.652, 0.784), ...across(0.652, 0.37, 0.66)]],
     reverse: [[[0.296, 0.784], [0.355, 0.784], [0.355, 0.66], [0.296, 0.66]]],
   },
 };
