@@ -24,6 +24,7 @@ const ARCHES: { z: number; r: number; edge: P2[] }[] = [
  * - the boot lid ends further back, almost over the bumper;
  * - the shield is the front of a box: its corners and its foot go back a little;
  * - the roof falls too soon before the windscreen: 1.4 cm higher there. From behind it ran along the line of sight, and its outline was dashed;
+ * - the roof is almost flat, and seen from the side its outline broke: domed by 1.2 cm in the middle;
  * - behind the rear wheels the liners hang under the bumper.
  */
 function shape(p: V3): V3 {
@@ -31,7 +32,8 @@ function shape(p: V3): V3 {
   const haunch = 0.066 * ease(side, 0.5, 0.86) * (z > -1.35 ? ease(-z, 0.35, 1.2) : 1 - 0.75 * ease(-z, 1.5, 2.1)) * (1 - ease(y, 0.8, 1.05));
   const prow = z > 2 ? 0.05 * Math.min(1, side / 0.15) ** 2 * ease(z, 2.12, 2.2) + 0.05 * (1 - ease(y, 0.2, 0.5)) * ease(z, 2.1, 2.2) : 0;
   const brow = 0.014 * ease(y, 1, 1.2) * ease(z, -0.42, -0.03) * (1 - ease(z, -0.03, 0.4));
-  return [x + Math.sign(x) * haunch, z < -1.62 ? Math.max(y, 0.3) : y + brow, z - prow - 0.075 * ease(-z, 1.6, 2) * ease(y, 0.655, 0.69)];
+  const dome = 0.012 * ease(y, 1.24, 1.29) * Math.max(0, 1 - (x / 0.5) ** 2) * Math.max(0, 1 - ((z + 0.35) / 0.7) ** 4);
+  return [x + Math.sign(x) * haunch, z < -1.62 ? Math.max(y, 0.3) : y + brow + dome, z - prow - 0.075 * ease(-z, 1.6, 2) * ease(y, 0.655, 0.69)];
 }
 
 function arches([x, y, z]: V3): V3 {
