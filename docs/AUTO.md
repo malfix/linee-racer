@@ -165,6 +165,9 @@ su quella pista.
 - **Porsche 956**: l'auto vera correva con l'asse posteriore bloccato, qui ha l'autobloccante. Il pilota
   automatico non sa guidare un asse bloccato (perde dal 4 al 22% sul giro con le quattro auto provate), e i tempi di riferimento e
   gli avversari sarebbero falsi. Da rivedere anche lunghezza (4,77 m), coppia (630 Nm) e massa (840 kg).
+- **Audi R18 e-tron quattro**: è simulato solo il diesel (510 CV, trazione posteriore). I 150 kW elettrici alle ruote
+  anteriori, permessi solo sopra i 120 km/h, e la ricarica del volano in frenata non ci sono: all'uscita delle curve veloci l'auto
+  vera era più rapida. 315 km/h contro 325; lo 0-100 della scheda (3 s) è una stima, nessuno è stato pubblicato.
 - **Misure ancora da confermare**, con il valore usato nel gioco:
   - Porsche 959 Paris-Dakar: gomme (235/85 R16) e altezza (1,50 m);
   - Porsche 917K: carreggiata (1,57 m) e gomme;
@@ -183,6 +186,7 @@ su quella pista.
   - Audi quattro: carreggiata posteriore (1,494 m, probabilmente con i cerchi più larghi venuti dopo), che entra nella media usata dalla fisica (1,455 m);
   - Lamborghini Huracán LP 610-4: coppia alle ruote anteriori (30%, da una sola fonte) e sbalzo anteriore (1,07 m);
   - Porsche 911 Turbo 3.0 (930): rapporto al ponte (4,22, contro 4,00 di una fonte);
+  - Audi R18 e-tron quattro: passo (2,95 m, contro 3,016 stimati da una fonte prima della presentazione), carreggiata (1,63 m) e sbalzo anteriore (0,96 m);
   - Peugeot 905 Evo 1 Bis: sbalzo anteriore (1,10 m);
   - Tesla Model S Plaid: sbalzo anteriore (0,98 m, contro 0,961 pubblicati).
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i

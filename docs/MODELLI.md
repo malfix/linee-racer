@@ -345,6 +345,10 @@ molle stanno all'aria e le quattro viste di `fromModel.ts` li chiuderebbero in u
 compressore: nel cofano manca il foro della valvola. Pilota, parabrezza e leva sono solo a destra, il lato di guida; la ruota di
 scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l'auto da Gran Premio non ne aveva.
 
+`audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
+staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
+arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
+
 ## Aggiungere un disegno
 
 L'auto deve già esserci ([AUTO.md](AUTO.md)).
