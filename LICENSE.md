@@ -575,6 +575,17 @@ few lines, scaled to the published size and wheelbase of the car, front arches
 raised, rear skirts widened, sills, mirrors, side lamps and roof flashers redrawn
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Renault Alpine A110 lowPoly" by DINmatin.** The line model of the
+Alpine Berlinette 1600 SC of 1973 (`src/data/carLines/alpine-a110-1973.json`) is
+derived from the 3D model "Renault Alpine A110 lowPoly"
+(https://sketchfab.com/3d-models/renault-alpine-a110-lowpoly-d39c04955c784d02acc09c159e0b6a82)
+by DINmatin (https://sketchfab.com/DINmatin), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: rally livery,
+numbers, sponsors, badges, textures, interior, wheels, wipers, aerial and exhaust
+left out, reduced to a low-poly surface and a few lines, scaled to the published
+size of the car, rear wheel arches raised, bumpers, round lamps and mirrors redrawn
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

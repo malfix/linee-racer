@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -83,6 +83,8 @@ Quando il modello lo richiede (esempi: `ferrari-testarossa.ts`, `ferrari-550-mar
 - `clear`: alza gli archi sopra le gomme vere, se quelle del modello sono piccole.
 - `round`: aggiunge vertici alla superficie lungo gli archi, così il suo bordo è
   tondo come la linea e non se ne vede un secondo, spezzato, accanto.
+- `drawn: false`, su una linea `rim`: dà solo la forma agli archi della superficie, e la linea la scrive la ricetta con `free`
+  (`alpine-a110-1973.ts`).
 - `patch`: pezzi piani aggiunti su entrambi i lati, per chiudere un'apertura troppo larga
   per `fill` (i vani dei fari a scomparsa, che nel modello della 348 sono alzati).
   Con molti pezzi si rifà una zona intera: `bugatti-veyron-ss.ts` chiude così il cofano e la coda
@@ -210,6 +212,10 @@ resta a fogli sottili.
 pareti piane (`patch`) chiudono il fondo dietro il muso e sotto la coda, o la superficie resta a fogli sottili e non si riduce.
 La fisica ha una sola carreggiata: `shape` porta in fuori di pochi centimetri le minigonne posteriori, che altrimenti
 la ruota buca. Il tetto, quasi piatto, è bombato di 1,2 cm: di lato il suo contorno si spezzava. Lo stesso in `ford-sierra-rs500.ts`, da dietro.
+
+`alpine-a110-1973.ts`: è la Berlinette 1600 SC stradale, non la A110 del 2017. Il modello ha la livrea da rally, che non si
+usa; i quattro fari tondi e i paraurti in due pezzi sono anche quelli delle fotografie di un'auto del 1973. Gli archi
+posteriori, che nel modello coprono la gomma, sono alzati con `shape`; paraurti, fari tondi e specchietti sono rifatti con `extra`.
 
 ## A mano (`tools/carLines/build.ts`)
 
