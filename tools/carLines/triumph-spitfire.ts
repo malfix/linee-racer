@@ -144,7 +144,7 @@ export const SPITFIRE: Recipe = {
     { kind: 'laid', view: 'top', through: [[0.59, -0.66], [0.41, -0.715], [0.2, -0.73], [0, -0.725]], rank: 1, tone: 'trim' },
     { kind: 'laid', view: 'top', through: [[0, 0.176], [0.3, 0.176], [0.56, 0.176]], rank: 2, tone: 'trim' },
     // boot lid
-    { kind: 'laid', view: 'top', through: [[0, -1.269], [0.56, -1.269], [0.562, -1.5], [0.552, -1.84]], rank: 1 },
+    { kind: 'laid', view: 'top', through: [[0, -1.269], [0.56, -1.269], [0.562, -1.5], [0.553, -1.862]], rank: 1 },
     // tail: the recess of the lamps
     { kind: 'laid', view: 'rear', filled: true, through: [[0, 0.649], [0.4, 0.643], [0.55, 0.63], [0.61, 0.595], [0.636, 0.55], [0.62, 0.51], [0.57, 0.49], [0.3, 0.487], [0, 0.487]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0, 0.296], [0.3, 0.3], [0.52, 0.312]], rank: 2 },
