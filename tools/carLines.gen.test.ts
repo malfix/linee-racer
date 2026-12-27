@@ -39,6 +39,7 @@ import { F550 } from './carLines/ferrari-550-maranello';
 import { TESTAROSSA } from './carLines/ferrari-testarossa';
 import { draw, fitToCar, loosePieces, mirrored, patched, reshaped, splitParts, stripped, studio, turned, type Recipe } from './carLines/fromModel';
 import { GT40 } from './carLines/ford-gt40-mk2';
+import { fordModelT } from './carLines/ford-model-t';
 import { SIERRA_RS500 } from './carLines/ford-sierra-rs500';
 import { readGltf } from './carLines/gltf';
 import { koenigseggAgeraRs } from './carLines/koenigsegg-agera-rs';
@@ -179,7 +180,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   mclarenF1, porsche917K, porsche956, renault5Turbo2, mclarenMp44, alpineA110,
   miuraSV, audiS1E2, dodgeViperGts, lotus49, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, koenigseggAgeraRs, paganiZondaCinque,
-  porsche911Gt3Rs, porsche918, bugattiType35, audiR18, lotusSeven, jeepWillys, chaparral2J, hummerH1,
+  porsche911Gt3Rs, porsche918, bugattiType35, audiR18, lotusSeven, jeepWillys, chaparral2J, hummerH1, fordModelT,
 ];
 
 const write = (c: CarDrawing): void => {

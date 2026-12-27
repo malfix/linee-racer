@@ -80,7 +80,9 @@ describe('default setup on a keyboard, all the cars', () => {
       // 18 CV for 595 kg: 30 m is all the Fiat 500 has, with its tyres gripping all the way
       // 29 CV for 660 kg, and a first gear that ends at 33 km/h: 37 m for the 2CV, with no wheelspin either
       // 55 CV for 1113 kg, and a slow three-speed gearbox: just under 40 m for the Jeep, with no wheelspin at all
-      const least = e.id === 'fiat-500' ? 28 : e.id === 'citroen-2cv' ? 35 : e.id === 'jeep-willys' ? 38 : 40;
+      // 20 CV for 961 kg with a driver, and two gears: the Ford Model T goes 24 m, with no wheelspin
+      const slow: Record<string, number> = { 'ford-model-t': 23, 'fiat-500': 28, 'citroen-2cv': 35, 'jeep-willys': 38 };
+      const least = slow[e.id] ?? 40;
       if (r.spinMs > 500 || r.metres < least) bad.push(`${e.id}: wheelspin ${r.spinMs} ms, ${r.metres.toFixed(0)} m in 6 s`);
     }
     expect(bad).toEqual([]);
