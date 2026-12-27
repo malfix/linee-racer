@@ -28,7 +28,7 @@ export interface QualityLevel {
   samples: number;
   /** the glow pass runs (when the player has not switched it off with B) */
   glow: boolean;
-  /** the trackside detail is drawn: fences, marshal posts, tyre walls, footbridges (src/render/trackside.ts) */
+  /** the trackside detail is drawn: behind the barriers of a street circuit, fences, marshal posts, footbridges (src/render/trackside.ts) */
   detail: boolean;
   /** a wet road mirrors the cars, the barriers and the start lights (src/render/nightLight.ts) */
   mirror: boolean;

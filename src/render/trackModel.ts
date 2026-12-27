@@ -8,6 +8,19 @@ import { buildBrakeBoards } from './brakeBoards';
 import { type BridgeSpan, bridgeSpans, buildBridges, onBridge, overAir } from './bridge';
 import { TUNNEL_FLOOR, TUNNEL_WALL_GAP, type CorridorOptions } from './groundCut';
 import { hiddenRoad, lookOf, MOUNTAIN_BROWN, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
+import { scenerySteps } from '../track/scenery';
+import { solidsOf } from '../track/solids';
+import { roadGap } from '../track/trackside';
+import { type TwinRoads, twinRoads } from '../track/twinRoads';
+import { buildMonzaScenerySteps } from './monzaScenery';
+import { buildCircuitScenery } from './circuitScenery';
+import { buildTrackside } from './trackside';
+import { mirrored, REFLECTIONS, roadFill } from './nightLight';
+import { RAIL_LINES, railFaces } from './rails';
+import { POST_LINE } from './surfaceColors';
+import type { Conditions } from './weather';
+import { PAINT_FLOOR, PAINT_GAIN } from './lightRules';
+
 
 /** kerb blocks: red, white, green (linear RGB for vertex colours) */
 const KERB_COLORS: [number, number, number][] = [0xff3b30, 0xffffff, 0x2fd35a].map((h) => {
@@ -28,14 +41,6 @@ const TUNNEL_LINE = new THREE.LineBasicMaterial({ color: 0xffffff });
 TUNNEL_LINE.userData.light = { emissive: true };
 /** marker posts: grey, apart from the white road edges */
 const POST_LINES = new THREE.LineBasicMaterial({ color: POST_LINE });
-import { buildMonzaScenerySteps } from './monzaScenery';
-import { buildCircuitScenery } from './circuitScenery';
-import { buildTrackside } from './trackside';
-import { mirrored, REFLECTIONS, roadFill } from './nightLight';
-import { RAIL_LINES, railFaces } from './rails';
-import { POST_LINE } from './surfaceColors';
-import type { Conditions } from './weather';
-import { PAINT_FLOOR, PAINT_GAIN } from './lightRules';
 
 type V3 = [number, number, number];
 
@@ -56,6 +61,87 @@ const tall = <T extends THREE.Object3D>(g: T): T => { g.userData[TALL] = true; r
 export interface Deck { lower: number; upper: number; ranges: [from: number, count: number][] }
 /** inside height of a tunnel above the road (m): the top of its cross-section */
 const TUNNEL_HEIGHT = 6.2;
+
+/** the marker posts of an open circuit: from the edge of their road, and no nearer than this to any other (m) */
+const POST_LAT = 5, POST_CLEAR = 4.5;
+
+/**
+ * The road and its barriers, piece by piece (piece i: from sample i to i + 1),
+ * where two stretches are twins (src/track/twinRoads.ts): first the twins as
+ * they are seen from one of them, then the rest of the lap, then the twins as
+ * seen from the other. A range of the buffers draws either view.
+ */
+class Pieces {
+  readonly twins: TwinRoads | null;
+  private readonly passes: { view: number; pieces: number[] }[];
+
+  constructor(track: Track) {
+    const n = track.samples.length;
+    const t = (this.twins = twinRoads(track));
+    const all = Array.from({ length: n }, (_, i) => i);
+    const twin = (i: number): boolean => t !== null && (t.of[i] > 0 || t.of[(i + 1) % n] > 0);
+    this.passes = t
+      ? [{ view: 1, pieces: all.filter(twin) }, { view: 0, pieces: all.filter((i) => !twin(i)) }, { view: 2, pieces: all.filter(twin) }]
+      : [{ view: 0, pieces: all }];
+  }
+
+  /** `draw(i, lat)` for every piece; `lat(k, side, want)`: how far to a side sample k goes in this view. Then marks `size()` (vertices so far) after each pass */
+  each(draw: (i: number, lat: (k: number, side: number, want: number) => number) => void, size: () => number): number[] {
+    const t = this.twins;
+    return this.passes.map(({ view, pieces }) => {
+      const lat = (k: number, side: number, want: number): number => {
+        if (!t || !view) return want;
+        const j = k % t.of.length;
+        return t.of[j] && t.of[j] !== view ? Math.min(want, t.room[2 * j + (side > 0 ? 0 : 1)]) : want;
+      };
+      for (const i of pieces) draw(i, lat);
+      return size();
+    });
+  }
+
+  /** `o` was filled by each(), which gave `ends`: TwinView can switch it */
+  mark(o: THREE.Mesh | THREE.LineSegments, ends: number[]): void {
+    if (!this.twins) return;
+    o.userData.twins = ends;
+    o.geometry.setDrawRange(0, ends[1]);
+  }
+}
+
+/** no car goes this far in one drawn frame (m) */
+const JUMP = 25;
+
+/** draws the twin roads of a street circuit as they are for the car (src/track/twinRoads.ts) */
+export class TwinView {
+  private readonly twins: TwinRoads | null;
+  private readonly parts: (THREE.Mesh | THREE.LineSegments)[] = [];
+  private hint = -1;
+  private view = 1;
+  private x = NaN;
+  private z = NaN;
+
+  constructor(private readonly track: Track, model: THREE.Object3D) {
+    this.twins = twinRoads(track);
+    if (this.twins) model.traverse((o) => { if (o.userData.twins) this.parts.push(o as THREE.Mesh); });
+  }
+
+  /** once per drawn frame: where the car on show is */
+  at(x: number, z: number): void {
+    if (!this.twins) return;
+    // followed along the road: side by side the other centreline can be the nearer one. Not after a jump (R, a replay
+    // moved to another moment), when only the place counts
+    if (!(Math.hypot(x - this.x, z - this.z) < JUMP)) this.hint = -1;
+    this.x = x; this.z = z;
+    this.hint = this.track.closest(x, z, this.hint).index;
+    const on = this.twins.of[this.hint];
+    if (!on || on === this.view) return;
+    this.view = on;
+    for (const o of this.parts) {
+      const [first, rest, all] = o.userData.twins as number[];
+      if (on === 1) o.geometry.setDrawRange(0, rest);
+      else o.geometry.setDrawRange(first, all - first);
+    }
+  }
+}
 
 /**
  * Tells whether a moving point (the camera) is inside a tunnel: over a stretch
@@ -120,9 +206,17 @@ export function* buildTrackModelSteps(
   const posts: number[] = [];
   // where the lap passes over itself the upper road is a bridge
   const spans = track.hasWalls ? [] : bridgeSpans(track);
+  const pieces = new Pieces(track);
+  const edgeEnds = pieces.each((i, lat) => {
+    for (const side of [1, -1]) {
+      const a = track.halfWidth(i), b = track.halfWidth(i + 1);
+      // (behind the barrier of its twin the road has no edge)
+      if (lat(i, side, a) < a || lat(i + 1, side, b) < b) continue;
+      edges.push(...edge(i, side), ...edge(i + 1, side));
+    }
+  }, () => edges.length / 3);
 
   for (let i = 0; i < n; i++) {
-    for (const side of [1, -1]) edges.push(...edge(i, side), ...edge(i + 1, side));
     // dashed centerline: 4 m on, 8 m off (samples every 2 m)
     if (i % 6 < 2) dashes.push(...at(i, 0), ...at(i + 1, 0));
     // kerbs on corners
@@ -143,7 +237,11 @@ export function* buildTrackModelSteps(
     // marker posts every 20 m (open tracks only — street circuits have barriers)
     // (none beside a bridge: they would stand in the air)
     if (!track.hasWalls && i % 10 === 0 && !onBridge(spans, i, n)) {
-      for (const side of [1, -1]) posts.push(...edge(i, side, 5, -lift), ...edge(i, side, 5, 1.2));
+      for (const side of [1, -1]) {
+        const foot = edge(i, side, POST_LAT, -lift);
+        // (not where another stretch of the lap runs close by)
+        if (roadGap(track, foot[0], foot[2], POST_LAT) > POST_CLEAR) posts.push(...foot, ...edge(i, side, POST_LAT, 1.2));
+      }
     }
   }
   const kerbGeom = new THREE.BufferGeometry();
@@ -151,6 +249,7 @@ export function* buildTrackModelSteps(
   kerbGeom.setAttribute('color', new THREE.Float32BufferAttribute(kerbColors, 3));
   const edgeLines = segments(edges), dashLines = segments(dashes);
   edgeLines.material = dashLines.material = ROAD_PAINT;
+  pieces.mark(edgeLines, edgeEnds);
   g.add(edgeLines, dashLines, new THREE.LineSegments(kerbGeom, KERB_PAINT));
   if (kerbFill.length) {
     const kf = new THREE.BufferGeometry();
@@ -161,6 +260,7 @@ export function* buildTrackModelSteps(
   if (showsHiddenRoad(style)) {
     const hidden = hiddenRoad(edges);
     hidden.name = HIDDEN_ROAD;
+    pieces.mark(hidden, edgeEnds);
     // under a roof you only see the tunnel: no x-ray of the rest of the circuit on its walls
     if (track.data.tunnels?.length) {
       const cover = new CoverProbe(track);
@@ -173,9 +273,9 @@ export function* buildTrackModelSteps(
     g.add(hidden);
   }
   if (posts.length) { const pl = segments(posts); pl.material = POST_LINES; g.add(pl); }
-  g.add(...buildRoadSurface(track, spans, conditions));
+  g.add(...buildRoadSurface(track, spans, pieces, conditions));
 
-  if (track.hasWalls) g.add(buildBarriers(track, at, conditions));
+  if (track.hasWalls) g.add(buildBarriers(track, at, pieces, conditions));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
 
   g.add(buildStartLine(track));
@@ -214,7 +314,7 @@ export function* buildTrackModelSteps(
     const terrain = yield* buildTerrainSteps(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     yield 'terrain';
-    g.add(tall(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt, conditions)));
+    g.add(tall(yield* buildMonzaScenerySteps(track, terrain.heightAt, conditions)));
     yield 'scenery';
     g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
   } else {
@@ -222,7 +322,8 @@ export function* buildTrackModelSteps(
     g.add(terrain.group);
     yield 'terrain';
     if (spans.length) g.add(tall(buildBridges(track, spans, terrain.heightAt, conditions)));
-    if (track.data.scenery !== 'anello') g.add(tall(buildCircuitScenery(track, bounds, terrain.heightAt, conditions)));
+    yield* scenerySteps(track);
+    if (track.data.scenery !== 'anello') g.add(tall(buildCircuitScenery(track, terrain.heightAt, conditions)));
     yield 'scenery';
     g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
@@ -249,6 +350,8 @@ export function* buildTrackModelSteps(
     }
   }
 
+  // what a car can run into, from the same plans: ready before anybody drives (src/sim.ts would build it at the first excursion)
+  if (!track.hasWalls) solidsOf(track);
   yield 'trackside';
 
   // mountain range on the horizon; on Monaco the sea side (south-east) stays flat
@@ -300,23 +403,24 @@ export function* buildTrackModelSteps(
  * so nothing below or behind the road shows through; lines and tyre marks are
  * drawn on top of it (the fill is pushed back with polygon offset).
  */
-function buildRoadSurface(track: Track, spans: BridgeSpan[], conditions: Conditions): THREE.Mesh[] {
+function buildRoadSurface(track: Track, spans: BridgeSpan[], pieces: Pieces, conditions: Conditions): THREE.Mesh[] {
   const S = track.samples;
   const n = S.length;
   const open: number[] = [];
   const covered: number[] = [];
-  const edge = (i: number, side: number): V3 => {
+  const edge = (i: number, side: number, to: number): V3 => {
     const s = S[i % n];
-    const lat = side * track.pavedOffset(i);
+    const lat = side * to;
     return [s.x + s.nx * lat, s.y, s.z + s.nz * lat];
   };
   /** per bridge: the first vertex of each of its samples */
   const decks = spans.map((s): Deck => ({ lower: s.over.lower, upper: s.over.upper, ranges: [] }));
-  for (let i = 0; i < n; i++) {
+  const paved = (i: number, side: number, lat: (k: number, side: number, want: number) => number): V3 => edge(i, side, lat(i, side, track.pavedOffset(i)));
+  const ends = pieces.each((i, lat) => {
     spans.forEach((s, k) => { if ((i - s.first + n) % n < s.count - 1) decks[k].ranges.push([open.length / 3, 6]); });
-    const aL = edge(i, 1), aR = edge(i, -1), bL = edge(i + 1, 1), bR = edge(i + 1, -1);
+    const aL = paved(i, 1, lat), aR = paved(i, -1, lat), bL = paved(i + 1, 1, lat), bR = paved(i + 1, -1, lat);
     (track.inTunnel(S[i].s) ? covered : open).push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
-  }
+  }, () => open.length / 3);
   // in a tunnel the road stops at the barriers, half a metre short of the walls: its floor, a little lower, closes the gap
   for (const [a, b] of track.data.tunnels ?? []) {
     const [i0, count] = tunnelSamples(track, a, b);
@@ -337,24 +441,28 @@ function buildRoadSurface(track: Track, spans: BridgeSpan[], conditions: Conditi
     return m;
   };
   const surface = mesh(open, ROAD_SURFACE, conditions);
+  pieces.mark(surface, ends);
   if (decks.length) surface.userData.decks = decks;
   return covered.length ? [surface, mesh(covered, ROAD_COVERED, { ...conditions, wet: false })] : [surface];
 }
 
 /** Armco-style barriers: two rails + posts on a solid face (./rails). */
-function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3, conditions: Conditions = {}): THREE.Group {
+function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) => V3, pieces: Pieces, conditions: Conditions = {}): THREE.Group {
   const g = new THREE.Group();
-  const n = track.samples.length;
   const H = 1.0;
   const rails: number[] = [];
   const fill: number[] = [];
   /** the top rail again, with the height of the road under each end: its reflection on a wet road */
   const wetRails: number[] = [];
   const wetRoadY: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (track.inTunnel(track.samples[i].s)) continue;
+  /** vertices of the fill, of the rails and of their reflection after each pass */
+  const railEnds: number[] = [], wetEnds: number[] = [];
+  const ends = pieces.each((i, lat) => {
+    if (track.inTunnel(track.samples[i].s)) return;
     const wa = track.wallOffset(i), wb = track.wallOffset(i + 1);
     for (const side of [1, -1]) {
+      // (on the road of its twin there is the barrier of the twin, not this one)
+      if (lat(i, side, wa) < wa || lat(i + 1, side, wb) < wb) continue;
       const a0 = at(i, wa * side, -0.02), a1 = at(i, wa * side, H);
       const b0 = at(i + 1, wb * side, -0.02), b1 = at(i + 1, wb * side, H);
       rails.push(...a1, ...b1, ...at(i, wa * side, H * 0.5), ...at(i + 1, wb * side, H * 0.5));
@@ -362,11 +470,18 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
       if (conditions.wet) { wetRails.push(...a1, ...b1); wetRoadY.push(a0[1], b0[1]); }
       fill.push(...a0, ...b0, ...b1, ...a0, ...b1, ...a1);
     }
-  }
+  }, () => {
+    railEnds.push(rails.length / 3);
+    wetEnds.push(wetRails.length / 3);
+    return fill.length / 3;
+  });
   // grey, so the barriers don't read as more road edges
   const railLines = segments(rails);
   railLines.material = RAIL_LINES;
-  g.add(railFaces(fill, conditions), railLines);
+  const face = railFaces(fill, conditions);
+  pieces.mark(face, ends);
+  pieces.mark(railLines, railEnds);
+  g.add(face, railLines);
   if (wetRails.length) {
     const wg = new THREE.BufferGeometry();
     wg.setAttribute('position', new THREE.Float32BufferAttribute(wetRails, 3));
@@ -374,6 +489,7 @@ function buildBarriers(track: Track, at: (i: number, lat: number, up?: number) =
     const wet = new THREE.LineSegments(wg, mirrored(RAIL_LINES, { night: conditions.night, mirror: 'attribute', mirrorLevel: BARRIER_MIRROR, mirrorFade: 1.4 }));
     wet.name = REFLECTIONS;
     wet.renderOrder = 20;
+    pieces.mark(wet, wetEnds);
     g.add(wet);
   }
   return g;

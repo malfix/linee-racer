@@ -353,6 +353,16 @@ turbines, harbour cranes...), so that one circuit does not look like another.
 None of it stands where a car drives, and the lowest quality step draws less
 of it.
 
+What looks solid is solid. Grandstands, pit buildings, tyre walls, marshal posts,
+the legs of the gantry and of the footbridges, floodlight poles, tree trunks and
+the landmarks stop a car, player and rivals alike: `src/track/scenery.ts` and
+`src/track/trackside.ts` say where things stand, the drawing and the contact
+(`src/track/solids.ts`) both read them. Tyre walls give way for half a metre and
+hold the car; concrete does not. The light things do not stop anybody: marker
+posts, brake boards, chevron boards. Everything keeps its distance from every
+stretch of the lap, and `tests/solids.test.ts` measures it on the finished
+drawing of all the circuits and of some drawn tracks.
+
 | GP | Track | Length | Climb | Width | Notes |
 |---|---|---|---|---|---|
 | 1 | Albert Park (`albert-park`) | 5308 m (5278) | ~6 m | 13 m | walls; two gaps stitched along the park roads |

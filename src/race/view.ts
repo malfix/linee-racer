@@ -110,8 +110,9 @@ export function createView(deps: {
     // bonnet view: the camera sits inside the body, which would black out the road: only the front of the car is drawn
     carModel.setShellVisible(!chase.inside || !!aerial);
 
-    // sparks: a burst on each wall hit, a trickle while grinding along the barrier
-    if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
+    // sparks: a burst on each wall hit, a trickle while grinding along the barrier (rubber makes none)
+    if (sim.softHit) { /* tyres or sand */ }
+    else if (hitNow) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, sim.lastImpact); }
     else if (sim.scraping && car.speed > 4 && Math.random() < 0.6) { const ip = sim.impactPoint; particles.sparksAt(ip.x, ip.y, ip.z, ip.nx, ip.nz, 1.2); }
     particles.update(dt, camera);
     // the minimap keeps the ghost's dot even while its model is faded out

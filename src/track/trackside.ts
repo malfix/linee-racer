@@ -13,9 +13,9 @@ import type { Track } from './track';
  *  - catch fences on top of the barriers (street circuits)
  *  - a few landmark silhouettes, of the kinds named for the track
  *
- * Everything is visual only, so nothing may stand where a car drives: each
- * site is checked against every part of the lap (the track often runs near
- * itself), and left out in tunnels, at bridges and on Monza's old banking.
+ * What has a body stops a car (src/track/solids.ts builds it from this same
+ * plan), so nothing may stand where a car drives: each site is checked
+ * against every part of the lap (the track often runs near itself), and left out in tunnels, at bridges and on Monza's old banking.
  */
 
 /** generic silhouettes a track can name; none copies a real building */
@@ -62,6 +62,39 @@ export const LANDMARK_RADIUS: Record<LandmarkKind, number> = {
   tower: 9, wheel: 34, hangar: 34, hotel: 32, cranes: 30, dunes: 42, mast: 20, dome: 28, turbines: 46,
 };
 
+/**
+ * What of a landmark stands on the ground, in its own frame (u to its right,
+ * w the way it faces, m): one description for the drawing
+ * (src/render/trackside.ts) and for the cars (src/track/solids.ts).
+ */
+export const LANDMARK_BODY = {
+  /** half side of the shaft */
+  tower: 3,
+  /** half length and half depth of the podium */
+  hotel: [27, 11],
+  /** half width of an arch, half depth; one every `pitch` */
+  hangar: { half: 10, depth: 13, pitch: 21 },
+  dome: 22,
+  /** the feet of the A-frames: ±u, ±w */
+  wheel: [13, 2.5],
+  /** the portals: where along u, half length, half depth */
+  cranes: { at: [-19, 0, 19], half: 5, depth: 4 },
+  /** the foot of a lattice mast, from its axis */
+  mast: 2.6,
+  /** the towers of the turbines: u, w; half width at the foot */
+  turbines: { at: [[-34, -9], [0, 0], [34, 9]], half: 1.3 },
+  /** each dune: centre u, w, half length, height without the part that varies */
+  dunes: [[-16, -14, 30, 9], [8, 4, 34, 12], [20, 20, 22, 7]],
+} as const;
+/** hangars stand side by side: three, or two */
+export const hangarCount = (vary: number): number => (vary > 0.5 ? 3 : 2);
+
+/** a dune across its length, `t` from 0 to 1: how high it is there (share of its height), and its crest and its two feet (w, m) */
+export function duneSection(t: number): { bell: number; crest: number; front: number; back: number } {
+  const arch = Math.sin(t * Math.PI), bell = Math.max(0, arch) ** 1.5, bend = arch * 6; // the crest is a crescent
+  return { bell, crest: bend, front: bend + 4 + bell * 6, back: bend - 6 - bell * 16 };
+}
+
 /** a place beside the road: `lat` m from the centreline of sample `i`, on `side` (+1 left, −1 right) */
 export interface Site {
   i: number;
@@ -90,9 +123,18 @@ export interface Landmark {
   vary: number;
 }
 
+/** the start gantry over sample 0; lateral places from the centreline, + to the left (m) */
+export interface Gantry {
+  /** its legs: one on each side, or one alone that holds the beam from its side */
+  legs: number[];
+  /** the ends of the beam: over a leg, or in the air just past the edge of the road */
+  from: number;
+  to: number;
+}
+
 export interface TracksidePlan {
-  /** legs of the start gantry: this far from the centreline of sample 0, on both sides */
-  gantry: number;
+  /** null where there is no place for a leg on either side */
+  gantry: Gantry | null;
   /** footbridges over the long straights (legs at ±lat) */
   spans: { i: number; lat: number }[];
   chevrons: Site[];
@@ -113,8 +155,17 @@ export const LANDMARK_CLEAR = 45;
 /** nothing within this distance of a bridge, in plan (m) */
 export const BRIDGE_CLEAR = 45;
 
-/** tyre walls: beyond the road edge (m) */
+/** tyre walls: their face, beyond the road edge (m); two rows of tyres bolted together, about 0.6 m each, five tyres high */
 export const TYRE_LAT = 16;
+export const TYRE_DEPTH = 1.2;
+export const TYRE_HEIGHT = 1.1;
+/**
+ * No tyre wall on ground that falls or rises across it more than this (m per
+ * metre): stacks do not stand there, the bank itself is what a car meets, and
+ * on grass (grip about a half) a car lying against the stacks could never
+ * climb away from them.
+ */
+const BANK = 0.35;
 /** chevron boards on open tracks: just behind the tyre wall (m beyond the road edge) */
 const CHEVRON_LAT = 17.6;
 /** chevron boards on street circuits: behind the barrier face (m) */
@@ -127,6 +178,13 @@ export const CHEVRON_HALF = 1.5;
 const MARSHAL_LAT = 19.6;
 /** marshal post: radius of its footprint (m) */
 export const MARSHAL_RADIUS = 1.4;
+/** the cabin: half its length along the road, half its depth (m) */
+export const MARSHAL_HALF = [1.0, 0.9] as const;
+/** the uprights of a leg of the start gantry stand this far along the road from its middle (m) */
+export const GANTRY_HALF = 0.32;
+/** the beam of a gantry on one leg ends this far past the edge of the road (m); a leg is not looked for further out than this from its usual place (m) */
+const GANTRY_TIP = 0.5;
+const GANTRY_REACH = 25;
 /** a footbridge is this wide: its columns stand this far along the road from its middle (m) */
 export const SPAN_HALF = 1.2;
 /** leg of a gantry or footbridge: radius of its footprint (m) */
@@ -170,6 +228,15 @@ export function sitePoint(track: Track, site: Site): [number, number] {
 /** distance from the road edge (m) of what stands `beyond` its barrier face or, on an open track, the edge itself */
 const beyondEdge = (track: Track, i: number, beyond: number): number => track.halfWidth(i) + beyond;
 
+const plans = new WeakMap<Track, TracksidePlan>();
+
+/** the plan of a track, worked out once: what is drawn and what a car meets are the same things */
+export function tracksideOf(track: Track): TracksidePlan {
+  let plan = plans.get(track);
+  if (!plan) plans.set(track, (plan = tracksidePlan(track)));
+  return plan;
+}
+
 export function tracksidePlan(track: Track): TracksidePlan {
   const S = track.samples;
   const n = S.length;
@@ -206,10 +273,31 @@ export function tracksidePlan(track: Track): TracksidePlan {
     return m < 9 || m > POLE_EVERY - 9 ? s + 18 : s;
   };
 
-  // ---- start gantry ----
-  const gantry = walled ? track.wallOffset(0) + 0.3 + LEG_RADIUS : beyondEdge(track, 0, CLEAR_OPEN + LEG_RADIUS + 0.2);
+  // ---- start gantry: a leg on each side; where another stretch runs there, the other leg alone; else the first room further out ----
+  const legLat = walled ? track.wallOffset(0) + 0.3 + LEG_RADIUS : beyondEdge(track, 0, CLEAR_OPEN + LEG_RADIUS + 0.2);
+  const room = (lat: number): boolean => [-GANTRY_HALF, GANTRY_HALF].every((u) => {
+    const [x, z] = sitePoint(track, { i: 0, side: 1, lat });
+    return roadGap(track, x + S[0].tx * u, z + S[0].tz * u) - LEG_RADIUS >= clear;
+  });
+  let legs = [-legLat, legLat].filter(room);
+  for (let lat = legLat + 1; !legs.length && lat < legLat + GANTRY_REACH; lat++) legs = [-lat, lat].filter(room).slice(0, 1);
+  const tip = S[0].hw + GANTRY_TIP;
+  const gantry = legs.length ? { legs, from: Math.min(-tip, ...legs), to: Math.max(tip, ...legs) } : null;
 
   // ---- corners: chevron boards, tyre walls ----
+  /** the ground is fit for a tyre wall at sample i: not the side of a bank (see BANK) */
+  const level = (i: number, side: number): boolean => {
+    const at = (off: number): number => track.terrain.heightAt(...sitePoint(track, { i, side, lat: beyondEdge(track, i, off) }));
+    return Math.abs(at(TYRE_LAT + 3) - at(TYRE_LAT - 2)) < BANK * 5;
+  };
+  /** the tyre wall from sample i to sample j is clear of every road all along, on both faces */
+  const tyrePieceFree = (i: number, j: number, side: number): boolean => [TYRE_LAT, TYRE_LAT + TYRE_DEPTH].every((off) => {
+    const [ax, az] = sitePoint(track, { i, side, lat: beyondEdge(track, i, off) });
+    const [bx, bz] = sitePoint(track, { i: j, side, lat: beyondEdge(track, j, off) });
+    const parts = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let m = 0; m <= parts; m++) if (roadGap(track, ax + ((bx - ax) * m) / parts, az + ((bz - az) * m) / parts) < CLEAR_OPEN) return false;
+    return true;
+  });
   const corners = findCorners(track);
   const chevrons: Site[] = [];
   const tyres: Run[] = [];
@@ -237,7 +325,13 @@ export function tracksidePlan(track: Track): TracksidePlan {
     let run: Run | null = null;
     for (let k = 0; k <= steps; k++) {
       const i = idx(i0 + 2 * k);
-      const ok = free({ i, side, lat: beyondEdge(track, i, TYRE_LAT) }, 0.7, CLEAR_OPEN + 2);
+      const ok = free({ i, side, lat: beyondEdge(track, i, TYRE_LAT) }, 0.7, CLEAR_OPEN + 2) && level(i, side);
+      // the piece from the point before to this one: round a tight bend it is long, and a road can pass between its ends
+      const joined = ok && run && tyrePieceFree(idx(i - 2), i, side);
+      if (run && ok && !joined) {
+        if (run.count >= 4) tyres.push(run);
+        run = null;
+      }
       if (ok) {
         if (run) run.count++;
         else run = { side, from: i, count: 1, step: 2 };
@@ -273,6 +367,11 @@ export function tracksidePlan(track: Track): TracksidePlan {
       if (bend > 1 / 300) continue;
       const lat = walled ? track.wallOffset(i) + 0.3 + LEG_RADIUS : beyondEdge(track, i, CLEAR_OPEN + LEG_RADIUS + 0.6);
       if (![1, -1].every((side) => free({ i, side, lat }, LEG_RADIUS, clear))) continue;
+      // each column too, not only the middle between them
+      if (![1, -1].every((side) => [-SPAN_HALF, SPAN_HALF].every((u) => {
+        const [x, z] = sitePoint(track, { i, side, lat });
+        return roadGap(track, x + S[i].tx * u, z + S[i].tz * u) - LEG_RADIUS >= clear - 0.1;
+      }))) continue;
       spans.push({ i, lat });
       break;
     }
@@ -368,14 +467,15 @@ export function footprints(track: Track, plan: TracksidePlan): Footprint[] {
     const [x, z] = sitePoint(track, site);
     out.push({ what, x: x + S[site.i].tx * along, z: z + S[site.i].tz * along, r });
   };
-  for (const side of [1, -1]) add('gantry', { i: 0, side, lat: plan.gantry }, LEG_RADIUS);
+  for (const lat of plan.gantry?.legs ?? []) add('gantry', { i: 0, side: 1, lat }, LEG_RADIUS);
   for (const sp of plan.spans) for (const side of [1, -1]) for (const u of [-SPAN_HALF, SPAN_HALF]) add('span', { i: sp.i, side, lat: sp.lat }, 0.2, u);
   for (const c of plan.chevrons) for (const u of [-CHEVRON_HALF, 0, CHEVRON_HALF]) add('chevron', c, 0.1, u);
   for (const m of plan.marshals) add('marshal', m, MARSHAL_RADIUS);
   for (const run of plan.tyres) {
     for (let k = 0; k < run.count; k++) {
       const i = (run.from + k * run.step) % n;
-      add('tyres', { i, side: run.side, lat: track.halfWidth(i) + TYRE_LAT }, 0.7);
+      // (as wide as the 4 m from one point to the next)
+      add('tyres', { i, side: run.side, lat: track.halfWidth(i) + TYRE_LAT + TYRE_DEPTH / 2 }, 2.1);
     }
   }
   for (const run of plan.fences) {
