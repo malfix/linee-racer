@@ -442,7 +442,7 @@ freccia: nel gioco si accende con gli altri, o la colonna di tre non si vede.
 `mazda-mx-5-na.ts` (la prima MX-5, 1989-90) usa la griglia della Elise, senza alcun modello: quello trovato aveva parti di origine
 mista e non è stato aperto. Le posizioni vengono da sei fotografie risolte insieme (37 punti, le ruote a dare la scala), con uno scarto di circa
 1 cm, 2-3 agli angoli del parabrezza; il disegno è stato poi sovrapposto alle stesse fotografie. I fari a scomparsa sono chiusi: di notte la luce
-parte dalle luci fisse nel muso. Nei paraurti ogni livello curva allo stesso modo in pianta: con curve diverse, di lato il contorno si spezzava.
+parte dalle luci fisse nel muso. Il paraurti anteriore va costruito dal basso in alto: dall'alto in basso le facce guardano in dentro e di lato il contorno si spezza.
 Lo scarico, che l'auto ha solo a destra, non c'è.
 
 `porsche-911-gt3-rs.ts` (la 992 del 2022) usa la stessa griglia, con muso e coda come superfici a parte. Le posizioni

@@ -17,7 +17,7 @@ import type { V3 } from './views';
  * Left out: badges, number plates, aerial, wipers, side markers (they change
  * with the market), the tail pipe (on the right only).
  *
- * The body is a grid as in lotus-elise-s1.ts: across it six points from the
+ * The body is a grid as in lotus-elise-s1.ts: across it seven points from the
  * middle of the car to the lower edge, along it a row for each place in BODY,
  * bent in plan at nose and tail. The bumpers are surfaces of their own.
  *
@@ -54,8 +54,10 @@ const BODY: Place[] = [
   [-1.79, -0.22, 0.81, 0.44, 0.803, 0.59, 0.772, 0.705, 0.715, 0.8, 0.545, 0.52],
   [-1.865, -0.27, 0.78, 0.43, 0.772, 0.58, 0.735, 0.69, 0.675, 0.79, 0.535, 0.52],
 ];
+/** height of the ends of the openings round the wheels */
+const HUB = 0.285;
 /** the openings round the wheels; `e`: under 1 squarer than an ellipse */
-const WHEELS = [{ z: 1.12, y: 0.285, r: 0.325, top: 0.357, e: 1 }, { z: -1.115, y: 0.285, r: 0.343, top: 0.36, e: 0.85 }];
+const WHEELS = [{ z: 1.12, y: HUB, r: 0.325, top: 0.357, e: 1 }, { z: -1.115, y: HUB, r: 0.343, top: 0.36, e: 0.85 }];
 
 function place(z: number): Place {
   const i = Math.max(1, BODY.findIndex((p) => p[0] <= z + 1e-9)), a = BODY[i - 1], b = BODY[i], t = (a[0] - z) / (a[0] - b[0]);
@@ -88,21 +90,24 @@ function rowAt(z: number): number {
 }
 /** the flank turns in below its widest point: 3 cm at the sill, everywhere along the same slope, or the ends of the openings show a step */
 const turnIn = (ry: number, y: number): number => (0.03 * Math.max(0, ry - y)) / (ry - SILL);
+// a point at the height where the openings begin, or the step there leaves a flat triangle that shows as a line up the flank
 function row(z: number, low: number): V3[] {
   const [, bow, c, kx, ky, sx, sy, tx, ty, rx, ry] = place(z);
-  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], [rx - turnIn(ry, low), low]] as P2[]).map(([x, y], i): V3 => [x, y, back(z, bow, i === 5 ? rx : x)]);
+  return ([[0, c], [kx, ky], [sx, sy], [tx, ty], [rx, Math.max(ry, low)], ...[Math.max(low, HUB), low].map((y): P2 => [rx - turnIn(ry, y), y])] as P2[]).map(([x, y], i): V3 => [x, y, back(z, bow, i > 4 ? rx : x)]);
 }
 
 /** a bumper: levels from the top down, each with its height, the place of its middle and how wide it is; it ends at the opening of the wheel */
-const ACROSS = [0, 0.32, 0.5, 0.63, 0.72, 0.77];
+const ACROSS = [0, 0.32, 0.5, 0.63, 0.72, 0.79];
 /** the flank at a place, a hair outside it */
 function lipAt(z: number, y: number): number { const p = place(rowAt(z)); return p[9] - turnIn(p[10], y) + 0.004; }
 function bumper(w: (typeof WHEELS)[number], levels: [y: number, z: number, bow: number, wide: number][]): V3[][] {
   const s = Math.sign(w.z);
-  // its last two points are on the flank, or the body would come out through it. Every level bends the same way: where
-  // they do not, the outline seen from the side jumps from one column to another and breaks
+  // its last three points are on the flank, or the body would come out through it.
   const side = (y: number, more: number): V3 => { const z = archEnd(w, y) + s * more; return [lipAt(z, y), y, z]; };
-  return levels.map(([y, z, bow, wide]) => [...ACROSS.map((x): V3 => [x * wide, y, s * Math.max(s * z - bow * (x / 0.78) ** 3, s * archEnd(w, y) + 0.035)]), side(y, 0.03), side(y, 0)]);
+  return levels.map(([y, z, bow, wide]) => [...ACROSS.map((x, i): V3 => {
+    const at = s * Math.max(s * z - bow * (x / 0.78) ** 3, s * archEnd(w, y) + 0.035);
+    return [i === ACROSS.length - 1 ? lipAt(at, y) : x * wide, y, at];
+  }), side(y, 0.015), side(y, 0)]);
 }
 
 export function mazdaMx5Na(): CarDrawing {
@@ -123,11 +128,12 @@ export function mazdaMx5Na(): CarDrawing {
 
   // ---- the body
   const ends = WHEELS.map((w) => [w.z + w.r, w.z - w.r]);
-  const zs = [...new Set([...BODY.map((p) => p[0]), ...WHEELS.flatMap((w) => arch(w).map((p) => rowAt(p[0])))])].sort((a, b) => b - a);
+  const zs = [...new Set([...BODY.map((p) => p[0]), ...WHEELS.flatMap((w) => arch(w).map((p) => rowAt(p[0]))).filter((z) => BODY.every((p) => Math.abs(p[0] - z) > 0.004))])].sort((a, b) => b - a);
   // at both ends of an opening the edge steps from the sill to the wheel: two rows in the same place
   const rows = zs.flatMap((z): V3[][] => {
     const low = place(z)[11], f = flankOf(z), i = ends.findIndex((e) => e.some((q) => Math.abs(q - f) < 1e-6));
     if (i < 0) return [row(z, edge(f, low))];
+    if (low > HUB) return [row(z, low)]; // the bumper is in front of the step
     const pair = [row(z, low), row(z, WHEELS[i].y)];
     return Math.abs(ends[i][0] - f) < 1e-6 ? pair : pair.reverse();
   });
@@ -138,8 +144,9 @@ export function mazdaMx5Na(): CarDrawing {
 
   // ---- bumpers and tail
   const [WF, WR] = WHEELS;
-  const noseRows = bumper(WF, [[0.505, 1.9425, 0.48, 1], [0.475, 1.938, 0.48, 1], [0.4, 1.925, 0.48, 1], [0.3, 1.893, 0.48, 0.99], [0.215, 1.825, 0.48, 0.975]]);
-  const nose = joined(noseRows);
+  const noseRows = bumper(WF, [[0.505, 1.9425, 0.48, 1], [0.475, 1.938, 0.48, 1], [0.4, 1.925, 0.48, 1], [0.3, 1.893, 0.48, 0.99], [0.215, 1.825, 0.4, 0.975]]);
+  // from the lower edge up: from the top down its faces would look inwards, and the outline would drop the folds that make it
+  const nose = joined([...noseRows].reverse());
   c.shell(nose, 'body');
   const LAST = rows[rows.length - 1].slice(0, 5);
   const face = joined([LAST, LAST.map(([x, y, z], i): V3 => [x, mix(y, 0.53, 0.45), z - [0.012, 0.012, 0.01, 0.005, 0][i]]), LAST.map(([x, , z]): V3 => [x, 0.525, z])]);
@@ -231,7 +238,7 @@ export function mazdaMx5Na(): CarDrawing {
   rearFace([[0, 0.715], [0.2, 0.715], [0.352, 0.706]], 1);
   rearFace([[0.58, 0.578], [0.582, 0.54]], 2);
   // the top of the bumper, and the crease that runs round it
-  draw([...tailRows[0].slice(0, 5).map(([x, y, z]): V3 => [x, y + 0.008, z - 0.008]), ...[-1.57, -1.5, archEnd(WR, 0.543)].map((z): V3 => [lipAt(z, 0.543) + 0.003, 0.543, z])], 1);
+  draw([...tailRows[0].slice(0, 6).map(([x, y, z]): V3 => [x, y + 0.008, z - 0.008]), ...[-1.53, archEnd(WR, 0.543)].map((z): V3 => [lipAt(z, 0.543) + 0.003, 0.543, z])], 1);
   draw(tailRows[2].map(([x, y, z]): V3 => [x + 0.004, y, z - 0.005]), 1);
 
   // ---- mirrors, round and on a short foot
