@@ -5,7 +5,7 @@ import { buildMonacoScenery, isMonacoSea } from './monacoScenery';
 import { buildTerrainSteps } from './terrain';
 import { runNow, type Steps } from '../util/steps';
 import { buildBrakeBoards } from './brakeBoards';
-import { bridgeSpans, buildBridges, onBridge, overAir } from './bridge';
+import { type BridgeSpan, bridgeSpans, buildBridges, onBridge, overAir } from './bridge';
 import { TUNNEL_FLOOR, TUNNEL_WALL_GAP, type CorridorOptions } from './groundCut';
 import { hiddenRoad, lookOf, MOUNTAIN_BROWN, showsHiddenRoad, type ElevationLook, type ElevationStyle } from './elevation';
 
@@ -45,6 +45,13 @@ export const ROAD_COVERED = 'road-covered';
 const BARRIER_MIRROR = 0.3;
 /** name of the x-ray road object in the track model (scene.getObjectByName) */
 export const HIDDEN_ROAD = 'hidden-road';
+/** name of a tunnel: its first child is the fill of the tube, then its lines */
+export const TUNNEL = 'tunnel';
+/** userData mark of the groups of what stands beside or over the road, which from high above can come in front of it (./aboveView) */
+export const TALL = 'tall';
+const tall = <T extends THREE.Object3D>(g: T): T => { g.userData[TALL] = true; return g; };
+/** the asphalt of a bridge in the ROAD_SURFACE mesh (its userData.decks): the vertices it takes, and the samples of the lap that cross there */
+export interface Deck { lower: number; upper: number; ranges: [from: number, count: number][] }
 /** inside height of a tunnel above the road (m): the top of its cross-section */
 const TUNNEL_HEIGHT = 6.2;
 
@@ -164,13 +171,13 @@ export function* buildTrackModelSteps(
     g.add(hidden);
   }
   if (posts.length) { const pl = segments(posts); pl.material = BARRIER_LINE; g.add(pl); }
-  g.add(...buildRoadSurface(track));
+  g.add(...buildRoadSurface(track, spans));
 
   if (track.hasWalls) g.add(buildBarriers(track, at, conditions));
   for (const [a, b] of track.data.tunnels ?? []) g.add(buildTunnel(track, at, a, b));
 
   g.add(buildStartLine(track));
-  g.add(buildBrakeBoards(track));
+  g.add(tall(buildBrakeBoards(track)));
   yield 'road';
 
   // bounds
@@ -197,25 +204,25 @@ export function* buildTrackModelSteps(
     });
     g.add(terrain.group);
     yield 'terrain';
-    g.add(buildMonacoScenery(track, bounds));
+    g.add(tall(buildMonacoScenery(track, bounds)));
     yield 'scenery';
-    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
+    g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
   } else if (track.data.scenery === 'monza') {
     // park: ground follows the gentle slope of the circuit, sparse contours every 5 m
     const terrain = yield* buildTerrainSteps(track, bounds, { contourStep: 5, style, corridor });
     g.add(terrain.group);
     yield 'terrain';
-    g.add(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt));
+    g.add(tall(yield* buildMonzaScenerySteps(track, bounds, terrain.heightAt)));
     yield 'scenery';
-    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
+    g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
   } else {
     const terrain = yield* buildTerrainSteps(track, bounds, { style, corridor });
     g.add(terrain.group);
     yield 'terrain';
-    if (spans.length) g.add(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE));
-    if (track.data.scenery !== 'anello') g.add(buildCircuitScenery(track, bounds, terrain.heightAt, conditions));
+    if (spans.length) g.add(tall(buildBridges(track, spans, terrain.heightAt, BARRIER_LINE)));
+    if (track.data.scenery !== 'anello') g.add(tall(buildCircuitScenery(track, bounds, terrain.heightAt, conditions)));
     yield 'scenery';
-    g.add(buildTrackside(track, terrain.heightAt, undefined, conditions));
+    g.add(tall(buildTrackside(track, terrain.heightAt, undefined, conditions)));
     // ground crosses on a grid, away from the road: parallax on the grass. They lie
     // on the ground (not at height zero, under it); a look that already draws a
     // grid on the ground does not need them
@@ -291,7 +298,7 @@ export function* buildTrackModelSteps(
  * so nothing below or behind the road shows through; lines and tyre marks are
  * drawn on top of it (the fill is pushed back with polygon offset).
  */
-function buildRoadSurface(track: Track): THREE.Mesh[] {
+function buildRoadSurface(track: Track, spans: BridgeSpan[]): THREE.Mesh[] {
   const S = track.samples;
   const n = S.length;
   const open: number[] = [];
@@ -301,7 +308,10 @@ function buildRoadSurface(track: Track): THREE.Mesh[] {
     const lat = side * track.pavedOffset(i);
     return [s.x + s.nx * lat, s.y, s.z + s.nz * lat];
   };
+  /** per bridge: the first vertex of each of its samples */
+  const decks = spans.map((s): Deck => ({ lower: s.over.lower, upper: s.over.upper, ranges: [] }));
   for (let i = 0; i < n; i++) {
+    spans.forEach((s, k) => { if ((i - s.first + n) % n < s.count - 1) decks[k].ranges.push([open.length / 3, 6]); });
     const aL = edge(i, 1), aR = edge(i, -1), bL = edge(i + 1, 1), bR = edge(i + 1, -1);
     (track.inTunnel(S[i].s) ? covered : open).push(...aL, ...aR, ...bR, ...aL, ...bR, ...bL);
   }
@@ -312,7 +322,9 @@ function buildRoadSurface(track: Track): THREE.Mesh[] {
     m.name = name;
     return m;
   };
-  return covered.length ? [mesh(open, ROAD_SURFACE), mesh(covered, ROAD_COVERED)] : [mesh(open, ROAD_SURFACE)];
+  const surface = mesh(open, ROAD_SURFACE);
+  if (decks.length) surface.userData.decks = decks;
+  return covered.length ? [surface, mesh(covered, ROAD_COVERED)] : [surface];
 }
 
 /** Armco-style barriers: two rails + posts, with a black fill that hides what's behind. */
@@ -402,7 +414,7 @@ function buildTunnel(track: Track, at: (i: number, lat: number, up?: number) => 
   const tube = segments(lines);
   tube.material = TUNNEL_LINE;
   g.add(new THREE.Mesh(geom, FILL), tube);
-  g.name = 'tunnel';
+  g.name = TUNNEL;
   return g;
 }
 

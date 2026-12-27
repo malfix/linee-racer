@@ -775,12 +775,15 @@ export class LoftCarModel {
     out[3] = dx / len; out[4] = dy / len; out[5] = dz / len;
   }
 
-  /** redraw the silhouettes for this camera (call after update, before rendering) */
-  refresh(eye: THREE.Vector3): void {
+  /**
+   * Redraw the silhouettes for this camera (call after update, before rendering).
+   * `nearer`: a camera with a longer lens sees the car as if from this share of the distance.
+   */
+  refresh(eye: THREE.Vector3, nearer = 1): void {
     this.root.updateMatrixWorld(true);
     for (const s of this.sils) s.refresh(eye);
     if (this.frontVisible) this.front!.sil.refresh(eye);
-    if (this.detail) this.detail.lines.geometry.setDrawRange(0, this.detail.shown(this.at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(eye)));
+    if (this.detail) this.detail.lines.geometry.setDrawRange(0, this.detail.shown(this.at.setFromMatrixPosition(this.root.matrixWorld).distanceTo(eye) * nearer));
     if (this.mirrorPlane) {
       // the road under the car: through the body's origin (on the ground), square to its up axis
       const e = this.body.matrixWorld.elements;

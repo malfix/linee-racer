@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../src/i18n';
+import { AboveCamera } from '../src/render/aboveCamera';
 import { packLamps } from '../src/render/lightRules';
 import { ReplayBuffer, type ReplayFrame } from '../src/replay';
 import { Track, TRACK_ANELLO } from '../src/track/track';
@@ -68,11 +69,12 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
   state.rivalCars = rivalPoses.map((seen, k) => ({ r: { car: { id: k, gear: 1 } }, m: { lamps: { set: (on: boolean) => { brakeLit[k + 1].push(on); } }, updatePose: (f: Posed) => { seen.push(f); }, update: () => { calls.push(`rival${k}.live`); } } })) as never;
   const ghost = { model: { root: { visible: true } } };
   const rival = { model: { root: { visible: true } } };
-  const chase = { inside: !!opts.bonnet, snap: () => { calls.push('chase.snap'); } };
+  const aboveView = { frame: (_on: boolean) => {} };
+  const chase = { inside: !!opts.bonnet, above: false, overhead: null as AboveCamera | null, snap: () => { calls.push('chase.snap'); } };
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 1000);
   const laps = { lastLapClip: opts.lap ?? null, replayBuf: opts.recent ?? recording(0) };
   const replay = createReplay({
-    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel, particles: { clear: () => { calls.push('particles.clear'); } }, atmosphere: { cut: () => { cuts++; } } } as never, stage: { camera } as never, state,
+    world: { track, car: { p: { wheelRadius: 0.3 } }, carModel, particles: { clear: () => { calls.push('particles.clear'); } }, atmosphere: { cut: () => { cuts++; } }, aboveView } as never, stage: { camera } as never, state,
     laps: laps as never, ghosts: { ghostView: ghost, rivalView: rival } as never,
     overlay: { closeMenu: () => { calls.push('closeMenu'); } } as never, audio: audio as never, input: input as never,
     hud: { setReplayInfo: (text: string | null) => { captions.push(text); } } as never,
@@ -84,6 +86,13 @@ function replayOf(opts: { state?: RaceState; lap?: ReplayBuffer | null; recent?:
     replay, state, calls, keys, audio, said, captions, poses, rivalPoses, brakeLit, ghost, rival, camera, shown, chase,
     /** how many times the air was cleared */
     get cuts() { return cuts; },
+    /** the player drives from high above; `seen` hears whether the scene is dressed for it */
+    dress(seen: (on: boolean) => void) {
+      vi.stubGlobal('innerHeight', 720);
+      chase.above = true;
+      (chase.overhead = new AboveCamera()).track = track;
+      aboveView.frame = seen;
+    },
     press(code: string) { keys.pressed.add(code); },
     /** seconds of replay frames at 60 Hz */
     run(seconds: number) { for (let k = 0; k < Math.round(seconds * 60); k++) replay.frame(1 / 60); },
@@ -239,6 +248,32 @@ describe('a replay playing', () => {
     r.press('KeyC');
     r.run(0.1);
     expect(r.caption()).toContain('TV');
+  });
+
+  it('for who drives from high above C has a third stop: that view, over the car, dressed and undressed with it', () => {
+    const r = replayOf({ recent: recording(20) });
+    const dressed: boolean[] = [];
+    r.dress((on) => { dressed.push(on); });
+    r.replay.start('recent');
+    r.run(3);
+    r.press('KeyC');
+    r.run(0.1);
+    expect(r.caption()).toContain('INSEGUIMENTO');
+    r.press('KeyC');
+    r.run(2);
+    expect(r.caption()).toContain("DALL'ALTO");
+    expect(dressed[dressed.length - 1]).toBe(true);
+    const p = r.poses[r.poses.length - 1] as unknown as { x: number; z: number };
+    expect(r.camera.position.y).toBeGreaterThan(50);
+    expect(Math.hypot(r.camera.position.x - p.x, r.camera.position.z - p.z)).toBeLessThan(20);
+    expect(r.shown.car).toBe(true);
+    r.press('KeyC');
+    r.run(0.1);
+    expect(r.caption()).toContain('TV');
+    expect(dressed[dressed.length - 1]).toBe(false);
+    r.press('Escape');
+    r.run(1 / 60);
+    expect(dressed[dressed.length - 1]).toBe(true); // back under the pause menu, seen from above as it was left
   });
 
   it('▶ runs it four times as fast, ◀ back to the start and no further; at the end it starts again', () => {

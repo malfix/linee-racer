@@ -26,6 +26,7 @@ npm run cars:data   # rimisura tutte le auto + giri IA → src/data/carData/ (qu
 npm run cars:viewer # esporta la galleria 3D delle auto → tools/car-viewer/
 npm run cars:lines  # ridisegna le auto con un modello a linee → src/data/carLines/ (docs/MODELLI.md)
 npm run cars:docs   # riscrive la tabella di tutte le auto in docs/AUTO.md da quei dati
+npm run camera:measure  # la camera dall'alto: quanta strada si vede alle staccate, grandezza dell'auto
 npm run touch:measure   # un pollice simulato sullo sterzo a schermo: corsia tenuta, sbandate riprese, giri (oltre dieci minuti)
 ```
 
@@ -146,7 +147,11 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     dispositivo non tiene i 60 al secondo, toglie prima il bagliore, poi risoluzione
     e riflessi sul bagnato, poi i dettagli a bordo pista, gran parte degli spruzzi, i segni
     di gomma più vecchi e la luce sull'asfalto, e li rimette quando torna margine;
-    ALTA, MEDIA e BASSA restano fisse (BASSA disegna il quarto più recente dei segni di gomma);
+    ALTA, MEDIA e BASSA restano fisse (BASSA disegna il quarto più recente dei segni di gomma).
+    La **CAMERA** DALL'ALTO guarda giù a 80°, con la strada davanti verso l'alto dello schermo, e
+    sale con la velocità: 55 m da fermi, 200 m a 320 km/h. Quello che coprirebbe la pista (galleria,
+    ponti, palazzi, alberi) resta come contorno; un anello indica la tua auto. I suoi numeri
+    sono in cima a `src/render/aboveCamera.ts`;
   - **AUDIO**: volume degli effetti e della musica. La musica è composta dal
     gioco mentre suona, in stili anni 80 e 90: outrun, eurobeat, italo disco,
     chiptune e big beat in gara (un brano per pista), più calma nei menu;
@@ -180,7 +185,7 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | R | Back | rimetti in pista |
 | F | X | ghost on/off |
 | N | | pista successiva |
-| C | Y | cambia camera |
+| C | Y | cambia camera: alta 40°, bassa, cofano, dall'alto |
 | E / Q | | marcia su / giù (con il cambio manuale) |
 | M | | audio on/off |
 | J | | brano successivo |
@@ -222,7 +227,7 @@ Per il debug e le schermate:
 
 - `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
-- `?cam=1` preset camera · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
+- `?cam=1` preset camera (da 0; 3 = dall'alto) · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
 - `?nopad` ignora i joypad (lo usano i controlli nel browser) · `?vetrina` la vetrina delle forme delle auto
 

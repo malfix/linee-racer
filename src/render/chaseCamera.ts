@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import type { Car } from '../physics/car';
 
+import type { Track } from '../track/track';
+import { AboveCamera } from './aboveCamera';
 import type { BonnetSeat } from './bonnetView';
 import { CAMERA_PRESETS } from './cameraPresets';
 
@@ -87,11 +89,33 @@ export class ChaseCamera {
     return CAMERA_PRESETS[this.preset].dist < 0 && this.camera.position.distanceTo(this.pos) < BONNET_NEAR;
   }
 
+  /** the view from high above, which has a camera of its own */
+  readonly overhead = new AboveCamera();
+  /** that camera placed the last picture */
+  private wasAbove = false;
+  /** where the car is along the lap, for that view: the sample to start looking from */
+  private where: () => number = () => -1;
+  /** height of the window (CSS pixels): how high that view climbs depends on it */
+  viewHeight = 720;
+
+  /** the road the view from above is turned by, and what knows where on it the car is */
+  follow(track: Track, where: () => number): void {
+    this.overhead.track = track;
+    this.where = where;
+  }
+
+  /** the view chosen is the one from high above */
+  get above(): boolean {
+    return CAMERA_PRESETS[this.preset].above === true;
+  }
+
   /** max camera height above the car (e.g. tunnel ceiling); Infinity = free */
   ceiling = Infinity;
 
   update(car: Car, dt: number): void {
     const p = CAMERA_PRESETS[this.preset];
+    if (p.above) { this.placeAbove(car, dt); return; }
+    if (this.wasAbove) { this.wasAbove = false; this.init = false; } // back down in one cut, not in a dive
     const hood = p.dist < 0;
     const [vx, vz] = car.velocityWorld();
 
@@ -131,5 +155,14 @@ export class ChaseCamera {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  private placeAbove(car: Car, dt: number): void {
+    const [vx, vz] = car.velocityWorld();
+    const cut = !this.wasAbove || !this.init;
+    if (cut) this.overhead.index = this.where();
+    this.wasAbove = this.init = true;
+    this.overhead.place(this.camera, { x: car.x, y: car.bodyY, z: car.z, vx, vz, heading: car.heading, reversing: car.gear < 0 }, dt, cut, this.viewHeight);
+    this.pos.copy(this.camera.position);
   }
 }
