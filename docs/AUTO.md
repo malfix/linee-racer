@@ -206,6 +206,8 @@ su quella pista.
 - **Chaparral 2J**: la deportanza dei ventilatori è costante (9.875 N) e non si interrompe mai. Mancano la tenuta che cala di colpo quando le bandelle si
   staccano da terra, su un cordolo o su un dosso, il guasto del motore dei ventilatori e la deportanza della carrozzeria, che non è pubblicata. I 330 km/h di partenza
   sono una stima, e la scheda mostra un trattino (`vmaxEstimated`); in simulazione 336 km/h e 0-100 in 2,0 s, mai pubblicato. In curva tiene 1,64 g a 72 km/h, contro gli 1,7 della prova dell'epoca.
+- **Mazda MX-5 (NA)**: 0-100 in 10,0 s contro 8,8 e 191 km/h contro 195. La simulazione parte senza «rollout» e usa il Cx a capote abbassata
+  (0,44, da una sola fonte; 0,38 con la capote). Altre fonti danno 185 km/h.
 - **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
   Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Ford Model T (che a 100 km/h non arriva), Willys MB Jeep, Lotus 49C, Ferrari F1-75, Porsche 917K, Chaparral 2J e Porsche 959 Paris-Dakar,
   e, dove sono pubblicati solo tempi da 0 a 60 mph (97 km/h), Chevrolet Corvette C1, Porsche 550 Spyder, Ferrari 250 GTO, Dodge Charger R/T,

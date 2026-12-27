@@ -70,6 +70,7 @@ import { chaparral2J } from './carLines/chaparral-2j';
 import { lotus49 } from './carLines/lotus-49';
 import { lotus79 } from './carLines/lotus-79';
 import { mclarenF1 } from './carLines/mclaren-f1';
+import { mazdaMx5Na } from './carLines/mazda-mx-5-na';
 import { RX7 } from './carLines/mazda-rx7-fd';
 import { mclarenMp44 } from './carLines/mclaren-mp4-4';
 import { MINI } from './carLines/mini-cooper-s';
@@ -184,7 +185,7 @@ const BY_HAND: (() => CarDrawing)[] = [
   miuraSV, audiS1E2, dodgeViperGts, lotus49, lotus79, detomasoPantera, mercedesClkGtr, mitsubishiEvo6Tme, lotusEliseS1,
   corvetteC8Z06, challengerRedeye, peugeot905, teslaModelSPlaid, teslaCybertruck, koenigseggAgeraRs, paganiZondaCinque,
   porsche911Gt3Rs, porsche918, bugattiType35, audiR18, lotusSeven, jeepWillys, chaparral2J, hummerH1, fordModelT,
-  mercedesSlrMclaren, jaguarXj220,
+  mercedesSlrMclaren, jaguarXj220, mazdaMx5Na,
 ];
 
 const write = (c: CarDrawing): void => {
