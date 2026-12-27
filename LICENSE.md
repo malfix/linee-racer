@@ -399,6 +399,17 @@ a low-poly surface and a few lines, scaled to the published size of the car,
 bumpers, tail pipes, tail lamps and mirrors redrawn, slots under the rear window
 added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Pagani Huaryra" by unleasharun.** The line model of the Pagani
+Huayra (`src/data/carLines/pagani-huayra.json`) is derived from the 3D model
+"Pagani Huaryra"
+(https://sketchfab.com/3d-models/pagani-huaryra-9459144183d84434aabb592e540be03d)
+by unleasharun (https://sketchfab.com/unleasharun), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels,
+lettering and textures left out, reduced to a low-poly surface and a few lines,
+scaled to the published size of the car, mirrors widened to their published
+span, tail lamps and exhausts redrawn (tools/carLines). The author does not
+endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
