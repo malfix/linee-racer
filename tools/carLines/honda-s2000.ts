@@ -5,7 +5,7 @@ type P2 = [number, number];
 const shut = <T>(p: T[]): T[] => [...p, p[0]];
 
 /** the tail lamp (half, from the rear): high beside the number plate, it runs round the corner of the wing */
-const TAIL: P2[] = [[0.332, 0.656], [0.396, 0.756], [0.42, 0.778], [0.456, 0.79], [0.56, 0.8], [0.67, 0.802], [0.706, 0.788], [0.718, 0.76], [0.726, 0.65], [0.53, 0.654]];
+const TAIL: P2[] = [[0.332, 0.656], [0.396, 0.756], [0.42, 0.772], [0.456, 0.78], [0.56, 0.784], [0.64, 0.778], [0.69, 0.764], [0.712, 0.735], [0.726, 0.65], [0.53, 0.654]];
 /** the two round lamps in it: the red one, and next to the middle of the car the clear one */
 const round = (x: number, y: number, r: number, n: number): P2[] => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * 2 * Math.PI), y + r * Math.sin((i / n) * 2 * Math.PI)]);
 const RED = round(0.61, 0.724, 0.06, 12), CLEAR = round(0.456, 0.716, 0.042, 8);
@@ -84,6 +84,7 @@ export const S2000: Recipe = {
     { kind: 'laid', view: 'rear', through: [[0, 0.656], [0.332, 0.656]], rank: 1 },
     { kind: 'laid', view: 'side', through: [[-1.846, 0.656], [-1.6, 0.65], [-1.362, 0.644]], rank: 2 },
     { kind: 'laid', view: 'rear', through: [[0, 0.602], [0.3, 0.602], [0.6, 0.604], [0.7, 0.606]], rank: 1 },
+    { kind: 'laid', view: 'side', through: [[-1.95, 0.606], [-1.86, 0.606], [-1.72, 0.608]], rank: 2 },
     { kind: 'laid', view: 'rear', filled: true, through: [[0, 0.56], [0.186, 0.56], [0.186, 0.376], [0, 0.376]], rank: 2 },
     { kind: 'free', through: PIPE, rank: 1, tone: 'chrome' },
   ],
