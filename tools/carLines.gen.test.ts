@@ -104,6 +104,7 @@ import { PONTIAC_GTO } from './carLines/pontiac-gto';
 import { SPITFIRE } from './carLines/triumph-spitfire';
 import { TRABANT_601 } from './carLines/trabant-601';
 import { TAYCAN } from './carLines/porsche-taycan';
+import { SAAB_99 } from './carLines/saab-99';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -163,6 +164,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: SPITFIRE, folder: 'triumph-spitfire' },
   { recipe: TRABANT_601, folder: 'trabant-601' },
   { recipe: TAYCAN, folder: 'porsche-taycan' },
+  { recipe: SAAB_99, folder: 'saab-99-or-900-turbo' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
