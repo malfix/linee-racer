@@ -140,7 +140,11 @@ export interface RealCarSpec {
     wFront?: number;
     wRear?: number;
   };
-  aero: { cd: number; area: number; cla?: number; aeroFront?: number };
+  aero: {
+    cd: number; area: number; cla?: number; aeroFront?: number;
+    /** downforce of fans under a skirted car (N, as published), the same at any speed, and its front share (default: that of the weight) */
+    suction?: number; suctionFront?: number;
+  };
   drive: 'RWD' | 'FWD' | 'AWD';
   awdFront?: number;
   diff: DiffType;
@@ -307,9 +311,10 @@ export function buildParams(s: RealCarSpec): CarParams {
   const arbF = Math.max(0.2 * kF, (shareF / (1 - shareF)) * (kR / 2 + arbR) - kF / 2);
 
   const cla = s.aero.cla ?? 0;
+  const suction = s.aero.suction ?? 0;
   const mu = tc.mu;
   const vRef = (s.real.vmax / 3.6) * 0.8;
-  const brakeForce = m * G * BRAKE_G[s.brakes] + (cla > 0 ? RHO_HALF * cla * vRef * vRef * mu : 0);
+  const brakeForce = m * G * BRAKE_G[s.brakes] + (cla > 0 ? RHO_HALF * cla * vRef * vRef * mu : 0) + suction * mu;
   // dynamic split at the limit, plus a stability margin (the fronts lock first, as with a real proportioning valve)
   const bias = Math.max(0.55, Math.min(0.8, s.frontPct / 100 + (d.cgHeight / L) * Math.min(BRAKE_G[s.brakes], mu) * 0.85 + (isRace ? 0.02 : 0.06)));
 
@@ -352,6 +357,8 @@ export function buildParams(s: RealCarSpec): CarParams {
     rollingCoef: s.tyres.cls === 'tassellate' ? 0.02 : s.year < 1980 ? 0.015 : 0.012,
     downforce: RHO_HALF * cla,
     aeroFront: s.aero.aeroFront ?? 0.45,
+    suction,
+    suctionFront: s.aero.suctionFront ?? s.frontPct / 100,
     brakeForce,
     brakeBias: bias,
     handbrakeForce: 0.7 * m * G,

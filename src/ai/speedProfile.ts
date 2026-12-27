@@ -25,7 +25,7 @@ export function speedProfile(
   const S = track.samples, n = S.length;
   const v = new Float32Array(n);
   const ds = line.ds, crest = line.crest;
-  /** how much of the load on the tyres (weight and downforce) is left over a crest (the dips are not counted on) */
+  /** how much of the load on the tyres (weight, downforce, suction) is left over a crest (the dips are not counted on) */
   const load = (i: number, speed: number) => (crest[i] === 0 ? 1 : Math.max(0.3, 1 + (speed * speed * crest[i]) / (G + at(env.down, speed))));
   for (let i = 0; i < n; i++) {
     const k = Math.abs(curvature[i]);

@@ -24,8 +24,10 @@ export interface Envelope {
   readonly engine: Float32Array;
   /** deceleration from drag and rolling resistance (m/s²) */
   readonly drag: Float32Array;
-  /** downforce over mass (m/s²): what it adds to gravity in pressing the car on the road */
+  /** downforce over mass, the suction of fans included (m/s²): what it adds to gravity in pressing the car on the road */
   readonly down: Float32Array;
+  /** the part of `down` that is the suction of fans (m/s²): the same at any speed, and in any wake */
+  readonly suction: number;
   /** top of the tables (m/s): the speed limiter, or where the engine no longer beats the drag */
   readonly vMax: number;
 }
@@ -123,12 +125,12 @@ function build(p: CarParams, grip: number): Envelope {
   for (let i = 0; i < N; i++) {
     const v = i * STEP;
     const D = p.downforce * v * v;
-    down[i] = Math.max(0, D) / m;
-    const loadF = Math.max(0, (W * p.b) / L + D * p.aeroFront);
-    const loadR = Math.max(0, (W * p.a) / L + D * (1 - p.aeroFront));
+    down[i] = (Math.max(0, D) + p.suction) / m;
+    const loadF = Math.max(0, (W * p.b) / L + D * p.aeroFront + p.suction * p.suctionFront);
+    const loadR = Math.max(0, (W * p.a) / L + D * (1 - p.aeroFront) + p.suction * (1 - p.suctionFront));
 
     // cornering: the largest lateral acceleration both axles can hold (bisection)
-    const dragHere = p.dragCoef * v * v + p.rollingCoef * (W + Math.max(0, D));
+    const dragHere = p.dragCoef * v * v + p.rollingCoef * (W + Math.max(0, D) + p.suction);
     let lo = 0, hi = 60;
     for (let it = 0; it < 22; it++) {
       const ay = (lo + hi) / 2;
@@ -224,13 +226,13 @@ function build(p: CarParams, grip: number): Envelope {
       }
       drive[i * TRAIL + j] = j === TRAIL - 1 ? 0 : j === 0 ? traction[i] : x0 / m;
     }
-    drag[i] = (p.dragCoef * v * v) / m + p.rollingCoef * (G + Math.max(0, D) / m);
+    drag[i] = (p.dragCoef * v * v) / m + p.rollingCoef * (G + (Math.max(0, D) + p.suction) / m);
     if (!topFound && v > 20 && engine[i] <= drag[i]) {
       topFound = true;
       vMax = Math.min(vMax, v);
     }
   }
-  return { step: STEP, lat, brake, trail, traction, drive, engine, drag, down, vMax };
+  return { step: STEP, lat, brake, trail, traction, drive, engine, drag, down, suction: p.suction / m, vMax };
 }
 
 /** braking available at a speed with a share `use` (0..1) of the cornering limit taken (m/s²) */

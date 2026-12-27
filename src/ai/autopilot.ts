@@ -269,8 +269,8 @@ export class Autopilot {
     // the tightest of what comes in the next SHIFT_AHEAD seconds, so that it is braked for in time.
     // Two more things take from the grip a bend was planned with, in the same look ahead:
     //  - being wide of where it meant to be: the way back is cornering too, on top of the bend's own;
-    //  - another car's wake, which costs the downforce (what is felt now, in the bend that comes)
-    const wake = (DIRTY_AIR * car.draft * at(env.down, v)) / (G + at(env.down, v));
+    //  - another car's wake, which costs the downforce, not the suction of fans (what is felt now, in the bend that comes)
+    const wake = (DIRTY_AIR * car.draft * (at(env.down, v) - env.suction)) / (G + at(env.down, v));
     const wide = Math.abs(lat) - WIDE_FROM;
     let tighter = 0, short = 0;
     if (this.offset !== 0 || wake > 0 || wide > 0) {
