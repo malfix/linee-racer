@@ -65,6 +65,7 @@ import { renault5Turbo2 } from './carLines/renault-5-turbo-2';
 import { golfGti } from './carLines/vw-golf-gti-mk1';
 import { porsche917K } from './carLines/porsche-917k';
 import { paganiZondaCinque } from './carLines/pagani-zonda-cinque';
+import { CHARGER_RT } from './carLines/dodge-charger-rt-1969';
 
 /**
  * The line models of the cars: src/data/carLines/<id>.json (docs/MODELLI.md).
@@ -89,6 +90,7 @@ const MODELS: { recipe: Recipe; folder: string }[] = [
   { recipe: CAMARO_ZL1, folder: 'camaro-zl1-1le' },
   { recipe: COBRA, folder: 'cobra' },
   { recipe: M1_PROCAR, folder: 'bmw-m1-road' },
+  { recipe: CHARGER_RT, folder: 'dodge-charger-r-t-1969' },
 ];
 const BY_HAND: (() => CarDrawing)[] = [
   ferrariF2004, ferrariF175, defender90, golfGti, jaguarEType, mercedes300SL,
