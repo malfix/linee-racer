@@ -611,6 +611,17 @@ hood left out, front and rear wings replaced by those of the 1968-1970 cars, a
 spare wheel, a grille and a driver added, and scaled to the published wheelbase
 of the car (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1970 Chaparral 2J" by andrew1234645.** The line model of the
+Chaparral 2J (`src/data/carLines/chaparral-2j.json`) is derived from the 3D model
+"1970 Chaparral 2J"
+(https://sketchfab.com/3d-models/1970-chaparral-2j-6a98c08d4b73488baf05eca19e93d3cf)
+by andrew1234645 (https://sketchfab.com/andrew1234645), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand
+as a low-poly surface and a few lines, its proportions corrected on photographs
+to the published size of the car, numbers, badges, rivets, wheels and interior
+left out, and a driver added (tools/carLines). The author does not endorse this
+game.
+
 **Car drawing: "AUDI R18" by Godheim.** The line model of the Audi R18 e-tron
 quattro (`src/data/carLines/audi-r18.json`) is derived from the 3D model "AUDI R18"
 (https://sketchfab.com/3d-models/audi-r18-3a5f4938e662429b8633120aa62805a4)

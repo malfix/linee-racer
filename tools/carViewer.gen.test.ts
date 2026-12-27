@@ -61,7 +61,7 @@ describe.runIf(process.env.GEN_VIEWER)('car viewer data', () => {
           tyres: r.tyres.front === r.tyres.rear ? r.tyres.front : `${r.tyres.front} · ${r.tyres.rear}`,
           tyreClass: TYRE_CLASSES[r.tyres.cls].name,
           brakes: BRAKE_NAMES[r.brakes],
-          aero: `Cx ${r.aero.cd}${r.aero.cla ? ` · deportanza ClA ${r.aero.cla}` : ''}`,
+          aero: `Cx ${r.aero.cd}${r.aero.cla ? ` · deportanza ClA ${r.aero.cla}` : ''}${r.aero.suction ? ` · aspirazione ${r.aero.suction} N` : ''}`,
           aids: [r.aids.abs ? 'ABS' : '', r.aids.tc ? 'controllo trazione' : ''].filter(Boolean).join(' + ') || 'nessuno',
           real0100: r.real.zeroTo100,
           realVmax: r.real.vmaxEstimated ? null : r.real.vmax,

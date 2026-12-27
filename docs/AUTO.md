@@ -53,6 +53,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Peso, ripartizione | massa in ordine di marcia senza conducente + 75 kg di pilota (dal peso CEE, che ne comprende già uno di 75 kg, si tolgono); carichi statici per asse |
 | Passo, carreggiate, altezza baricentro | trasferimenti di carico, momenti d'inerzia (da lunghezza, larghezza e posizione del motore) |
 | Cx · S, ClA | resistenza e deportanza (ClA negativo = portanza, es. Cobra) |
+| Aspirazione dei ventilatori (solo Chaparral 2J) | deportanza costante in newton, uguale a ogni velocità e da fermi, non ridotta dalla scia; ripartizione tra gli assi stimata |
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |

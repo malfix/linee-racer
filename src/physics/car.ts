@@ -102,6 +102,14 @@ export interface CarParams {
   /** aero downforce coefficient (N per (m/s)²) and its front share */
   downforce: number;
   aeroFront: number;
+  /**
+   * Downforce of fans that draw the air from under a skirted car (N), and its front share.
+   * The fans have an engine of their own: the same at any speed, standing still included, and
+   * no other car's wake takes from it. 0 = no fans. It is always there: it does not fade
+   * when a wheel or a skirt leaves the ground.
+   */
+  suction: number;
+  suctionFront: number;
   /** electronic speed limiter (m/s); Infinity = none */
   speedLimit: number;
   /** load sensitivity relative to each axle's static load (tyres sized for it) instead of the mean wheel load */
@@ -212,6 +220,8 @@ export const DEFAULT_CAR: CarParams = {
   awdFrontShare: 0.4,
   downforce: 0,
   aeroFront: 0.45,
+  suction: 0,
+  suctionFront: 0.45,
   speedLimit: Infinity,
   launchRpm: 0,
   axleLoadRef: false,
@@ -312,7 +322,7 @@ export interface Telemetry {
 const G = 9.81;
 /** suspension travel from static ride height to the bump stop (m) */
 const BUMP_TRAVEL = 0.2;
-/** largest load one corner can carry, in car weights incl. downforce (bump stop / damper blow-off) */
+/** largest load one corner can carry, in car weights incl. downforce and suction (bump stop / damper blow-off) */
 const BUMP_STOP_LOAD = 4;
 
 function interp(curve: [number, number][], x: number): number {
@@ -515,10 +525,18 @@ export class Car {
   }
 
   private loadStatic(w: Wheel): number {
-    const p = this.p, L = p.a + p.b;
-    const Fs = (p.mass * G * (w.front ? p.b : p.a)) / (2 * L);
+    const Fs = this.staticLoad(w);
     w.Fz = Fs; w.comp = 0;
     return Fs;
+  }
+
+  /**
+   * What a wheel carries at rest on flat ground (N): weight and the suction of the fans. The
+   * springs are set for both, so with the fans running the car stands level at its ride height.
+   */
+  private staticLoad(w: Wheel): number {
+    const p = this.p, L = p.a + p.b;
+    return (p.mass * G * (w.front ? p.b : p.a)) / (2 * L) + (p.suction * (w.front ? p.suctionFront : 1 - p.suctionFront)) / 2;
   }
 
   /**
@@ -530,7 +548,7 @@ export class Car {
    */
   private suspension(dt: number): void {
     const p = this.p;
-    const m = p.mass, L = p.a + p.b;
+    const m = p.mass;
     const ws = this.wheels;
 
     for (const w of ws) {
@@ -556,7 +574,7 @@ export class Car {
       const cRate = groundVel - bodyVel;
       const k = w.front ? p.springFront : p.springRear;
       const d = w.front ? p.damperFront : p.damperRear;
-      const Fs = (m * G * (w.front ? p.b : p.a)) / (2 * L);
+      const Fs = this.staticLoad(w);
       comp.push(c);
       force.push(Fs + k * c + d * cRate);
     }
@@ -566,7 +584,7 @@ export class Car {
     force[0] += arbF; force[1] -= arbF;
     force[2] += arbR; force[3] -= arbR;
 
-    let heave = -m * G, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
+    let heave = -m * G - p.suction, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
     let aeroLoad = 0;
     // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
     if (p.downforce !== 0) {
@@ -578,15 +596,15 @@ export class Car {
       pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
     }
     // bump stop, part 1: no corner pushes with more than BUMP_STOP_LOAD times what the
-    // car weighs on the road (weight + downforce). Far above anything the road or a
+    // car weighs on the road (weight + downforce + suction). Far above anything the road or a
     // kerb produces, far below what a linear spring and damper give on a step in the
     // ground (hundreds of times the weight)
-    const fzCap = BUMP_STOP_LOAD * (m * G + aeroLoad);
+    const fzCap = BUMP_STOP_LOAD * (m * G + aeroLoad + p.suction);
     ws.forEach((w, i) => {
       w.comp = comp[i];
       w.Fz = Math.min(fzCap, Math.max(0, force[i]));
       heave += w.Fz;
-      const Fs = (m * G * (w.front ? p.b : p.a)) / (2 * L);
+      const Fs = this.staticLoad(w); // weight and suction balance: only what differs from them turns the body
       pitchM += (w.Fz - Fs) * w.x;
       rollM += (w.Fz - Fs) * w.y;
     });
