@@ -87,7 +87,8 @@ export const TRABANT_601: Recipe = {
     { kind: 'laid', view: 'front', through: [[0, 1.319], [0.344, 1.305], [0.45, 1.297], [0.5, 1.268], [0.52, 1.222], [0.552, 1.092], [0.572, 0.99], [0.55, 0.966], [0.31, 0.967], [0, 0.98]], rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: shut([[0.24, 0.94], [-0.285, 0.943], [-0.31, 0.965], [-0.32, 1.217], [-0.305, 1.265], [-0.27, 1.292], [0.046, 1.29], [0.15, 1.268], [0.217, 1.25], [0.303, 1.188], [0.391, 1.076], [0.434, 0.984], [0.415, 0.939]]), rank: 1, tone: 'glass' },
     { kind: 'laid', view: 'side', through: shut([[-0.952, 1.202], [-1.034, 1.089], [-1.062, 1.03], [-1.057, 0.99], [-1.035, 0.973], [-0.45, 0.97], [-0.42, 0.985], [-0.404, 1.019], [-0.396, 1.217], [-0.406, 1.265], [-0.445, 1.292], [-0.726, 1.295], [-0.85, 1.284], [-0.904, 1.261]]), rank: 1, tone: 'glass' },
-    { kind: 'laid', view: 'rear', through: [[0, 1.329], [0.336, 1.311], [0.425, 1.289], [0.459, 1.262], [0.473, 1.201], [0.504, 1.089], [0.519, 1.035], [0.496, 1.018], [0, 1.018]], rank: 1, tone: 'glass' },
+    // (the glass of the model is folded in the middle: its lower edge climbs a little there, or from the chase camera it is a V)
+    { kind: 'laid', view: 'rear', through: [[0, 1.329], [0.336, 1.311], [0.425, 1.289], [0.459, 1.262], [0.473, 1.201], [0.504, 1.089], [0.519, 1.04], [0.505, 1.024], [0.47, 1.018], [0.4, 1.018], [0.3, 1.021], [0.2, 1.023], [0.1, 1.027], [0, 1.03]], rank: 1, tone: 'glass' },
     // the roof, a lid with an edge of its own all round
     { kind: 'laid', view: 'top', through: [[0, 0.425], [0.32, 0.39], [0.465, 0.335], [0.522, 0.27], [0.522, 0.03], [0.502, -0.4], [0.466, -0.98], [0.425, -1.035], [0.3, -1.065], [0, -1.108]], rank: 1 },
     // the crease from the tail fin to the headlamp
@@ -104,7 +105,7 @@ export const TRABANT_601: Recipe = {
     { kind: 'trace', view: 'side', exact: true, through: arch(-1.012, 0.316, 0.285, 0.318, 0.36, 0), rank: 1, rim: true },
     // bonnet between the wings, its front edge, the scuttle
     { kind: 'laid', view: 'top', through: [[0.594, 0.68], [0.556, 1.0], [0.505, 1.27], [0.455, 1.45]], rank: 1 },
-    { kind: 'laid', view: 'front', through: [[0, 0.655], [0.3, 0.65], [0.44, 0.638]], rank: 1 },
+    { kind: 'laid', view: 'front', through: [[0, 0.655], [0.3, 0.65], [0.415, 0.645], [0.44, 0.665], [0.455, 0.73]], rank: 1 },
     { kind: 'laid', view: 'top', through: [[0, 0.735], [0.3, 0.725], [0.5, 0.695], [0.594, 0.65]], rank: 2 },
     // grille
     { kind: 'laid', view: 'front', through: [[0, 0.612], [0.44, 0.606], [0.48, 0.585], [0.495, 0.54], [0.474, 0.47], [0.44, 0.437], [0.394, 0.426], [0, 0.42]], rank: 1, tone: 'chrome' },
@@ -115,7 +116,7 @@ export const TRABANT_601: Recipe = {
     // tail: the fold of the boot lid, its sides, the tall lamps in their chromed frames, plate
     { kind: 'laid', view: 'rear', through: [[0, 0.675], [0.3, 0.67], [0.525, 0.66]], rank: 1 },
     { kind: 'laid', view: 'rear', through: [[0.53, 0.855], [0.53, 0.66], [0.53, 0.52]], rank: 1 },
-    { kind: 'laid', view: 'top', through: [[0, -1.47], [0.35, -1.43], [0.52, -1.34], [0.545, -1.5], [0.54, -1.76]], rank: 2 },
+    { kind: 'laid', view: 'top', through: [[0, -1.472], [0.25, -1.45], [0.42, -1.43], [0.485, -1.437], [0.525, -1.475], [0.543, -1.55], [0.54, -1.76]], rank: 2 },
     { kind: 'free', through: [...FRAME, FRAME[0]].map(leaning), rank: 1, tone: 'chrome' },
     { kind: 'free', through: ([[0.548, 0.6], [0.65, 0.6]] as P2[]).map(leaning), rank: 2, tone: 'chrome' },
     { kind: 'laid', view: 'rear', through: [[0, 0.63], [0.25, 0.63], [0.25, 0.525], [0, 0.525]], rank: 3, tone: 'trim' },
