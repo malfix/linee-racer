@@ -37,7 +37,7 @@ Three checks run the built game in a real browser. They need a build
 `CHROME`; each serves `dist/` by itself, no preview server needed:
 
 - `npm run smoke`: menu → race → drive → audio → pause, the replay of a drive
-  from the bonnet (the car, hidden while driving, is shown), the English title
+  from the bonnet (the car, of which only the nose shows while driving, is shown whole), the English title
   screen, GARA RAPIDA from the title to the grid, the panel shown without WebGL,
   and a whole 3-lap race driven to the flag by the autopilot on a fast clock
   (the results must agree with the place, the points and the statistics saved),

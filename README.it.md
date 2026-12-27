@@ -36,7 +36,7 @@ Tre controlli provano il gioco compilato in un browser vero. Vogliono una build
 in `CHROME`; ognuno serve `dist/` da solo, senza server di anteprima:
 
 - `npm run smoke`: menu → gara → guida → audio → pausa, il replay di una guida dal
-  cofano (l'auto, nascosta mentre si guida, si vede), il titolo in inglese,
+  cofano (l'auto, di cui guidando si vede solo il muso, si vede intera), il titolo in inglese,
   GARA RAPIDA dal titolo alla griglia, il pannello mostrato senza WebGL e una
   gara intera di 3 giri portata alla bandiera dal pilota automatico con
   l'orologio accelerato (i risultati devono concordare con il piazzamento, i
