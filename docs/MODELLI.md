@@ -457,6 +457,11 @@ scorta e lo scarico, che il modello ha a sinistra, non ci sono. Nessun fanale: l
 staccati dalla carrozzeria. È la terza serie del 1968: del modello restano corpo, parabrezza, scarico e guida a sinistra; dalle fotografie vengono
 i parafanghi anteriori lunghi fino all'abitacolo (il modello ha quelli piccoli sopra la ruota, a richiesta sull'auto vera), quelli posteriori larghi e la ruota di scorta.
 
+`nissan-gt-r-r35.ts` è la prima R35, del dicembre 2007, senza alcun modello: la griglia della Agera RS, con muso e coda come facce
+a parte. Le posizioni vengono da sette fotografie risolte insieme (una quarantina di punti; ruote, lunghezza e altezza a dare la
+scala), con uno scarto di 1-3 cm, fino a 5 al paraurti anteriore. Due righe della griglia nello stesso punto (l'inizio di un arco) devono avere
+gli stessi vertici: altrimenti lì la superficie ha un bordo aperto, e si vede come una linea in più.
+
 `audi-r18.ts` è a mano sulle misure di un modello (e il suo `credit`): parafanghi, muso, pianale, pinna e alettone sono
 staccati tra loro, e le quattro viste di `fromModel.ts` li fonderebbero. È la e-tron quattro del 2012, come il modello. La pinna
 arriva a 1,045 m da terra: gli 1,03 m pubblicati si misurano dal piano di riferimento sotto il fondo.
