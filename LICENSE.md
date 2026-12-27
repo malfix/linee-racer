@@ -575,6 +575,17 @@ few lines, scaled to the published size and wheelbase of the car, front arches
 raised, rear skirts widened, sills, mirrors, side lamps and roof flashers redrawn
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Triumph Spitfire MKIII" by Alexios Apokaukos.** The line model of the
+Triumph Spitfire Mk IV (`src/data/carLines/triumph-spitfire.json`) is derived from the 3D
+model "Triumph Spitfire MKIII", which shows a Mk IV
+(https://sketchfab.com/3d-models/triumph-spitfire-mkiii-9c5c1a73f65046459051f9d0bf1132a0)
+by Alexios Apokaukos (https://sketchfab.com/Alexios_Apokaukos), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior, wheels,
+aerial, mirror, exhausts, badges and number plates left out, reduced to a low-poly
+surface and a few lines, scaled to the published size of the car, bumpers, windscreen
+frame and seats redrawn, a driver added (tools/carLines). The author does not endorse
+this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software

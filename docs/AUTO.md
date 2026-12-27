@@ -149,6 +149,8 @@ su quella pista.
 - **Ford Sierra RS500 Cosworth**: 0-100 in 6,3 s contro 6,0 e 243 km/h contro 248. Il carico dell'alettone (20 kg a 240 km/h) non è simulato.
 - **Bugatti Type 35**: 176 km/h contro 177. Gomme e freni sono migliori dei veri: nessuna mescola del gioco è così vecchia, e i tamburi
   dell'auto erano comandati a cavo.
+- **Triumph Spitfire Mk IV**: 161 km/h contro 153 e 0-100 in 14,7 s contro 15,5. I semiassi oscillanti posteriori non sono simulati, né
+  l'overdrive, che era a richiesta.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
 - **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il

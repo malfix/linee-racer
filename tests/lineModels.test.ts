@@ -91,6 +91,7 @@ const MIRRORS: Record<string, number> = { 'ferrari-348-tb': 0.12, 'ferrari-550-m
 /** what an open car has on the driver's side only (left: 1, right: -1): the box it is in (y and z from–to, m) */
 const ONE_SIDE: Record<string, { side: 1 | -1; y: [number, number]; z: [number, number] }> = {
   'shelby-cobra-427': { side: 1, y: [0.44, 1.25], z: [-1.42, 0.02] },
+  'triumph-spitfire': { side: 1, y: [0.44, 1.1], z: [-0.55, 0.16] },
   'bugatti-type-35': { side: -1, y: [0.46, 1.27], z: [-1.28, -0.24] },
 };
 
