@@ -49,6 +49,16 @@ wheels, badges and lettering left out, reduced to a low-poly surface and a few
 lines, and scaled to the published size of the car (tools/carLines). The author
 does not endorse this game.
 
+**Car drawing: "Aston Martin DB5 (007)" by OddPhish3D.** The line model of the
+Aston Martin DB5 (`src/data/carLines/aston-martin-db5.json`) is derived from the
+3D model "Aston Martin DB5 (007)"
+(https://sketchfab.com/3d-models/aston-martin-db5-007-ddaf22acac9a43e7831166609af26058)
+by OddPhish3D (https://sketchfab.com/oddphish3d), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: wheels and
+mirrors left out, small lamps added, reduced to a low-poly surface and a few
+lines, and scaled to the published size of the car (tools/carLines). The author
+does not endorse this game.
+
 **Car drawing: "1996 Ferrari 550 Maranello" by IsaacOldton.** The line model of
 the Ferrari 550 Maranello (`src/data/carLines/ferrari-550-maranello.json`) is
 derived from the 3D model "1996 Ferrari 550 Maranello"
