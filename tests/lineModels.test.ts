@@ -73,6 +73,16 @@ describe('wheels: a star', () => {
       expect(Math.min(turn(rim), 72 - turn(rim))).toBeLessThan(18);
     }
   });
+  it('blades are no narrower at the rim than at the hub, with the same number of lines', () => {
+    const look = { rim: 0.7, spokes: 8, grooves: 0, star: true };
+    const edges = (blades: boolean) => wheelLines({ ...look, blades }, 0.35, 0.3).rim.filter((l) => l.length === 2);
+    expect(edges(true)).toHaveLength(edges(false).length);
+    const gap = (a: P3, b: P3): number => Math.hypot(a[1] - b[1], a[2] - b[2]);
+    // the two edges of a spoke come one after the other
+    const [[hubA, rimA], [hubB, rimB]] = edges(true);
+    expect(gap(rimA, rimB)).toBeGreaterThan(gap(hubA, hubB));
+    expect(gap(rimA, rimB)).toBeLessThan(gap(hubA, hubB) * 1.5);
+  });
 });
 
 /** how far the mirrors stick out of the published width, both sides together (m), where they do: every other drawing keeps inside it */

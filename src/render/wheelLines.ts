@@ -45,10 +45,10 @@ export function wheelLines(look: WheelLook, r: number, width: number): { tyre: P
       }
     } else if (look.star) {
       // both edges of each spoke, from the notch it shares with the next one out to the rim
-      const step = Math.PI / look.spokes;
+      const step = Math.PI / look.spokes, tip = look.blades ? 0.46 : 0.24;
       for (let k = 0; k < look.spokes; k++) for (const s of [-1, 1]) {
         const a = k * 2 * step;
-        rim.push([at(face * 0.9, look.rim * 0.36, a + s * step), at(face * 0.97, look.rim * 0.95, a + s * step * 0.24)]);
+        rim.push([at(face * 0.9, look.rim * 0.36, a + s * step), at(face * 0.97, look.rim * 0.95, a + s * step * tip)]);
       }
       rim.push(ring(face * 0.96, r * 0.12, 8));
     } else if (look.spokes) {

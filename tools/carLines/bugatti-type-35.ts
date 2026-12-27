@@ -95,8 +95,8 @@ export function bugattiType35(): CarDrawing {
     return a === b ? b.p[1][0] : 0.003 + a.p[1][0] + ((b.p[1][0] - a.p[1][0]) * (a.z - z)) / (a.z - b.z);
   };
   c.line(body.s.filter((q) => q.z >= -1.06).map((q): V3 => [q.p[1][0] + 0.004, 0.43, q.z]), 1);
-  // louvres: a tall row in the bonnet, a short one in the frame
-  for (let k = 0; k < 9; k++) { const z = 0.82 - k * 0.075; c.line([[wide(z), 0.5, z], [wide(z), 0.65, z]], 1, 'trim'); }
+  // louvres: a tall row in the bonnet, from the radiator to the strap, a short one in the frame
+  for (let k = 0; k < 11; k++) { const z = 0.86 - k * 0.075; c.line([[wide(z), 0.5, z], [wide(z), 0.65, z]], 1, 'trim'); }
   for (let k = 0; k < 7; k++) { const z = 0.5 - k * 0.13; c.line([[wide(z), 0.25, z], [wide(z), 0.31, z]], 3, 'trim'); }
 
   // ---- radiator: the horseshoe in polished metal, the core in it, the cap
@@ -156,8 +156,8 @@ export function bugattiType35(): CarDrawing {
       source: 'https://sketchfab.com/3d-models/hw-xyzschool-detailing-911f869b1a7b4e91a75c96bd0eeb89ec',
       licence: 'CC BY 4.0', licenceUrl: 'https://creativecommons.org/licenses/by/4.0/',
     },
-    // eight flat spokes, wide at the hub, in a deep detachable rim
-    wheel: { rim: 0.76, spokes: 8, grooves: 0, star: true },
+    // eight flat blades, as wide at the rim as at the hub, in a deep detachable rim
+    wheel: { rim: 0.76, spokes: 8, grooves: 0, star: true, blades: true },
     shells: c.shells, lines: c.lines,
     // a Grand Prix car: no lamps at all
     lamps: { head: [], tail: [], reverse: [], beam: [0.55, 1.1] },

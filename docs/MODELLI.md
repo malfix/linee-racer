@@ -19,7 +19,7 @@ menu.
 - **materiale** (`tone`): carrozzeria, cromo, finiture, secondo colore, vetro.
   Il colore lo sceglie chi disegna, così gli avversari hanno il loro.
 - **fanali** (`lamps`): contorni delle lenti, e da dove parte il fascio.
-- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio). Posizione e misure vengono dalla fisica.
+- **ruote** (`wheel`): solo l'aspetto (`twin`: razze a coppie, unite al mozzo; `star`: stella, razze larghe al mozzo e strette al cerchio; con `blades` restano larghe fino al cerchio). Posizione e misure vengono dalla fisica.
 
 Metri, x verso la sinistra dell'auto, y dal suolo, z in avanti, z = 0 a metà
 passo. Numeri interi in unità di 2 mm, differenze dal punto precedente; le parti
