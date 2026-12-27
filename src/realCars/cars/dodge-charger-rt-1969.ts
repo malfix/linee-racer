@@ -9,12 +9,13 @@ export default {
     // the published kerb weights go from 1,720 to 1,810 kg: the lowest, which is the one given for this very version
     massKg: 1720, frontPct: 56,
     // one list has 5.258 m for the length, the others 5.283
-    dims: { length: 5.283, width: 1.948, height: 1.346, wheelbase: 2.972, track: 1.508, frontOverhang: 1.0, cgHeight: 0.55 },
+    dims: { length: 5.283, width: 1.948, height: 1.346, wheelbase: 2.972, track: 1.508, frontOverhang: 1.0, cgHeight: 0.55, clearance: 0.306 },
     // F70-14: 26.2 in across and 8.3 in wide, as today's reproductions are listed; the radius is that of the tyre under load
     tyres: { front: 'F70-14', rear: 'F70-14', cls: 'tele', rFront: 0.327, rRear: 0.327, wFront: 0.21, wRear: 0.21 },
     aero: { cd: 0.48, area: 2.15, cla: -0.1 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 4, type: 'manuale', ratios: [2.66, 1.91, 1.39, 1], finalDrive: 3.54, shiftTime: 0.35 },
+    suspension: { kind: 'liveAxle' },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 198 },
     maxSteer: 0.5,

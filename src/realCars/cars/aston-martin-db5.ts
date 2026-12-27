@@ -9,12 +9,13 @@ export default {
     // kerb weight of two tables; another gives 1502
     massKg: 1465, frontPct: 51,
     // front overhang measured on the 3D model fitted to these sizes, bumper included; height: 1.34 and 1.346 in two tables, 1.321 in two others. Track 1.372 front, 1.359 rear.
-    dims: { length: 4.57, width: 1.68, height: 1.34, wheelbase: 2.489, track: 1.366, frontOverhang: 0.74, cgHeight: 0.52 },
+    dims: { length: 4.57, width: 1.68, height: 1.34, wheelbase: 2.489, track: 1.366, frontOverhang: 0.74, cgHeight: 0.52, clearance: 0.156 },
     tyres: { front: 'Avon Turbospeed 6.70-15', rear: 'Avon Turbospeed 6.70-15', cls: 'tele', rFront: 0.345, rRear: 0.345, wFront: 0.17, wRear: 0.17 },
     aero: { cd: 0.42, area: 1.88 },
     drive: 'RWD', diff: 'aperto',
     // the ZF box, standard from chassis 1340, with its 3.77 axle (3.54 and 3.31 were options)
     gearbox: { gears: 5, type: 'manuale', ratios: [2.73, 1.76, 1.23, 1, 0.83], finalDrive: 3.77, shiftTime: 0.35 },
+    suspension: { kind: 'liveAxle' },
     brakes: 'dischi60', aids: { abs: false, tc: false },
     // 8.0 s from one table; Autocar in 1964 took 8.1 s to 60 mph (97 km/h) and saw over 140 mph; 145 mph is the top speed most often given
     real: { zeroTo100: 8.0, vmax: 233 },

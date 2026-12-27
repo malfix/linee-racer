@@ -9,12 +9,13 @@ export default {
     // 3,035 lb in two lists, for the lightest version; a third has 3,108
     massKg: 1377, frontPct: 52,
     // height with the hard top; one list has 177.2 in for the length (4.50 m), two have 176.7
-    dims: { length: 4.488, width: 1.788, height: 1.323, wheelbase: 2.591, track: 1.473, frontOverhang: 0.86, cgHeight: 0.5 },
+    dims: { length: 4.488, width: 1.788, height: 1.323, wheelbase: 2.591, track: 1.473, frontOverhang: 0.86, cgHeight: 0.5, clearance: 0.172 },
     // 760 turns a mile at 30 mph, published: a rolling radius of 0.337 m
     tyres: { front: '6.70-15', rear: '6.70-15', cls: 'tele', rFront: 0.337, rRear: 0.337, wFront: 0.17, wRear: 0.17 },
     aero: { cd: 0.5, area: 1.85, cla: -0.1 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 4, type: 'manuale', ratios: [2.2, 1.66, 1.31, 1], finalDrive: 3.7, shiftTime: 0.35 },
+    suspension: { kind: 'liveAxle' },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 206 },
     maxSteer: 0.5,

@@ -1,4 +1,5 @@
 import { DEFAULT_CAR, type CarParams, type DiffType } from '../physics/car';
+import { buildSuspension, type SuspensionSpec } from './suspension';
 
 /**
  * Real cars: what we know about each car (published specs) and how it is
@@ -129,6 +130,8 @@ export interface RealCarSpec {
     frontOverhang: number;
     /** centre of gravity height (m, estimate) */
     cgHeight: number;
+    /** height of the floor over the road at rest (m): the lowest part of the body in its drawing (tests/suspensionKinds.test.ts checks it) */
+    clearance: number;
   };
   tyres: {
     front: string;
@@ -158,7 +161,9 @@ export interface RealCarSpec {
   aids: { abs: boolean; tc: boolean };
   /** published performance, the yardstick for the sim; zeroTo100: null for a car declared under 100 km/h, or when no such time was published: never a figure made up; vmaxEstimated: no top speed was published, vmax is an estimate for the sim alone and is never shown as declared */
   real: { zeroTo100: number | null; vmax: number; vmaxEstimated?: true; limiter?: number };
-  /** ride frequency (Hz) */
+  /** the kind of suspension it has, and what is known of its own (src/realCars/suspension.ts) */
+  suspension: SuspensionSpec;
+  /** ride frequency of the front springs (Hz) */
   ride?: number;
   maxSteer?: number;
   /** rear grip factor of this car alone (default 1.05): only with a physical reason, said in the notes */
@@ -263,7 +268,7 @@ export function gearing(s: RealCarSpec): { gears: number[]; finalDrive: number }
   return { gears, finalDrive };
 }
 
-/** ride frequency (Hz): racing cars, then road cars by menu category */
+/** ride frequency (Hz) of the car on its springs: racing cars, then road cars by menu category */
 const RIDE_RACE = 3.2;
 const RIDE_ROAD: Record<Category, number> = { formula: 1.6, hyper: 1.8, sport: 1.6, muscle: 1.25, rally: 1.6, classic: 1.3 };
 
@@ -294,29 +299,24 @@ export function buildParams(s: RealCarSpec): CarParams {
   const Iy = Iz * 0.9;
   const Ix = (m * (d.width ** 2 + d.height ** 2) / 12) * 0.9;
 
-  // suspension: spring for the ride frequency, ~30% damping (45% racing)
-  // racing set-up comes from the car (race), not from the menu category it is listed in:
-  // a road car among the competition cars (Delta Integrale) rides and steers like a road car
-  const ride = s.ride ?? (isRace ? RIDE_RACE : RIDE_ROAD[s.category]);
-  const cornerF = (m * (b / L)) / 2, cornerR = (m * (a / L)) / 2;
-  const kF = cornerF * (2 * Math.PI * ride) ** 2;
-  const kR = cornerR * (2 * Math.PI * ride * 1.06) ** 2; // rear slightly stiffer: flat ride
-  const zeta = isRace ? 0.45 : 0.3;
-  const cF = 2 * zeta * Math.sqrt(kF * cornerF), cR = 2 * zeta * Math.sqrt(kR * cornerR);
-  // anti-roll bars: the front axle takes a bigger share of the roll stiffness
-  // than of the weight (stable, understeering at the limit, as road cars are set up).
-  // Axle roll stiffness ∝ k/2 + arb.
-  const shareF = Math.min(0.8, s.frontPct / 100 + (open ? 0.04 : isRace ? 0.07 : 0.12));
-  const arbR = kR * 0.25;
-  const arbF = Math.max(0.2 * kF, (shareF / (1 - shareF)) * (kR / 2 + arbR) - kF / 2);
-
   const cla = s.aero.cla ?? 0;
-  const suction = s.aero.suction ?? 0;
+  const suction = s.aero.suction ?? 0, suctionFront = s.aero.suctionFront ?? s.frontPct / 100;
   const mu = tc.mu;
   const vRef = (s.real.vmax / 3.6) * 0.8;
   const brakeForce = m * G * BRAKE_G[s.brakes] + (cla > 0 ? RHO_HALF * cla * vRef * vRef * mu : 0) + suction * mu;
-  // dynamic split at the limit, plus a stability margin (the fronts lock first, as with a real proportioning valve)
-  const bias = Math.max(0.55, Math.min(0.8, s.frontPct / 100 + (d.cgHeight / L) * Math.min(BRAKE_G[s.brakes], mu) * 0.85 + (isRace ? 0.02 : 0.06)));
+  // dynamic split at the limit, plus a stability margin (the fronts lock first, as with a real proportioning valve):
+  // the front share of what the wheels carry, the suction of fans with it, and what the braking moves forward
+  const still = (m * G * (s.frontPct / 100) + suction * suctionFront) / (m * G + suction);
+  const bias = Math.max(0.55, Math.min(0.8, still + (d.cgHeight / L) * Math.min(BRAKE_G[s.brakes], mu) * 0.85 + (isRace ? 0.02 : 0.06)));
+
+  // racing set-up comes from the car (race), not from the menu category it is listed in:
+  // a road car among the competition cars (Delta Integrale) rides and steers like a road car
+  const aeroFront = s.aero.aeroFront ?? 0.45, press = (RHO_HALF * Math.max(0, cla) * (s.real.vmax / 3.6) ** 2) / 2;
+  const suspension = buildSuspension(s.suspension, {
+    restF: (m * G * b) / L / 2, restR: (m * G * a) / L / 2, pressF: press * aeroFront, pressR: press * (1 - aeroFront),
+    ride: s.ride ?? (isRace ? RIDE_RACE : RIDE_ROAD[s.category]), race: isRace, frontPct: s.frontPct,
+    lean: m * G * d.cgHeight, track: d.track, widthF: wF, widthR: wR, clearance: d.clearance,
+  });
 
   const { gears, finalDrive } = gearing(s);
   const e = s.engine;
@@ -347,18 +347,13 @@ export function buildParams(s: RealCarSpec): CarParams {
     loadSensitivity: tc.loadSens,
     rearGrip: (s.rearGrip ?? 1.05) * stagger,
     rearStiffness: 1.3 * stagger,
-    springFront: kF,
-    springRear: kR,
-    damperFront: cF,
-    damperRear: cR,
-    arbFront: arbF,
-    arbRear: arbR,
+    ...suspension,
     dragCoef: RHO_HALF * s.aero.cd * s.aero.area,
     rollingCoef: s.tyres.cls === 'tassellate' ? 0.02 : s.year < 1980 ? 0.015 : 0.012,
     downforce: RHO_HALF * cla,
-    aeroFront: s.aero.aeroFront ?? 0.45,
+    aeroFront,
     suction,
-    suctionFront: s.aero.suctionFront ?? s.frontPct / 100,
+    suctionFront,
     brakeForce,
     brakeBias: bias,
     handbrakeForce: 0.7 * m * G,
@@ -374,7 +369,10 @@ export function buildParams(s: RealCarSpec): CarParams {
     // downshift low enough that an upshift never lands below it (no gear hunting)
     shiftDownRpm: Math.round(Math.min(Math.max(e.idle ?? 900, e.nmRpm * 0.85, e.redline * 0.45), (e.redline - 200) * minStep(gears) * 0.85)),
     // launch: a skilled driver (or launch control) holds the revs near peak torque
-    axleLoadRef: true,
+    // tyres (or their pressures: far more at the back of a Beetle or a 911) are chosen for the load of their axle.
+    // Not so on a front-drive car: four equal ones under 60% of the weight in front, where each kilo is held
+    // less well. It is why such a car runs wide at a steady throttle, even with the stiff rear of a hot hatch
+    axleLoadRef: s.drive !== 'FWD',
     launchRpm: ev ? 0 : Math.min(Math.max(e.nmRpm, 3000), e.redline * 0.7),
     shiftTime: shift,
     engineBrake: ev ? 0.12 * e.nm : 0.18 * e.nm * (e.gross ? 0.85 : 1),

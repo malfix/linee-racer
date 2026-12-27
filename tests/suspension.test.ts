@@ -57,7 +57,7 @@ describe('suspension and slopes', () => {
 
   it('a bump unloads then reloads the wheels and settles', () => {
     const car = new Car();
-    car.ground = (_x, z) => (z > 30 && z < 36 ? 0.25 * Math.sin(((z - 30) / 6) * Math.PI) : 0);
+    car.ground = (_x, z) => (z > 30 && z < 36 ? 0.12 * Math.sin(((z - 30) / 6) * Math.PI) : 0);
     car.reset(0, 0, 0);
     car.setSpeed(20);
     car.gear = 3;
@@ -71,5 +71,26 @@ describe('suspension and slopes', () => {
     expect(minF).toBeLessThan(2000);
     expect(maxF).toBeGreaterThan(5000);
     expect(Math.abs(car.bodyPitch)).toBeLessThan(0.02);
+  });
+
+  it('a bump higher than its travel throws the car up, off its bump stops, and it settles all the same', () => {
+    const car = new Car();
+    car.ground = (_x, z) => (z > 30 && z < 36 ? 0.25 * Math.sin(((z - 30) / 6) * Math.PI) : 0);
+    car.reset(0, 0, 0);
+    car.setSpeed(20);
+    car.gear = 3;
+    let deepest = 0, high = 0, hops = 0, up = false;
+    run(car, 5, { ...idle, throttle: 0.3 }, (c) => {
+      deepest = Math.max(deepest, c.wheels[0].comp / c.p.bumpTravel);
+      high = Math.max(high, c.bodyY);
+      const now = c.wheels.every((w) => w.Fz === 0);
+      if (now && !up) hops++;
+      up = now;
+    });
+    expect(deepest).toBeGreaterThan(car.p.stopAt);
+    expect(high).toBeLessThan(0.7);
+    expect(hops).toBeLessThanOrEqual(2);
+    expect(Math.abs(car.bodyPitch)).toBeLessThan(0.005);
+    expect(Math.abs(car.bodyY)).toBeLessThan(0.005);
   });
 });

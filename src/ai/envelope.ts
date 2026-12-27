@@ -1,4 +1,4 @@
-import { launchClutchRpm, lsdTransfer, type CarParams } from '../physics/car';
+import { axleRoll, launchClutchRpm, lsdTransfer, type CarParams } from '../physics/car';
 
 /**
  * What a car can do at each speed, worked out from its parameters the way the
@@ -92,9 +92,18 @@ function build(p: CarParams, grip: number): Envelope {
   /** grip of one tyre under a load (N) */
   const tyre = (Fz: number, front: boolean, k = 1) =>
     Fz <= 0 ? 0 : mu * k * (front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (Fz / (front ? refF : refR) - 1)) * Fz;
-  // share of the roll moment the front axle takes (springs and anti-roll bars)
-  const rollF = p.springFront / 2 + p.arbFront, rollR = p.springRear / 2 + p.arbRear;
+  // share of the roll moment the front axle takes (springs, anti-roll bars and tyres)
+  const rollF = axleRoll(p, true), rollR = axleRoll(p, false);
   const frontRoll = rollF / (rollF + rollR || 1);
+  /**
+   * Load that goes from the inside wheel of the front axle to the outside one (N) when the two axles
+   * have to move `all` between them: its share, until a wheel has no more to give and is off the
+   * road. From there on the other axle takes the rest.
+   */
+  const toFront = (all: number, loadF: number, loadR: number) => {
+    const d = Math.max(all * frontRoll, all - loadR / 2);
+    return Math.min(d, loadF / 2);
+  };
   /** grip of an axle (N) under its load, with `dF` moved from the inside wheel to the outside one */
   const axle = (load: number, dF: number, front: boolean, k = 1) => {
     const half = load / 2, d = Math.min(dF, half);
@@ -143,7 +152,8 @@ function build(p: CarParams, grip: number): Envelope {
       const pushF = p.drive === 'FWD' ? push : p.drive === 'AWD' ? push * p.awdFrontShare : 0;
       const pushR = push - pushF;
       const against = (resist(v, ay, pushF) + resist(v, ay, pushR)) / L;
-      const gripF = axle(loadF, transfer * frontRoll, true), gripR = axle(loadR, transfer * (1 - frontRoll), false);
+      const dF = toFront(transfer, loadF, loadR);
+      const gripF = axle(loadF, dF, true), gripR = axle(loadR, transfer - dF, false);
       const okF = gripF >= Math.hypot(sideF + against, pushF);
       const okR = gripR >= Math.hypot(Math.max(0, sideR - against), pushR);
       if (okF && okR) lo = ay; else hi = ay;
@@ -195,8 +205,8 @@ function build(p: CarParams, grip: number): Envelope {
       for (let it = 0; it < 16 && j < TRAIL - 1; it++) {
         const X = (x0 + x1) / 2;
         const shift = (X * p.h) / L;
-        const gripF = axle(Math.max(0, loadF + shift), transfer * frontRoll, true, p.brakeGrip);
-        const gripR = axle(Math.max(0, loadR - shift), transfer * (1 - frontRoll), false, p.brakeGrip);
+        const nowF = Math.max(0, loadF + shift), nowR = Math.max(0, loadR - shift), dF = toFront(transfer, nowF, nowR);
+        const gripF = axle(nowF, dF, true, p.brakeGrip), gripR = axle(nowR, transfer - dF, false, p.brakeGrip);
         const okF = Math.hypot((m * ay * p.b) / L + against, X * p.brakeBias + ebF) <= gripF * FRONT_KEPT;
         const okR = Math.hypot(Math.max(0, (m * ay * p.a) / L - against), X * (1 - p.brakeBias) + ebR) <= gripR * REAR_KEPT;
         if (okF && okR) x0 = X; else x1 = X;
@@ -218,8 +228,8 @@ function build(p: CarParams, grip: number): Envelope {
         const shift = (X * p.h) / L;
         const XF = p.drive === 'FWD' ? X : p.drive === 'AWD' ? X * p.awdFrontShare : 0;
         const against = (resist(v, ay, XF) + resist(v, ay, X - XF)) / L;
-        const gripF = axle(Math.max(0, loadF - shift), transfer * frontRoll, true);
-        const gripR = axle(Math.max(0, loadR + shift), transfer * (1 - frontRoll), false);
+        const nowF = Math.max(0, loadF - shift), nowR = Math.max(0, loadR + shift), dF = toFront(transfer, nowF, nowR);
+        const gripF = axle(nowF, dF, true), gripR = axle(nowR, transfer - dF, false);
         const okF = Math.hypot(sideF + against, XF) <= gripF;
         const okR = Math.hypot(Math.max(0, sideR - against), X - XF) <= gripR;
         if (okF && okR) x0 = X; else x1 = X;

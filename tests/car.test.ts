@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Car, splitAxleTorque, TYRES, type CarInput, type DiffType } from '../src/physics/car';
+import { Car, diffTransfer, TYRES, type CarInput, type DiffType } from '../src/physics/car';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { Autopilot } from '../src/ai/autopilot';
 
@@ -177,15 +177,14 @@ describe('four wheels: TC, ABS, differential', () => {
     // S = |ML - MR| / (ML + MR), 25-50% on real units; at the limit, with one wheel much faster than the other
     const p = { diff: 'autobloccante' as const, lsdPreload: 0, lsdRamp: 0.35 };
     for (const t of [400, 3000, -800]) {
-      const [l, r] = splitAxleTorque(p, t, 20, 60); // the right wheel spins
+      const moved = diffTransfer(p, t, 20, 60), l = t / 2 + moved, r = t / 2 - moved; // the right wheel spins
       expect(l + r).toBeCloseTo(t, 9);
       expect(Math.abs(l - r) / Math.abs(l + r), `${t} Nm`).toBeCloseTo(0.35, 9);
       expect(l, 'the slower wheel gets more').toBeGreaterThan(r);
     }
     // the preload is a difference too, there without any drive torque
-    const [l, r] = splitAxleTorque({ ...p, lsdPreload: 80 }, 0, 60, 20);
-    expect(r - l).toBeCloseTo(80, 9);
-    expect(splitAxleTorque({ ...p, diff: 'aperto' }, 1000, 20, 60)).toEqual([500, 500]);
+    expect(-2 * diffTransfer({ ...p, lsdPreload: 80 }, 0, 60, 20)).toBeCloseTo(80, 9);
+    expect(diffTransfer({ ...p, diff: 'aperto' }, 1000, 20, 60)).toBe(0);
   });
 });
 

@@ -8,12 +8,13 @@ export default {
     engine: { desc: '6 cilindri in linea 3,8 aspirato XK', liters: 3.8, kind: 'aspirato', position: 'anteriore', cv: 265, cvRpm: 5500, nm: 353, nmRpm: 4000, redline: 6000, gross: true },
     massKg: 1230, frontPct: 50,
     // front overhang measured on five photographs, from the wheels: the tail is the long end
-    dims: { length: 4.453, width: 1.657, height: 1.22, wheelbase: 2.438, track: 1.27, frontOverhang: 0.82, cgHeight: 0.48 },
+    dims: { length: 4.453, width: 1.657, height: 1.22, wheelbase: 2.438, track: 1.27, frontOverhang: 0.82, cgHeight: 0.48, clearance: 0.234 },
     tyres: { front: 'Dunlop 6.40-15', rear: 'Dunlop 6.40-15', cls: 'tele', rFront: 0.33, rRear: 0.33, wFront: 0.165, wRear: 0.165 },
     aero: { cd: 0.44, area: 1.75, cla: -0.1 },
     drive: 'RWD', diff: 'autobloccante',
     // the standard 3.31 axle (Motor Sport, April 1961)
     gearbox: { gears: 4, type: 'manuale', ratios: [3.377, 1.86, 1.283, 1], finalDrive: 3.31, shiftTime: 0.35 },
+    suspension: { kind: 'frontEngine' },
     brakes: 'dischi60', aids: { abs: false, tc: false },
     real: { zeroTo100: 7.0, vmax: 241 },
     notes: 'Potenza SAE lorda. Ponte 3,31 di serie: a 6.000 giri in quarta sono circa 225 km/h.',

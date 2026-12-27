@@ -8,11 +8,12 @@ export default {
     engine: { desc: '4 cilindri 1,6 bialbero aspirato', liters: 1.598, kind: 'aspirato', position: 'anteriore', cv: 115, cvRpm: 6500, nm: 135, nmRpm: 5500, redline: 7200, idle: 850 },
     massKg: 955, frontPct: 50,
     // the published height is with the hood up: the windscreen ends 3 cm lower; front overhang from photographs
-    dims: { length: 3.975, width: 1.675, height: 1.23, wheelbase: 2.265, track: 1.42, frontOverhang: 0.81, cgHeight: 0.46 },
+    dims: { length: 3.975, width: 1.675, height: 1.23, wheelbase: 2.265, track: 1.42, frontOverhang: 0.81, cgHeight: 0.46, clearance: 0.166 },
     tyres: { front: '185/60 R14', rear: '185/60 R14', cls: 'sport90' },
     aero: { cd: 0.44, area: 1.65 },
     drive: 'RWD', diff: 'aperto',
     gearbox: { gears: 5, type: 'manuale', ratios: [3.136, 1.888, 1.33, 1, 0.814], finalDrive: 4.3 },
+    suspension: { kind: 'frontEngine' },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 8.8, vmax: 195 },
     notes: 'Versione europea del 1990: 115 CV (85 kW) a 6.500 giri; alcune fonti scrivono 114 bhp, cioè 116 CV, la potenza netta SAE dell’auto americana è 116 hp, e dal 1994 in Europa il 1.6 scese a 90 CV. 0-100: 8,8 s per due schede; evo attribuisce alla Mazda 8,75 s da 0 a 62 mph (100 km/h), altre fonti danno 8,7 e 8,5 s. 195 km/h per due schede, e 121 mph per due riviste inglesi; altre fonti danno 185 km/h, e la Mazda in America 188. Peso in ordine di marcia: 955 kg da tre fonti; evo dà 971 kg. Lunghezza: 3,975 m da una sola fonte per l’auto europea, 3,97 per un’altra, 3,948 per l’americana. Altezza 1,23 m con la capote; nel disegno il parabrezza arriva a 1,20 m, letto su fotografie. Carreggiate 1,41 davanti e 1,43 dietro: qui la media. Regime massimo 7.200 giri da una sola fonte; un’altra dà 7.000. Rapporto al ponte 4,30 da una sola fonte, sull’auto americana del 1992, che ha gli stessi rapporti del cambio. Cx a capote abbassata 0,44 dalla stessa fonte; con la capote 0,38, da tre fonti. Pesi 50/50: una fonte lo dà a carico, un’altra non lo dice. Differenziale aperto, come sulle auto inglesi: l’autobloccante viscoso era a richiesta in America e in Giappone. Stime: altezza del baricentro, area frontale, sbalzo anteriore (da fotografie), regime minimo, tempo di cambiata.',

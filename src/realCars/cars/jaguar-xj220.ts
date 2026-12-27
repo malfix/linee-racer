@@ -8,13 +8,14 @@ export default {
     engine: { desc: 'V6 3,5 biturbo JRV-6', liters: 3.5, kind: 'turbo', position: 'centrale', cv: 550, cvRpm: 7200, nm: 644, nmRpm: 4500, redline: 7400 },
     massKg: 1470, frontPct: 42,
     // front overhang from photographs; one source gives 1.65 m for both tracks
-    dims: { length: 4.93, width: 2.009, height: 1.15, wheelbase: 2.64, track: 1.65, frontOverhang: 1.13, cgHeight: 0.43 },
+    dims: { length: 4.93, width: 2.009, height: 1.15, wheelbase: 2.64, track: 1.65, frontOverhang: 1.13, cgHeight: 0.43, clearance: 0.11 },
     tyres: { front: '255/45 ZR17', rear: '345/35 ZR18', cls: 'sport90' },
     // downforce at 200 mph: 270 kg in one source, 318 in another, which make ClA 0.54 and 0.64. The 3,000 lb often repeated is over four times that
     aero: { cd: 0.36, area: 1.85, cla: 0.6 },
     drive: 'RWD', diff: 'autobloccante',
     // the 2.88 axle of other tables would make 390 km/h at the 7,400 rpm of the limiter; with 3.364 it is about 335-340, as measured
     gearbox: { gears: 5, type: 'manuale', ratios: [3, 1.95, 1.42, 1.09, 0.85], finalDrive: 3.364 },
+    suspension: { kind: 'midSuper' },
     brakes: 'dischi90', aids: { abs: false, tc: false },
     real: { zeroTo100: 3.8, vmax: 341.7 },
     notes: 'Velocità: 341,7 km/h (212,3 mph) misurati a Nardò nel 1992 con i catalizzatori e il limitatore di serie a 7.400 giri; senza catalizzatori e con il limitatore a 7.900 furono 349,4 (217,1 mph). 0-100 da due tabelle, senza il nome di chi lo misurò; altre fonti danno 3,6 e 4,2 s, e da 0 a 60 mph le prove vanno da 3,6 a 4,8 s. Massa in ordine di marcia; altre fonti da 1.350 a 1.456 kg. Da una sola fonte: ponte 3,364 (altre danno 2,88, che con quel limitatore non torna), carreggiata e ripartizione dei pesi. Stime: baricentro, area frontale, sbalzo anteriore (dalle fotografie) e deportanza, tra i 270 e i 318 kg a 322 km/h di due fonti; altre ne dichiarano 1.360.',

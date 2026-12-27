@@ -8,12 +8,13 @@ export default {
     engine: { desc: 'V8 6,5 aspirato (396 L34)', liters: 6.5, kind: 'aspirato', position: 'anteriore', cv: 350, cvRpm: 5200, nm: 563, nmRpm: 3400, redline: 5800, gross: true },
     // 3,725 lb ready to drive (2,085 on the front axle), plus 11 for this engine and 10 for the four-speed gearbox
     massKg: 1699, frontPct: 56,
-    dims: { length: 5.006, width: 1.923, height: 1.339, wheelbase: 2.845, track: 1.499, frontOverhang: 0.953, cgHeight: 0.55 },
+    dims: { length: 5.006, width: 1.923, height: 1.339, wheelbase: 2.845, track: 1.499, frontOverhang: 0.953, cgHeight: 0.55, clearance: 0.266 },
     // 791 turns a mile at 50 mph; the width is the one today's reproductions are listed with
     tyres: { front: 'F70-14', rear: 'F70-14', cls: 'tele', rFront: 0.324, rRear: 0.324, wFront: 0.21, wRear: 0.21 },
     aero: { cd: 0.5, area: 2.1, cla: -0.1 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 4, type: 'manuale', ratios: [2.2, 1.64, 1.28, 1], finalDrive: 3.55, shiftTime: 0.35 },
+    suspension: { kind: 'liveAxle' },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 195 },
     maxSteer: 0.5,

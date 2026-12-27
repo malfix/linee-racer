@@ -9,11 +9,12 @@ export default {
     // plateau: 8,500-10,000 passes through all three points
     engine: { desc: 'V6 1,5 turbo Honda RA168E', liters: 1.5, kind: 'turbo', position: 'centrale', cv: 685, cvRpm: 12500, nm: 424, nmRpm: 8500, nmRpmEnd: 10000, redline: 13500, idle: 3500 },
     massKg: 540, frontPct: 42,
-    dims: { length: 4.394, width: 2.14, height: 0.94, wheelbase: 2.875, track: 1.75, frontOverhang: 0.95, cgHeight: 0.27 },
+    dims: { length: 4.394, width: 2.14, height: 0.94, wheelbase: 2.875, track: 1.75, frontOverhang: 0.95, cgHeight: 0.27, clearance: 0.056 },
     tyres: { front: 'Goodyear 25.0/10.0-13', rear: 'Goodyear 26.0/15.0-13', cls: 'slickF1', rFront: 0.317, rRear: 0.33, wFront: 0.27, wRear: 0.4 },
     aero: { cd: 0.8, area: 1.3, cla: 2.5, aeroFront: 0.4 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', topKmh: 332, spread: 2.4, shiftTime: 0.12 },
+    suspension: { kind: 'formula' },
     brakes: 'carbonio', aids: { abs: false, tc: false },
     real: { zeroTo100: 2.8, vmax: 320 },
     openWheel: true, race: true, ride: 3.8,

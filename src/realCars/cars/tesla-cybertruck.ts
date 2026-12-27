@@ -8,11 +8,12 @@ export default {
     description: 'Pick-up elettrico di acciaio inossidabile, tutto a facce piane. Due motori, 608 CV e tre tonnellate: scatta come una sportiva, ma in curva e in frenata il peso comanda.',
     engine: { desc: '2 motori elettrici', liters: 0, kind: 'elettrico', position: 'centrale', cv: 608, cvRpm: 17000, nm: 671, nmRpm: 0, redline: 17000 },
     massKg: 3009, frontPct: 49.6, // 1,491 kg on the front axle, 1,518 on the rear
-    dims: { length: 5.683, width: 2.032, height: 1.794, wheelbase: 3.635, track: 1.772, frontOverhang: 0.878, cgHeight: 0.72 },
+    dims: { length: 5.683, width: 2.032, height: 1.794, wheelbase: 3.635, track: 1.772, frontOverhang: 0.878, cgHeight: 0.72, clearance: 0.29 },
     tyres: { front: '285/65 R20', rear: '285/65 R20', cls: 'radiale70' },
     aero: { cd: 0.34, area: 3 },
     drive: 'AWD', awdFront: 0.5, diff: 'aperto',
     gearbox: { gears: 1, type: 'monomarcia', ratios: [1], finalDrive: 15.02 },
+    suspension: { kind: 'electric', front: 56, up: 110, down: 110 },
     brakes: 'dischi', aids: { abs: true, tc: true },
     real: { zeroTo100: null, vmax: 180, limiter: 180 },
     notes: 'Versione AWD a due motori. Coppia: 10.080 Nm dichiarati alle ruote, divisi per il rapporto 15,02. Potenza: 600 hp dichiarati; altre fonti danno da 441 a 448 kW. 0-100: nessun dato letto alla fonte, quindi la scheda mette un trattino. Nei risultati di una ricerca si trovano 4,3 s, attribuiti a Tesla con una nota a piè di pagina non letta (può voler dire che il primo tratto non è contato), 4,4 s, e 4,1 s da 0 a 60 mph (97 km/h). Cx 0,34 dichiarato; una prova indipendente in galleria del vento ha misurato 0,384. Una sola fonte: la potenza quasi uguale dei due motori (223 kW davanti, 219 dietro), da cui la ripartizione 50/50. Stime: altezza del baricentro, area frontale, regime massimo, classe delle gomme (da fuoristrada leggero: 0,75 g misurati in curva). Altezza con le sospensioni ad aria in posizione media. Le ruote posteriori sterzanti non sono simulate.',

@@ -142,6 +142,9 @@ export function saveSetup(s: Setup): void {
   saveItem(KEY, JSON.stringify({ ...s, elevationVersion: ELEVATION_VERSION, aidsVersion: AIDS_VERSION }));
 }
 
+/** share of the roll stiffness of the car that a step of the balance moves from the front bar to the rear one: the same feel on a car with a big front bar (a Delta) and on one with a big rear bar (a Golf) */
+const BALANCE_STEP = 0.06;
+
 const SPRING_SCALE = { morbide: 0.75, standard: 1, rigide: 1.35 } as const;
 
 /** tyre name for a setup choice (-1 = the car's own) */
@@ -159,6 +162,9 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
   if (s.diff !== 'serie') car.setDiff(s.diff);
   const k = SPRING_SCALE[s.springs];
   const p = car.p;
+  // roll stiffness of springs and bars, both axles: what the balance moves from one bar to the other
+  const roll = (p.springFront + p.springRear) / 2 + p.arbFront + p.arbRear;
+  const moved = Math.max(0.9 * -p.arbRear, Math.min(0.9 * p.arbFront, BALANCE_STEP * s.balance * roll));
   car.p = {
     ...p,
     brakeBias: Math.max(0.45, Math.min(0.85, p.brakeBias + s.brakeShift)),
@@ -167,9 +173,9 @@ export function applySetup(car: Car, s: Setup, aids: { abs: boolean; tc: boolean
     // dampers scale with sqrt(k) to keep the damping ratio
     damperFront: p.damperFront * Math.sqrt(k),
     damperRear: p.damperRear * Math.sqrt(k),
-    // balance: stiffer front bar → understeer; stiffer rear bar → oversteer (scaled to the car's own bars)
-    arbFront: Math.max(Math.min(2000, p.arbFront), p.arbFront * (1 - 0.2 * s.balance)),
-    arbRear: Math.max(0.1 * p.arbRear, p.arbRear + 3500 * s.balance * (p.arbFront / 24000)),
+    // balance: stiffer front bar → understeer; stiffer rear bar → oversteer
+    arbFront: p.arbFront - moved,
+    arbRear: p.arbRear + moved,
   };
   car.assists.tc = aidOn(s.tcMode, aids.tc, digitalPedals);
   car.assists.abs = aidOn(s.absMode, aids.abs, digitalPedals);

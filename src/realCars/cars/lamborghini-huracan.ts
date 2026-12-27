@@ -8,7 +8,7 @@ export default {
     engine: { desc: 'V10 5,2 aspirato', liters: 5.2, kind: 'aspirato', position: 'centrale', cv: 610, cvRpm: 8250, nm: 560, nmRpm: 6500, redline: 8500 },
     massKg: 1422, massRunKg: 1553, frontPct: 42,
     // front overhang: read on the 3D model, whose wheelbase and length agree with the published ones within 0.2%
-    dims: { length: 4.459, width: 1.924, height: 1.165, wheelbase: 2.62, track: 1.644, frontOverhang: 1.07, cgHeight: 0.44 },
+    dims: { length: 4.459, width: 1.924, height: 1.165, wheelbase: 2.62, track: 1.644, frontOverhang: 1.07, cgHeight: 0.44, clearance: 0.15 },
     tyres: { front: '245/30 ZR20', rear: '305/30 ZR20', cls: 'sport' },
     // area: the Audi R8 of the same platform has 2.01 m² published, one table gives 1.91 for this car; at 2.0 the top speed is the declared one
     // ClA: the Performante's 349 kg at 310 km/h (0.75) are declared as 750% more than this car's
@@ -16,6 +16,7 @@ export default {
     drive: 'AWD', awdFront: 0.3, diff: 'autobloccante',
     // total ratios: the DL800 gearbox has more than one final drive, and its sheets give each gear with the axle in it
     gearbox: { gears: 7, type: 'doppia frizione', ratios: [13.969, 9.287, 6.746, 5.08, 4.003, 3.171, 2.343], finalDrive: 1 },
+    suspension: { kind: 'midSuper' },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 3.2, vmax: 325 },
     notes: 'La prima serie del 2014. 1.422 kg a secco: in simulazione 1.553 kg con i liquidi. Rapporti totali, ponte compreso, del cambio DL800 che usa anche l’Audi R8. Coppia alle ruote anteriori: 30%, da una sola fonte. Regime massimo, area frontale, deportanza, sbalzo anteriore e altezza del baricentro: stima; per il Cx le fonti danno 0,36 o 0,39.',

@@ -19,11 +19,12 @@ export default {
     engine: { desc: '4 cilindri 2,2 aspirato', liters: 2.199, kind: 'aspirato', position: 'anteriore', cv: 55, cvRpm: 4000, nm: 129, nmRpm: 2000, redline: 4000, idle: 600 },
     massKg: 1113, frontPct: 47,
     // height: to the top of the raised windscreen, as the car is drawn and driven
-    dims: { length: 3.359, width: 1.575, height: 1.6, wheelbase: 2.032, track: 1.245, frontOverhang: 0.53, cgHeight: 0.62 },
+    dims: { length: 3.359, width: 1.575, height: 1.6, wheelbase: 2.032, track: 1.245, frontOverhang: 0.53, cgHeight: 0.62, clearance: 0.43 },
     tyres: { front: '6.00-16', rear: '6.00-16', cls: 'tassellate', rFront: 0.352, rRear: 0.352, wFront: 0.155, wRear: 0.155 },
     aero: { cd: 0.7, area: 2 },
     drive: 'RWD', diff: 'aperto',
     gearbox: { gears: 3, type: 'manuale', ratios: [2.665, 1.564, 1], finalDrive: 4.88, shiftTime: 0.4 },
+    suspension: { kind: 'offroad', front: 59, up: 90, down: 100 },
     brakes: 'tamburi', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 105 },
     ride: 1.7,

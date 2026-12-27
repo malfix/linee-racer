@@ -208,14 +208,14 @@ describe('bump stops', () => {
     expect(stepUp(f1, 0.5, 50).rise).toBeLessThan(0.6);
     expect(stepUp(f1, 3, 50).rise).toBeLessThan(4);
     const r = stepUp(f40, 1, 50);
-    // the cap: four times the weight on the road, downforce at 180 km/h included
-    expect(r.peak).toBeLessThanOrEqual(4 * (f40.mass * G + Math.max(0, f40.downforce) * 50 * 50) + 1);
+    // the cap: one and a half times the weight on the road on one wheel, downforce at 180 km/h included
+    expect(r.peak).toBeLessThanOrEqual(1.5 * (f40.mass * G + Math.max(0, f40.downforce) * 50 * 50) + 1);
   });
 
   it('ordinary bumps never reach the bump stop', () => {
-    // the bump of tests/suspension.test.ts: peak load well under the cap
+    // half as high as the travel of the wheels: they take it all
     const car = new Car();
-    car.ground = (_x, z) => (z > 30 && z < 36 ? 0.25 * Math.sin(((z - 30) / 6) * Math.PI) : 0);
+    car.ground = (_x, z) => (z > 30 && z < 36 ? 0.04 * Math.sin(((z - 30) / 6) * Math.PI) : 0);
     car.reset(0, 0, 0);
     car.setSpeed(20);
     car.gear = 3;
@@ -224,8 +224,8 @@ describe('bump stops', () => {
       car.step(DT, { ...idle, throttle: 0.3 });
       for (const w of car.wheels) { peak = Math.max(peak, w.Fz); comp = Math.max(comp, w.comp); }
     }
-    expect(peak).toBeLessThan(4 * car.p.mass * G * 0.8);
-    expect(comp).toBeLessThan(0.2);
+    expect(peak).toBeLessThan(1.5 * car.p.mass * G * 0.8);
+    expect(comp).toBeLessThan(car.p.stopAt * car.p.bumpTravel);
   });
 });
 

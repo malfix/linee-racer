@@ -7,13 +7,14 @@ export default {
     description: 'La prima Huayra, con il V12 AMG biturbo da 730 CV e 1.000 Nm. Quattro alette mobili, due davanti e due dietro, si alzano in frenata e la tengono piatta in curva. Pesa 1.350 kg a secco e ha la trazione posteriore: in uscita serve un piede leggero.',
     engine: { desc: 'V12 6,0 biturbo AMG', liters: 5.98, kind: 'turbo', position: 'centrale', cv: 730, cvRpm: 5800, nm: 1000, nmRpm: 2600, nmRpmEnd: 4200, redline: 6500 },
     massKg: 1350, massRunKg: 1450, frontPct: 44,
-    dims: { length: 4.605, width: 2.036, height: 1.169, wheelbase: 2.795, track: 1.68, frontOverhang: 1.04, cgHeight: 0.43 },
+    dims: { length: 4.605, width: 2.036, height: 1.169, wheelbase: 2.795, track: 1.68, frontOverhang: 1.04, cgHeight: 0.43, clearance: 0.088 },
     tyres: { front: '255/35 ZR19', rear: '335/30 ZR20', cls: 'sport' },
     // drag: 0.31-0.37 published, the middle of it. Downforce ESTIMATED, well under the 500 kg at 280 km/h claimed for the BC Roadster
     aero: { cd: 0.34, area: 2.0, cla: 0.8, aeroFront: 0.44 },
     drive: 'RWD', diff: 'autobloccante',
     // no ratios published (one catalogue lists some that would give 500 km/h in top): ESTIMATED so that seventh passes the top speed and first reaches 60 mph (evo)
     gearbox: { gears: 7, type: 'robotizzato', topKmh: 390, spread: 3.9 },
+    suspension: { kind: 'midSuper' },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 3.2, vmax: 370 },
     notes: 'Stime: massa in ordine di marcia (1.450 kg), carreggiata, sbalzo anteriore (dal modello 3D), baricentro, area frontale, deportanza e rapporti del cambio, che Pagani non pubblica. Il Cx varia con le alette da 0,31 a 0,37: qui 0,34 fisso, e le alette non si muovono. Regime massimo di 6.500 giri da una sola fonte. Velocità: fonti da 360 a 383 km/h. Coppia massima da 2.600 a 4.200 giri, come dice il sito di Pagani; Wikipedia scrive da 2.250 a 4.500. Ripartizione della deportanza e aderenza delle gomme sono scelte nostre.',

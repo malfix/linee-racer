@@ -7,13 +7,14 @@ export default {
     description: 'Due ventilatori nella coda, mossi da un motore a parte, aspirano l’aria da sotto l’auto chiusa da bandelle: circa 1.000 kg di deportanza a ogni velocità, anche da fermi. Nel 1970 fece tre pole in quattro gare della Can-Am, poi i ventilatori furono vietati.',
     engine: { desc: 'V8 7,6 aspirato Chevrolet', liters: 7.62, kind: 'aspirato', position: 'centrale', cv: 771, cvRpm: 6800, nm: 881, nmRpm: 5600, redline: 7400, idle: 1200 },
     massKg: 820, massRunKg: 921, frontPct: 40,
-    dims: { length: 3.683, width: 1.981, height: 1.0, wheelbase: 2.134, track: 1.461, frontOverhang: 0.745, cgHeight: 0.36 },
+    dims: { length: 3.683, width: 1.981, height: 1.0, wheelbase: 2.134, track: 1.461, frontOverhang: 0.745, cgHeight: 0.36, clearance: 0.08 },
     tyres: { front: 'Firestone 13.9-15', rear: 'Firestone 17.0-15', cls: 'slick68', rFront: 0.3, rRear: 0.315, wFront: 0.353, wRear: 0.432 },
     // suction: the 2,220 lb of the fans (Revs Institute). Its front share: the middle of the skirted chamber, which
     // goes from behind the front wheels to the tail. No downforce of the body itself is published: none given (see the notes)
     aero: { cd: 0.5, area: 1.75, suction: 9875, suctionFront: 0.28 },
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 3, type: 'automatico', topKmh: 350, spread: 3.0 },
+    suspension: { kind: 'racer' },
     brakes: 'corsa', aids: { abs: false, tc: false },
     real: { zeroTo100: null, vmax: 330, vmaxEstimated: true },
     race: true, ride: 3,

@@ -7,13 +7,14 @@ export default {
     description: 'W16 quadriturbo da 1.500 CV e 1.600 Nm costanti da 2.000 a 6.000 giri: nel 2017 passò da 0 a 400 km/h e si fermò in 42 secondi. A 420 km/h la ferma l’elettronica, non il motore. Pesa due tonnellate: frena presto.',
     engine: { desc: 'W16 8,0 quadriturbo', liters: 7.993, kind: 'turbo', position: 'centrale', cv: 1500, cvRpm: 6700, nm: 1600, nmRpm: 2000, nmRpmEnd: 6000, redline: 6800 },
     massKg: 1995, frontPct: 43,
-    dims: { length: 4.544, width: 2.038, height: 1.212, wheelbase: 2.711, track: 1.705, frontOverhang: 0.97, cgHeight: 0.45 },
+    dims: { length: 4.544, width: 2.038, height: 1.212, wheelbase: 2.711, track: 1.705, frontOverhang: 0.97, cgHeight: 0.45, clearance: 0.146 },
     tyres: { front: '285/30 R20', rear: '355/25 R21', cls: 'sport' },
     // top speed mode, the only one that reaches 420 km/h: Cd published, area and downforce estimated
     aero: { cd: 0.35, area: 2.1, cla: 0.3, aeroFront: 0.4 },
     drive: 'AWD', awdFront: 0.35, diff: 'autobloccante',
     // no ratios published: the speed at the redline in seventh is an estimate, above the limiter
     gearbox: { gears: 7, type: 'doppia frizione', topKmh: 450 },
+    suspension: { kind: 'midSuper' },
     brakes: 'carboceramici', aids: { abs: true, tc: true },
     real: { zeroTo100: 2.5, vmax: 420, limiter: 420 },
     notes: 'È la prima versione, quella del 2016, con l’ala abbassata. Velocità massima limitata elettronicamente: 420 km/h con la seconda chiave (modalità velocità massima), 380 nelle altre modalità. 0-100: la scheda di presentazione dice «meno di 2,5 s»; Bugatti in seguito ha dichiarato 2,4. Peso DIN a vuoto dalla scheda Bugatti; altre fonti danno 2.043 kg. Cx dalla scheda Bugatti: 0,35 in velocità massima, 0,38 in uso normale, 0,40 in assetto da curva, dove i coefficienti di portanza sono −0,09 davanti e −0,26 dietro. Da una sola fonte: carreggiate 1,749 davanti e 1,661 dietro (qui la media), ripartizione dei pesi 43:57. Il regime massimo di 6.800 giri è dedotto: Bugatti ne dà 7.000 per la Pur Sport, che gira 200 più in alto. Stime: rapporti del cambio (mai pubblicati) e velocità a fondo scala in settima, area frontale, deportanza in velocità massima, ripartizione della coppia tra gli assi, altezza del baricentro; sbalzo anteriore misurato sul modello 3D. Il freno aerodinamico e il passaggio da due a quattro turbine non sono simulati.',

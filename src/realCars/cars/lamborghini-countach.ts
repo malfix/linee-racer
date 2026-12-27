@@ -8,12 +8,13 @@ export default {
     engine: { desc: 'V12 3,9 aspirato longitudinale', liters: 3.93, kind: 'aspirato', position: 'centrale', cv: 375, cvRpm: 8000, nm: 361, nmRpm: 5000, redline: 8000 },
     massKg: 1065, massRunKg: 1300, frontPct: 41,
     // tracks 1.50 and 1.52; the overhangs, 933 and 757 mm, are published
-    dims: { length: 4.14, width: 1.89, height: 1.07, wheelbase: 2.45, track: 1.51, frontOverhang: 0.933, cgHeight: 0.44 },
+    dims: { length: 4.14, width: 1.89, height: 1.07, wheelbase: 2.45, track: 1.51, frontOverhang: 0.933, cgHeight: 0.44, clearance: 0.162 },
     tyres: { front: '205/70 VR14', rear: '215/70 VR14', cls: 'radiale70' },
     aero: { cd: 0.4, area: 1.8 },
     drive: 'RWD', diff: 'autobloccante',
     // fifth gear: 0.775 in two lists, 0.755 or 0.76 in two others
     gearbox: { gears: 5, type: 'manuale', ratios: [2.256, 1.769, 1.31, 0.99, 0.775], finalDrive: 4.091 },
+    suspension: { kind: 'midSport' },
     brakes: 'dischi70', aids: { abs: false, tc: false },
     real: { zeroTo100: 5.4, vmax: 288 },
     notes: 'Prima serie, 1974-1978. 1.065 kg a secco: in simulazione 1.300 kg in ordine di marcia. Velocità massima misurata su strada: Lamborghini dichiarava 315 km/h. Gomme posteriori: una fonte dà 205/70. Resistenza, area frontale, regime massimo e altezza del baricentro: stima.',

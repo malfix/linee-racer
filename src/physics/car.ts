@@ -8,8 +8,9 @@ import { alphaPeakOf, combinedSlip, tyreTempFactor } from './tyre';
  * Each wheel: own spin (omega), load, slip ratio + slip angle, combined Pacejka.
  * Driveline: engine torque curve → gearbox → differential (open / LSD / locked)
  * → rear wheels. Engine inertia is reflected onto the driven wheels.
- * Loads: static + longitudinal and lateral transfer (quasi-static, filtered),
- * lateral split by roll stiffness, load-sensitive grip per wheel.
+ * Suspension: spring, damper, anti-roll bar and stops at each corner, with the tyre
+ * as a spring of its own under them. A wheel has a travel, with an end up and an end
+ * down, and carries nothing while it is off the road. Load-sensitive grip per wheel.
  * Assists: TC (cuts torque on wheelspin), ABS (per-wheel brake modulation),
  * both acting on slip ratio like real systems.
  *
@@ -54,15 +55,27 @@ export interface CarParams {
   loadSensitivity: number;
   lowSpeed: number;
 
-  /** spring rate at the wheel (N/m) */
+  /** spring rate at the wheel (N/m), without the tyre */
   springFront: number;
   springRear: number;
-  /** damper rate at the wheel (N s/m) */
+  /** damper rate at the wheel (N s/m), mean of the two ways: see BUMP_DAMPING */
   damperFront: number;
   damperRear: number;
   /** anti-roll bar rate (N/m of left-right travel difference) */
   arbFront: number;
   arbRear: number;
+  /** vertical stiffness of a tyre (N/m) */
+  tyreRateFront: number;
+  tyreRateRear: number;
+  /** wheel travel from the place at rest: up to where the bump stop is crushed, and down to where the wheel hangs (m) */
+  bumpTravel: number;
+  droop: number;
+  /** share of the travel upwards after which the bump stop is touched, and the load it is made for (N): crushed it pushes with three times as much */
+  stopAt: number;
+  stopLoadFront: number;
+  stopLoadRear: number;
+  /** height of the floor over the road at rest (m): lower than that it strikes it */
+  clearance: number;
   /** pitch and roll inertia of the sprung mass (kg m²) */
   Iy: number;
   Ix: number;
@@ -105,8 +118,7 @@ export interface CarParams {
   /**
    * Downforce of fans that draw the air from under a skirted car (N), and its front share.
    * The fans have an engine of their own: the same at any speed, standing still included, and
-   * no other car's wake takes from it. 0 = no fans. It is always there: it does not fade
-   * when a wheel or a skirt leaves the ground.
+   * no other car's wake takes from it. 0 = no fans. It is lost as the skirts leave the road (SKIRT).
    */
   suction: number;
   suctionFront: number;
@@ -134,21 +146,17 @@ export function lsdTransfer(p: Pick<CarParams, 'lsdPreload' | 'lsdRamp'>, axleTo
 }
 
 /**
- * Torque of the left and right wheel of a driven axle from the torque of the axle and the
- * speeds of the two wheels (rad/s). `kMax`: stiffest coupling the time step can hold (Nm per rad/s).
+ * Torque a differential takes from the right wheel and gives to the left one (Nm), from the torque
+ * that goes through it (`t`) and the speeds of the two wheels (rad/s): it flows from the faster to
+ * the slower. `kMax`: stiffest coupling the time step can hold (Nm per rad/s).
  */
-export function splitAxleTorque(
-  p: Pick<CarParams, 'diff' | 'lsdPreload' | 'lsdRamp'>, t: number, omegaL: number, omegaR: number, kMax = Infinity,
-): [number, number] {
-  if (p.diff === 'aperto') return [t / 2, t / 2];
-  // torque flows from the faster to the slower wheel
+export function diffTransfer(p: Pick<CarParams, 'diff' | 'lsdPreload' | 'lsdRamp'>, t: number, omegaL: number, omegaR: number, kMax = Infinity): number {
+  if (p.diff === 'aperto') return 0;
   const locked = p.diff === 'bloccato';
-  let moved = Math.min(locked ? 800 : 400, kMax) * (omegaR - omegaL);
-  if (!locked) {
-    const cap = lsdTransfer(p, t);
-    moved = Math.max(-cap, Math.min(cap, moved));
-  }
-  return [t / 2 + moved, t / 2 - moved];
+  const moved = Math.min(locked ? 800 : 400, kMax) * (omegaR - omegaL);
+  if (locked) return moved;
+  const cap = lsdTransfer(p, t);
+  return Math.max(-cap, Math.min(cap, moved));
 }
 
 export const DEFAULT_CAR: CarParams = {
@@ -182,6 +190,14 @@ export const DEFAULT_CAR: CarParams = {
   damperRear: 1900,
   arbFront: 24000,
   arbRear: 6000,
+  tyreRateFront: 200_000,
+  tyreRateRear: 200_000,
+  bumpTravel: 0.08,
+  droop: 0.09,
+  stopAt: 0.6,
+  stopLoadFront: 3200,
+  stopLoadRear: 3000,
+  clearance: 0.14,
   Iy: 1900,
   Ix: 500,
 
@@ -293,7 +309,7 @@ export interface Wheel {
   slip: number;
   /** ABS pressure modulation 0..1 */
   abs: number;
-  /** ground height under the wheel (m) and its previous value */
+  /** ground height under the wheel (m) */
   ground: number;
   /** surface under the wheel: grip multiplier, extra rolling resistance, kerb */
   surfMu: number;
@@ -301,9 +317,10 @@ export interface Wheel {
   kerb: number;
   /** tyre surface temperature (°C) */
   temp: number;
-  groundPrev: number;
-  /** suspension compression from static (m, + = compressed) */
+  /** travel of the wheel from its place at rest (m, + = up into the body) */
   comp: number;
+  /** how far its tyre is off the road (m): over 0 only when it carries nothing */
+  gap: number;
 }
 
 export interface Telemetry {
@@ -330,10 +347,94 @@ export function launchClutchRpm(p: Pick<CarParams, 'idleRpm' | 'redlineRpm'>, th
 }
 
 const G = 9.81;
-/** suspension travel from static ride height to the bump stop (m) */
-const BUMP_TRAVEL = 0.2;
-/** largest load one corner can carry, in car weights incl. downforce and suction (bump stop / damper blow-off) */
-const BUMP_STOP_LOAD = 4;
+/**
+ * Largest load one corner can carry, in car weights incl. downforce and suction: six times what it
+ * carries at rest. ESTIMATE: wheels and arms are made for three to five times; past half of the largest they
+ * give way, and what gives way does not throw the car back up (GIVES_BACK).
+ */
+const LOAD_CAP = 1.5;
+/**
+ * A damper resists less as the wheel goes up than as it goes down, and past a certain speed its
+ * valves open and it grows more slowly. ESTIMATES: one to two, as road and racing dampers are commonly
+ * set, and half the slope past 0.13 m/s.
+ */
+const BUMP_DAMPING = 2 / 3, REBOUND_DAMPING = 4 / 3, KNEE = 0.13, PAST_KNEE = 0.5;
+/** damping of a tyre's carcass, in seconds of its stiffness (ESTIMATE: some hundred N s/m, under a tenth of critical) */
+const TYRE_DAMPING = 1 / 400;
+/** rubber at the end of the travel downwards: the spring's push fades over this much instead of dropping (m) */
+const TOP_OUT = 0.015;
+/** what a crushed bump stop, or a struck floor, gives back of its push as it is let go */
+const GIVES_BACK = 0.33;
+/**
+ * The floor on the road, ESTIMATES: natural frequency of the car on it (rad/s) and damping ratio, half the
+ * width it strikes over (share of half the track), friction of metal and wood on asphalt.
+ */
+const FLOOR_RATE = 100, FLOOR_DAMPING = 0.4, FLOOR_HALF = 0.6, FLOOR_FRICTION = 0.35;
+/** the furthest a body leans from the ground under it, either way (rise per metre, 31 degrees) */
+const TIPPED = 0.6;
+/** the floor never goes deeper than this (m): the ground has jumped by more than a car can climb */
+const FLOOR_DEEPEST = 0.08;
+/**
+ * The skirts of a fan car follow the road while the body is up to the first of these over its height at
+ * rest; at the second the air has its way under the car and nothing is left to suck on (m). ESTIMATES.
+ */
+const SKIRT = [0.04, 0.08];
+
+/** what the step needs to know of the suspension of an axle */
+export interface AxleSprings {
+  /** what a wheel carries at rest on flat ground (N): weight, and the suction of the fans, for which the springs are set too */
+  rest: number;
+  /** travel at which the wheel hangs (m, under 0), where the rubber of that end begins, and how stiff it is (N/m) */
+  end: number;
+  rubber: number;
+  rubberRate: number;
+  /** squeeze of the tyre at rest (m) */
+  squeeze: number;
+}
+
+export function axleSprings(p: CarParams, front: boolean): AxleSprings {
+  const L = p.a + p.b, k = front ? p.springFront : p.springRear;
+  const rest = (p.mass * G * (front ? p.b : p.a)) / (2 * L) + (p.suction * (front ? p.suctionFront : 1 - p.suctionFront)) / 2;
+  // stiff springs have nothing left to push with well before the end of the travel
+  const e = Math.min(p.droop, rest / k), z = Math.min(TOP_OUT, e / 2);
+  return { rest, end: -e, rubber: z - e, rubberRate: (rest + k * (z - e)) / z, squeeze: rest / (front ? p.tyreRateFront : p.tyreRateRear) };
+}
+
+/** roll stiffness of an axle on the road (N per m of difference between the two sides): springs and bar, and the tyres under them */
+export function axleRoll(p: CarParams, front: boolean): number {
+  const s = front ? p.springFront / 2 + p.arbFront : p.springRear / 2 + p.arbRear, t = (front ? p.tyreRateFront : p.tyreRateRear) / 2;
+  return (s * t) / (s + t);
+}
+
+/** what is left of a load over half of the largest, `cap`, with the wheel pressed at the speed `v`: under 0 it is let go (N) */
+function yielding(load: number, cap: number, v: number): number {
+  const over = Math.min(cap, load) - cap / 2;
+  return cap / 2 + over * (v >= 0 ? 1 : Math.max(GIVES_BACK, 1 + v / 0.1));
+}
+
+/**
+ * How much higher the ground is under the first wheel of each pair than under the second (m), mean of the two
+ * pairs. A pair with a wheel some centimetres off the road counts for less and less.
+ */
+function slopeUnder(a: Wheel, b: Wheel, c: Wheel, d: Wheel): number {
+  const one = 1 / (1 + 20 * (a.gap + b.gap)) ** 2, two = 1 / (1 + 20 * (c.gap + d.gap)) ** 2;
+  return (one * (a.ground - b.ground) + two * (c.ground - d.ground)) / Math.max(1, one + two);
+}
+
+/**
+ * Speed (1/s) at which a body leans, or its nose goes, when it is already at `lean` from the ground: nothing takes it past
+ * TIPPED, and from there it comes back. The car has no sides and no roof to lie on.
+ */
+function tipping(rate: number, lean: number): number {
+  const past = Math.abs(lean) - TIPPED;
+  if (past <= 0) return rate;
+  return lean > 0 ? Math.min(rate, -4 * past) : Math.max(rate, 4 * past);
+}
+
+/** push of the floor pressed `depth` into the road and going deeper at `v` (N) */
+function floorPush(k: number, c: number, depth: number, v: number, cap: number): number {
+  return v >= 0 ? Math.min(cap, k * depth + c * Math.min(10, v)) : Math.min(cap, k * depth) * Math.max(GIVES_BACK, 1 + v / 0.1);
+}
 
 function interp(curve: [number, number][], x: number): number {
   if (x <= curve[0][0]) return curve[0][1];
@@ -352,7 +453,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
     fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, slip: 0, abs: 1,
-    ground: 0, groundPrev: 0, comp: 0, surfMu: 1, surfRoll: 0, kerb: 0, temp: 70,
+    ground: 0, comp: 0, gap: 0, surfMu: 1, surfRoll: 0, kerb: 0, temp: 70,
   };
 }
 
@@ -386,6 +487,25 @@ export class Car {
   }
   private reverseTimer = 0;
   private tcCut = 1;
+  /** torque that went through the gearbox to the wheels in the last step: what the engine gave less what spun it up (Nm) */
+  private geared = 0;
+  /** of the four wheels, within a step: acceleration (rad/s²), inertia with the grip of the tyre in it, brake torque */
+  private readonly spin = new Float64Array(4);
+  private readonly inertia = new Float64Array(4);
+  private readonly braked = new Float64Array(4);
+  /** the parameters `springs` were worked out for */
+  private planned: CarParams | null = null;
+  private readonly springs: AxleSprings[] = [];
+  /** how much nearer the body than at rest the road is under each wheel (m) */
+  private readonly near = new Float64Array(4);
+  /** load the floor takes where it strikes the road (N) */
+  floorLoad = 0;
+  /** the largest of it under the front and the rear axle since whoever draws the sparks last put it back to 0 (N) */
+  readonly floorHits = [0, 0];
+  /** share of weight, downforce and suction that the road holds up: 0 in the air, 1 on it */
+  private footing = 1;
+  /** the part of what the road pushes up that holds up the weight, not the push of the air: on a slope it pushes the car down it (N) */
+  private held = 0;
   /**
    * What the engine was really asked for in the last step, 0..1 (for the
    * sound): the pedal after the reverse swap, the speed limiter and the
@@ -396,7 +516,7 @@ export class Car {
   /** filtered body accelerations (for display) */
   ax = 0;
   ay = 0;
-  /** last-step accelerations (drive the body's pitch/roll) */
+  /** last-step accelerations that turn the body (pitch/roll) */
   private axRaw = 0;
   private ayRaw = 0;
 
@@ -510,19 +630,10 @@ export class Car {
     return Number.isFinite(sum);
   }
 
-  /** world (x, z) of a wheel's contact patch */
-  private wheelWorld(w: Wheel): [number, number] {
-    const s = Math.sin(this.heading), c = Math.cos(this.heading);
-    return [this.x + s * w.x + c * w.y, this.z + c * w.x - s * w.y];
-  }
-
   /** place the body at rest on the ground under the wheels (spawn/reset) */
   settle(): void {
-    for (const w of this.wheels) {
-      const [wx, wz] = this.wheelWorld(w);
-      const t = this.terrain(wx, wz);
-      w.ground = w.groundPrev = t.y;
-    }
+    const sh = Math.sin(this.heading), ch = Math.cos(this.heading);
+    for (const w of this.wheels) w.ground = this.terrain(this.x + sh * w.x + ch * w.y, this.z + ch * w.x - sh * w.y).y;
     const [FL, FR, RL, RR] = this.wheels;
     const L = this.p.a + this.p.b;
     this.pitch = ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * L);
@@ -531,109 +642,138 @@ export class Car {
     this.bodyY = (this.p.b * (FL.ground + FR.ground) + this.p.a * (RL.ground + RR.ground)) / (2 * L);
     this.bodyVy = this.pitchRate = this.rollRate = 0;
     this.axRaw = this.ayRaw = 0;
-    for (const w of this.wheels) this.loadStatic(w);
+    this.floorLoad = this.geared = this.floorHits[0] = this.floorHits[1] = 0;
+    this.plan();
+    this.wheels.forEach((w, i) => {
+      w.Fz = this.springs[i >> 1].rest;
+      w.comp = w.gap = this.near[i] = 0;
+    });
   }
 
-  private loadStatic(w: Wheel): number {
-    const Fs = this.staticLoad(w);
-    w.Fz = Fs; w.comp = 0;
-    return Fs;
-  }
-
-  /**
-   * What a wheel carries at rest on flat ground (N): weight and the suction of the fans. The
-   * springs are set for both, so with the fans running the car stands level at its ride height.
-   */
-  private staticLoad(w: Wheel): number {
-    const p = this.p, L = p.a + p.b;
-    return (p.mass * G * (w.front ? p.b : p.a)) / (2 * L) + (p.suction * (w.front ? p.suctionFront : 1 - p.suctionFront)) / 2;
+  /** the constants of the suspension: worked out once per set of parameters */
+  private plan(): void {
+    this.planned = this.p;
+    this.springs[0] = axleSprings(this.p, true);
+    this.springs[1] = axleSprings(this.p, false);
   }
 
   /**
-   * Sprung body with heave, pitch and roll. Each corner: spring + damper
-   * between the body and the ground under the wheel, plus an anti-roll bar
-   * per axle. Wheel load = corner force (≥ 0: the wheel can lift).
+   * Sprung body with heave, pitch and roll on four corners. At each: spring, damper, anti-roll
+   * bar and the rubbers at the two ends of the travel between the body and the wheel, and the tyre
+   * between the wheel and the road. The wheel itself has no mass: at every step it stands where what
+   * pushes it down and what holds it up are even, and that place (Wheel.comp) is all it remembers.
+   * So a wheel off the road carries nothing, comes down as fast as its damper lets it, hangs at the
+   * end of its travel, and gives the bar nothing to push against but the pull of its own spring.
+   * Solved ahead (implicit), wheel by wheel, twice: stiff tyres and stops do not shake at 1000 Hz.
    * Inertial forces (from tyres/drag of the previous step) act at CoG height
    * → dive under braking, squat on throttle, roll in corners — with real dynamics.
    */
   private suspension(dt: number): void {
-    const p = this.p;
-    const m = p.mass;
-    const ws = this.wheels;
+    const p = this.p, m = p.mass, ws = this.wheels, near = this.near;
+    if (this.planned !== p) this.plan();
 
-    for (const w of ws) {
-      const [wx, wz] = this.wheelWorld(w);
-      w.groundPrev = w.ground;
-      const t = this.terrain(wx, wz);
-      // tyre envelope: the tyre "wraps" small steps over ~12 cm of road, so a
-      // kerb edge is a quick ramp for the suspension, not an instant jump
-      const tau = Math.max(0.002, 0.12 / Math.max(1, Math.abs(this.vx)));
-      w.ground += (t.y - w.ground) * Math.min(1, dt / tau);
-      w.surfMu = t.mu < 1 ? 1 - (1 - t.mu) * (1 - this.p.offroadGrip) : t.mu;
+    // tyre envelope: the tyre "wraps" small steps over ~12 cm of road, so a
+    // kerb edge is a quick ramp for the suspension, not an instant jump
+    const follow = Math.min(1, dt / Math.max(0.002, 0.12 / Math.max(1, Math.abs(this.vx))));
+    const sh = Math.sin(this.heading), ch = Math.cos(this.heading);
+    for (let i = 0; i < 4; i++) {
+      const w = ws[i];
+      const t = this.terrain(this.x + sh * w.x + ch * w.y, this.z + ch * w.x - sh * w.y);
+      w.ground += (t.y - w.ground) * follow;
+      w.surfMu = t.mu < 1 ? 1 - (1 - t.mu) * (1 - p.offroadGrip) : t.mu;
       w.surfRoll = t.roll;
       w.kerb = t.kerb;
     }
 
-    const force: number[] = [];
-    const comp: number[] = [];
-    for (const w of ws) {
-      const bodyAt = this.bodyY + this.pitch * w.x + this.roll * w.y;
-      const bodyVel = this.bodyVy + this.pitchRate * w.x + this.rollRate * w.y;
-      const groundVel = (w.ground - w.groundPrev) / dt;
-      const c = w.ground - bodyAt; // + = compressed
-      const cRate = groundVel - bodyVel;
-      const k = w.front ? p.springFront : p.springRear;
-      const d = w.front ? p.damperFront : p.damperRear;
-      const Fs = this.staticLoad(w);
-      comp.push(c);
-      force.push(Fs + k * c + d * cRate);
+    // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip; negative = lift (1960s–70s bodies)
+    // in another car's wake the turbulent air costs downforce (dirty air)
+    const D = p.downforce * this.vx * this.vx * (1 - DIRTY_AIR * this.draft);
+    // the suction holds while the skirts reach the road
+    let suction = p.suction;
+    if (suction !== 0) {
+      const up = this.bodyY - (p.b * (ws[0].ground + ws[1].ground) + p.a * (ws[2].ground + ws[3].ground)) / (2 * (p.a + p.b));
+      suction *= Math.max(0, Math.min(1, (SKIRT[1] - up) / (SKIRT[1] - SKIRT[0])));
     }
-    // anti-roll bars: resist left/right travel difference
-    const arbF = p.arbFront * (comp[0] - comp[1]);
-    const arbR = p.arbRear * (comp[2] - comp[3]);
-    force[0] += arbF; force[1] -= arbF;
-    force[2] += arbR; force[3] -= arbR;
+    let pitchM = m * this.axRaw * p.h - D * p.aeroFront * p.a + D * (1 - p.aeroFront) * p.b - suction * (p.suctionFront * p.a - (1 - p.suctionFront) * p.b);
+    let rollM = m * this.ayRaw * p.h;
+    // far above anything the road or a kerb produces
+    const cap = LOAD_CAP * (m * G + Math.max(0, D) + p.suction);
 
-    let heave = -m * G - p.suction, pitchM = m * this.axRaw * p.h, rollM = m * this.ayRaw * p.h;
-    let aeroLoad = 0;
-    // aero downforce pushes the body down at the axles (∝ speed²) → more load, more grip
-    if (p.downforce !== 0) {
-      // negative = lift (1960s–70s bodies)
-      // in another car's wake the turbulent air costs downforce (dirty air)
-      const D = p.downforce * this.vx * this.vx * (1 - DIRTY_AIR * this.draft);
-      heave -= D;
-      aeroLoad = Math.max(0, D);
-      pitchM -= D * p.aeroFront * p.a - D * (1 - p.aeroFront) * p.b;
+    let onRoad = 0, strike = 0, deepest = 0;
+    for (let axle = 0; axle < 2; axle++) {
+      const front = axle === 0, i0 = 2 * axle, { rest, end, rubber, rubberRate, squeeze } = this.springs[axle];
+      const k = front ? p.springFront : p.springRear, bar = front ? p.arbFront : p.arbRear, d = (front ? p.damperFront : p.damperRear) / dt;
+      const kt = front ? p.tyreRateFront : p.tyreRateRear, ct = (kt * TYRE_DAMPING) / dt;
+      const stop = p.stopAt * p.bumpTravel, thick = p.bumpTravel - stop, stopLoad = front ? p.stopLoadFront : p.stopLoadRear, knee = KNEE * dt;
+      const L = ws[i0], R = ws[i0 + 1];
+      const wasL = near[i0], wasR = near[i0 + 1];
+      const nearL = (near[i0] = L.ground - (this.bodyY + this.pitch * L.x + this.roll * L.y));
+      const nearR = (near[i0 + 1] = R.ground - (this.bodyY + this.pitch * R.x + this.roll * R.y));
+      let xL = L.comp, xR = R.comp, loadL = 0, loadR = 0;
+      for (let n = 0; n < 4; n++) {
+        const left = (n & 1) === 0, was = left ? L.comp : R.comp, x = left ? xL : xR, other = left ? xR : xL, c = left ? nearL : nearR;
+        // the squeeze of the tyre a step ago (a car or a road put somewhere else at once has none to speak of)
+        const cWas = left ? wasL : wasR, pre = Math.abs(c - cWas) > 0.05 ? c - was : cWas - was;
+        // what pushes the wheel down at the travel `x`, and how much more a little further up (`rate`)
+        let push = rest + k * x, rate = k;
+        if (x < rubber) { push = rubberRate * (x - end); rate = rubberRate; }
+        else if (x > stop) {
+          const u = Math.min(2, (x - stop) / thick), back = x >= was ? 1 : Math.max(GIVES_BACK, 1 + (x - was) / (0.1 * dt));
+          push += stopLoad * (0.5 * u + 2.5 * u * u * u) * back;
+          rate += (stopLoad * (0.5 + 7.5 * u * u) * back) / thick;
+        }
+        const dx = x - was, side = d * (dx > 0 ? BUMP_DAMPING : REBOUND_DAMPING), fast = Math.abs(dx) > knee;
+        const slope = fast ? side * PAST_KNEE : side;
+        push += slope * dx + (fast ? Math.sign(dx) * side * knee * (1 - PAST_KNEE) : 0) + bar * (x - other);
+        rate += slope + bar;
+        // held up by the tyre, or free
+        let y = x + (rest + kt * (c - x) + ct * (c - x - pre) - push) / (rate + kt + ct);
+        let load = rest + kt * (c - y) + ct * (c - y - pre);
+        if (load <= 0 || c - y <= -squeeze) { y = x - push / rate; load = 0; }
+        if (left) { xL = y; loadL = load; } else { xR = y; loadR = load; }
+      }
+      if (loadL > cap / 2) loadL = yielding(loadL, cap, (nearL - wasL) / dt);
+      if (loadR > cap / 2) loadR = yielding(loadR, cap, (nearR - wasR) / dt);
+      L.comp = xL; R.comp = xR;
+      L.Fz = loadL; R.Fz = loadR;
+      L.gap = loadL > 0 ? 0 : Math.max(0, xL - nearL - squeeze);
+      R.gap = loadR > 0 ? 0 : Math.max(0, xR - nearR - squeeze);
+
+      // the floor comes down on the road: a hard and damped push that gives little back
+      const share = (1 + FLOOR_HALF) / 2, deepL = share * nearL + (1 - share) * nearR - p.clearance, deepR = share * nearR + (1 - share) * nearL - p.clearance;
+      if (deepL > 0 || deepR > 0) {
+        const kf = (m * FLOOR_RATE * FLOOR_RATE) / 4, cf = (m * FLOOR_DAMPING * FLOOR_RATE) / 2, vL = (nearL - wasL) / dt, vR = (nearR - wasR) / dt;
+        const hitL = deepL > 0 ? floorPush(kf, cf, deepL, share * vL + (1 - share) * vR, cap) : 0;
+        const hitR = deepR > 0 ? floorPush(kf, cf, deepR, share * vR + (1 - share) * vL, cap) : 0;
+        strike += hitL + hitR;
+        this.floorHits[axle] = Math.max(this.floorHits[axle], hitL + hitR);
+        pitchM += (hitL + hitR) * L.x;
+        rollM += (hitL - hitR) * FLOOR_HALF * L.y;
+        deepest = Math.max(deepest, deepL, deepR);
+      }
+      onRoad += loadL + loadR;
+      pitchM += (loadL + loadR) * L.x;
+      rollM += (loadL - loadR) * L.y;
     }
-    // bump stop, part 1: no corner pushes with more than BUMP_STOP_LOAD times what the
-    // car weighs on the road (weight + downforce + suction). Far above anything the road or a
-    // kerb produces, far below what a linear spring and damper give on a step in the
-    // ground (hundreds of times the weight)
-    const fzCap = BUMP_STOP_LOAD * (m * G + aeroLoad + p.suction);
-    ws.forEach((w, i) => {
-      w.comp = comp[i];
-      w.Fz = Math.min(fzCap, Math.max(0, force[i]));
-      heave += w.Fz;
-      const Fs = this.staticLoad(w); // weight and suction balance: only what differs from them turns the body
-      pitchM += (w.Fz - Fs) * w.x;
-      rollM += (w.Fz - Fs) * w.y;
-    });
+    this.floorLoad = strike;
+    onRoad += strike;
+    const weight = m * G, all = Math.max(0.2 * weight, weight + D + suction);
+    this.footing = Math.min(1, onRoad / all);
+    this.held = (onRoad * weight) / all;
 
-    this.bodyVy += (heave / m) * dt;
+    this.bodyVy += ((onRoad - weight - suction - D) / m) * dt;
     this.pitchRate += (pitchM / p.Iy) * dt;
     this.rollRate += (rollM / p.Ix) * dt;
+    this.pitchRate = tipping(this.pitchRate, this.bodyPitch);
+    this.rollRate = tipping(this.rollRate, this.bodyRoll);
     this.bodyY += this.bodyVy * dt;
     this.pitch += this.pitchRate * dt;
     this.roll += this.rollRate * dt;
 
-    // bump stop, part 2: bottomed out. The body cannot sit more than the suspension
-    // travel below the ground under a wheel: it is carried there (a spring working
-    // across metres of penetration is what used to throw the car into the sky) and
-    // loses its downward speed (bottoming is not elastic)
-    let lift = 0;
-    for (const w of ws) lift = Math.max(lift, w.ground - (this.bodyY + this.pitch * w.x + this.roll * w.y) - BUMP_TRAVEL);
-    if (lift > 0) {
-      this.bodyY += lift;
+    // the ground jumped by more than the floor can take (a metre-high step): the body is carried
+    // there and loses its downward speed. A spring across metres would throw it into the sky
+    if (deepest > FLOOR_DEEPEST) {
+      this.bodyY += deepest - FLOOR_DEEPEST;
       if (this.bodyVy < 0) this.bodyVy = 0;
     }
   }
@@ -655,8 +795,9 @@ export class Car {
 
   /** average spin of the driven wheels (rad/s) */
   private drivenOmega(): number {
-    const d = this.wheels.filter((w) => w.driven);
-    return d.reduce((a, w) => a + w.omega, 0) / d.length;
+    const [FL, FR, RL, RR] = this.wheels, drive = this.p.drive;
+    const front = (FL.omega + FR.omega) / 2, rear = (RL.omega + RR.omega) / 2;
+    return drive === 'FWD' ? front : drive === 'RWD' ? rear : (front + rear) / 2;
   }
 
   /** engine rpm the driven wheels would impose in `gear` */
@@ -777,30 +918,23 @@ export class Car {
     const axleTorque = engineTorque * ratio * p.drivetrainEff * dir;
 
     // ---------- drivetrain: centre split (AWD) + axle differentials ----------
-    const [FLw, FRw] = this.wheels;
-    let tFront = 0, tRear = 0;
-    if (p.drive === 'FWD') tFront = axleTorque;
-    else if (p.drive === 'RWD') tRear = axleTorque;
-    else {
-      // AWD: fixed split + viscous centre coupling (torque to the slower axle)
-      tFront = axleTorque * p.awdFrontShare;
-      tRear = axleTorque - tFront;
-      const wF = (FLw.omega + FRw.omega) / 2, wR = (RL.omega + RR.omega) / 2;
-      const capC = 100 + 0.5 * Math.abs(axleTorque);
-      const tc = Math.max(-capC, Math.min(capC, 300 * (wR - wF)));
-      tFront += tc; tRear -= tc;
-    }
-    const nDriven = p.drive === 'AWD' ? 4 : 2;
+    // An open differential gives its two wheels the same torque: what the weaker of them can take.
+    // The rest spins up the engine and that wheel (see the wheel speeds below), so the clutch of a
+    // limited-slip one, and the centre coupling, are pressed by what went through them (last step:
+    // `geared`), not by what the engine could give
     const clutchIn = this.shiftTimer <= 0;
-    const drivenInertia = p.wheelInertia + (p.engineInertia * ratio * ratio * p.drivetrainEff) / nDriven;
-    // the coupling is explicit: it is stable only while k dt / I stays under 1 for the
-    // wheels it joins. Light wheels (Mini: 0.52 kg m2) with the old fixed 800 Nm s/rad
-    // diverged to NaN in two seconds; half the limit removes the speed difference in one step
-    const kMax = (0.5 * (clutchIn ? drivenInertia : p.wheelInertia)) / dt;
+    const frontShare = p.drive === 'FWD' ? 1 : p.drive === 'RWD' ? 0 : p.awdFrontShare;
+    const through = clutchIn ? this.geared : 0;
+    // the couplings are explicit: stable only while k dt / I stays under 1 for the wheels they
+    // join, and between the two of an axle there is no more than their own inertia. Half the
+    // limit removes the speed difference in one step
+    const kMax = (0.5 * p.wheelInertia) / dt;
     // only a driven axle has a differential to limit or lock
-    const axleDiff = (t: number, wl: Wheel, wr: Wheel): [number, number] =>
-      wl.driven ? splitAxleTorque(p, t, wl.omega, wr.omega, kMax) : [t / 2, t / 2];
-    const driveTorque = [...axleDiff(tFront, FLw, FRw), ...axleDiff(tRear, RL, RR)];
+    const lockF = frontShare > 0 ? diffTransfer(p, through * frontShare, FL.omega, FR.omega, kMax) : 0;
+    const lockR = frontShare < 1 ? diffTransfer(p, through * (1 - frontShare), RL.omega, RR.omega, kMax) : 0;
+    // AWD: fixed split + viscous centre coupling (torque to the slower axle)
+    const capC = 100 + 0.5 * Math.abs(through);
+    const centre = p.drive === 'AWD' ? Math.max(-capC, Math.min(capC, 150 * (RL.omega + RR.omega - FL.omega - FR.omega))) : 0;
 
     // ---------- suspension: wheel loads come from springs, dampers, anti-roll bars ----------
     this.suspension(dt);
@@ -838,7 +972,9 @@ export class Car {
     // for the static hold below: grip and brake force of the wheels the brakes keep locked
     let heldWheels = 0, holdGrip = 0, holdBrake = 0;
 
-    for (const w of this.wheels) {
+    const spin = this.spin, inertia = this.inertia, braked = this.braked;
+    for (let i = 0; i < 4; i++) {
+      const w = this.wheels[i];
       // contact patch velocity (body frame) → wheel frame
       const vxw = this.vx - this.yawRate * w.y;
       const vyw = this.vy + this.yawRate * w.x;
@@ -884,18 +1020,36 @@ export class Car {
       if (!w.front) tBrake += hb;
 
       // --- wheel spin: implicit in the tyre force (stiff at low speed) ---
-      const I = w.driven && clutchIn ? drivenInertia : p.wheelInertia;
       const kOmega = ((w.maxF * tf.secant) / p.kappaPeak) * (R / denom); // dFx/dω
-      const Ieff = I + dt * R * kOmega;
-      const tDrive = driveTorque[this.wheels.indexOf(w)];
-      let omega = w.omega + (dt * (tDrive - R * w.fx)) / Ieff;
-      const dBrake = (tBrake * dt) / Ieff;
-      omega = Math.abs(omega) <= dBrake ? 0 : omega - Math.sign(omega) * dBrake;
-      w.omega = omega;
-      w.angle += omega * dt;
-      if (omega === 0 && tBrake > 0) { heldWheels++; holdGrip += w.maxF; holdBrake += tBrake / R; }
+      inertia[i] = p.wheelInertia + dt * R * kOmega;
+      const share = (w.front ? frontShare : 1 - frontShare) / 2;
+      const moved = w.front ? centre / 2 + (i === 0 ? lockF : -lockF) : -centre / 2 + (i === 2 ? lockR : -lockR);
+      const turning = share * axleTorque + moved - R * w.fx;
+      // a brake opposes the turning; on a wheel at rest it takes no more than what would turn it
+      const held = w.omega === 0 && tBrake > 0 && Math.abs(turning) <= tBrake;
+      spin[i] = held ? 0 : (turning - Math.sign(w.omega || turning) * tBrake) / inertia[i];
+      if (held) inertia[i] = Infinity;
+      braked[i] = tBrake;
 
       if (w.driven) maxDriveSlip = Math.max(maxDriveSlip, w.kappa * dir);
+    }
+
+    // the engine turns at the mean speed of the wheels it drives, so its inertia ties them all: the
+    // four are solved together (one equation more than each alone: Sherman-Morrison)
+    const Je = clutchIn ? p.engineInertia * ratio * ratio * p.drivetrainEff : 0;
+    const cF = frontShare / 2, cR = (1 - frontShare) / 2;
+    const free = cF * (spin[0] + spin[1]) + cR * (spin[2] + spin[3]);
+    const ease = cF * cF * (1 / inertia[0] + 1 / inertia[1]) + cR * cR * (1 / inertia[2] + 1 / inertia[3]);
+    const engineSpin = free / (1 + Je * ease);
+    this.geared = axleTorque - Je * engineSpin;
+    for (let i = 0; i < 4; i++) {
+      const w = this.wheels[i];
+      let omega = w.omega + dt * (spin[i] - ((i < 2 ? cF : cR) * Je * engineSpin) / inertia[i]);
+      // a brake stops a wheel, it does not turn it the other way
+      if (braked[i] > 0 && omega * w.omega < 0) omega = 0;
+      w.omega = omega;
+      w.angle += omega * dt;
+      if (omega === 0 && braked[i] > 0) { heldWheels++; holdGrip += w.maxF; holdBrake += braked[i] / R; }
     }
 
     // --- TC: cut engine torque while a driven wheel spins past its peak ---
@@ -911,14 +1065,23 @@ export class Car {
     for (const w of this.wheels) rollF += (p.rollingCoef + this.surfaceRoll + w.surfRoll) * w.Fz;
     // slipstream: less drag in another car's wake (see slipstream.ts)
     const cd = p.dragCoef * (1 - this.draft);
-    Fx += -cd * this.vx * speed - rollF * Math.tanh(this.vx * 2);
-    Fy += -cd * this.vy * speed;
+    const dragX = cd * this.vx * speed, dragY = cd * this.vy * speed;
+    Fx -= dragX + rollF * Math.tanh(this.vx * 2);
+    Fy -= dragY;
+    // the floor scrapes along the road
+    if (this.floorLoad > 0 && speed > 0.1) {
+      const scrape = (FLOOR_FRICTION * this.floorLoad) / speed;
+      Fx -= scrape * this.vx;
+      Fy -= scrape * this.vy;
+    }
 
-    // ---------- gravity on slopes (ground plane under the four wheels) ----------
-    const slopeX = ((FL.ground + FR.ground) - (RL.ground + RR.ground)) / (2 * L); // rise per m forward
-    const slopeY = ((FL.ground + RL.ground) - (FR.ground + RR.ground)) / (2 * p.trackWidth); // rise per m left
-    Fx -= m * G * slopeX;
-    Fy -= m * G * slopeY;
+    // ---------- gravity on slopes (ground plane under the wheels: one in the air tells nothing of the hole below it) ----------
+    const slopeX = slopeUnder(FL, RL, FR, RR) / L; // rise per m forward
+    const slopeY = slopeUnder(FL, FR, RL, RR) / p.trackWidth; // rise per m left
+    // it is the road that pushes a car down a slope, with what it holds up: none in the air
+    const pushX = this.held * slopeX, pushY = this.held * slopeY;
+    Fx -= pushX;
+    Fy -= pushY;
 
     // ---------- static friction: locked wheels hold a stopped car ----------
     // the tyre model divides slip by max(|v|, lowSpeed), so near rest a locked wheel
@@ -927,7 +1090,7 @@ export class Car {
     // slope) is within their grip and within the brakes' hold, it stays put: the
     // tyres supply exactly the force needed.
     if (heldWheels > 0 && throttle < 0.05 && speed < 0.2 && Math.abs(this.yawRate) < 0.2) {
-      const push = Math.hypot(m * G * slopeX, m * G * slopeY);
+      const push = Math.hypot(pushX, pushY);
       if (push < Math.min(holdGrip, holdBrake)) {
         this.vx = this.vy = this.yawRate = 0;
         Fx = Fy = Mz = 0;
@@ -946,11 +1109,16 @@ export class Car {
     this.z += (ch * this.vx - sh * this.vy) * dt;
 
     // inertial accelerations (exclude gravity on slopes: the body doesn't "feel" it as pitch/roll)
-    this.axRaw = Fx / m + G * slopeX;
-    this.ayRaw = Fy / m + G * slopeY;
+    const ax = (Fx + pushX) / m, ay = (Fy + pushY) / m;
+    // what turns the body is the push of the road, at its feet. On the road the drag of the air is counted
+    // with it (the published lift of each axle has the moment of the drag in it); in the air it
+    // passes near the centre of mass and turns nothing
+    const air = (1 - this.footing) / m;
+    this.axRaw = ax + air * dragX;
+    this.ayRaw = ay + air * dragY;
     const kf = Math.min(1, dt / p.chassisTau);
-    this.ax += (this.axRaw - this.ax) * kf;
-    this.ay += (this.ayRaw - this.ay) * kf;
+    this.ax += (ax - this.ax) * kf;
+    this.ay += (ay - this.ay) * kf;
 
     // ---------- telemetry (axle aggregates) ----------
     const t = this.tel;
