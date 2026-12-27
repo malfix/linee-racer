@@ -1,8 +1,8 @@
 # Le auto
 
-Ci sono **<!--n:cars-->72<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
+Ci sono **<!--n:cars-->80<!--/--> auto leggendarie** reali in 6 categorie. Nel menu il garage le mette
 **dalla più lenta alla più veloce** (somma dei giri IA a Monaco e Monza, `src/garage.ts`):
-10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->14<!--/--> punti
+10 sono libere (`FREE_IDS`) e le altre si aprono una alla volta, ogni <!--n:cost-->13<!--/--> punti
 (1 punto per km di giro valido, su qualsiasi pista; in gara i km valgono fino a 5 volte,
 secondo arrivo e difficoltà).
 Ogni auto è **un file**, `src/realCars/cars/<id>.ts`: la scheda tecnica (`spec`), che
@@ -56,7 +56,7 @@ con copie delle auto di oggi, per provarlo, e con `--test` ci fa girare i test.
 | Gomme (misura e mescola) | raggio reale dalla sigla; classe di mescola → grip, rigidezza, finestra di temperatura; sfalsamento ant/post. Le gomme da corsa degli anni 60 sono tre classi: 1958-1964 (µ 1,15, stima), 1965-1967 (1,25, stima), 1968-1971 (1,35, da una misura a Weissach) |
 | Freni | decelerazione massima per tecnologia (tamburi → carbonio) + deportanza; ripartizione dal baricentro |
 | Trazione, differenziale | RWD / FWD / AWD con ripartizione, aperto / autobloccante / bloccato. L'autobloccante è uguale per tutte: 35% di bloccaggio, cioè la differenza di coppia tra le due ruote divisa per la somma, più 80 Nm di precarico |
-| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (47 auto; in altre 9 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
+| Cambio | rapporti e ponte pubblicati, usati così come sono, dove c'è una fonte (50 auto; in altre 10 solo i rapporti, e il ponte viene da `topKmh`); altrimenti rapporti progressivi dalla velocità a fondo scala nell'ultima marcia (`topKmh`). Correggere la velocità massima dichiarata non cambia i rapporti. Tempo di cambiata per tipo |
 | ABS, controllo trazione | solo se l'auto vera li aveva (in ASSETTO: «di serie», on, off) |
 | Sospensioni | frequenze di molleggio per categoria, barre antirollio dal bilanciamento di rollio |
 
@@ -138,6 +138,17 @@ su quella pista.
   simulazione arriva a 100 km/h in 59,6 s; nessuno 0-100 è stato pubblicato, e la scheda mette un trattino.
 - **Citroën DS 19**: 159 km/h contro i 150 dichiarati (un'altra fonte dà 158). Nessuno 0-100 è stato pubblicato per
   questa versione, e la scheda mette un trattino: la simulazione dà 16,7 s; Car and Driver misurò 16,8 s da 0 a 60 mph (97 km/h).
+  Le sospensioni idropneumatiche non sono simulate: qui ha molle normali molto morbide (0,9 Hz, stima), quindi l'altezza cambia con il
+  carico. Mancano anche l'altezza regolabile, il servosterzo e la frenata ripartita secondo il carico.
+- **Pagani Huayra**: 0-100 in 3,6 s contro 3,2 e 363 km/h contro 370. La simulazione parte senza «rollout». Le quattro alette mobili non sono
+  simulate: resistenza (Cx 0,34) e deportanza (stima) sono fisse, senza freno aerodinamico né correzione del rollio.
+- **Lamborghini Murciélago**: 0-100 in 4,2 s contro 3,8 e 336 km/h contro 330. In simulazione pesa 1.841 kg in ordine di marcia, contro i 1.650
+  dichiarati; prese d'aria e alettone restano chiusi.
+- **Bugatti Chiron**: 414 km/h contro 420, con la resistenza della modalità velocità massima anche in curva. Il freno aerodinamico
+  e il passaggio da due a quattro turbine non sono simulati.
+- **Ford Sierra RS500 Cosworth**: 0-100 in 6,3 s contro 6,0 e 243 km/h contro 248. Il carico dell'alettone (20 kg a 240 km/h) non è simulato.
+- **Bugatti Type 35**: 176 km/h contro 177. Gomme e freni sono migliori dei veri: nessuna mescola del gioco è così vecchia, e i tamburi
+  dell'auto erano comandati a cavo.
 - **DeLorean DMC-12**: 0-100 in 10,2 s contro 9,4 e 204 km/h contro 209. I dati dichiarati sono più
   ottimisti delle prove: Road & Track, nel dicembre 1981, misurò circa 10,5 s da 0 a 60 mph (97 km/h) e 175 km/h.
 - **Dodge Charger R/T**: 188 km/h contro 198 e 0-100 in 7,9 s contro 6,8. I 375 CV sono lordi, circa 319 netti; con il
@@ -146,7 +157,9 @@ su quella pista.
 - **Fiat Uno Turbo i.e.**: 0-100 in 8,8 s contro 7,7, il dato della Fiat. La simulazione parte da ferma senza «rollout», e l'auto ha
   la trazione anteriore con il differenziale aperto. La velocità massima è 209 km/h contro 204.
 - **Lotus 49C**: potenza, passo, lunghezza, carreggiate e peso sono quelli pubblicati per la 49B del 1969, da cui deriva: nessuna fonte ne dà
-  di propri. 0-100 (3,3 s) e velocità massima (280 km/h) dichiarati nella scheda sono stime; in simulazione 2,8 s e 275 km/h.
+  di propri. La velocità massima della scheda (280 km/h) è una stima; in simulazione 275.
+- **Senza 0-100 dichiarato**: la scheda mostra come dichiarato solo un dato pubblicato, mai una stima, altrimenti un trattino. Oltre a Fiat 500 F,
+  Citroën DS 19 e Audi R18 valgono così Bugatti Type 35, Lotus 49C, Ferrari F1-75, Porsche 917K e Porsche 959 Paris-Dakar.
 - **Koenigsegg Agera RS**: i 447 km/h sono dell'auto con il motore opzionale da 1.360 CV, non di
   quella simulata da 1.176.
 - **Ferrari F2004 e F1-75**: la deportanza della F2004 (ClA 3,6) è una stima prudente. La
@@ -169,7 +182,7 @@ su quella pista.
   gli avversari sarebbero falsi. Da rivedere anche lunghezza (4,77 m), coppia (630 Nm) e massa (840 kg).
 - **Audi R18 e-tron quattro**: è simulato solo il diesel (510 CV, trazione posteriore). I 150 kW elettrici alle ruote
   anteriori, permessi solo sopra i 120 km/h, e la ricarica del volano in frenata non ci sono: all'uscita delle curve veloci l'auto
-  vera era più rapida. 315 km/h contro 325; lo 0-100 della scheda (3 s) è una stima, nessuno è stato pubblicato.
+  vera era più rapida. 315 km/h contro 325; in simulazione 0-100 in 3,0 s, nessuno è stato pubblicato.
 - **Misure ancora da confermare**, con il valore usato nel gioco:
   - Porsche 959 Paris-Dakar: gomme (235/85 R16) e altezza (1,50 m);
   - Porsche 917K: carreggiata (1,57 m) e gomme;
@@ -203,23 +216,25 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Audi R18 e-tron quattro | 2012 | 510 (510) | 975 (900) | 3.0 (—) | 315 (325) | 81 | 57 | 74 | 74 | 73 | 1:34.80 | 1:41.87 |
 | Audi Sport Quattro S1 E2 | 1985 | 600 (600) | 1165 (1090) | 2.8 (3.1) | 229 (225) | 81 | 29 | 54 | 53 | 46 | 1:46.14 | 1:57.60 |
-| Ferrari F1-75 | 2022 | 1001 (1000) | 798 (798) | 2.4 (2.6) | 323 (343) | 98 | 59 | 90 | 98 | 100 | 1:19.10 | 1:21.20 |
+| Ferrari F1-75 | 2022 | 1001 (1000) | 798 (798) | 2.4 (—) | 323 (343) | 98 | 59 | 90 | 98 | 100 | 1:19.10 | 1:21.20 |
 | Ferrari F2004 | 2004 | 865 (865) | 605 (605) | 2.4 (2.6) | 325 (350) | 97 | 60 | 95 | 92 | 91 | 1:23.54 | 1:25.68 |
 | Ford GT40 Mk II | 1966 | 492 (492) | 1275 (1200) | 4.5 (4.2) | 297 (330) | 59 | 51 | 52 | 47 | 37 | 1:50.45 | 2:01.94 |
 | Lancia Delta HF Integrale Evoluzione | 1992 | 210 (210) | 1375 (1300) | 6.7 (5.7) | 233 (220) | 28 | 31 | 43 | 34 | 28 | 2:06.91 | 2:23.95 |
-| Lotus 49C | 1970 | 436 (436) | 615 (540) | 2.8 (3.3) | 275 (280) | 83 | 44 | 75 | 62 | 55 | 1:42.05 | 1:50.78 |
+| Lotus 49C | 1970 | 436 (436) | 615 (540) | 2.8 (—) | 275 (280) | 83 | 44 | 75 | 62 | 55 | 1:42.05 | 1:50.78 |
 | Lotus 79 | 1978 | 487 (487) | 655 (580) | 2.4 (3.2) | 275 (290) | 90 | 44 | 83 | 81 | 76 | 1:32.78 | 1:40.86 |
 | McLaren MP4/4 | 1988 | 685 (685) | 615 (540) | 2.2 (2.8) | 312 (320) | 100 | 56 | 92 | 88 | 84 | 1:26.98 | 1:30.98 |
 | Mercedes-Benz CLK GTR | 1997 | 600 (600) | 1075 (1000) | 2.6 (3.4) | 317 (320) | 86 | 58 | 66 | 69 | 65 | 1:36.19 | 1:44.24 |
 | Peugeot 905 Evo 1 Bis | 1992 | 680 (680) | 825 (750) | 2.6 (2.8) | 322 (340) | 91 | 59 | 75 | 82 | 82 | 1:28.13 | 1:32.61 |
-| Porsche 917K | 1970 | 600 (600) | 875 (800) | 2.8 (3) | 337 (340) | 86 | 64 | 62 | 56 | 48 | 1:43.09 | 1:48.70 |
+| Porsche 917K | 1970 | 600 (600) | 875 (800) | 2.8 (—) | 337 (340) | 86 | 64 | 62 | 56 | 48 | 1:43.09 | 1:48.70 |
 | Porsche 956 | 1982 | 620 (620) | 915 (840) | 2.5 (3) | 335 (350) | 92 | 63 | 70 | 72 | 68 | 1:34.16 | 1:38.96 |
 
 ### Supercar e hypercar
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Bugatti Chiron | 2016 | 1500 (1500) | 2070 (1995) | 2.6 (2.5) | 414 (420) | 91 | 89 | 43 | 44 | 35 | 1:51.84 | 1:55.60 |
 | Bugatti Veyron Super Sport | 2010 | 1200 (1200) | 1913 (1838) | 2.5 (2.5) | 421 (431) | 91 | 91 | 46 | 45 | 35 | 1:51.26 | 1:55.87 |
 | Ferrari F40 | 1987 | 478 (478) | 1325 (1100) | 3.9 (4.1) | 324 (324) | 66 | 60 | 44 | 34 | 30 | 1:56.21 | 2:04.40 |
 | Ferrari LaFerrari | 2013 | 964 (963) | 1555 (1255) | 3.0 (2.9) | 353 (350) | 84 | 69 | 51 | 51 | 44 | 1:44.05 | 1:48.46 |
@@ -228,8 +243,10 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Lamborghini Aventador SVJ | 2018 | 770 (770) | 1775 (1525) | 3.0 (2.8) | 352 (350) | 78 | 69 | 46 | 53 | 44 | 1:48.32 | 1:56.22 |
 | Lamborghini Countach LP 400 | 1974 | 375 (375) | 1375 (1065) | 5.4 (5.4) | 284 (288) | 47 | 47 | 38 | 24 | 24 | 2:03.55 | 2:15.42 |
 | Lamborghini Huracán LP 610-4 | 2014 | 610 (610) | 1628 (1422) | 3.4 (3.2) | 328 (325) | 71 | 61 | 46 | 44 | 35 | 1:54.35 | 2:03.79 |
+| Lamborghini Murciélago | 2001 | 580 (580) | 1916 (1650) | 4.2 (3.8) | 336 (330) | 60 | 64 | 42 | 41 | 33 | 1:55.98 | 2:05.50 |
 | McLaren F1 | 1992 | 627 (627) | 1215 (1140) | 3.9 (3.4) | 365 (372) | 70 | 73 | 50 | 32 | 29 | 1:55.50 | 2:01.52 |
 | Mercedes-AMG One | 2022 | 1064 (1063) | 1770 (1695) | 2.3 (2.9) | 347 (352) | 93 | 67 | 50 | 55 | 47 | 1:45.02 | 1:48.69 |
+| Pagani Huayra | 2011 | 730 (730) | 1525 (1350) | 3.6 (3.2) | 363 (370) | 74 | 72 | 48 | 46 | 37 | 1:49.57 | 1:55.70 |
 | Pagani Zonda Cinque | 2009 | 678 (678) | 1375 (1210) | 3.3 (3.4) | 344 (350) | 76 | 66 | 57 | 55 | 47 | 1:44.30 | 1:51.38 |
 | Porsche 918 Spyder | 2013 | 887 (887) | 1749 (1674) | 2.5 (2.6) | 340 (345) | 88 | 65 | 50 | 53 | 44 | 1:46.83 | 1:53.74 |
 | Rimac Nevera | 2021 | 1915 (1914) | 2375 (2300) | 2.4 (1.97) | 410 (412) | 98 | 87 | 38 | 44 | 38 | 1:46.22 | 1:49.49 |
@@ -238,6 +255,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 
 | Auto | Anno | CV | kg | 0-100 s | Vmax km/h | Acc | Vel | Man | Fre | Ade | Monaco | Monza |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Alfa Romeo 8C Competizione | 2007 | 450 (450) | 1660 (1585) | 4.4 (4.2) | 293 (292) | 56 | 50 | 42 | 37 | 34 | 1:55.86 | 2:08.02 |
 | Alpine A110 | 2017 | 252 (252) | 1178 (1103) | 4.6 (4.5) | 244 (250) | 51 | 34 | 49 | 37 | 35 | 1:57.01 | 2:13.10 |
 | Audi quattro | 1980 | 200 (200) | 1365 (1290) | 7.0 (7.1) | 224 (222) | 23 | 28 | 31 | 28 | 23 | 2:10.21 | 2:28.75 |
 | Audi RS6 (C5) | 2002 | 450 (450) | 1915 (1840) | 4.8 (4.9) | 245 (250) | 49 | 35 | 30 | 34 | 29 | 2:01.04 | 2:14.94 |
@@ -246,6 +264,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Dodge Viper GTS | 1996 | 456 (456) | 1635 (1560) | 4.7 (4.1) | 298 (298) | 55 | 51 | 35 | 31 | 29 | 1:58.62 | 2:09.47 |
 | Ferrari 348 TB | 1989 | 300 (300) | 1575 (1393) | 6.3 (5.6) | 284 (275) | 37 | 47 | 40 | 30 | 29 | 2:04.00 | 2:18.77 |
 | Ferrari 550 Maranello | 1996 | 485 (485) | 1765 (1690) | 4.7 (4.4) | 314 (320) | 54 | 56 | 34 | 30 | 30 | 1:58.88 | 2:08.43 |
+| Ford Sierra RS500 Cosworth | 1987 | 227 (227) | 1282 (1207) | 6.3 (6) | 243 (248) | 33 | 34 | 35 | 26 | 23 | 2:08.34 | 2:22.98 |
 | Honda NSX | 1990 | 280 (280) | 1425 (1350) | 5.8 (5.7) | 279 (270) | 41 | 45 | 41 | 30 | 29 | 2:02.83 | 2:16.56 |
 | Lotus Elise S1 | 1996 | 120 (120) | 800 (725) | 7.0 (5.9) | 208 (202) | 17 | 23 | 52 | 26 | 29 | 2:06.67 | 2:27.78 |
 | Mazda RX-7 FD | 1992 | 255 (255) | 1335 (1260) | 5.6 (5.3) | 264 (255) | 41 | 41 | 39 | 30 | 30 | 2:02.83 | 2:16.88 |
@@ -275,7 +294,7 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Land Rover Defender 90 300Tdi | 1994 | 113 (113) | 1793 (1718) | 16.7 (18.6) | 137 (137) | 1 | 1 | 19 | 14 | 6 | 2:39.58 | 3:14.96 |
 | Mercedes-Benz G 63 AMG 6x6 | 2013 | 544 (544) | 3850 (3775) | 7.3 (7.9) | 156 (160) | 16 | 6 | 10 | 16 | 4 | 2:27.46 | 2:47.66 |
 | Mitsubishi Lancer Evolution VI T.M.E. | 2000 | 280 (280) | 1435 (1360) | 5.4 (4.6) | 245 (241) | 41 | 35 | 39 | 35 | 28 | 2:03.63 | 2:17.97 |
-| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.2 (4.9) | 213 (210) | 48 | 24 | 20 | 15 | 11 | 2:18.37 | 2:26.59 |
+| Porsche 959 Paris-Dakar | 1986 | 400 (400) | 1525 (1260) | 5.2 (—) | 213 (210) | 48 | 24 | 20 | 15 | 11 | 2:18.37 | 2:26.59 |
 | Subaru Impreza 22B STI | 1998 | 280 (280) | 1345 (1270) | 5.1 (5) | 240 (248) | 44 | 33 | 40 | 35 | 28 | 2:02.38 | 2:16.29 |
 
 ### Storiche e fuori dagli schemi
@@ -285,7 +304,9 @@ Tabella generata dai dati del gioco con `npm run cars:docs`: non modificarla a m
 | Alfa Romeo Giulia Sprint GTA Corsa | 1966 | 170 (170) | 835 (760) | 5.9 (6.5) | 222 (220) | 32 | 27 | 56 | 24 | 36 | 2:00.75 | 2:19.34 |
 | Aston Martin DB5 | 1964 | 240 (282) | 1540 (1465) | 7.4 (8) | 234 (233) | 24 | 31 | 21 | 15 | 14 | 2:16.67 | 2:32.11 |
 | BMW M1 Procar | 1979 | 470 (470) | 1095 (1020) | 4.2 (4.5) | 303 (310) | 64 | 53 | 65 | 65 | 59 | 1:40.18 | 1:50.72 |
+| Bugatti Type 35 | 1924 | 91 (91) | 825 (750) | 10.7 (—) | 176 (177) | 5 | 12 | 46 | 11 | 14 | 2:22.74 | 2:44.90 |
 | Citroën 2CV6 Charleston | 1986 | 29 (29) | 660 (585) | 33.3 (33.5) | 114 (115) | 1 | 1 | 48 | 24 | 20 | 2:50.42 | 3:30.10 |
+| Citroën DS 19 | 1961 | 80 (80) | 1327 (1220) | 16.7 (—) | 159 (150) | 1 | 7 | 34 | 22 | 22 | 2:31.23 | 3:05.41 |
 | De Tomaso Pantera | 1971 | 281 (330) | 1495 (1420) | 6.1 (5.9) | 251 (256) | 37 | 36 | 37 | 24 | 23 | 2:07.20 | 2:21.63 |
 | DeLorean DMC-12 | 1981 | 132 (132) | 1363 (1233) | 10.2 (9.4) | 204 (209) | 6 | 21 | 30 | 20 | 24 | 2:15.90 | 2:39.26 |
 | Ferrari 250 GTO | 1962 | 300 (300) | 1025 (950) | 4.7 (6.1) | 283 (280) | 54 | 47 | 46 | 25 | 32 | 1:57.52 | 2:08.88 |

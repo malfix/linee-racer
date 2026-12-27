@@ -13,9 +13,9 @@ export default {
     drive: 'AWD', awdFront: 0.4, diff: 'autobloccante',
     gearbox: { gears: 6, type: 'manuale', topKmh: 215, spread: 4.2 },
     brakes: 'dischi70', aids: { abs: false, tc: false },
-    real: { zeroTo100: 4.9, vmax: 210 },
+    real: { zeroTo100: null, vmax: 210 },
     ride: 1.5,
-    notes: '1.260 kg a secco: in simulazione 1.450 kg (stima). Coppia e 0-100: stima. Gomme tassellate su asfalto.',
+    notes: '1.260 kg a secco: in simulazione 1.450 kg (stima). Coppia: stima. 0-100: non ne ho trovato uno pubblicato, e la scheda mette un trattino. Gomme tassellate su asfalto.',
   },
   color: 0xf2f2f2,
   shape: {
@@ -27,6 +27,6 @@ export default {
   en: {
     trait: 'Technology and all-wheel drive',
     description: 'Won the Paris-Dakar 1986: the 959 twin-turbo detuned for desert fuel, all-wheel drive with variable split, raised suspension and knobbly tyres.',
-    notes: '1,260 kg dry: 1,450 kg in the simulation (estimated). Torque and 0-100: estimated. Knobbly tyres on tarmac.',
+    notes: '1,260 kg dry: 1,450 kg in the simulation (estimated). Torque: estimated. 0-100: no published figure was found, and the card shows a dash. Knobbly tyres on tarmac.',
   },
 } satisfies CarSource;

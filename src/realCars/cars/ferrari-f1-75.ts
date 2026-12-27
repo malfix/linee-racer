@@ -13,9 +13,9 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 8, type: 'sequenziale', topKmh: 355, spread: 3.0, shiftTime: 0.03 },
     brakes: 'carbonio', aids: { abs: false, tc: false },
-    real: { zeroTo100: 2.6, vmax: 343 },
+    real: { zeroTo100: null, vmax: 343 },
     openWheel: true, race: true, ride: 4.5,
-    notes: 'Peso minimo del regolamento 2022, con pilota e senza carburante. Potenza (V6 più 120 kW elettrici sempre disponibili), coppia, regime di cambiata, aerodinamica, lunghezza, altezza, passo, rapporti e 0-100: stima. Velocità massima: rilevata al Gran Premio del Canada 2022; il DRS non è simulato.',
+    notes: 'Peso minimo del regolamento 2022, con pilota e senza carburante. Potenza (V6 più 120 kW elettrici sempre disponibili), coppia, regime di cambiata, aerodinamica, lunghezza, altezza, passo e rapporti: stima. 0-100: non ne ho trovato uno pubblicato, e la scheda mette un trattino. Velocità massima: rilevata al Gran Premio del Canada 2022; il DRS non è simulato.',
   },
   color: 0xff3b30,
   shape: {
@@ -30,6 +30,6 @@ export default {
   en: {
     trait: 'Ground effect and hybrid power',
     description: 'The Ferrari of the return to ground effect: four wins and twelve poles in 2022. Around 1,000 PS from a turbo V6 and an electric motor, an enormous amount of downforce, but 798 kg to move through the slow corners.',
-    notes: 'Minimum weight of the 2022 rules, with the driver and without fuel. Power (V6 plus 120 electric kW, always available), torque, shift speed, aerodynamics, length, height, wheelbase, ratios and 0-100: estimated. Top speed: measured at the 2022 Canadian Grand Prix; DRS is not simulated.',
+    notes: 'Minimum weight of the 2022 rules, with the driver and without fuel. Power (V6 plus 120 electric kW, always available), torque, shift speed, aerodynamics, length, height, wheelbase and ratios: estimated. 0-100: no published figure was found, and the card shows a dash. Top speed: measured at the 2022 Canadian Grand Prix; DRS is not simulated.',
   },
 } satisfies CarSource;

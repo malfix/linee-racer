@@ -13,9 +13,9 @@ export default {
     drive: 'RWD', diff: 'autobloccante',
     gearbox: { gears: 5, type: 'manuale', topKmh: 342, spread: 2.4, shiftTime: 0.2 },
     brakes: 'corsa', aids: { abs: false, tc: false },
-    real: { zeroTo100: 3.0, vmax: 340 },
+    real: { zeroTo100: null, vmax: 340 },
     race: true, ride: 2.4,
-    notes: 'Deportanza (236 kg a 322 km/h) e resistenza pubblicate per la 917K del 1971. 0-100: stima.',
+    notes: 'Deportanza (236 kg a 322 km/h) e resistenza pubblicate per la 917K del 1971. 0-100: non ne ho trovato uno pubblicato, e la scheda mette un trattino.',
   },
   color: 0x7fd0ff, // Gulf blue
   shape: {
@@ -25,6 +25,6 @@ export default {
   en: {
     trait: 'Speed and stability',
     description: 'Le Mans winner: flat-twelve, 800 kg, short tail swept up on both sides. Very fast on the straight, on 1970 tyres: it must be driven gently.',
-    notes: 'Downforce (236 kg at 322 km/h) and drag as published for the 1971 917K. 0-100: estimated.',
+    notes: 'Downforce (236 kg at 322 km/h) and drag as published for the 1971 917K. 0-100: no published figure was found, and the card shows a dash.',
   },
 } satisfies CarSource;
