@@ -608,6 +608,17 @@ surface and a few lines, scaled to the published size of the car, windscreen and
 lamps redrawn, a driver, seats, the tail pipe, the slots in the nose and the lamp of the
 number plate added (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "1999 Honda S2000 AP1" by mc010699.** The line model of the Honda
+S2000 (`src/data/carLines/honda-s2000.json`) is derived from the 3D model
+"1999 Honda S2000 AP1"
+(https://sketchfab.com/3d-models/1999-honda-s2000-ap1-737fd0a261fd4f32b431c838dcc57c0f)
+by mc010699 (https://sketchfab.com/mc010699), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: interior,
+wheels, textures, badges, lettering and number plates left out, reduced to a
+low-poly surface and a few lines, scaled to the published size of the car, side
+windows closed, roof smoothed into one dome, lamps and exhaust pipes redrawn
+(tools/carLines). The author does not endorse this game.
+
 The other line models are drawn for this game.
 
 ## Third-party software
