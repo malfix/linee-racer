@@ -608,6 +608,16 @@ hand on sections measured on the model, scaled to the published size, with wheel
 for the real tyres; livery, numbers, lettering, aerials, wheels and textures left out
 (tools/carLines). The author does not endorse this game.
 
+**Car drawing: "Willy Jeep" by Ranger_08.** The line model of the Willys MB Jeep
+(`src/data/carLines/jeep-willys.json`) is derived from the 3D model "Willy Jeep"
+(https://sketchfab.com/3d-models/willy-jeep-b635f6d5a7a045cf9bae3cc71952cd23)
+by Ranger_08 (https://sketchfab.com/AnilkumarG), licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). It was modified: redrawn by hand on
+its measurements as a low-poly surface and a few lines, markings, lettering, tools,
+blackout lamps, mirrors, wheels, exhaust and textures left out, windscreen raised and
+bumper widened, a ninth slot in the grille, a driver added, and scaled to the published size of the car
+(tools/carLines). The author does not endorse this game.
+
 **Car drawing: "Pagani Huaryra" by unleasharun.** The line model of the Pagani
 Huayra (`src/data/carLines/pagani-huayra.json`) is derived from the 3D model
 "Pagani Huaryra"
