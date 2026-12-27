@@ -1,6 +1,7 @@
 import './menu/menu.css';
 import { trackEvent, trackPage } from './analytics';
 import { describeFailure, loadingLine, shouldReloadOnce, showFailure, type BootTarget } from './boot';
+import { startFullScreen } from './fullScreen';
 import { KEYS } from './storage/keys';
 import { loadItem, sessionStore } from './storage/store';
 import { languageReady, watchTranslate } from './i18n';
@@ -29,6 +30,8 @@ const target: BootTarget = params.has('vetrina') || params.has('pista') ? 'race'
 if (params.has('pista')) {
   const line = document.getElementById('loading');
   if (line) line.textContent = loadingLine(params.get('pista'), loadItem(KEYS.loading, sessionStore()));
+  // on a phone, from the first tap on, even while the race is still being downloaded
+  startFullScreen();
 }
 
 /** true until the chosen page has been running for a moment */

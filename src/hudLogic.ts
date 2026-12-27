@@ -217,6 +217,16 @@ export class SteerGrab {
     return true;
   }
 
+  /** true if this pointer has the steering */
+  owns(pointerId: number): boolean {
+    return pointerId === this.id;
+  }
+
+  /** the page moved by `dx` under the finger, which did not move: the drag stays what it was */
+  slip(dx: number): void {
+    this.x0 += dx;
+  }
+
   /** drag of the owning pointer in px from where it landed, null for any other pointer */
   move(pointerId: number, x: number): number | null {
     return pointerId === this.id ? x - this.x0 : null;

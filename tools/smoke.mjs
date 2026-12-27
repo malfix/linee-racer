@@ -209,6 +209,30 @@ await step('without WebGL: a readable panel and the way back to the menu', async
   }
 });
 
+await step('on a phone: the first finger that lifts takes the full screen, and the one on the gas stays on it', async () => {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  await hermetic(ctx);
+  const p = await ctx.newPage();
+  watch(p, 'phone: ');
+  try {
+    await p.goto(`${base}?${RACE}`);
+    await p.waitForFunction(() => window.__lineeDebug && !document.body.classList.contains('entering'), null, { timeout: 20000 });
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const gas = { id: 1, x: 790, y: 300 }, thumb = { id: 2, x: 150, y: 250 };
+    await touch('touchStart', gas);
+    await touch('touchStart', gas, thumb);
+    if (await p.evaluate(() => !!document.fullscreenElement)) throw new Error('full screen before any finger lifted');
+    await touch('touchEnd', thumb); // the points of a touchEnd are the ones that lift
+    await p.waitForFunction(() => !!document.fullscreenElement, null, { timeout: 5000 }).catch(() => { throw new Error('no full screen after the first lift'); });
+    const now = await p.evaluate(() => ({ gas: window.__lineeDebug.input.touch.throttle, paused: window.__lineeDebug.paused }));
+    if (!(now.gas > 0.3) || now.paused) throw new Error(`driving disturbed: ${JSON.stringify(now)}`);
+    await touch('touchEnd');
+  } finally {
+    await ctx.close();
+  }
+});
+
 await step('WebGL context lost mid-race: paused until it is back, the error panel if it never is', async () => {
   // its own page: three and the game log the loss to the console on purpose
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });

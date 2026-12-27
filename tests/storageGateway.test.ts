@@ -57,6 +57,8 @@ describe('one way to the browser storage', () => {
       touchTilt: 'linee-racer-tilt',
       touchPedals: 'linee-racer-pedali',
       touchSense: 'linee-racer:sterzo-touch',
+      fullScreen: 'linee-racer:schermo-intero',
+      homeTip: 'linee-racer:consiglio-home',
       customTracks: 'linee-racer:tracks',
       rejectedTracks: 'linee-racer:tracks-rejected',
       completed: 'linee-racer:completate-pista',

@@ -1,4 +1,5 @@
 import { RESTART_RULE } from '../championship/series';
+import type { ScreenChoice } from '../fullScreen';
 import type { Hud } from '../hud';
 import { CAMERA_PRESETS, type ChaseCamera } from '../render/chaseCamera';
 import type { TouchControls } from '../touch';
@@ -21,9 +22,11 @@ export function createPauseMenu(deps: {
   chase: ChaseCamera;
   touch: TouchControls;
   hud: Hud;
+  /** full screen, where the browser can give it */
+  screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
 }): () => void {
-  const { state, laps, overlay, control, chase, touch, hud, startReplay } = deps;
+  const { state, laps, overlay, control, chase, touch, hud, screen, startReplay } = deps;
   const { audio, music, rumble } = deps.sound;
   const { trackEntry } = deps.world;
   const { resume, resetToTrack, restart, toMenu } = control;
@@ -45,6 +48,7 @@ export function createPauseMenu(deps: {
       ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
       ...(touch.visible ? [{ label: () => `SENSIBILITÀ STERZO: ${touch.sense.toUpperCase()}`, select: () => { touch.cycleSense(); }, stay: true }] : []),
       ...(touch.visible ? [{ label: () => `PEDALI: ${touch.pedals === 'sinistra' ? 'A SINISTRA' : 'A DESTRA'}`, select: () => { touch.togglePedals(); }, stay: true }] : []),
+      ...(screen?.offered ? [{ label: () => `SCHERMO INTERO: ${screen.chosen ? 'SÌ' : 'NO'}`, select: () => { screen.toggle(); }, stay: true }] : []),
       // each replay is offered only when there is something to show
       ...(laps.lastLapClip ? [{ label: () => 'REPLAY ULTIMO GIRO', select: () => startReplay('lap') }] : []),
       ...(laps.replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),

@@ -6,6 +6,7 @@ import { esc } from '../../util/html';
 import { titleLine } from '../championshipView';
 import { carDrawing } from '../carDrawing';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
+import { dismissHomeTip, dueHomeTip, HOME_NOTE, HOME_TIPS } from '../homeScreen';
 import { physicsNews } from '../physicsNews';
 import { drawSpan, garageNews } from './shared';
 import { loadSetup } from '../../setup';
@@ -37,10 +38,13 @@ export function openTitle(ctx: MenuContext, start = 0): void {
     : news.fresh.size > 1 ? `${news.fresh.size} NUOVE AUTO · FINO A ${GARAGE[news.newest].name}` : `NUOVA AUTO: ${GARAGE[news.newest].name}`;
   // the championship in progress or just finished, or what there is to win
   const series = titleLine(loadChampionship(), loadRecord());
+  // one notice at a time
+  const tip = physicsNews() ? null : dueHomeTip();
   const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carDrawing(quickCar.id, drawSpan)}<div class="speedlines"></div></div>
       ${physicsNews() ? `<div class="note news physics-news" role="status">${PHYSICS_NEWS}</div>` : ''}
+      ${tip ? `<div class="home-tip" role="note"><span>${HOME_TIPS[tip]}</span>${tip === 'android' ? '' : ` <span>${HOME_NOTE}</span>`} <button type="button">HO CAPITO</button></div>` : ''}
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
@@ -53,6 +57,8 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
   el.querySelectorAll<HTMLElement>('[data-lang]').forEach((x) =>
     x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
+  const tipEl = el.querySelector('.home-tip');
+  tipEl?.querySelector('button')!.addEventListener('click', () => { dismissHomeTip(); tipEl.remove(); });
   const [quick, play, champ, ranking, mine, settings] = items(el);
   setNav(
     [
