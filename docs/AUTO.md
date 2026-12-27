@@ -202,6 +202,7 @@ su quella pista.
   - Lamborghini Huracán LP 610-4: coppia alle ruote anteriori (30%, da una sola fonte) e sbalzo anteriore (1,07 m);
   - Porsche 911 Turbo 3.0 (930): rapporto al ponte (4,22, contro 4,00 di una fonte);
   - Audi R18 e-tron quattro: passo (2,95 m, contro 3,016 stimati da una fonte prima della presentazione), carreggiata (1,63 m) e sbalzo anteriore (0,96 m);
+  - Porsche 550 Spyder: rapporti del cambio e massa in ordine di marcia (685 kg), da una fonte sola; Cd (0,40) e ponte (circa 4,5), stimati;
   - Peugeot 905 Evo 1 Bis: sbalzo anteriore (1,10 m);
   - Tesla Model S Plaid: sbalzo anteriore (0,98 m, contro 0,961 pubblicati).
 - Dove i dati non sono pubblicati (coppia delle auto da corsa, ClA, altezza del baricentro) i

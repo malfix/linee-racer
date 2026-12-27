@@ -39,7 +39,7 @@ CAR_MODELS=<cartella> npm run cars:lines             # anche quelle da un modell
 CAR=mini-cooper-s CAR_VIEWS=<cartella> CAR_MODELS=<cartella> npm run cars:lines
 ```
 
-`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`) con
+`CAR_MODELS` contiene una cartella per modello (`mini`, `testarossa`, `348`, `550`, `250gto`, `veyron`, `rs6`, `bmw-m3-e30`, `delta`, `stratos`, `r34`, `supra`, `mazda-rx-7-fd`, `nsx`, `amg-one`, `rimac-nevera`, `gt40`, `lamborghini-aventador-svj`, `lamborghini-countach`, `22b`, `camaro-zl1-1le`, `cobra`, `bmw-m1-road`, `delorean-dmc-12`, `fiat-500`, `toyota-ae86`, `alfa-romeo-giulia-gta`, `dodge-charger-r-t-1969`, `porsche-911-turbo`, `volkswagen-beetle`, `fiat-uno-turbo`, `aston-martin-db5`, `lamborghini-huracan`, `toyota-2000gt`, `nissan-skyline-r32-gt-r`, `audi-quattro-ur`, `citroen-2cv`, `alfa-romeo-8c`, `lamborghini-murcielago`, `pagani-huayra`, `bugatti-chiron`, `ford-sierra-rs500`, `citroen-ds`, `alpine-a110-1973`, `chevrolet-corvette-c1`, `porsche-550-spyder`) con
 `scene.gltf` e `scene.bin`. I modelli di partenza
 **non** stanno nel repository. `CAR_VIEWS` scrive le viste con il righello da cui
 si leggono le coordinate per la ricetta.
@@ -221,6 +221,12 @@ posteriori, che nel modello coprono la gomma, sono alzati con `shape`; paraurti,
 con quattro fanali tondi, fiancata a due colori con il bordo cromato. Le cromature sono una parte sola: `split` ne separa ruote, antenna,
 specchietto e paraurti, scelti con riquadri. Sotto le porte la carrozzeria è un foglio sottile: due `patch` di traverso, tra le ruote,
 la chiudono. Paraurti, rostri e cornice della targa sono rifatti con `extra`.
+
+`porsche-550-spyder.ts`: è la 550 di serie del 1954-55 (coda in un pezzo solo dai sedili in giù, due griglie sul motore,
+fanali tondi), non la 550 A: le proporzioni del modello sono quelle della 550 entro l'1,4%. Il parabrezza, che nel
+modello è una lastra, è solo il suo bordo; pilota, scarico e feritoie del muso sono aggiunti dalle fotografie. Il pilota siede
+basso, perché il casco resti entro l'altezza dell'auto. Un `patch` dietro le ruote troppo vicino alla parete che mette lo
+strumento (3 mm) lascia gradini che costano cento triangoli: va staccato di un centimetro.
 
 ## A mano (`tools/carLines/build.ts`)
 
