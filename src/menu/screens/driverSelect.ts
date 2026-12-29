@@ -27,7 +27,7 @@ export function openDriverSelect(ctx: MenuContext, ti: number, car: CarEntry, st
         <div class="card driver-card" data-item>
           <div class="card-title">${d.name}</div>
           <div class="sub">pilota</div>
-          <div class="mine-title">CARATTERE <span class="sub">· effetti in gara in arrivo</span></div>
+          <div class="mine-title">CARATTERE <span class="sub">· quando guida il gioco</span></div>
           <table class="specs traits">
             ${d.traits.map((t) => `<tr><td>${t.name}</td><td>${t.desc}</td></tr>`).join('')}
           </table>

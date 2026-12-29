@@ -13,6 +13,7 @@ import type { AnalysisScreen } from './analysisScreen';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
 import { formatLap } from './records';
+import { classLetter } from '../lineup';
 import { classify } from './results';
 import type { SessionControl } from './sessionControl';
 import type { RaceState } from './state';
@@ -74,14 +75,15 @@ export function createResultsScreen(deps: {
     if (!field || !resultsTable) return;
     const me = field.player;
     const head = el('tr');
-    for (const text of ['POS', 'PILOTA', 'AUTO', 'TEMPO', 'GIRO MIGLIORE']) head.append(el('th', '', text));
+    const classes = field.racers.some((r) => r.cls !== me.cls);
+    for (const text of ['POS', ...(classes ? ['CLASSE'] : []), 'PILOTA', 'AUTO', 'TEMPO', 'GIRO MIGLIORE', ...(field.service ? ['SOSTE'] : [])]) head.append(el('th', '', text));
     const rows = classify(field.racers, { totalLaps: field.totalLaps, length: track.length, t: field.t }, state.finish?.called).map((row) => {
       const r = row.racer;
       const line = el('tr', r === me ? 'me' : '');
       const who = r === me ? `TU · ${r.driver.short}` : `${r.name} · BRAVURA ${Math.round(((r.skill ?? 0) * 100) / SKILL_MAX)}%`;
-      for (const text of [String(row.pos), who, r.entry.name.toUpperCase(), row.time, row.best + (row.fastest ? ' ★' : '')]) line.append(el('td', '', text));
+      for (const text of [String(row.pos), ...(classes ? [classLetter(field.racers, r.cls)] : []), who, r.entry.name.toUpperCase(), row.time, row.best + (row.fastest ? ' ★' : ''), ...(field.service ? [String(r.service!.stops)] : [])]) line.append(el('td', '', text));
       // the time already holds the penalty: say so beside it
-      if (r.penalty > 0) line.children[3].append(el('span', 'pen', ` (+${r.penalty} S)`));
+      if (r.penalty > 0) line.children[classes ? 4 : 3].append(el('span', 'pen', ` (+${r.penalty} S)`));
       return line;
     });
     resultsTable.replaceChildren(head, ...rows);
@@ -93,11 +95,20 @@ export function createResultsScreen(deps: {
     finish.shown = true;
     flashQ.clear();
     document.body.classList.add('results-mode');
-    const total = field.racers.length, raceLaps = field.totalLaps;
+    const total = field.racers.filter((r) => r.cls === field.player.cls).length, raceLaps = field.totalLaps;
+    const classes = total < field.racers.length;
+    /** first of everybody, not only of the class */
+    const first = !classes || classify(field.racers, { totalLaps: raceLaps, length: track.length, t: field.t }, finish.called)[0].racer === field.player;
+    const day = state.daily;
     const session = laps.session;
     const notes: HTMLElement[] = [];
     if (session.record !== null) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
     if (field.player.penalty > 0) notes.push(el('div', 'note', `PENALITÀ PER TAGLI DI PISTA: +${field.player.penalty} S`));
+    if (day) {
+      // the day's race can be driven again: its best result is what counts
+      notes.push(el('div', 'note news', day.record === null ? 'RISULTATO NON SALVATO'
+        : `${day.best ? 'MIGLIOR RISULTATO DI OGGI' : 'OGGI HAI FATTO MEGLIO'} · ${day.record.streak} ${day.record.streak === 1 ? 'GIORNO' : 'GIORNI DI FILA'}`));
+    }
     notes.push(...laps.progressNotes());
     resultsTable = el('table', 'specs results');
     const round = state.championship;
@@ -122,8 +133,8 @@ export function createResultsScreen(deps: {
       control.backToDriving();
     };
     overlay.showMenu(
-      finish.pos === 1 ? 'VITTORIA' : `ARRIVO · P${finish.pos} / ${total}`,
-      `${round ? `${round.def.name.toUpperCase()} · ` : ''}${trackEntry.name.toUpperCase()} · ${raceLaps} ${raceLaps === 1 ? 'GIRO' : 'GIRI'} · ${field.difficulty.toUpperCase()}`,
+      finish.pos === 1 ? (first ? 'VITTORIA' : 'VITTORIA DI CLASSE') : `ARRIVO · P${finish.pos} / ${total}${classes ? ' DI CLASSE' : ''}`,
+      `${day ? 'GARA DEL GIORNO · ' : ''}${round ? `${round.def.name.toUpperCase()} · ` : ''}${trackEntry.name.toUpperCase()} · ${raceLaps} ${raceLaps === 1 ? 'GIRO' : 'GIRI'} · ${field.difficulty.toUpperCase()}`,
       [...notes, resultsTable, ...(round ? [roundNote!, standingsTable!] : [])],
       [
         // a championship round is driven once: its result at the flag stands, and the way on is the next round

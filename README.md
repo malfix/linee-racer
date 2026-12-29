@@ -87,7 +87,9 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     category (or only the open cars), PgUp / PgDn and LB / RB move ten cars at
     a time; the row above the card does the same with a finger.
   - **Driver**: 10 fictional drivers, each improving ONE characteristic of the car.
-  - **Mode**: free practice, or a 1-, 3- or 5-lap race against 3 AI opponents. The
+  - **Mode**: free practice, or a race of 1, 3, 5 or 10 laps (the longest only
+    where it ends within 45 minutes) against the AI, 3 opponents in your own car
+    unless **REGOLE DI GARA** (race rules, below) says otherwise. The
     conditions of the race are chosen here: **difficulty** of the opponents
     (facile / medio / difficile / esperto: pace, how late they brake, how they
     use the slipstream), **weather** (dry or rain) and **time** (day or night).
@@ -99,6 +101,11 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     line up from the fastest to the slowest, with you behind them. This
     screen also shows your records for that track + car + driver, and exports
     your ghost or imports a rival's.
+- **GARA DEL GIORNO** (race of the day): one race a day, worked out from the date,
+  so it is the same for everybody on the same version: circuit, car (lent if it
+  is locked), weather, rules and opponents. Driver and difficulty are yours. It
+  can be driven again until midnight: the best result at each difficulty and the
+  days in a row are kept. There is no server and nothing is sent.
 - **CAMPIONATO** (championship): five series of races with a points table,
   from the first cars of the garage on the simplest tracks to the fastest on the hardest:
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
@@ -172,7 +179,7 @@ says so, with a button back to the menu, instead of a black page.
 ### Drivers
 
 Ten invented drivers (playful anagrams of famous champions). Each has two
-character traits (descriptive for now) and improves ONE car characteristic: grip,
+character traits, which show in how the AI drives with them, and improves ONE car characteristic: grip,
 power, traction, top speed, braking grip, tyres, downforce, off-road, lightness,
 pick-up. For a driver at the limit of the reference car the test uses a bonus
 is worth 0.1 to 1.5% of the lap time on average, and each is worth more on a
@@ -198,7 +205,8 @@ ghosts and rivals are saved per track, car **and** driver.
 | I | d-pad down | racing line: off / braking only / full |
 | T | | telemetry |
 | B | | glow on/off |
-| G | | tyres: road / sport / semi-slick |
+| G | | tyres: road / sport / semi-slick (in a race with wear: the set for the next stop) |
+| P | d-pad up | pit stop at the end of the lap, in the races that have them; again to cancel |
 | L | | differential: open / limited-slip / locked |
 | K | | stick curve: 1.0 linear … 2.2 (default 1.8) |
 | 1 / 2 / 3 | | TC / ABS / steering assist |
@@ -232,6 +240,9 @@ vary by brand. No force feedback in the browser.
   driven this way, to try it: it earns no garage points and saves no records or statistics, and the game says so
 - `&difficolta=facile|medio|difficile|esperto` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
   (they override the choices saved in the menu); `&touch` forces the on-screen controls
+- `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
+  `&benzina=mezza`, `&danni=1` — the rules of the race (`src/raceRules.ts`)
+- `?giorno=2026-03-14` — the race of that day, while it is that day (the menu adds the rest)
 - `&campionato=2` — the race is round two of the championship in progress: car, driver, laps and difficulty come from the save (the menu uses it)
 - `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
@@ -239,7 +250,7 @@ vary by brand. No force feedback in the browser.
 
 For debugging and screenshots:
 
-- `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
+- `?schermata=piste|auto|piloti|modo|regole|giorno|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
 - `?cam=1` camera preset (from 0; 3 = from above, 4 = with north up) · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova` · `?subito` builds the session in one go, without the entrance
@@ -351,6 +362,34 @@ early, the km/h missing at the apex and how late the throttle came, and the
 traces of gap, speed, pedals and steering for the whole lap or one corner at a
 time (`src/lapAnalysis.ts`). Ghosts recorded before pedals were kept show the
 gap and the speed only.
+
+### Race rules
+
+**REGOLE DI GARA**, under the races on the mode screen, applies to every race
+started from there; championship rounds stay as they are.
+
+- **Opponents**: 3, 5 or 7, in your same car, in different cars about as fast as
+  yours, or in **three classes** at once: faster and slower cars share the road
+  and the result is the place in your class (`src/lineup.ts`).
+- **Qualifying**: one flying lap alone on the track decides the grid. The
+  opponents' times come from the laps they plan (`src/race/qualifying.ts`). An
+  invalid lap starts last; the pause menu skips it.
+- **Rolling start**: the field comes to the line in column at about 80 km/h,
+  driven by the game; at the go the car is yours.
+- **Wear and stops** (from 3 laps up): a set of tyres lasts about 60% of the race,
+  less if it is stickier or you slide it, and worn tyres lose grip, slowly and
+  then all at once. Fuel burns and the car gets lighter; you can start on half a
+  tank. P asks for a stop: the game takes the car down the pit lane at 80 km/h,
+  tyres, fuel and repairs are done, and gives it back. The opponents stop too
+  (`src/raceService.ts`, `src/pitLane.ts`). It is all on the scale of the race,
+  not of the real cars.
+- **Damage**: hard knocks cost downforce, top speed and power and bend the
+  steering, for everybody. The pits repair it.
+- **Flags**: yellow when a car is standing on the road ahead, blue when you are
+  about to be lapped. The AI cars about to be lapped move over. No penalties.
+- **Characters**: each AI driver has small differences of pace by the moment:
+  in the lead, behind someone, in the rain, lap after lap (`src/characters.ts`).
+  They stay inside the band of the difficulty and never depend on the player.
 
 **Old physics.** When the physics or the cars change enough to move the lap
 times, the times made before cannot be compared with the new ones. They are
@@ -482,6 +521,9 @@ src/
   ai/                 autopilot (demo, opponents, rankings): racing line, grip envelope of a car, speed profile of a lap, driver
   realCars/           real spec sheets → physics parameters and sizes
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
+  raceRules.ts lineup.ts characters.ts   the rules of a race, who lines up, how each driver races
+  raceService.ts pitLane.ts   tyre wear, fuel, damage and pit stops
+  daily.ts            the race of the day, from the date
   drivers.ts          drivers: traits and car bonus
   championship/       championships: classes, calendars, points, table, the rivals' form, the save
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
@@ -538,7 +580,8 @@ The dev server (`npm run dev`) does none of this and registers no service worker
 8. ✅ Track from a photo of the sheet
 9. ✅ Garage with unlocks by points, globe
 10. ✅ Championships on points
-11. Driver character traits in races, steering wheel mapping
+11. ✅ Race rules: qualifying, classes, wear, fuel, stops, damage; driver characters; race of the day
+12. Steering wheel mapping
 
 ## Privacy
 

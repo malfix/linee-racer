@@ -3,7 +3,7 @@ import { TRACKS } from '../src/tracks';
 import { FREE_CARS, garageProgress } from '../src/garage';
 import { carRecord } from '../src/carData';
 import { carById } from '../src/realCars/catalogue';
-import { lapsForMinutes, RACE_LAPS, raceMinutes, ROUND_MINUTES } from '../src/race/formats';
+import { lapsForMinutes, LONG_RACE, RACE_LAPS, raceLapsFor, raceMinutes, ROUND_MINUTES } from '../src/race/formats';
 import { parseRaceConfig } from '../src/race/config';
 
 describe('race formats', () => {
@@ -39,6 +39,13 @@ describe('race formats', () => {
     expect(Math.min(...short)).toBeGreaterThanOrEqual(3);
     expect(Math.max(...short)).toBeLessThanOrEqual(5);
     expect(Math.min(...three)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('the long race is offered only where it ends in three quarters of an hour, and where the lap is known', () => {
+    expect(raceLapsFor(84)).toEqual([1, 3, 5, LONG_RACE]);
+    expect(raceLapsFor(201)).toEqual([1, 3, 5, LONG_RACE]);
+    expect(raceLapsFor(321)).toEqual([1, 3, 5]);
+    expect(raceLapsFor(null)).toEqual([1, 3, 5]);
   });
 
   it('no race is endless, not even with a locked car slower than the free ones (the Fiat 500, and the Ford Model T slower still)', () => {

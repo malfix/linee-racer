@@ -7,6 +7,7 @@ import type { Sky, TimeOfDay, Weather } from './render/weather';
 import type { Difficulty } from './opponents';
 import type { IdealLineMode } from './render/idealLineRules';
 import type { QualityChoice } from './render/quality';
+import { PLAIN_RULES, type RaceRules } from './raceRules';
 
 /**
  * Car setup chosen in the ASSETTO menu, saved in the browser.
@@ -72,6 +73,8 @@ export interface Setup {
   music: number;
   /** opponents' pace and racecraft */
   difficulty: Difficulty;
+  /** the rules of the races started from the mode screen */
+  rules: RaceRules;
   /** graphics quality: chosen by the measured frame time, or fixed (src/render/quality.ts) */
   quality: QualityChoice;
 }
@@ -104,6 +107,7 @@ export const DEFAULT_SETUP: Setup = {
   sky: 'azzurro',
   music: 5,
   difficulty: 'facile',
+  rules: PLAIN_RULES,
   quality: 'auto',
 };
 

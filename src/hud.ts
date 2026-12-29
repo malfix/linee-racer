@@ -29,6 +29,8 @@ export interface HudState {
   ideal: number | null;
   /** race against the AI: position and lap, null in free practice */
   race: { pos: number; total: number; lap: number; laps: number } | null;
+  /** a race with tyres, fuel or damage: the most worn tyre 0..1, laps of fuel (null = it does not burn), damage 0..1 */
+  service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean } | null;
   onGrass: boolean;
   /** warnings of the session, in Italian (void lap, wrong way, time penalty): shown as badges */
   warnings?: string[];
@@ -125,6 +127,7 @@ export class Hud {
   private rLast = new Row(this.right, 'h-small');
   private rBest = new Row(this.right, 'h-small');
   private rRival = new Row(this.right, 'h-small');
+  private rService = new Row(this.right, 'h-small h-service', true);
   private rTyres = new Row(this.right, 'h-tyres', true);
   /** the badges on the left as last written; null while the replay caption is there */
   private leftHtml: string | null = '';
@@ -270,7 +273,7 @@ export class Hud {
     let badges = '';
     if (s.onGrass) badges += `<span class="badge warn">${tr('ERBA')}</span>`;
     if (s.draft > 0.04) badges += `<span class="badge draft">${tr('SCIA')} ${'▮'.repeat(Math.max(1, Math.round((s.draft / DRAFT_MAX) * 5))).padEnd(5, '▯')}</span>`;
-    for (const w of s.warnings ?? []) badges += ` <span class="badge warn">${tr(w)}</span>`;
+    for (const w of s.warnings ?? []) badges += ` <span class="badge ${w === 'BANDIERA BLU' ? 'draft' : w === 'BANDIERA GIALLA' ? 'yellow' : 'warn'}">${tr(w)}</span>`;
     this.setLeft(badges);
 
     // ---- right: what matters now ----
@@ -286,6 +289,14 @@ export class Hud {
     this.rLast.set(now - this.lastLapAt < 8000 && s.lastLap !== null ? `${tr('ULTIMO')} ${fmt(s.lastLap)}` : null);
     this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
     this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.old ? ` · ${tr('VECCHIA FISICA')}` : ''}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
+    const v = s.service;
+    this.rService.set(v ? [
+      v.wear === null ? '' : colored(`${tr('USURA')} ${Math.round(100 * Math.min(1, v.wear))}%`, v.wear > 0.85 ? 'bad' : v.wear > 0.65 ? 'warn' : 'ok'),
+      // fuel for the laps still to do, or not
+      v.fuel === null ? '' : colored(`${tr('BENZINA')} ${v.fuel.toFixed(1)}/${v.left.toFixed(1)}`, v.fuel < 0.5 ? 'bad' : v.fuel < v.left ? 'warn' : 'ok'),
+      v.damage === null || v.damage < 0.01 ? '' : colored(`${tr('DANNI')} ${Math.round(100 * v.damage)}%`, v.damage > 0.4 ? 'bad' : 'warn'),
+      v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : '',
+    ].filter(Boolean).join('<br>') : null);
     // tyres: an alert, not a fixture. A few seconds when a tyre changes level,
     // for as long as one is far out of its window, or with the telemetry open
     const levels = c.wheels.map((w) => tyreTempLevel(w.temp, c.p.tyreTempLo, c.p.tyreTempHi));

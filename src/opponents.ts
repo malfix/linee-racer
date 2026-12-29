@@ -7,6 +7,8 @@ import { applyDriver, DRIVERS, type DriverEntry } from './drivers';
 import type { Track } from './track/track';
 import { applySlipstream } from './slipstream';
 import { TimingLine } from './track/timing';
+import { characterOf, paceOfMoment, type Character } from './characters';
+import { RaceService, type ServiceRules, type ServiceState } from './raceService';
 
 /**
  * A race against AI cars: grid + countdown, overtaking decisions,
@@ -49,11 +51,53 @@ export interface Racer {
   stranded: number;
   /** times it had to be put back on the road */
   resets: number;
+  /** its class: 0 = the player's, negative = faster cars, positive = slower */
+  cls: number;
+  /** tyres, fuel, damage and pit stops; null in a race without them */
+  service: ServiceState | null;
+  /** the driver's own way of racing; null = every lap at the same pace */
+  character: Character | null;
+  /** laps since it was last put back on the road, and this lap's luck (see src/characters.ts) */
+  cleanLaps: number;
+  luck: number;
+  /** standing on the road for this long (s) */
+  halted: number;
+  /** called after its tyres are changed at a stop (the driver's bonus on the tyres) */
+  refit?: () => void;
+}
+
+/** what a race can have besides cars and laps; all absent = the plain race */
+export interface FieldOptions {
+  /** the cars of the opponents, in the order they are given; default: the player's */
+  entries?: readonly CarEntry[];
+  classes?: readonly number[];
+  /** the pace of each of them (see rivalPace), in place of the one for all */
+  paces?: readonly number[];
+  /** the grid from pole, as places in `racers` (0 = the player); default: the opponents in order, then the player */
+  order?: readonly number[];
+  /** the field takes the start moving */
+  rolling?: boolean;
+  /** the drivers have their own ways (src/characters.ts), and a lapped one moves over */
+  characters?: boolean;
+  service?: ServiceRules;
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
 const IDLE: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };
 export const COUNTDOWN = 3.5;
+/** a rolling start comes to the line at this speed (m/s), or at this share of what the slowest car does there */
+export const ROLLING_SPEED = 22;
+const ROLLING_SHARE = 0.6;
+/** a car slower than this for this long is standing on the road: yellow flag this far before it (m/s, s, m) */
+const HALTED = 5, HALTED_FOR = 1, YELLOW_AHEAD = 350;
+/** a car about to lap another shows it the blue flag from this far behind (m) */
+const BLUE_BEHIND = 45;
+/** what a driver shown the blue flag gives up while the other goes by (share of the speed) */
+const LET_BY = 0.94;
+/** the pace of the moment is looked at again this often (s), and followed when it has moved by this much */
+const MOOD_EVERY = 3, MOOD_STEP = 0.002;
+/** someone is close ahead within this (m) */
+const CHASING = 60;
 
 export { DIFFICULTIES, type Difficulty } from './difficulty';
 
@@ -175,7 +219,7 @@ const CLEAR_AHEAD = 12;
 /** the fastest pace of any level (100% in the results) */
 export const SKILL_MAX = DIFFICULTY.esperto.max;
 /** opponents' line colours: bright and different from each other */
-export const RIVAL_COLORS = [0x7fd0ff, 0xffd23f, 0xb6ff4a, 0xc58bff, 0xff9a3c, 0xff7ab8];
+export const RIVAL_COLORS = [0x7fd0ff, 0xffd23f, 0xb6ff4a, 0xc58bff, 0xff9a3c, 0xff7ab8, 0x3cf0c8, 0x8c9bff];
 
 export class RaceField {
   readonly racers: Racer[] = [];
@@ -188,6 +232,14 @@ export class RaceField {
   private events: string[] = [];
   /** physics steps left before the next tick */
   private sinceTick = 0;
+  /** tyres, fuel, damage, pit lane; null in a race without them */
+  readonly service: RaceService | null;
+  /** what drives the player's car while it is not theirs: rolling to the start, on the way into the pits; else null */
+  playerCtl: CarInput | null = null;
+  private guide: Autopilot | null = null;
+  /** speed of the field on its way to a rolling start (m/s) */
+  private rollingAt = 0;
+  private sinceMood = 0;
 
   constructor(
     readonly track: Track,
@@ -207,12 +259,14 @@ export class RaceField {
      * pace of their form of the day (inside the level's band). Default: spread over the band (rivalSkill).
      */
     skills?: readonly number[],
+    readonly options: FieldOptions = {},
   ) {
     const level = DIFFICULTY[difficulty] ?? DIFFICULTY.facile;
     const mk = (name: string, entry: CarEntry, driver: DriverEntry, car: Car, sim: Sim, ai: Autopilot | null): Racer => ({
       name, entry, driver, car, sim, ai, ctl: IDLE, hint: -1, s: 0, lateral: 0, drift: 0, lastS: 0, crossedStart: false,
       halfway: false, laps: 0, lapStart: 0, best: null, finished: null, penalty: 0, skill: null, craft: 0,
       furthest: 0, stranded: 0, resets: 0,
+      cls: 0, service: null, character: null, cleanLaps: 0, luck: 0, halted: 0,
       line: new TimingLine(track, 0),
     });
     // AI cars: all the player's own model, so the race is about the drivers:
@@ -224,8 +278,8 @@ export class RaceField {
       .map((d) => ({ d, r: Math.random() }))
       .sort((a, b) => a.r - b.r)
       .map((x) => x.d);
-    const entry = player.entry;
     for (let k = 0; k < opponents; k++) {
+      const entry = options.entries?.[k] ?? player.entry;
       const driver = drivers[k % drivers.length];
       const car = new Car(entry.params);
       applyDriver(car, driver);
@@ -233,28 +287,51 @@ export class RaceField {
       sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
       const ai = new Autopilot(track);
       const skill = skills?.[k] ?? rivalSkill(level, k, opponents);
-      tuneRival(ai, level, skill, pace);
+      tuneRival(ai, level, skill, options.paces?.[k] ?? pace);
       const r = mk(driver.short, entry, driver, car, sim, ai);
       r.skill = skill;
       r.craft = level.craft;
+      r.cls = options.classes?.[k] ?? 0;
+      if (options.characters) {
+        r.character = characterOf(driver.id);
+        r.craft = Math.max(0, Math.min(1, level.craft + (r.character.craft ?? 0)));
+        r.luck = 2 * Math.random() - 1;
+      }
       r.color = RIVAL_COLORS[k % RIVAL_COLORS.length];
       this.racers.push(r);
     }
     this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null));
     // the player starts at the back of the grid
     this.racers.unshift(this.racers.pop()!);
+    this.service = options.service?.wear || options.service?.damage ? new RaceService(track, options.service, totalLaps, this.racers.length) : null;
+    if (this.service) for (const r of this.racers) this.service.enlist(r);
     this.grid();
+  }
+
+  /** whether a car is in the pit lane: nobody races it, nothing touches it */
+  inPits(r: Racer): boolean {
+    return r.service !== null && r.service.phase !== 'pista';
+  }
+
+  /** the player's car is being taken somewhere by the race: what it does there is not the player's driving */
+  get playerHeld(): boolean {
+    return this.playerCtl !== null || this.inPits(this.player);
   }
 
   get player(): Racer {
     return this.racers[0];
   }
 
-  /** grid behind the line: two columns, 8 m apart, AI ahead, player last */
+  /** grid behind the line: two columns, 8 m apart, AI ahead, player last (or as a qualifying decided) */
   grid(): void {
-    const order = [...this.racers.slice(1), this.racers[0]];
+    const order = this.options.order?.map((k) => this.racers[k]) ?? [...this.racers.slice(1), this.racers[0]];
+    if (this.options.rolling) {
+      // the speed everybody can hold there; the field starts further back by what it covers before the go
+      const at = this.track.indexAtS(this.track.length - 60);
+      this.rollingAt = Math.min(ROLLING_SPEED, ...order.map((r) => ROLLING_SHARE * (r.ai ?? this.driver()).plannedSpeed(r.car, at)));
+    }
     order.forEach((r, k) => {
-      const i = this.track.indexAtS(this.track.length - 12 - 8 * k);
+      const i = this.track.indexAtS(this.track.length - 12 - 8 * k - this.rollingAt * COUNTDOWN);
       const smp = this.track.samples[i];
       const lat = (k % 2 === 0 ? 1 : -1) * smp.hw * 0.45;
       // the car stands on this part of the lap (where the lap passes over itself, the nearest one is a guess)
@@ -268,7 +345,47 @@ export class RaceField {
       r.stranded = 0;
       // an opponent leaves its grid slot straight ahead, and comes over to the racing line from there
       if (r.ai) r.ai.offset = lat - r.ai.line.offset[i];
+      if (this.rollingAt > 0) {
+        r.car.setSpeed(this.rollingAt);
+        // the gear for that speed, whoever changes them
+        while (r.car.gear < r.car.p.gears.length && r.car.wheelRpm() > 0.6 * r.car.p.shiftUpRpm) r.car.gear++;
+      }
     });
+  }
+
+  /** the driver that has the player's car while it is not theirs */
+  private driver(): Autopilot {
+    if (!this.guide) {
+      this.guide = new Autopilot(this.track);
+      this.guide.aggression = this.guide.braking = 0.8;
+    }
+    return this.guide;
+  }
+
+  /** metres from a car to another further along the lap (−half .. half a lap) */
+  private gap(from: Racer, to: Racer): number {
+    const L = this.track.length;
+    return ((((to.s - from.s) % L) + 1.5 * L) % L) - L / 2;
+  }
+
+  /** a car stands on the road not far ahead: slow down */
+  yellowFor(r: Racer): boolean {
+    return this.racers.some((o) => {
+      if (o === r || o.halted < HALTED_FOR) return false;
+      const ahead = this.gap(r, o);
+      return ahead > 0 && ahead < YELLOW_AHEAD;
+    });
+  }
+
+  /** the car that is about to lap this one, if there is one: let it by */
+  blueFor(r: Racer): Racer | null {
+    if (r.finished !== null || !r.crossedStart) return null;
+    for (const o of this.racers) {
+      if (o === r || o.finished !== null || this.inPits(o)) continue;
+      const behind = -this.gap(r, o);
+      if (behind > -2 && behind < BLUE_BEHIND && this.progress(o) - this.progress(r) > this.track.length / 2) return o;
+    }
+    return null;
   }
 
   get started(): boolean {
@@ -325,6 +442,9 @@ export class RaceField {
           const lap = at - r.lapStart;
           r.best = r.best === null ? lap : Math.min(r.best, lap);
           r.laps++;
+          r.cleanLaps++;
+          if (r.character) r.luck = 2 * Math.random() - 1;
+          this.service?.lap(r);
           r.lapStart = at;
           if (r.laps >= this.totalLaps) {
             r.finished = at + r.penalty;
@@ -339,11 +459,63 @@ export class RaceField {
       }
       if (q.s > 0.4 * L && q.s < 0.6 * L) r.halfway = true;
       r.lastS = q.s;
+      r.halted = this.t > 5 && r.finished === null && r.car.speed < HALTED && !this.inPits(r) ? r.halted + dt : 0;
     }
-    for (const r of this.racers) if (r.ai) {
+    if (this.service && this.started) this.racers.forEach((r, k) => {
+      this.service!.tick(r, dt);
+      if (r.ai && r.service!.phase === 'pista' && !r.service!.wanted && r.finished === null
+        && this.service!.lane!.toEntry(r.s) < 900) r.service!.wanted = this.service!.shouldStop(r, k);
+    });
+    if (this.options.characters && this.started && (this.sinceMood += dt) >= MOOD_EVERY) {
+      this.sinceMood = 0;
+      this.moods();
+    }
+    for (const r of this.racers) if (r.ai && !this.inPits(r)) {
       if (this.started) this.recover(r, dt);
       this.decide(r, dt);
     }
+    this.guidePlayer(dt);
+  }
+
+  /** each driver's pace for the moment, inside the band of the level */
+  private moods(): void {
+    const level = DIFFICULTY[this.difficulty] ?? DIFFICULTY.facile;
+    const lead = this.standings()[0];
+    this.racers.forEach((r, k) => {
+      if (!r.ai || !r.character || r.finished !== null) return;
+      const chasing = this.racers.some((o) => { const d = o === r ? 0 : this.gap(r, o); return d > 0 && d < CHASING && !this.inPits(o); });
+      const factor = paceOfMoment(r.character, { leading: r === lead, chasing, rain: r.car.rain, cleanLaps: r.cleanLaps, luck: r.luck });
+      const pace = Math.max(level.min, Math.min(level.max, r.skill! * factor)) * (this.options.paces?.[k - 1] ?? this.pace);
+      if (Math.abs(pace - r.ai.aggression) > MOOD_STEP) r.ai.aggression = pace;
+    });
+  }
+
+  /** the player's car while the race has it: up to the line of a rolling start, and into the pits */
+  private guidePlayer(dt: number): void {
+    const r = this.player;
+    this.playerCtl = null;
+    if (this.inPits(r)) { this.playerCtl = r.service!.phase === 'box' ? IDLE : { ...IDLE, handbrake: 0 }; return; }
+    const ai = this.driver();
+    if (!this.started) {
+      if (!this.options.rolling) return;
+      ai.offset = r.lateral - ai.line.offset[r.hint];
+      ai.speedCap = this.rollingAt;
+      this.playerCtl = ai.drive(r.car, r.hint, dt);
+      return;
+    }
+    const way = this.service?.approach(r, 0.6 * ai.plannedBraking(r.car));
+    if (!way) return;
+    this.steerTo(ai, r, way.across, dt);
+    ai.speedCap = way.speed;
+    this.playerCtl = ai.drive(r.car, r.hint, dt);
+  }
+
+  /** move a driver's lane towards a place across the road, no faster than a car changes lane */
+  private steerTo(ai: Autopilot, r: Racer, across: number, dt: number): void {
+    const here = r.lateral - ai.line.offset[r.hint], want = across - ai.line.offset[r.hint], most = GIVE_ROOM * dt;
+    // (it starts from where the car is, when the driver takes it over)
+    const now = Math.abs(ai.offset - here) > 3 ? here : ai.offset;
+    ai.offset = now + Math.max(-most, Math.min(most, want - now));
   }
 
   /**
@@ -379,6 +551,7 @@ export class RaceField {
     r.furthest = smp.s;
     r.stranded = 0;
     r.resets++;
+    r.cleanLaps = 0;
   }
 
   /**
@@ -397,6 +570,13 @@ export class RaceField {
    */
   private decide(r: Racer, dt: number): void {
     const ai = r.ai!;
+    if (!this.started && this.rollingAt > 0) {
+      // rolling to the line in column: the lane is kept, and the speed of the field
+      ai.offset = r.lateral - ai.line.offset[r.hint];
+      ai.speedCap = this.rollingAt;
+      r.ctl = ai.drive(r.car, r.hint, dt);
+      return;
+    }
     const L = this.track.length;
     const line = ai.line;
     const lineHere = line.offset[r.hint], lim = line.room[r.hint];
@@ -419,7 +599,7 @@ export class RaceField {
     let bend = false;
     for (let j = 0, reach = Math.round((v * 1.5 * line.k.length) / L); j <= reach && !bend; j += 2) bend = ai.cornering(r.car, (r.hint + j) % line.k.length) > ONE_AT_A_TIME;
     for (const o of this.racers) {
-      if (o === r) continue;
+      if (o === r || this.inPits(o)) continue;
       let ahead = o.s - r.s;
       if (ahead < -L / 2) ahead += L;
       if (ahead > L / 2) ahead -= L;
@@ -487,8 +667,16 @@ export class RaceField {
         }
       }
     }
+    // about to be lapped: off the line, on the side away from the other, and a little slower, where the road is straight
+    const lapping = this.options.characters && !bend && target === 0 ? this.blueFor(r) : null;
+    if (lapping) {
+      const side = lapping.lateral > r.lateral ? -1 : 1, across = Math.max(-lim, Math.min(lim, lineHere + side * ALONGSIDE));
+      if (clear(across - lineHere)) target = across - lineHere;
+      ai.speedCap = Math.min(ai.speedCap, LET_BY * free);
+    }
     // m per tick: smooth lane change, quicker with racecraft, and where the tyres have nothing else to do
     const rate = (1.2 + 1.2 * r.craft) * (r.ctl.brake > 0.05 ? ON_THE_BRAKES : bend ? 1 : ON_STRAIGHT) * dt;
+    const before = ai.offset;
     let offset = ai.offset + Math.max(-rate, Math.min(rate, target - ai.offset));
     // beside a car the room is kept whatever the line does (it crosses the road at every bend),
     // as fast as a driver moves over: between two cars, the middle of what they leave
@@ -497,6 +685,11 @@ export class RaceField {
     else if (offset < atLeast) offset = Math.min(atLeast, Math.max(offset, ai.offset + give));
     else if (offset > atMost) offset = Math.max(atMost, Math.min(offset, ai.offset - give));
     ai.offset = offset;
+    const way = this.service?.approach(r, decel);
+    if (way) {
+      ai.speedCap = Math.min(ai.speedCap, way.speed);
+      if (atLeast === -Infinity && atMost === Infinity) { ai.offset = before; this.steerTo(ai, r, way.across, dt); }
+    }
     ai.beside = atLeast > -Infinity || atMost < Infinity;
     r.ctl = this.started ? ai.drive(r.car, r.hint, dt) : IDLE;
   }
@@ -513,12 +706,19 @@ export class RaceField {
       this.sinceTick = AI_TICK_STEPS;
     }
     this.sinceTick--;
-    for (const r of this.racers) if (r.ai) r.sim.step(dt, r.ctl);
-    const cars = this.racers.map((r) => r.car);
+    for (const r of this.racers) if (r.ai) r.sim.step(dt, this.inPits(r) ? { ...IDLE, handbrake: 0 } : r.ctl);
+    let cars = this.racers.map((r) => r.car);
+    if (this.service && this.started) {
+      // cars in the pit lane are carried along it, and out of everybody's way
+      const held = this.racers.filter((r, k) => this.service!.carry(r, k, dt));
+      for (const r of held) r.car.draft = 0;
+      if (held.length) cars = this.racers.filter((r) => !held.includes(r)).map((r) => r.car);
+    }
     const me = this.player.car;
     collideCars(cars, (a, b, dv) => {
       this.hardestHit = Math.max(this.hardestHit, dv);
       if (a === me || b === me) this.playerHit = Math.max(this.playerHit, dv);
+      if (this.service) for (const r of this.racers) if (r.car === a || r.car === b) this.service.knock(r, dv);
     });
     applySlipstream(cars);
     if (this.started) for (const r of this.racers) r.line.step(r.car.x, r.car.z, this.t);

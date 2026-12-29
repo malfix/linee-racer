@@ -2,6 +2,8 @@ import type { Autopilot } from '../ai/autopilot';
 import type { RaceField, Racer } from '../opponents';
 import type { CarModel } from '../render/carModel';
 import type { ChampionshipRace } from './championship';
+import type { DailyRace } from './daily';
+import type { Qualifying } from './qualifying';
 import type { Called } from './results';
 
 /**
@@ -53,6 +55,10 @@ export interface RaceState {
   field: RaceField | null;
   /** the championship round this race is (?campionato=N); null in any other session */
   championship: ChampionshipRace | null;
+  /** the race of the day this is (?giorno=); null in any other session */
+  daily: DailyRace | null;
+  /** the lap that decides the grid is being driven: the race waits in here; null otherwise */
+  qualifying: Qualifying | null;
   /** the opponents' cars and models, in grid order; empty without a race */
   rivalCars: RivalCar[];
   /** time (s) each car's brake lights still stay lit, 0 = off: the player's, then the opponents' (src/render/lightRules.ts brakeLamp) */
@@ -85,6 +91,8 @@ export function newRaceState(): RaceState {
     testPilot: null,
     field: null,
     championship: null,
+    daily: null,
+    qualifying: null,
     rivalCars: [],
     brakeHeld: [0, 0, 0, 0],
     lampBits: 0,

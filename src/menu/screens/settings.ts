@@ -29,6 +29,6 @@ export function openSettingsMenu(ctx: MenuContext, start = 0): void {
     ...SECTIONS.map((x, i) => ({ el: list[i], select: () => (x.key === 'comandi' ? controlsScreen() : setupScreen(x.key as SetupGroup)) })),
     { el: list[SECTIONS.length], select: switchLang, left: switchLang, right: switchLang },
     { el: list[SECTIONS.length + 1], select: () => openCredits(ctx, () => settingsMenu(SECTIONS.length + 1)) },
-    { el: list[SECTIONS.length + 2], select: () => title(5) },
-  ], { start, back: () => title(5) });
+    { el: list[SECTIONS.length + 2], select: () => title(6) },
+  ], { start, back: () => title(6) });
 }

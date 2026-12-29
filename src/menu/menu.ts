@@ -11,10 +11,12 @@ import { openChampionship, openChampionshipList } from './screens/championship';
 import { openChampionshipDetail } from './screens/championshipDetail';
 import { openChampionshipFinal } from './screens/championshipFinal';
 import { openControls } from './screens/controls';
+import { openDaily } from './screens/daily';
 import { openDriverSelect } from './screens/driverSelect';
 import { openErrorScreen } from './screens/error';
 import { openModeSelect } from './screens/modeSelect';
 import { openEditor, openMyTracks, openPhotoImport } from './screens/myTracks';
+import { openRaceRules } from './screens/raceRules';
 import { openRanking } from './screens/ranking';
 import { openSettingsMenu } from './screens/settings';
 import { openSetup } from './screens/setup';
@@ -23,7 +25,7 @@ import { openTrackSelect } from './screens/trackSelect';
 
 /**
  * Menus: title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
- *   · CAMPIONATO (list → entry or the one in progress → its rounds → podium)
+ *   · GARA DEL GIORNO (the one race of the date) · CAMPIONATO (list → entry or the one in progress → its rounds → podium)
  *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
@@ -48,6 +50,8 @@ export function showMenu(root: HTMLElement): void {
     driverSelect: (ti, car, start) => openDriverSelect(ctx, ti, car, start),
     trackSelect: (start) => openTrackSelect(ctx, start),
     modeSelect: (ti, car, driver, start) => openModeSelect(ctx, ti, car, driver, start),
+    raceRules: (ti, car, driver, from) => openRaceRules(ctx, ti, car, driver, from),
+    daily: (start) => openDaily(ctx, start),
     championship: () => openChampionship(ctx),
     championshipList: (start) => openChampionshipList(ctx, start),
     championshipDetail: (index, start) => openChampionshipDetail(ctx, index, start),
@@ -59,11 +63,13 @@ export function showMenu(root: HTMLElement): void {
     errorScreen: () => openErrorScreen(ctx),
   };
   const { guard, withCar } = ctx;
-  const { title, settingsMenu, carSelect, rankingScreen, driverSelect, trackSelect, modeSelect, setupScreen, controlsScreen, editorScreen, photoScreen, championship, championshipDetail } = ctx.go;
+  const { title, settingsMenu, carSelect, rankingScreen, driverSelect, trackSelect, modeSelect, setupScreen, controlsScreen, editorScreen, photoScreen, championship, championshipDetail, raceRules, daily } = ctx.go;
 
   // ?schermata=auto|piloti|piste|assetto|classifiche|comandi|campionato opens a screen directly (debug/screenshots;
   // the race comes back to the championship this way); campionato&i=N opens championship N
-  const direct = new URLSearchParams(location.search).get('schermata');
+  const query = new URLSearchParams(location.search);
+  // (the address of a race of the day without its circuit: the screen it starts from)
+  const direct = query.get('schermata') ?? (query.has('giorno') ? 'giorno' : null);
   // a link can carry anything: an entry that is not a whole number is the first, a section that does not exist the car's
   const askedIdx = Number(new URLSearchParams(location.search).get('i') ?? 0);
   const directIdx = Number.isSafeInteger(askedIdx) ? askedIdx : 0;
@@ -76,6 +82,8 @@ export function showMenu(root: HTMLElement): void {
     else if (direct === 'assetto') setupScreen(directGroup);
     else if (direct === 'impostazioni') settingsMenu();
     else if (direct === 'modo') withCar(GARAGE[carStart()], (car) => modeSelect(lastTrackIndex(ctx), car, DRIVERS[0]), title);
+    else if (direct === 'regole') withCar(GARAGE[carStart()], (car) => raceRules(lastTrackIndex(ctx), car, DRIVERS[0], 0), title);
+    else if (direct === 'giorno') daily();
     else if (direct === 'classifiche') rankingScreen(directIdx);
     else if (direct === 'campionato') { if (new URLSearchParams(location.search).has('i')) championshipDetail(directIdx); else championship(); }
     else if (direct === 'comandi') controlsScreen();

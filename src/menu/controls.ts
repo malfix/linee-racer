@@ -31,6 +31,7 @@ export const CONTROLS: ControlRow[] = [
   { label: 'ABS ON/OFF', keys: '2', pad: '' },
   { label: 'STERZO ASSISTITO ON/OFF', keys: '3', pad: '' },
   { label: 'CAMBIA GOMME', keys: 'G', pad: '' },
+  { label: 'SOSTA AI BOX (SE LA GARA LA PREVEDE)', keys: 'P', pad: 'CROCE SU' },
   { label: 'CAMBIA DIFFERENZIALE', keys: 'L', pad: '' },
   { label: 'CURVA STICK', keys: 'K', pad: '' },
   // sound and look

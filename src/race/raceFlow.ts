@@ -3,6 +3,11 @@ import { trackEvent, trackPage } from '../analytics';
 import { carRecord } from '../carData';
 import { raceBonusPoints, raceMultiplier } from '../garage';
 import { RaceField, RIVAL_COLORS, rivalPace } from '../opponents';
+import { reapplyDriverTyres } from '../drivers';
+import { classPlace } from '../lineup';
+import { buildPitLane } from '../render/pitLane';
+import { entriesOf, type GridPlan } from './grid';
+import type { QualifyingSession } from './qualifying';
 import type { CarInput } from '../physics/car';
 import { CarModel } from '../render/carModel';
 import { lineModelOf } from '../render/lineModels';
@@ -41,10 +46,12 @@ export function* buildFieldSteps(deps: {
   state: RaceState;
   autopilot: Autopilot | null;
   chase: ChaseCamera;
+  /** who the opponents are; null outside a race */
+  grid?: GridPlan | null;
 }): Steps<void> {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
-  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rain, night, ownColor: own, models, atmosphere } = deps.world;
+  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rules, rain, night, ownColor: own, models, atmosphere } = deps.world;
 
   const raceLaps = cfg.raceLaps;
   {
@@ -54,13 +61,25 @@ export function* buildFieldSteps(deps: {
     if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
   }
   // the opponents ease off where the autopilot's own reference lap with this car here was not clean
-  const rivalsPace = rivalPace(trackEntry.custom ? undefined : carRecord(carEntry).laps[trackEntry.key]);
+  const paceIn = (entry: typeof carEntry) => rivalPace(trackEntry.custom ? undefined : carRecord(entry).laps[trackEntry.key]);
+  const rivalsPace = paceIn(carEntry);
   // a championship round brings its own rivals, each at the pace of its form of the day
   const round = state.championship;
+  const plan = round ? null : deps.grid ?? null;
+  const entries = plan ? entriesOf(plan, carEntry) : undefined;
   const field = raceLaps > 0 && !autopilot
-    ? new RaceField(track, { car, sim, entry: carEntry, driver }, 3, raceLaps, round?.drivers, cfg.difficulty, rivalsPace, round?.skills)
+    ? new RaceField(track, { car, sim, entry: carEntry, driver }, entries?.length ?? rules.opponents, raceLaps, round?.drivers ?? plan?.drivers, cfg.difficulty, rivalsPace, round?.skills, round ? {} : {
+      entries, paces: entries?.map(paceIn), classes: plan?.entrants.map((e) => e.cls), order: plan ? classGrid(plan) : undefined,
+      rolling: rules.rolling, characters: true,
+      ...(rules.wear || rules.damage ? { service: { wear: rules.wear, fuel: rules.fuel, damage: rules.damage } } : {}),
+    })
     : null;
   state.field = field;
+  if (field) {
+    field.player.refit = () => reapplyDriverTyres(car, driver);
+    const lane = field.service?.lane;
+    if (lane) scene.add(buildPitLane(track, lane, field.racers.length, rain));
+  }
   const rivalCars: RaceState['rivalCars'] = [];
   if (field) {
     const rivals = field.racers.slice(1);
@@ -80,11 +99,22 @@ export function* buildFieldSteps(deps: {
     }
   }
   state.rivalCars = rivalCars;
-  if (field) {
+  if (field && rules.qualifying) {
+    // the grid is still to be decided: the race waits, its cars out of sight, and the player has the track
+    // (src/race.ts puts the car where the lap begins)
+    state.qualifying = { field, cars: rivalCars, since: null };
+    state.field = null;
+  } else if (field) {
     chase.snap(car);
     state.trackHint = field.player.hint;
     state.ghostVisible = false; // racing: no ghost on track
   }
+}
+
+/** the grid of a race with more than one class: the faster cars ahead, the player behind those of their own class */
+function classGrid(plan: GridPlan): number[] {
+  const cls = [0, ...plan.entrants.map((e) => e.cls)];
+  return cls.map((_, k) => k).sort((a, b) => cls[a] - cls[b] || (a === 0 ? 1 : b === 0 ? -1 : a - b));
 }
 
 /** one frame of a race: the countdown, who crossed the line, the flag, the results */
@@ -96,8 +126,28 @@ export function createRaceFlow(deps: {
   sound: Sound;
   flashQ: FlashQueue;
   say: Say;
+  qualifying?: QualifyingSession;
 }) {
-  const { state, laps, results, flashQ, say } = deps;
+  const { state, laps, results, flashQ, say, qualifying } = deps;
+  /** the race had the player's car at the last frame (the pits, a rolling start), and the stop it was making */
+  let held = false, phase = 'pista', racing: RaceField | null = null;
+  /** the race takes the car, and gives it back: the gearbox is its own meanwhile */
+  const take = (now: boolean): void => {
+    if (now === held) return;
+    held = now;
+    const { car, setup } = deps.world;
+    if (!state.finish) car.manual = !now && setup.gearbox === 'manuale';
+    state.handbrakeMuted = true;
+  };
+  /** what the pits have to say */
+  const pits = (field: RaceField): void => {
+    const st = field.player.service;
+    if (!st || st.phase === phase) return;
+    phase = st.phase;
+    if (phase === 'box') say(`sosta: ${st.left.toFixed(1)} s`, 'pit');
+    else if (phase === 'pista') say('uscita dai box', 'pit');
+    else if (st.left > 0) say('ai box', 'pit');
+  };
   const { audio, rumble } = deps.sound;
   const { track, statsTrack } = deps.world;
 
@@ -110,10 +160,15 @@ export function createRaceFlow(deps: {
     let ctl = driven;
     const field = state.field;
     let launchCtl: CarInput | null = null;
+    qualifying?.frame();
     if (field) {
+      if (field !== racing) { racing = field; held = false; phase = 'pista'; } // a new race
+      pits(field);
+      take(field.playerHeld);
       // the countdown runs on the field's clock (physics steps); the pedals pressed on the grid
       // take effect at the very step it ends (see the physics loop), like the opponents'
-      if (!field.started) { launchCtl = ctl; ctl = ON_GRID; }
+      if (!field.started) { launchCtl = ctl; ctl = field.playerCtl ?? ON_GRID; }
+      else if (field.playerCtl) ctl = field.playerCtl;
       const n = field.started ? 0 : Math.ceil(-field.t);
       if (n !== state.lastCount) {
         state.lastCount = n;
@@ -161,12 +216,14 @@ export function createRaceFlow(deps: {
         // the player's time is measured, penalty included; the cars still racing inside it are
         // classified on where they are heading, once: the results screen reads the same call
         finish.called = callRace(field.racers, me, race);
-        const pos = classify(field.racers, race, finish.called).findIndex((row) => row.racer === me) + 1;
+        // (with more than one class the place is the one in the player's)
+        const pos = classPlace(classify(field.racers, race, finish.called).map((row) => row.racer), me);
+        const total = field.racers.filter((r) => r.cls === me.cls).length;
         finish.pos = pos;
         finish.settled = true;
         // the result first, and nothing waiting is dropped for it: the best lap and the car
         // opened on the line, then the car the result itself opens, each have their turn
-        flashQ.first(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${field.racers.length}`);
+        flashQ.first(pos === 1 ? 'vittoria!' : `arrivo · P${pos} / ${total}`);
         audio.cue(pos === 1 ? 'win' : 'flag');
         recordRace(laps.stats, pos);
         // garage: the race's kilometres count again for each step of the result (place and difficulty)
@@ -174,6 +231,7 @@ export function createRaceFlow(deps: {
         laps.earn(raceBonusPoints(pos, field.difficulty, field.totalLaps, track.length));
         laps.persistStats();
         enterRound();
+        if (me.finished !== null) state.daily?.finish(field.difficulty, pos, me.finished);
       }
       if (finish && over) {
         finish.t += dt;

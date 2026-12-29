@@ -9,7 +9,9 @@ import { loadGhost } from '../../ghost';
 import { clearRival, downloadGhost, loadRival, pickRivalFile } from '../../ghostFile';
 import { loadSetup, saveSetup } from '../../setup';
 import { bestLapOf } from '../../race/records';
-import { RACE_LAPS, raceMinutes } from '../../race/formats';
+import { raceLapsFor, raceMinutes } from '../../race/formats';
+import { rulesFor, rulesQuery } from '../../raceRules';
+import { rulesLine } from './raceRules';
 import { isOldPhysics } from '../../physicsEra';
 import { esc } from '../../util/html';
 import { startSession } from '../launch';
@@ -24,7 +26,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const { screen, items, setNav, toast } = ctx;
   const { driverSelect } = ctx.go;
   const t = ctx.tracks[ti].entry;
-  const go = (laps: number) => startSession(t, car, driver, laps);
+  const go = (laps: number) => startSession(t, car, driver, laps, laps > 0 ? rulesQuery(rulesFor(cs.rules, laps)) : {});
   const walls = ctx.tracks[ti].geo.walls;
   // race conditions: chosen here, for this race (saved for the next one)
   const cs = sanitizeSetup(loadSetup());
@@ -96,15 +98,17 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
     const m = raceMinutes(laps, refLap);
     return m === null ? '' : ` <span class="sub">CIRCA ${m} MIN</span>`;
   };
-  const raceLabel = (n: number) => (n === 1 ? `GARA · ${n} GIRO · 3 AVVERSARI` : `GARA · ${n} GIRI · 3 AVVERSARI`);
+  const races = raceLapsFor(refLap);
+  const raceLabel = (n: number) => `GARA · ${n} ${n === 1 ? 'GIRO' : 'GIRI'}`;
   const el = screen(`
       <div class="heading">MODALITÀ <span class="count">${esc(t.name.toUpperCase())} · ${car.name.toUpperCase()} · ${driver.short}</span></div>
       <div class="mode-cols"><div class="mode-left">
       <div class="list">
         <div class="item" data-item>PROVA LIBERA</div>
-        ${RACE_LAPS.map((n) => `<div class="item" data-item>${raceLabel(n)}${about(n)}</div>`).join('')}
+        ${races.map((n) => `<div class="item" data-item>${raceLabel(n)}${about(n)}</div>`).join('')}
         <div class="mine-title cond-title">CONDIZIONI</div>
         ${conds.map((c) => `<div class="item setup-row" data-item><span class="label">${c.label}</span><span class="value"><span data-arrow="left">◀</span><span class="v">${c.value()}</span><span data-arrow="right">▶</span></span></div>`).join('')}
+        <div class="item" data-item>REGOLE DI GARA<span class="sub-line">${rulesLine(cs.rules)}</span></div>
         <div class="item" data-item>INDIETRO</div>
       </div>
       <div class="desc" id="mode-help"></div>
@@ -120,11 +124,12 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · E ESPORTA GHOST · I IMPORTA RIVALE · ESC / B INDIETRO</div>`);
   const help = [
     'Da solo in pista: cronometro, settori, ghost del giro migliore e rivale.',
-    'Gara breve, un giro. Partenza da griglia (tu in fondo) con conto alla rovescia. Tre avversari sulla tua stessa auto, ognuno con il suo pilota e il suo passo: sorpassano e si difendono; i contatti sono fisici.',
+    'Gara breve, un giro. Partenza da griglia (tu in fondo, se non c\'è la qualifica) con conto alla rovescia. Gli avversari hanno ognuno il suo pilota e il suo passo: sorpassano e si difendono; i contatti sono fisici. Quanti sono e su quali auto lo dicono le regole di gara.',
     'Come sopra, su 3 giri: c\'è il tempo di recuperare un errore.',
     'Come sopra, su 5 giri: conta anche come gestisci la temperatura delle gomme.',
+    ...(races.length > 3 ? ['La gara lunga, 10 giri: quella giusta per usura, benzina e soste ai box.'] : []),
   ];
-  const first = 1 + RACE_LAPS.length; // the first row of CONDIZIONI
+  const first = 1 + races.length; // the first row of CONDIZIONI
 
   // ghost file actions: items of the list (keyboard, pad, touch), or the keys E / I
   const refreshData = () => { const box = el.querySelector('#mode-data'); if (box) box.innerHTML = dataHtml(); };
@@ -158,15 +163,17 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   setNav(
     [
       { el: its[0], select: () => go(0) },
-      ...RACE_LAPS.map((n, i) => ({ el: its[1 + i], select: () => go(n) })),
+      ...races.map((n, i) => ({ el: its[1 + i], select: () => go(n) })),
       ...condItems,
-      { el: its[first + conds.length], select: back },
+      { el: its[first + conds.length], select: () => ctx.go.raceRules(ti, car, driver, first + conds.length) },
+      { el: its[first + conds.length + 1], select: back },
       ...actItems,
     ],
     {
       back,
       start,
-      onFocus: (k) => { el.querySelector('#mode-help')!.textContent = k < first ? help[k] : k < first + conds.length ? conds[k - first].help : ''; },
+      onFocus: (k) => { el.querySelector('#mode-help')!.textContent = k < first ? help[k] : k < first + conds.length ? conds[k - first].help
+        : k === first + conds.length ? 'Avversari, auto in griglia, qualifica, partenza, usura e soste, danni: valgono per tutte le gare che lanci da qui.' : ''; },
     },
   );
 }

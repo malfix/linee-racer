@@ -86,7 +86,9 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     PagSu / PagGiù e LB / RB vanno di dieci in dieci; con il dito fa lo stesso la
     riga sopra la scheda.
   - **Pilota**: 10 piloti inventati, ognuno migliora UNA caratteristica dell'auto.
-  - **Modalità**: prova libera, o gara da 1, 3 o 5 giri contro 3 avversari IA. Qui si
+  - **Modalità**: prova libera, o gara da 1, 3, 5 o 10 giri (la più lunga solo dove
+    finisce entro 45 minuti) contro l'IA: 3 avversari sulla tua stessa auto, se
+    **REGOLE DI GARA** (più sotto) non dice altro. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
     medio / difficile / esperto: ritmo, quanto tardi frenano, come usano la
     scia), **meteo** (asciutto o pioggia) e **ora** (giorno o notte). I livelli
@@ -99,6 +101,11 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     Ci sono anche i
     tuoi dati per pista + auto + pilota, l'esportazione del ghost e
     l'importazione di un rivale.
+- **GARA DEL GIORNO**: una gara al giorno, ricavata dalla data, quindi uguale per
+  tutti a parità di versione: pista, auto (in prestito se è bloccata), meteo,
+  regole e avversari. Pilota e difficoltà sono i tuoi. Si può rifare fino a
+  mezzanotte: restano il miglior risultato per ogni difficoltà e i giorni di
+  fila. Non c'è un server e non viene inviato nulla.
 - **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle prime
   auto del garage sulle piste più semplici alle più veloci sulle più difficili:
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
@@ -169,7 +176,7 @@ fallisce) lo dice, con un pulsante per tornare al menu, invece di una pagina ner
 ### Piloti
 
 Dieci piloti inventati (anagrammi scherzosi di campioni famosi). Ognuno ha due
-tratti di carattere (per ora descrittivi) e migliora UNA caratteristica dell'auto:
+tratti di carattere, che si vedono quando lo guida l'IA, e migliora UNA caratteristica dell'auto:
 grip, potenza, trazione, velocità di punta, grip in frenata, gomme, carico
 aerodinamico, fuoristrada, leggerezza, ripresa. Per un pilota al limite dell'auto
 di riferimento usata dal test un bonus vale in media dallo 0,1 all'1,5% del tempo
@@ -195,7 +202,8 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | I | croce giù | traiettoria ideale: off / solo frenate / intera |
 | T | | telemetria |
 | B | | glow on/off |
-| G | | gomme: strada / sportiva / semi-slick |
+| G | | gomme: strada / sportiva / semi-slick (in una gara con usura: quelle della prossima sosta) |
+| P | croce su | sosta ai box alla fine del giro, nelle gare che la prevedono; di nuovo per annullarla |
 | L | | differenziale: aperto / autobloccante / bloccato |
 | K | | curva stick: 1.0 lineare … 2.2 (default 1.8) |
 | 1 / 2 / 3 | | TC / ABS / sterzo assistito |
@@ -230,6 +238,9 @@ i pedali variano per marca. Niente force feedback nel browser.
   si può guidare così, per provarla: non dà punti garage e non salva record né statistiche, e il gioco lo dice
 - `&difficolta=facile|medio|difficile|esperto` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
   (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
+- `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
+  `&benzina=mezza`, `&danni=1` — le regole della gara (`src/raceRules.ts`)
+- `?giorno=2026-03-14` — la gara di quel giorno, finché è quel giorno (il resto lo aggiunge il menu)
 - `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri e difficoltà li dice il salvataggio (lo usa il menu)
 - `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
@@ -237,7 +248,7 @@ i pedali variano per marca. Niente force feedback nel browser.
 
 Per il debug e le schermate:
 
-- `?schermata=piste|auto|piloti|modo|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
+- `?schermata=piste|auto|piloti|modo|regole|giorno|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
 - `?cam=1` preset camera (da 0; 3 = dall'alto, 4 = con il nord in alto) · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
@@ -356,6 +367,37 @@ di frenata anticipata, i km/h che mancano a centro curva e quanto tardi arriva i
 gas, e le tracce di distacco, velocità, pedali e sterzo per tutto il giro o una
 curva alla volta (`src/lapAnalysis.ts`). I ghost registrati prima che i pedali
 fossero salvati mostrano solo distacco e velocità.
+
+### Regole di gara
+
+**REGOLE DI GARA**, sotto le gare nella schermata MODALITÀ, vale per tutte le gare
+che lanci da lì; quelle dei campionati restano come sono.
+
+- **Avversari**: 3, 5 o 7, sulla tua stessa auto, su auto diverse veloci più o
+  meno come la tua, o in **tre classi** insieme: auto più veloci e più lente nella
+  stessa gara, e il risultato è il posto nella tua classe (`src/lineup.ts`).
+- **Qualifica**: un giro lanciato da solo in pista decide la griglia. I tempi
+  degli avversari vengono dal giro che hanno in programma
+  (`src/race/qualifying.ts`). Un giro annullato parte ultimo; il menu di pausa la
+  salta.
+- **Partenza lanciata**: il gruppo arriva al traguardo in colonna a circa 80 km/h,
+  guidato dal gioco; al via l'auto è tua.
+- **Usura e soste** (da 3 giri in su): un treno di gomme dura circa il 60% della
+  gara, meno se è più morbido o se lo fai scivolare, e consumandosi perde grip,
+  prima piano e poi di colpo. La benzina si brucia e l'auto si alleggerisce; si
+  può partire con mezzo pieno. P chiede la sosta: il gioco porta l'auto lungo la
+  corsia a 80 km/h, si cambiano le gomme, si rifornisce e si ripara, poi te la
+  ridà. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`).
+  Tutto è in scala con la gara, non con le auto vere.
+- **Danni**: gli urti forti tolgono carico, velocità di punta e potenza e storcono
+  lo sterzo, a tutti. Ai box si ripara.
+- **Bandiere**: gialla quando un'auto è ferma in pista più avanti, blu quando
+  stai per essere doppiato. Gli avversari che stanno per essere doppiati si
+  spostano. Nessuna penalità.
+- **Carattere**: ogni pilota dell'IA ha piccole differenze di passo secondo il
+  momento: in testa, dietro a qualcuno, sotto la pioggia, giro dopo giro
+  (`src/characters.ts`). Restano dentro la fascia della difficoltà e non
+  dipendono mai dal giocatore.
 
 **Vecchia fisica.** Quando la fisica o le auto cambiano tanto da spostare i tempi
 sul giro, i tempi fatti prima non si possono confrontare con quelli nuovi.
@@ -493,6 +535,9 @@ src/
   ai/                 pilota automatico (demo, avversari, classifiche): traiettoria, inviluppo di grip dell'auto, profilo di velocità del giro, guida
   realCars/           schede reali → parametri fisici e misure
   cars.ts garage.ts   catalogo auto, ordine del garage, punti e sblocchi
+  raceRules.ts lineup.ts characters.ts   le regole di una gara, chi si schiera, come corre ogni pilota
+  raceService.ts pitLane.ts   usura delle gomme, benzina, danni e soste
+  daily.ts            la gara del giorno, dalla data
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
@@ -553,7 +598,8 @@ service worker.
 8. ✅ Import pista da foto del foglio
 9. ✅ Garage con sblocchi per pista, mappamondo
 10. ✅ Campionati a punti
-11. Tratti di carattere dei piloti in gara, mappatura volante
+11. ✅ Regole di gara: qualifica, classi, usura, benzina, soste, danni; carattere dei piloti; gara del giorno
+12. Mappatura volante
 
 ## Privacy
 

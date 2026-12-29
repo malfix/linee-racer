@@ -5,6 +5,7 @@ import { CAMERA_PRESETS } from '../render/cameraPresets';
 import { IDEAL_LINE_MODES } from '../render/idealLineRules';
 import { isElevationStyle } from '../render/elevationStyles';
 import { QUALITY_CHOICES } from '../render/quality';
+import { sanitizeRules } from '../raceRules';
 import type { DrivingStats } from '../stats';
 
 /**
@@ -45,6 +46,7 @@ export function sanitizeSetup(raw: Partial<Record<keyof Setup, unknown>> | null 
     sky: oneOf(['azzurro', 'nero'] as const, s.sky, d.sky),
     music: int(s.music, 0, 10, d.music),
     difficulty: oneOf(DIFFICULTIES, s.difficulty, d.difficulty),
+    rules: sanitizeRules(s.rules),
     quality: oneOf(QUALITY_CHOICES, s.quality, d.quality),
   };
 }

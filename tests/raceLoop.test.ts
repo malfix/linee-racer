@@ -158,7 +158,7 @@ describe('a driving frame', () => {
   });
 
   it('the pedals pressed on the grid take effect at the very step the countdown ends', () => {
-    const field = { started: false, left: 5, step() { if (--this.left === 0) this.started = true; } };
+    const field = { player: { service: null }, started: false, left: 5, step() { if (--this.left === 0) this.started = true; } };
     const l = loop({ field: field as never });
     l.start();
     const grid: CarInput = { throttle: 0, brake: 0, steer: 0, handbrake: 1 };

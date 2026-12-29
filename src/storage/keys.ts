@@ -58,6 +58,10 @@ export const KEYS = {
   /** { migliori, premi, conclusi, vinti }: the best final place per championship and difficulty, the prizes paid, the counts */
   championshipRecord: 'linee-racer:campionati',
 
+  // ---------- the race of the day ----------
+  /** { date, best, streak, longest, days }: the last one finished, its best result per difficulty, the days in a row (src/daily.ts) */
+  daily: 'linee-racer:gara-del-giorno',
+
   // ---------- race ----------
   /** when each ghost was last written (key → ms), to evict the oldest first */
   ghostIndex: 'linee-racer:ghost-index',

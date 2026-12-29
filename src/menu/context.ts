@@ -19,6 +19,9 @@ export interface MenuScreens {
   driverSelect(ti: number, car: CarEntry, start?: number): void;
   trackSelect(start?: number): void;
   modeSelect(ti: number, car: CarEntry, driver: DriverEntry, start?: number): void;
+  /** the rules of the races, opened from entry `from` of the mode screen */
+  raceRules(ti: number, car: CarEntry, driver: DriverEntry, from: number): void;
+  daily(start?: number): void;
   /** CAMPIONATO: the podium of a championship just finished, else the list */
   championship(): void;
   championshipList(start?: number): void;

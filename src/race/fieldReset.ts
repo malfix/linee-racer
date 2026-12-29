@@ -8,8 +8,9 @@ import type { Sim } from '../sim';
  * to run. A new field is built rather than the old one patched, so nothing
  * of the race just driven (laps, clocks, the AI's line and pedals) survives.
  * The player's car and its physics are the same objects, put back on the grid.
+ * `order`: another grid than the old one's (the one a qualifying decided).
  */
-export function freshField(old: RaceField, player: { car: Car; sim: Sim }): RaceField {
+export function freshField(old: RaceField, player: { car: Car; sim: Sim }, order?: readonly number[]): RaceField {
   const rivals = old.racers.slice(1);
   const field = new RaceField(
     old.track,
@@ -20,7 +21,9 @@ export function freshField(old: RaceField, player: { car: Car; sim: Sim }): Race
     old.difficulty,
     old.pace,
     rivals.map((r) => r.skill ?? 0),
+    { ...old.options, ...(order ? { order } : {}) },
   );
+  field.player.refit = old.player.refit;
   field.racers.slice(1).forEach((r, k) => {
     r.color = rivals[k].color;
     r.car.rain = rivals[k].car.rain;

@@ -8,6 +8,7 @@ import { carDrawing } from '../carDrawing';
 import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
 import { dismissHomeTip, dueHomeTip, HOME_NOTE, HOME_TIPS } from '../homeScreen';
 import { physicsNews } from '../physicsNews';
+import { dailyLine } from './daily';
 import { drawSpan, garageNews } from './shared';
 import { loadSetup } from '../../setup';
 import { startSession } from '../launch';
@@ -24,7 +25,7 @@ const QUICK_LAPS = 1;
 // GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CAMPIONATO · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
 export function openTitle(ctx: MenuContext, start = 0): void {
   const { screen, items, setNav } = ctx;
-  const { title, trackSelect, championship, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
+  const { title, trackSelect, championship, daily, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
   const ti = lastTrackIndex(ctx);
   const quickCar = GARAGE[carStart()];
   const quickDriver = DRIVERS[lastDriver()];
@@ -49,6 +50,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
         <div class="item" data-item>CAMPIONATO<span class="sub-line${series.news ? ' news' : ''}">${esc(series.text)}</span></div>
+        <div class="item" data-item>GARA DEL GIORNO<span class="sub-line">${esc(dailyLine())}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
@@ -59,13 +61,14 @@ export function openTitle(ctx: MenuContext, start = 0): void {
     x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
   const tipEl = el.querySelector('.home-tip');
   tipEl?.querySelector('button')!.addEventListener('click', () => { dismissHomeTip(); tipEl.remove(); });
-  const [quick, play, champ, ranking, mine, settings] = items(el);
+  const [quick, play, champ, day, ranking, mine, settings] = items(el);
   setNav(
     [
       // what the name says: one press and the race loads (practice and the longer races are under GIOCA)
       { el: quick, select: () => startSession(quickTrack, quickCar, quickDriver, QUICK_LAPS) },
       { el: play, select: () => trackSelect(ti) },
       { el: champ, select: () => championship() },
+      { el: day, select: () => daily() },
       { el: ranking, select: () => rankingScreen() },
       { el: mine, select: () => myTracksScreen() },
       { el: settings, select: () => settingsMenu() },

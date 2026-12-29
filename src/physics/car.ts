@@ -482,7 +482,7 @@ export function wearFactor(wear: number): number {
 
 /**
  * Sliding work per metre and per newton of static load of a tyre driven hard:
- * the mean over the autopilot's laps (tests/raceWear.test.ts keeps it there).
+ * the mean over the autopilot's laps (tests/raceService.test.ts keeps it there).
  */
 const WEAR_WORK = 0.03;
 
@@ -838,7 +838,7 @@ export class Car {
   }
 
   /*
-   * What a race with tyre wear, fuel and damage does to the car (src/raceWear.ts).
+   * What a race with tyre wear, fuel and damage does to the car (src/raceService.ts).
    * Neutral everywhere else: practice, records and the reference laps never see it.
    */
   /** wear per metre rolled at the nominal pace, 0 = the tyres do not wear; at a wear of 1 a tyre is finished */

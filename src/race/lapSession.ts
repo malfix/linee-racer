@@ -267,7 +267,9 @@ export function createLapSession(deps: {
     const trackHint = state.trackHint;
     updateLap(sLap, ctl);
     // track limits: all four wheels beyond the white line void the lap
-    const allOff = wheelsOff(track, car, trackHint) === 4;
+    // (in the pit lane, beside the road, the car is where it has to be)
+    const inPits = field !== null && field.inPits(field.player);
+    const allOff = !inPits && wheelsOff(track, car, trackHint) === 4;
     offTrack.update(dt, allOff);
     // in a race the laps count anyway: a shortcut costs race time instead
     if (field?.started && cutFrom) {

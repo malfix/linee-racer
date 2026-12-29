@@ -16,6 +16,9 @@ import { FlashQueue } from './race/flashQueue';
 import { createAids } from './race/aids';
 import { createAnalysisScreen } from './race/analysisScreen';
 import { championshipRace, type ChampionshipRace } from './race/championship';
+import { dailyRace, type DailyRace } from './race/daily';
+import { loadGrid, planGrid, type GridPlan } from './race/grid';
+import { createQualifying } from './race/qualifying';
 import { installAutoPause } from './race/autoPause';
 import { installDebugHook, installPerfMeter } from './race/debugHooks';
 import { createFrameLoop } from './race/frameLoop';
@@ -45,7 +48,8 @@ import { browserPause, runNow, runPaced, type Steps } from './util/steps';
 /**
  * A race session on one track with one car. URL parameters:
  *   pista, auto, pilota — chosen in the menu
- *   gara=laps — a race against the AI; campionato=N — it is round N of the championship in progress
+ *   gara=laps — a race against the AI; campionato=N — it is round N of the championship in progress;
+ *   giorno=date — it is the race of the day; its other rules are in src/raceRules.ts
  *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita, subito — debug
  *
  * This is the composition root: it builds the parts of a session (src/race/)
@@ -81,16 +85,27 @@ export function startRace(params: URLSearchParams): Promise<void> {
     return Promise.resolve();
   }
 
+  // the race of the day (?giorno=YYYY-MM-DD): the date says everything but the driver and the difficulty
+  const daily = championship ? null : dailyRace(params);
+  if (daily === 'gone') {
+    location.replace(location.pathname);
+    return Promise.resolve();
+  }
+
   const course = openCourse(params);
   // the car and what it looks like, downloaded while the track is built (the opponents and the ghosts drive the same car);
   // without its data there is no race, and the start-up panel says so (src/boot.ts); without its drawing the race goes on
   // with a stand-in, and the drawing takes its place when it comes (src/race/lateDrawing.ts)
   const { id } = sessionCar(params.get('auto')).car;
-  const look = Promise.all([loadCar(id), lineModelWithin(id, DRAWING_PATIENCE)]);
+  // (and the opponents' cars, where they are others)
+  const grid = course.cfg.raceLaps > 0 && !championship && !params.has('demo')
+    ? planGrid(id, course.rules, daily && { entrants: daily.daily.entrants, drivers: daily.drivers }) : null;
+  const look = Promise.all([loadCar(id), lineModelWithin(id, DRAWING_PATIENCE), grid && loadGrid(grid, id, DRAWING_PATIENCE)]);
+  const race: RaceKind = { championship, daily, grid };
   look.catch(() => { /* reported where it is waited for */ });
   // in one go, as it was before the entrance: debug, and the views that have no use for it
   if (params.has('subito') || params.has('mappa')) {
-    return look.then(() => runNow(sessionSteps(params, championship, course, null))(false));
+    return look.then(() => runNow(sessionSteps(params, race, course, null))(false));
   }
 
   const entrance = createEntrance(course.track, course.trackEntry.name);
@@ -101,7 +116,7 @@ export function startRace(params: URLSearchParams): Promise<void> {
   addEventListener('blur', left);
   addEventListener('focus', back);
   const watched = (): void => { removeEventListener('blur', left); removeEventListener('focus', back); };
-  return runPaced(sessionSteps(params, championship, course, entrance), {
+  return runPaced(sessionSteps(params, race, course, entrance), {
     budget: SLICE_MS,
     now: () => performance.now(),
     pause: browserPause(),
@@ -144,12 +159,15 @@ function noteStep(part: string, work: number): void {
   } catch { /* no User Timing: nothing to note */ }
 }
 
+/** what kind of race a session is, known from its address */
+interface RaceKind { championship: ChampionshipRace | null; daily: DailyRace | null; grid: GridPlan | null }
+
 /**
  * Every part of a session, in the order they are built. It ends with what
  * starts the session: the loop and, where there is an entrance, the camera
  * coming down to the car (`paused`: begin in the pause menu).
  */
-function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace | null, course: Course, entrance: Entrance | null): Steps<(paused: boolean) => void> {
+function* sessionSteps(params: URLSearchParams, race: RaceKind, course: Course, entrance: Entrance | null): Steps<(paused: boolean) => void> {
   // ---------- three.js setup, world ----------
   const stage = createStage();
   // the keys are listened to from the start: a throttle held while the session is built is a throttle held on the grid
@@ -164,7 +182,8 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const world = yield* buildWorldSteps(params, stage, course);
   const { track, cfg } = world;
   const state = newRaceState();
-  state.championship = championship;
+  state.championship = race.championship;
+  state.daily = race.daily;
 
   const chase = new ChaseCamera(stage.camera);
   chase.preset = cfg.camera;
@@ -205,17 +224,26 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const control = createSessionControl({ world, state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS });
   const startReplay = (what: 'lap' | 'recent') => replay.start(what);
   const analysis = createAnalysisScreen({ world, laps, overlay });
-  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay, analysis });
+  const qualifying = createQualifying({ state, laps, start: control.raceFrom, say });
+  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay, analysis, qualifying });
   const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay, analysis });
   const replay = createReplay({ world, stage, state, laps, ghosts, overlay, audio, input, hud, chase, say, pause, showResults: results.show });
   yield 'session';
 
   // ---------- race against the AI (?gara=laps) ----------
-  yield* buildFieldSteps({ world, stage, state, autopilot, chase });
+  yield* buildFieldSteps({ world, stage, state, autopilot, chase, grid: race.grid });
   sound.attachRivals();
+  const waiting = state.qualifying;
+  const idOf = new Map((waiting?.cars ?? state.rivalCars).map(({ r, m }) => [m, r.entry.id]));
+  if (waiting) {
+    // (their engines are known and their lights are on: only now are they put away)
+    for (const { m } of waiting.cars) m.root.visible = false;
+    state.rivalCars = [];
+    control.toQualifying();
+  }
   // the ghosts and the opponents were added after the world was built: at night they answer the headlights too
   world.atmosphere.adopt();
-  const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say });
+  const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say, qualifying });
   // the race starts from high above: the scene is dressed for it now, and its shaders are compiled with the others, not on the grid
   if (chase.above) world.aboveView.frame(true, world.car.x, world.car.bodyY, world.car.z, Math.max(0, state.trackHint));
   yield 'rivals';
@@ -235,7 +263,8 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
     // the camera comes down from above the circuit while the countdown runs
     state.intro = entrance?.open(state.field ? DESCENT_RACE : DESCENT_FREE) ?? null;
     if (params.has('pausa') || (paused && !demo)) pause(); // (?pausa: debug, open the pause menu at start)
-    awaitDrawing({ world, chase });
+    awaitDrawing({ world, chase, idOf: (m) => idOf.get(m) ?? world.carEntry.id });
+    if (state.qualifying) say('qualifica: un giro lanciato per la griglia');
     // debug hook for browser tests: there from the moment the session runs
     installDebugHook({ world, stage, state, input, timer: laps.timer, audio });
     requestAnimationFrame(tick);

@@ -12,8 +12,8 @@ import type { CarPerformance } from './carStats';
  * kind of track, so none is best everywhere. Some bonuses only act in specific
  * situations (cold tyres, off the asphalt) and are not part of the lap budget.
  *
- * Traits are character only for now: they have no effect in the race yet, and
- * their texts only name things the game has (no fuel, no tyre wear…).
+ * Traits are how a driver races when the AI has the wheel (src/characters.ts):
+ * they do nothing for the player, and their texts only name things the game has.
  */
 interface DriverTrait {
   name: string;
@@ -120,7 +120,7 @@ export const DRIVERS: DriverEntry[] = [
     name: 'Plain Arost',
     short: 'P. AROST',
     traits: [
-      { name: 'Strategico', desc: 'Gestione ottimizzata della temperatura delle gomme' },
+      { name: 'Strategico', desc: 'Le gomme gli durano di più' },
       { name: 'Meticoloso', desc: 'Maggiore costanza nei tempi sul giro' },
     ],
     bonus: { label: 'GOMME', amount: '±10 °C', desc: 'Finestra di temperatura più larga e gomme che si scaldano meno: tengono da fredde e quando si surriscaldano.', bestOn: 'partenze a gomme fredde', metric: null },

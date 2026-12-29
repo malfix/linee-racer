@@ -24,6 +24,7 @@ import { Atmosphere } from '../render/atmosphere';
 import { CarModel } from '../render/carModel';
 import { CarShadows } from '../render/carShadow';
 import { lineModelOf } from '../render/lineModels';
+import { parseRules } from '../raceRules';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
 
@@ -41,12 +42,14 @@ export function openCourse(params: URLSearchParams) {
   const setup = sanitizeSetup(loadSetup());
   // the URL parameters as checked values (a link can carry anything)
   const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
+  /** the rules of the race beyond its laps (src/raceRules.ts) */
+  const rules = parseRules(params, cfg.raceLaps);
   // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
   const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
   const night = (params.get('ora') ?? setup.time) === 'notte';
   /** daytime sky (ASSETTO → CIELO); at night the sky stays black */
   const skyOn = !night && (params.get('cielo') ?? setup.sky) === 'azzurro';
-  return { trackEntry, trackKey, statsTrack, track, setup, cfg, rain, night, skyOn };
+  return { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, night, skyOn };
 }
 
 export type Course = ReturnType<typeof openCourse>;
@@ -63,7 +66,7 @@ export type Course = ReturnType<typeof openCourse>;
  */
 export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: Course) {
   const { scene, camera, bloomPass } = stage;
-  const { trackEntry, trackKey, statsTrack, track, setup, cfg, rain, night, skyOn } = course;
+  const { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, night, skyOn } = course;
 
   // what the picture needs before anything is drawn (the track shows up while it is built)
   // the instruments are dimmed at night, like a dashboard's (index.html)
@@ -141,7 +144,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   yield 'car';
 
   return {
-    trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
+    trackEntry, trackKey, statsTrack, track, setup, cfg, rules, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
     ownColor, carModel, models, refreshModels, aboveView, idealLine,
   };

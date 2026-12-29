@@ -413,7 +413,7 @@ describe('new menu texts in English', () => {
     expect(translateText('I TUOI DATI · BMW M3 E30 · NAU · PIOGGIA')).toBe('YOUR DATA · BMW M3 E30 · NAU · RAIN');
     for (const it of [
       '↑↓ SCORRI LA LISTA · ◀ ▶ PISTA O CATEGORIA · ESC / B INDIETRO',
-      'Gara breve, un giro. Partenza da griglia (tu in fondo) con conto alla rovescia. Tre avversari sulla tua stessa auto, ognuno con il suo pilota e il suo passo: sorpassano e si difendono; i contatti sono fisici.',
+      'Gara breve, un giro. Partenza da griglia (tu in fondo, se non c\'è la qualifica) con conto alla rovescia. Gli avversari hanno ognuno il suo pilota e il suo passo: sorpassano e si difendono; i contatti sono fisici. Quanti sono e su quali auto lo dicono le regole di gara.',
       'DATI SALVATI NON LEGGIBILI',
       'RIPRISTINA IMPOSTAZIONI',
     ]) expect(translateText(it), it).not.toBe(it);

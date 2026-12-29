@@ -1,0 +1,238 @@
+import type { Car, TyrePreset } from './physics/car';
+import type { Racer } from './opponents';
+import { PIT_SPEED, PitLane } from './pitLane';
+import type { FuelLoad } from './raceRules';
+import type { Track } from './track/track';
+
+/**
+ * What a race takes out of a car and what a pit stop gives back: tyres, fuel,
+ * damage. The same for the player and for the opponents. The race is short, so
+ * everything is on its scale: a set of tyres lasts a share of the distance and
+ * a full tank is the fuel of the race, not of the real car.
+ */
+
+/** a set of the car's own tyres is finished after this share of the race (at the pace of a good driver) */
+export const TYRE_LIFE = 0.62;
+/** a stickier compound lasts less, a harder one more, with the square of the grip; within these shares of the race */
+const LIFE_RANGE = [0.35, 1.1];
+/** the fuel of the whole race weighs this share of the car */
+export const FUEL_WEIGHT = 0.06;
+/** laps of fuel at the start: all of the race and a margin, or a little over half */
+const LOAD: Record<FuelLoad, number> = { tutta: 1.15, mezza: 0.6 };
+/** without fuel the car crawls on what is left in the pipes */
+const DRY_POWER = 0.15;
+/** time stopped (s): the four tyres; the fuel, for a whole race of it, with the hose to join; the repair of a wreck */
+const TYRES_TIME = 4.5, HOSE_TIME = 2, FUEL_TIME = 8, REPAIR_TIME = 9;
+/** a knock spoils the car from this speed into the wall, or speed taken in a contact, on (m/s); this much more is a wreck */
+const HARMLESS_WALL = 4, HARMLESS_CAR = 2.5, WRECK = 28;
+/** acceleration and braking of a car in the lane (m/s²) */
+const LANE_ACCEL = 5, LANE_BRAKE = 7;
+/** a damaged car is worth a stop from here, when at least this many laps are left */
+const WORTH_REPAIR = 0.35, REPAIR_LAPS = 2;
+
+/** the state of a car in a race with these rules */
+export interface ServiceState {
+  /** laps of fuel aboard; Infinity where fuel does not burn */
+  fuel: number;
+  /** 0 = sound, 1 = a wreck */
+  damage: number;
+  stops: number;
+  /** a stop has been asked for */
+  wanted: boolean;
+  /** on the road, carried along the lane, or standing at the box */
+  phase: 'pista' | 'corsia' | 'box';
+  /** metres into the lane, where across the road it came in, speed there, time left to stand */
+  u: number;
+  from: number;
+  v: number;
+  left: number;
+  /** the compound to fit at the next stop, null = a new set of the same */
+  next: TyrePreset | null;
+  /** the grip of the compound on the car, and of the car's own */
+  mu: number;
+  ownMu: number;
+  /** laps driven on this set, and how many hits of the wall have been counted */
+  setLaps: number;
+  hits: number;
+}
+
+/** the car as it was before the race touched it, so a new race starts from there */
+const sound = new WeakMap<Car, { mass: number; downforce: number; dragCoef: number }>();
+
+export interface ServiceRules { wear: boolean; fuel: FuelLoad; damage: boolean }
+
+export class RaceService {
+  readonly lane: PitLane | null;
+
+  constructor(readonly track: Track, readonly rules: ServiceRules, readonly totalLaps: number, cars: number, private readonly length = track.length) {
+    this.lane = rules.wear || rules.damage ? new PitLane(track, cars) : null;
+  }
+
+  /** a car at the start of the race: new tyres, the fuel chosen, nothing broken */
+  enlist(r: Racer): ServiceState {
+    const { car } = r;
+    const base = sound.get(car) ?? { mass: car.p.mass, downforce: car.p.downforce, dragCoef: car.p.dragCoef };
+    sound.set(car, base);
+    const st: ServiceState = {
+      fuel: this.rules.wear ? this.totalLaps * LOAD[r.ai ? 'tutta' : this.rules.fuel] : Infinity,
+      damage: 0, stops: 0, wanted: false, phase: 'pista', u: 0, from: 0, v: 0, left: 0, next: null,
+      mu: car.p.mu, ownMu: r.entry.params.mu, setLaps: 0, hits: r.sim.hits,
+    };
+    for (const w of car.wheels) w.wear = 0;
+    r.service = st;
+    this.wearRateOf(r);
+    this.refresh(r);
+    return st;
+  }
+
+  /** laps a new set lasts at a good pace */
+  life(st: ServiceState): number {
+    const share = TYRE_LIFE * (st.ownMu / Math.max(0.1, st.mu)) ** 2;
+    return this.totalLaps * Math.max(LIFE_RANGE[0], Math.min(LIFE_RANGE[1], share));
+  }
+
+  private wearRateOf(r: Racer): void {
+    r.car.wearRate = this.rules.wear ? 1 / (this.life(r.service!) * this.length * (r.character?.tyreLife ?? 1)) : 0;
+  }
+
+  /** the car's parameters from what it carries and what is broken; the speeds the AI plans follow (worked out again) */
+  refresh(r: Racer): void {
+    const { car } = r, st = r.service!, base = sound.get(car)!, d = st.damage;
+    const mass = base.mass * (1 + (Number.isFinite(st.fuel) ? (FUEL_WEIGHT * st.fuel) / this.totalLaps : 0));
+    // (downforce can be lift on an old body: a broken one has more of it, not less)
+    const downforce = base.downforce - 0.45 * d * Math.abs(base.downforce), dragCoef = base.dragCoef * (1 + 0.25 * d);
+    car.p = { ...car.p, mass, downforce, dragCoef };
+    car.power = (st.fuel > 0 ? 1 : DRY_POWER) * (1 - 0.25 * d);
+    // the way it pulls comes with the first hard knock and stays: a wheel out of line
+    car.bent = d > 0.25 ? 0.012 * (d - 0.25) * (st.hits % 2 ? 1 : -1) : 0;
+  }
+
+  wear(r: Racer): number {
+    return Math.max(...r.car.wheels.map((w) => w.wear));
+  }
+
+  /** a contact took `dv` m/s from this car, or it met a wall at that speed */
+  knock(r: Racer, dv: number, harmless = HARMLESS_CAR): void {
+    const st = r.service;
+    if (!st || !this.rules.damage || dv <= harmless || st.phase !== 'pista') return;
+    st.damage = Math.min(1, st.damage + (dv - harmless) / WRECK);
+    this.refresh(r);
+  }
+
+  /** once per tick of the field, after everybody's place is known */
+  tick(r: Racer, dt: number): void {
+    const st = r.service!, { car, sim } = r;
+    if (sim.hits !== st.hits) {
+      st.hits = sim.hits;
+      this.knock(r, sim.softHit ? 0.6 * sim.lastImpact : sim.lastImpact, HARMLESS_WALL);
+    }
+    if (!Number.isFinite(st.fuel) || st.phase !== 'pista') return;
+    const had = st.fuel;
+    st.fuel = Math.max(0, st.fuel - ((car.speed * dt) / this.length) * (0.75 + 0.38 * car.engineLoad));
+    if (had > 0 && st.fuel === 0) this.refresh(r);
+  }
+
+  /** the car went over the line: it is lighter by a lap of fuel */
+  lap(r: Racer): void {
+    const st = r.service!;
+    st.setLaps++;
+    if (Number.isFinite(st.fuel)) this.refresh(r);
+  }
+
+  /** whether an opponent should come in at the end of this lap (`k`: its place in the field, so that they do not all come at once) */
+  shouldStop(r: Racer, k: number): boolean {
+    const st = r.service!, after = this.totalLaps - r.laps - 1;
+    if (after <= 0) return false;
+    if (st.damage > WORTH_REPAIR && after >= REPAIR_LAPS) return true;
+    if (!this.rules.wear) return false;
+    if (st.fuel < 1.2 && st.fuel < after) return true;
+    const worn = this.wear(r), perLap = worn / Math.max(0.5, st.setLaps + r.s / this.length);
+    // worth it only when a new set gets to the flag from here, or when this one will not do another lap
+    return worn + perLap * after > 1.05 && ((perLap * after < 0.9 && worn + perLap > 0.82 + 0.09 * (k % 3)) || worn + perLap > 1);
+  }
+
+  /** how a car on its way in should drive: the speed for where it is, and where across the road; null when it is not */
+  approach(r: Racer, braking: number): { speed: number; across: number } | null {
+    const st = r.service;
+    if (!this.lane || !st?.wanted || st.phase !== 'pista' || r.finished !== null) return null;
+    const left = this.lane.toEntry(r.s), v = r.car.speed, decel = Math.max(2, Math.min(9, braking));
+    if (left > 90 + Math.max(0, v * v - PIT_SPEED * PIT_SPEED) / (2 * decel)) return null;
+    const hw = this.track.halfWidth(r.hint);
+    return { speed: Math.sqrt(PIT_SPEED * PIT_SPEED + 2 * decel * left), across: this.lane.side * (hw - 2) };
+  }
+
+  /** the seconds this car will stand at the box */
+  stopTime(r: Racer): number {
+    const st = r.service!, repair = REPAIR_TIME * st.damage;
+    if (!this.rules.wear) return Math.max(2, repair);
+    return Math.max(TYRES_TIME, HOSE_TIME + (FUEL_TIME * this.toAdd(r)) / this.totalLaps) + repair;
+  }
+
+  /** laps of fuel it takes on: to the flag, and a margin */
+  private toAdd(r: Racer): number {
+    // (the box is before the line: the lap being ended is still to count)
+    return Math.max(0, (this.totalLaps - r.laps - 1) * 1.12 + 0.15 - r.service!.fuel);
+  }
+
+  /** the work at the box is done */
+  private serve(r: Racer): void {
+    const st = r.service!;
+    st.stops++;
+    if (this.rules.wear) {
+      st.fuel += this.toAdd(r);
+      st.setLaps = 0;
+      if (st.next) {
+        r.car.setTyres(st.next);
+        r.refit?.();
+        st.mu = r.car.p.mu;
+        st.next = null;
+      }
+      for (const w of r.car.wheels) { w.wear = 0; w.temp = r.car.p.tyreTempLo; }
+      this.wearRateOf(r);
+    }
+    st.damage = 0;
+    this.refresh(r);
+  }
+
+  /**
+   * After a physics step: a car that has come to the entry is taken along the
+   * lane; `k` is its box. True while the car is in the lane.
+   */
+  carry(r: Racer, k: number, dt: number): boolean {
+    const st = r.service, lane = this.lane;
+    if (!st || !lane) return false;
+    const { car } = r;
+    if (st.phase === 'pista') {
+      if (!st.wanted || r.finished !== null) return false;
+      const left = lane.toEntry(r.s);
+      if (left > 3 && left < this.length - 15) return false;
+      st.phase = 'corsia';
+      st.wanted = false;
+      st.u = left > 3 ? this.length - left : 0;
+      st.from = r.lateral;
+      st.v = car.speed;
+      st.left = this.stopTime(r);
+    }
+    const box = lane.box(k);
+    if (st.phase === 'box') {
+      st.left -= dt;
+      st.v = 0;
+      if (st.left <= 0) { this.serve(r); st.phase = 'corsia'; st.left = 0; }
+    } else {
+      const toBox = box - st.u, stopping = st.left > 0;
+      const most = stopping ? Math.min(PIT_SPEED, Math.sqrt(Math.max(0, 2 * LANE_BRAKE * toBox)) + 0.2) : PIT_SPEED;
+      st.v = st.v > most ? Math.max(most, st.v - 2 * LANE_BRAKE * dt) : Math.min(most, st.v + LANE_ACCEL * dt);
+      st.u += st.v * dt;
+      if (stopping && st.u >= box - 0.05) { st.u = box; st.phase = 'box'; }
+    }
+    const { x, z, heading } = lane.pose(st.u, st.from);
+    car.x = x; car.z = z; car.heading = heading;
+    car.vx = st.v; car.vy = 0; car.yawRate = 0;
+    for (const w of car.wheels) w.omega = st.v / car.p.wheelRadius;
+    if (st.phase === 'corsia' && st.u >= lane.length) {
+      st.phase = 'pista';
+      return false;
+    }
+    return true;
+  }
+}

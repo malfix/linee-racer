@@ -37,7 +37,7 @@ function race(totalLaps = 3, difficulty: 'facile' | 'medio' | 'difficile' = 'med
   }));
   const events: string[] = [];
   const field = {
-    t: -3.5, totalLaps, difficulty, racers, player: racers[0], events,
+    t: -3.5, totalLaps, difficulty, racers, player: racers[0], events, playerHeld: false, playerCtl: null, options: {}, service: null,
     get started() { return this.t >= 0; },
     frame: () => events.splice(0),
   };

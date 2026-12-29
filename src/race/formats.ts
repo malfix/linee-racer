@@ -5,6 +5,16 @@
  */
 export const RACE_LAPS = [1, 3, 5] as const;
 
+/** the long race, where tyres and fuel have time to matter, and the minutes it may last to be offered: no race is endless */
+export const LONG_RACE = 10;
+const LONG_RACE_MINUTES = 45;
+
+/** the race lengths offered with a car on a circuit, from its reference lap: the long one only where it is known to end in time */
+export function raceLapsFor(refLap: number | null | undefined): number[] {
+  const long = raceMinutes(LONG_RACE, refLap);
+  return long !== null && long <= LONG_RACE_MINUTES ? [...RACE_LAPS, LONG_RACE] : [...RACE_LAPS];
+}
+
 /**
  * A race lap against the car's reference AI lap of the track, which is a lap
  * near the limit of the car: the pace of a player still learning, who wins on

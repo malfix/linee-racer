@@ -3,7 +3,7 @@ import type { Track } from '../track/track';
 import { DIRTY_AIR } from '../slipstream';
 import { at, driveAt, envelopeOf, trailAt, type Envelope } from './envelope';
 import { racingLine, type RacingLine } from './racingLine';
-import { speedProfile } from './speedProfile';
+import { profileLap, speedProfile } from './speedProfile';
 
 /**
  * The AI driver. It drives the same physics as the player, through the same
@@ -132,6 +132,12 @@ export class Autopilot {
   plannedSpeed(car: Car, trackIndex: number): number {
     this.plan(car);
     return this.vLine![trackIndex];
+  }
+
+  /** the lap at the speeds this driver plans with (s): a driven one comes out a little longer */
+  lapTime(car: Car): number {
+    this.plan(car);
+    return profileLap(this.line, this.vLine!);
   }
 
   /** share of the car's grip that the line asks for at a sample, at the speed planned there */

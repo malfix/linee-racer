@@ -6,6 +6,7 @@ import { IDEAL_LINE_LABEL, nextIdealLine } from '../render/idealLineRules';
 import type { TouchControls } from '../touch';
 import { el } from './dom';
 import type { AnalysisScreen } from './analysisScreen';
+import type { QualifyingSession } from './qualifying';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
 import type { SessionControl } from './sessionControl';
@@ -28,8 +29,9 @@ export function createPauseMenu(deps: {
   screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
   analysis: AnalysisScreen;
+  qualifying?: QualifyingSession;
 }): () => void {
-  const { state, laps, overlay, control, chase, touch, hud, screen, startReplay, analysis } = deps;
+  const { state, laps, overlay, control, chase, touch, hud, screen, startReplay, analysis, qualifying } = deps;
   const { audio, music, rumble } = deps.sound;
   const { trackEntry, idealLine } = deps.world;
   const { resume, resetToTrack, restart, toMenu } = control;
@@ -50,6 +52,11 @@ export function createPauseMenu(deps: {
     const notes = round ? [...laps.progressNotes(), el('div', 'note', RESTART_RULE)] : laps.progressNotes();
     overlay.showMenu('PAUSA', where, notes, [
       { label: () => 'RIPRENDI', select: resume },
+      ...(state.qualifying && qualifying ? [{ label: () => 'SALTA QUALIFICA', select: () => { qualifying.skip(); resume(); } }] : []),
+      ...(state.field?.service?.lane && state.field.started ? [{
+        label: () => `SOSTA AI BOX: ${state.field?.player.service?.wanted ? 'SÌ' : 'NO'}`,
+        select: () => { const st = state.field?.player.service; if (st) st.wanted = !st.wanted; }, stay: true,
+      }] : []),
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
       { label: () => `TRAIETTORIA IDEALE: ${IDEAL_LINE_LABEL[idealLine.mode]}`, select: () => { idealLine.mode = nextIdealLine(idealLine.mode); }, stay: true },
@@ -65,7 +72,7 @@ export function createPauseMenu(deps: {
       { label: () => 'COMANDI', select: () => { resume(); hud.showControls(); } },
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
       // a championship round is on its own circuit
-      ...(round ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
+      ...(round || state.daily ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
       { label: () => 'MENU PRINCIPALE', select: toMenu },
     ], '↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', resume);
   }

@@ -216,7 +216,7 @@ describe('a lap that does not count', () => {
 function racing(finished: number | null = null) {
   const player = { finished, crossedStart: true, laps: 1, s: 100, penalty: 0 };
   const field = {
-    started: true, t: 60, player,
+    started: true, t: 60, player, inPits: () => false,
     penalise(seconds: number) { if (player.finished === null) player.penalty += seconds; },
   };
   return { field, player, state: raceState({ field: field as never }) };

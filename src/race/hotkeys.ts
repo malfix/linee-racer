@@ -37,12 +37,17 @@ export function createHotkeys(deps: {
     if (input.consume('Escape')) pause();
     if (input.consume('KeyR')) control.resetToTrack();
     if (input.consume('KeyF')) { state.ghostVisible = !state.ghostVisible; say(`ghost ${state.ghostVisible ? 'on' : 'off'}`, 'key'); }
-    if (input.consume('KeyN') && !state.championship) control.nextTrack(); // a championship round is on its own circuit
+    if (input.consume('KeyN') && !state.championship && !state.daily) control.nextTrack(); // a championship round is on its own circuit
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyI')) {
       idealLine.mode = nextIdealLine(idealLine.mode);
       say(`traiettoria ideale: ${IDEAL_LINE_LABEL[idealLine.mode].toLowerCase()}`, 'key');
+    }
+    const stop = state.field?.player.service;
+    if (input.consume('KeyP') && stop && state.field!.started && stop.phase === 'pista') {
+      stop.wanted = !stop.wanted;
+      say(stop.wanted ? 'sosta chiesta: ai box alla fine del giro' : 'sosta annullata', 'key');
     }
     if (input.consume('KeyB')) { bloomOn = !bloomOn; stage.setGlow(bloomOn); say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
@@ -64,6 +69,12 @@ export function createHotkeys(deps: {
     }
     if (input.consume('KeyG')) {
       aids.tyreIndex = aids.tyreIndex + 1 >= TYRES.length ? -1 : aids.tyreIndex + 1;
+      if (stop && state.field!.service!.rules.wear) {
+        // tyres are changed at the box: this is the set for the next stop
+        stop.next = tyreAt(aids.tyreIndex);
+        say(`alla prossima sosta: gomme ${stop.next.name}`, 'key');
+        return;
+      }
       car.setTyres(tyreAt(aids.tyreIndex));
       reapplyDriverTyres(car, driver);
       say(`gomme ${tyreAt(aids.tyreIndex).name}`, 'key');

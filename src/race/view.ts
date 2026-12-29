@@ -138,8 +138,19 @@ export function createView(deps: {
             return { pos: pos + 1, total: st.length, lap: Math.min(raceNow.totalLaps, raceNow.player.laps + 1), laps: raceNow.totalLaps };
           })()
         : null,
+      service: raceNow?.service ? (() => {
+        const me = raceNow.player, st = me.service!, { wear, damage } = raceNow.service.rules;
+        const done = me.crossedStart ? me.laps + me.s / track.length : 0;
+        return {
+          wear: wear ? raceNow.service.wear(me) : null, fuel: wear ? st.fuel : null, left: Math.max(0, raceNow.totalLaps - done),
+          damage: damage ? st.damage : null, pit: st.wanted,
+        };
+      })() : null,
       onGrass,
       warnings: [
+        ...(field && field.started && !over && field.yellowFor(field.player) ? ['BANDIERA GIALLA'] : []),
+        ...(field && !over && field.options.characters && field.blueFor(field.player) ? ['BANDIERA BLU'] : []),
+        ...(state.qualifying ? ['QUALIFICA'] : []),
         ...(!field && timer.voided ? ['GIRO NON VALIDO'] : []),
         ...(field && field.player.penalty > 0 ? [`PENALITÀ +${field.player.penalty} S`] : []),
         ...(wrongWay.on && !over ? ['CONTROMANO'] : []),
