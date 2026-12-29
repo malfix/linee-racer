@@ -6,6 +6,7 @@ import { IDEAL_LINE_MODES } from '../render/idealLineRules';
 import { isElevationStyle } from '../render/elevationStyles';
 import { QUALITY_CHOICES } from '../render/quality';
 import { sanitizeRules } from '../raceRules';
+import { WEATHERS } from '../raceWeather';
 import type { DrivingStats } from '../stats';
 
 /**
@@ -40,7 +41,7 @@ export function sanitizeSetup(raw: Partial<Record<keyof Setup, unknown>> | null 
     warmers: bool(s.warmers, d.warmers),
     rumble: int(s.rumble, 0, 10, d.rumble),
     elevation: isElevationStyle(s.elevation) ? s.elevation : d.elevation,
-    weather: oneOf(['asciutto', 'pioggia'] as const, s.weather, d.weather),
+    weather: oneOf(WEATHERS, s.weather, d.weather),
     time: oneOf(['giorno', 'notte'] as const, s.time, d.time),
     carColor: oneOf(['colori', 'bianco'] as const, s.carColor, d.carColor),
     sky: oneOf(['azzurro', 'nero'] as const, s.sky, d.sky),

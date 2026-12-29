@@ -75,10 +75,12 @@ export function createHotkeys(deps: {
       say(`curva stick ${next.toFixed(1)}${next === 1 ? ' (lineare)' : ''}`, 'key');
     }
     if (input.consume('KeyG')) {
-      aids.tyreIndex = aids.tyreIndex + 1 >= TYRES.length ? -1 : aids.tyreIndex + 1;
-      if (stop && state.field!.service!.rules.wear) {
+      // (where the weather turns there are the tyres for the rain too, after the others)
+      const wets = stop && state.field!.weather ? 1 : 0;
+      aids.tyreIndex = aids.tyreIndex + 1 >= TYRES.length + wets ? -1 : aids.tyreIndex + 1;
+      if (stop && state.field!.service!.changes) {
         // tyres are changed at the box: this is the set for the next stop
-        stop.next = tyreAt(aids.tyreIndex);
+        stop.next = aids.tyreIndex === TYRES.length ? stop.wets : tyreAt(aids.tyreIndex);
         say(`alla prossima sosta: gomme ${stop.next.name}`, 'key');
         return;
       }

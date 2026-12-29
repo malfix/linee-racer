@@ -55,7 +55,7 @@ export function openDaily(ctx: MenuContext, start = 0): void {
       </div></div>
       <div class="mine mode-data champ-info">
         <table class="specs">
-          ${line('PISTA', esc(track.name))}${line('AUTO', esc(car.name))}${line('METEO', day.rain ? 'PIOGGIA' : 'ASCIUTTO')}${line('ORA', day.night ? 'NOTTE' : 'GIORNO')}
+          ${line('PISTA', esc(track.name))}${line('AUTO', esc(car.name))}${line('METEO', day.changeable ? 'VARIABILE' : day.rain ? 'PIOGGIA' : 'ASCIUTTO')}${line('ORA', day.night ? 'NOTTE' : 'GIORNO')}
         </table>
         <div class="note">${rulesLine(day.rules)}</div>
         <div class="mine-title cond-title">OGGI</div>

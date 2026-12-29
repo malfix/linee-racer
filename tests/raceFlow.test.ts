@@ -33,7 +33,7 @@ interface FakeRacer { name: string; laps: number; s: number; crossedStart: boole
 function race(totalLaps = 3, difficulty: 'facile' | 'medio' | 'difficile' = 'medio', round: ChampionshipRace | null = null) {
   const racers: FakeRacer[] = ['TU', 'ROSSI', 'VERDI', 'BIANCHI'].map((name, i) => ({
     name, laps: 0, s: 0, crossedStart: true, finished: null, penalty: 0, best: null,
-    driver: { short: name, id: i ? round?.drivers[i - 1].id ?? name : 'mumacher' }, entry: { name: 'Mini' }, skill: i ? 0.5 : null,
+    driver: { short: name, id: i ? round?.grid.drivers![i - 1].id ?? name : 'mumacher' }, entry: { name: 'Mini' }, skill: i ? 0.5 : null,
   }));
   const events: string[] = [];
   const field = {

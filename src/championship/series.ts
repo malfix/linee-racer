@@ -2,6 +2,7 @@ import { uncleanShare } from '../carIndex';
 import { isFreeCar } from '../garage';
 import type { Difficulty } from '../opponents';
 import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
+import { PLAIN_RULES, WEAR_MIN_LAPS, type RaceRules } from '../raceRules';
 
 /**
  * The championships: five series of races, from the first cars of the garage on
@@ -11,10 +12,12 @@ import { lapsForMinutes, ROUND_MINUTES } from '../race/formats';
  * from the start all in the first (classCars), and the calendars are the circuits sorted by how much they ask of a driver
  * (trackDemand), each circuit raced once.
  *
- * Every round is one-make: the three rivals drive the car the player
- * entered, like in any race of the game, so a series is decided by the
- * drivers. The class says which cars may be entered, and with them how fast
- * the series is and how long its rounds are.
+ * The class says which cars may be entered, and with them how fast the
+ * series is. The rules get richer from one series to the next: the first is
+ * one-make with three rivals, a race and nothing else; the last has three
+ * classes on track, a qualifying, tyres to look after and weather that turns.
+ * They are saved with the championship when it is entered, so one in progress
+ * is finished with the rules it began with.
  */
 export interface Championship {
   /** saved with the progress and the records: never rename one */
@@ -23,18 +26,26 @@ export interface Championship {
   description: string;
   /** races of the series */
   rounds: number;
+  /** the rules of every race of it */
+  rules: RaceRules;
+  /** minutes a race aims for (ROUND_MINUTES without it): longer where tyres and fuel have to matter */
+  minutes?: number;
+  /** the rounds (0 = the first) where the weather turns during the race; the others have the weather of the settings */
+  changeable?: readonly number[];
 }
 
 export const CHAMPIONSHIPS: readonly Championship[] = [
-  { id: 'primi-passi', name: 'Trofeo Primi Passi', rounds: 4,
+  { id: 'primi-passi', name: 'Trofeo Primi Passi', rounds: 4, rules: PLAIN_RULES,
     description: 'Le auto con cui si comincia e le più lente delle altre, sulle piste più semplici: per imparare a correre in gruppo.' },
-  { id: 'sabato', name: 'Coppa del Sabato', rounds: 4,
+  { id: 'sabato', name: 'Coppa del Sabato', rounds: 4, rules: { ...PLAIN_RULES, opponents: 5, lineup: 'classe' },
     description: 'Sportive di ogni epoca su piste scorrevoli: si frena più tardi, si sorpassa di più.' },
-  { id: 'cordoli', name: 'Sfida dei Cordoli', rounds: 5,
+  { id: 'cordoli', name: 'Sfida dei Cordoli', rounds: 5, rules: { ...PLAIN_RULES, opponents: 5, lineup: 'classe', qualifying: true, damage: true },
     description: 'Auto veloci su piste tecniche: ogni curva sbagliata costa una posizione.' },
-  { id: 'trecento', name: 'Caccia ai Trecento', rounds: 5,
+  { id: 'trecento', name: 'Caccia ai Trecento', rounds: 5, minutes: 9, changeable: [2],
+    rules: { ...PLAIN_RULES, opponents: 5, lineup: 'classe', qualifying: true, rolling: true, wear: true },
     description: 'Le supercar su piste impegnative: velocità alte e frenate lunghe.' },
-  { id: 'corona', name: 'Corona delle Linee', rounds: 5,
+  { id: 'corona', name: 'Corona delle Linee', rounds: 5, minutes: 9, changeable: [1, 3],
+    rules: { ...PLAIN_RULES, opponents: 7, lineup: 'multiclasse', qualifying: true, wear: true, damage: true },
     description: 'Le più veloci di tutte sulle piste più difficili, tra i muri: il titolo più alto.' },
 ];
 
@@ -126,11 +137,23 @@ export function buildCalendars(
 }
 
 /** a round of a championship as it is driven */
-export interface Round { track: string; laps: number }
+export interface Round {
+  track: string;
+  laps: number;
+  /** the weather turns during the race; else it is the one of the settings */
+  changeable?: boolean;
+}
 
-/** the rounds of a calendar for a car, from its reference laps: the laps that make each one last about ROUND_MINUTES with it */
-export function roundsFor(calendar: readonly string[], refLap: (track: string) => number | null | undefined): Round[] {
-  return calendar.map((track) => ({ track, laps: lapsForMinutes(ROUND_MINUTES, refLap(track)) }));
+/** the rounds of a calendar for a car, from its reference laps: the laps that make each one last about as long as the series wants, and enough of them for its rules */
+export function roundsFor(
+  calendar: readonly string[], refLap: (track: string) => number | null | undefined,
+  series: Pick<Championship, 'minutes' | 'rules' | 'changeable'> = CHAMPIONSHIPS[0],
+): Round[] {
+  return calendar.map((track, i) => {
+    const turns = series.changeable?.includes(i) ?? false;
+    const least = series.rules.wear || turns ? WEAR_MIN_LAPS : 1;
+    return { track, laps: Math.max(least, lapsForMinutes(series.minutes ?? ROUND_MINUTES, refLap(track))), ...(turns && { changeable: true }) };
+  });
 }
 
 // ---------- rules ----------
@@ -138,12 +161,18 @@ export function roundsFor(calendar: readonly string[], refLap: (track: string) =
 export const RESTART_RULE = 'LA GARA SI PUÒ RICOMINCIARE FINO ALLA BANDIERA: IL RISULTATO AL TRAGUARDO È DEFINITIVO';
 
 // ---------- points ----------
-/** championship points of a round, by finishing place (four cars race) */
+/** championship points of a round, by finishing place among those entered: with four of them, and with more */
 export const ROUND_POINTS: readonly number[] = [10, 6, 3, 1];
+export const LONG_POINTS: readonly number[] = [15, 10, 7, 4, 2, 1];
 
-export function roundPoints(position: number): number {
-  return ROUND_POINTS[Math.round(position) - 1] ?? 0;
+export const pointsFor = (entrants: number): readonly number[] => (entrants > ROUND_POINTS.length ? LONG_POINTS : ROUND_POINTS);
+
+export function roundPoints(position: number, entrants = ROUND_POINTS.length): number {
+  return pointsFor(entrants)[Math.round(position) - 1] ?? 0;
 }
+
+/** who scores points in a series before its cars are drawn: in a race of three classes, those of the player's */
+export const entrantsOf = (rules: RaceRules): number => (rules.lineup === 'multiclasse' ? 4 : rules.opponents + 1);
 
 /**
  * Garage points for winning a championship, once per championship and

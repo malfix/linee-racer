@@ -3,14 +3,14 @@ import { carRecord } from '../src/carData';
 import { uncleanShare, type CarInfo } from '../src/carIndex';
 import { carById } from '../src/realCars/catalogue';
 import {
-  buildCalendars, CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, RESTART_RULE, ROUND_POINTS, roundPoints, roundsFor,
+  buildCalendars, CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, entrantsOf, RESTART_RULE, ROUND_POINTS, roundPoints, roundsFor,
   trackDemand, type TrackFacts,
 } from '../src/championship/series';
 import {
-  abandonChampionship, encodeSave, entrants, loadChampionship, loadRecord, newChampionship, parseRecord, parseSave, prizeOpen, recordRound,
+  abandonChampionship, encodeSave, entrants, guestDrivers, loadChampionship, loadRecord, newChampionship, parseRecord, parseSave, prizeOpen, recordRound,
   SAVE_FORMAT, saveChampionship, settleChampionship, tableOf, type ChampionshipSave,
 } from '../src/championship/save';
-import { FORM_SWING, pickRivals, PLAYER, playerPlace, roundForm, roundGrid, seeded, standings, STRENGTH } from '../src/championship/standings';
+import { FORM_SWING, pickRivals, PLAYER, playerPlace, roundForm, roundGrid, seeded, standings } from '../src/championship/standings';
 import { DRIVERS } from '../src/drivers';
 import { CAR_COST, FREE_CARS, GARAGE, garageProgress, raceMultiplier } from '../src/garage';
 import { roundQuery, sessionQuery } from '../src/menu/launch';
@@ -19,6 +19,7 @@ import { Car } from '../src/physics/car';
 import { Sim } from '../src/sim';
 import { championshipRace, arrivalOrder } from '../src/race/championship';
 import { lapsForMinutes, raceMinutes, ROUND_MINUTES } from '../src/race/formats';
+import { parseRules } from '../src/raceRules';
 import { KEYS } from '../src/storage/keys';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { trackStats } from '../src/trackStats';
@@ -159,13 +160,13 @@ describe('the series', () => {
     expect(buildCalendars([], () => 0)).toEqual([[], [], [], [], []]);
   });
 
-  it('every round lasts 4 to 8 minutes with any car of its class', () => {
+  it('every round lasts 4 to 8 minutes with any car of its class, 7 to 12 where tyres wear', () => {
     CALENDARS.forEach((calendar, i) => {
       for (const car of classCars(i, GARAGE)) {
-        for (const r of roundsFor(calendar, refLaps(car))) {
+        for (const r of roundsFor(calendar, refLaps(car), CHAMPIONSHIPS[i])) {
           const min = raceMinutes(r.laps, carRecord(carById(car.id)).laps[r.track]?.lap);
-          expect(min, `${car.id} ${r.track}`).toBeGreaterThanOrEqual(4);
-          expect(min, `${car.id} ${r.track}`).toBeLessThanOrEqual(8);
+          expect(min, `${car.id} ${r.track}`).toBeGreaterThanOrEqual(CHAMPIONSHIPS[i].rules.wear ? 7 : 4);
+          expect(min, `${car.id} ${r.track}`).toBeLessThanOrEqual(CHAMPIONSHIPS[i].rules.wear ? 12 : 8);
         }
       }
     });
@@ -179,7 +180,8 @@ describe('the series', () => {
 
   it('points 10 6 3 1 by place; the prize is modest and grows with the difficulty', () => {
     expect(ROUND_POINTS).toEqual([10, 6, 3, 1]);
-    expect([1, 2, 3, 4, 5, 0, Number.NaN].map(roundPoints)).toEqual([10, 6, 3, 1, 0, 0, 0]);
+    expect([1, 2, 3, 4, 5, 0, Number.NaN].map((p) => roundPoints(p))).toEqual([10, 6, 3, 1, 0, 0, 0]);
+    expect([1, 2, 3, 4, 5, 6, 7].map((p) => roundPoints(p, 6))).toEqual([15, 10, 7, 4, 2, 1, 0]);
     expect(CHAMPION_BONUS).toEqual({ facile: 10, medio: 15, difficile: 20, esperto: 25 });
     expect(CHAMPION_BONUS.esperto).toBeLessThanOrEqual((GARAGE.length - FREE_CARS) * CAR_COST * 0.04);
   });
@@ -191,7 +193,7 @@ describe('the series', () => {
     const km = (key: string) => FACTS.find((f) => f.key === key)!.length / 1000;
     const series = CALENDARS.map((calendar, i) => {
       const car = classCars(i, GARAGE).slice(-1)[0];
-      const rounds = roundsFor(calendar, refLaps(car));
+      const rounds = roundsFor(calendar, refLaps(car), CHAMPIONSHIPS[i]);
       return {
         points: rounds.reduce((sum, r) => sum + r.laps * km(r.track) * raceMultiplier(1, 'medio'), 0),
         minutes: rounds.reduce((sum, r) => sum + raceMinutes(r.laps, carRecord(carById(car.id)).laps[r.track]?.lap)!, 0),
@@ -282,8 +284,8 @@ describe('the rivals', () => {
         for (let round = 0; round < 6; round++) {
           const f = roundForm(seed, rival, round);
           expect(f).toBe(roundForm(seed, rival, round));
-          expect(f).toBeGreaterThanOrEqual(Math.max(0, STRENGTH[rival] - FORM_SWING));
-          expect(f).toBeLessThanOrEqual(Math.min(1, STRENGTH[rival] + FORM_SWING));
+          expect(f).toBeGreaterThanOrEqual(Math.max(0, [0.75, 0.5, 0.25][rival] - FORM_SWING));
+          expect(f).toBeLessThanOrEqual(Math.min(1, [0.75, 0.5, 0.25][rival] + FORM_SWING));
         }
       }
     }
@@ -569,15 +571,15 @@ describe('the race of a round', () => {
     expect([q.get('auto'), q.get('pilota'), q.get('gara'), q.get('difficolta')]).toEqual(['mini-cooper-s', 'nauda', '2', 'difficile']);
     expect(race.round).toBe(0);
     expect(race.def.id).toBe('primi-passi');
-    expect(race.drivers.map((d) => d.id).sort()).toEqual([...save.rivals].sort());
+    expect(race.grid.drivers!.map((d) => d.id).sort()).toEqual([...save.rivals].sort());
     // each rival at the pace of its day, inside the band of the level, the fastest on pole
     const band = DIFFICULTY.difficile;
-    for (const s of race.skills) { expect(s).toBeGreaterThanOrEqual(band.min); expect(s).toBeLessThanOrEqual(band.max); }
-    expect([...race.skills].sort((a, b) => b - a)).toEqual(race.skills);
+    for (const s of race.grid.skills!) { expect(s).toBeGreaterThanOrEqual(band.min); expect(s).toBeLessThanOrEqual(band.max); }
+    expect([...race.grid.skills!].sort((a, b) => b - a)).toEqual(race.grid.skills!);
     // the same round again is the same grid
     const again = championshipRace(address('pista=bahrain&campionato=1'), store);
-    expect(again !== 'gone' && again?.skills).toEqual(race.skills);
-    expect(again !== 'gone' && again?.drivers).toEqual(race.drivers);
+    expect(again !== 'gone' && again?.grid.skills).toEqual(race.grid.skills!);
+    expect(again !== 'gone' && again?.grid.drivers).toEqual(race.grid.drivers!);
   });
 
   it('the rivals of a round reach the field as they are: drivers and pace', () => {
@@ -586,10 +588,57 @@ describe('the race of a round', () => {
     if (!race || race === 'gone') throw new Error('no round');
     const track = new Track(TRACK_ANELLO);
     const car = new Car(carById(GARAGE[0].id).params);
-    const field = new RaceField(track, { car, sim: new Sim(car, track), entry: carById(GARAGE[0].id) }, 3, 2, race.drivers, 'medio', 1, race.skills);
+    const field = new RaceField(track, { car, sim: new Sim(car, track), entry: carById(GARAGE[0].id) }, 3, 2, race.grid.drivers!, 'medio', 1, race.grid.skills!);
     const rivals = field.racers.filter((r) => r !== field.player);
-    expect(rivals.map((r) => r.driver.id)).toEqual(race.drivers.map((d) => d.id));
-    expect(rivals.map((r) => r.skill)).toEqual(race.skills);
+    expect(rivals.map((r) => r.driver.id)).toEqual(race.grid.drivers!.map((d) => d.id));
+    expect(rivals.map((r) => r.skill)).toEqual(race.grid.skills!);
+  });
+
+  it('a series with rules: they are saved with it, every rival keeps its car, and the other classes are not in the table', () => {
+    for (const [i, def] of CHAMPIONSHIPS.entries()) {
+      const car = classCars(i, GARAGE)[3].id;
+      const save = fresh({ id: def.id, car, rules: def.rules, rounds: roundsFor(CALENDARS[i], () => 90, def) });
+      expect(save.cars).toHaveLength(save.rivals.length);
+      expect(save.rivals.length + save.guests.length).toBe(def.rules.opponents);
+      expect(save.rivals.length + 1, def.id).toBe(entrantsOf(def.rules));
+      expect(parseSave(JSON.parse(JSON.stringify(encodeSave(save))))).toEqual({ kind: 'running', save });
+      expect(save.rounds.flatMap((r, k) => (r.changeable ? [k] : []))).toEqual(def.changeable ?? []);
+      const guests = guestDrivers(save);
+      expect(new Set([save.driver, ...save.rivals, ...guests]).size).toBe(1 + def.rules.opponents);
+    }
+  });
+
+  it('a round has the rules of its save whatever the address says, the same cars every time, and records the class of the player', () => {
+    const def = CHAMPIONSHIPS[4], car = classCars(4, GARAGE)[3].id;
+    const { store, save } = saved({ id: def.id, car, rules: def.rules, rounds: roundsFor(['bahrain', 'monza'], () => 90, def) });
+    vi.stubGlobal('localStorage', store);
+    store.map.set(KEYS.saveVersion, '2');
+    store.map.set(KEYS.garage, JSON.stringify({ punti: 15, auto: [car] }));
+    const carOf: Record<string, string>[] = [];
+    for (const [k, track] of ['bahrain', 'monza'].entries()) {
+      const q = address(`pista=${track}&campionato=${k + 1}&avversari=3&partenza=lanciata&meteo=asciutto`);
+      const race = championshipRace(q, store);
+      if (!race || race === 'gone') throw new Error('no round');
+      expect(parseRules(q, Number(q.get('gara')))).toEqual(def.rules);
+      expect(q.get('meteo')).toBe(k === 1 ? 'variabile' : 'asciutto');
+      carOf.push(Object.fromEntries(race.grid.entrants.map((e, j) => [race.grid.drivers![j].id, `${e.id} ${e.cls}`])));
+      const me = { driver: { id: save.driver }, cls: 0 };
+      const field = [...race.grid.entrants.map((e, j) => ({ driver: race.grid.drivers![j], cls: e.cls })), me];
+      race.record(arrivalOrder(field, me));
+      expect(race.recorded).toBe(true);
+      expect(race.save.results[k]).toHaveLength(save.rivals.length + 1);
+    }
+    expect(carOf[1]).toEqual(carOf[0]);
+    vi.unstubAllGlobals();
+  });
+
+  it('a championship begun before there were rules goes on as it was', () => {
+    const save = fresh();
+    const { regole: _r, vetture: _v, ospiti: _o, ...old } = encodeSave(save);
+    expect(parseSave({ ...old, v: 1 })).toEqual({ kind: 'running', save });
+    // damaged or edited: what cannot be used is the player's car, or is not there
+    const back = parseSave({ ...encodeSave(save), vetture: ['x', 7], ospiti: [{ auto: 'x', classe: 1 }, { auto: 'mini-cooper-s', classe: 0 }, null], regole: 4 });
+    expect(back).toEqual({ kind: 'running', save });
   });
 
   it('a round that is not the next one to drive is gone: a reload after the flag, an old link, another circuit, no save', () => {

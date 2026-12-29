@@ -63,7 +63,7 @@ export function createResultsScreen(deps: {
     const rows = table.map((row) => {
       const line = el('tr', row.who === PLAYER ? 'me' : '');
       const who = row.who === PLAYER ? `TU · ${driverById(save.driver).short}` : driverById(row.who).short;
-      const got = roundPoints(order.indexOf(row.who) + 1);
+      const got = roundPoints(order.indexOf(row.who) + 1, order.length);
       for (const text of [String(row.pos), who, `${row.points} (+${got})`, row.gap > 0 ? `−${row.gap}` : '—']) line.append(el('td', '', text));
       return line;
     });

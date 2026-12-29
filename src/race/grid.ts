@@ -12,10 +12,13 @@ export interface GridPlan {
   entrants: Entrant[];
   /** the drivers in the same order; undefined = drawn at the start */
   drivers?: DriverEntry[];
+  /** the grip share of each, in the same order: a championship round; undefined = spread over the level */
+  skills?: number[];
 }
 
-export function planGrid(carId: string, rules: RaceRules, day: { entrants: Entrant[]; drivers: DriverEntry[] } | null): GridPlan {
-  if (day) return day;
+/** `fixed`: the grid of the race of the day or of a championship round, which is not drawn */
+export function planGrid(carId: string, rules: RaceRules, fixed: GridPlan | null): GridPlan {
+  if (fixed) return fixed;
   const own = carInfo(carId);
   return { entrants: own ? lineup(own, rules, GARAGE) : Array.from({ length: rules.opponents }, () => ({ id: carId, cls: 0 })) };
 }
@@ -28,7 +31,8 @@ export async function loadGrid(plan: GridPlan, own: string, patience: number): P
   const ids = [...new Set(plan.entrants.map((e) => e.id))].filter((id) => id !== own);
   const missing = new Set<string>();
   await Promise.all(ids.map((id) => Promise.all([loadCar(id), lineModelWithin(id, patience)]).catch(() => { missing.add(id); })));
-  for (const e of plan.entrants) if (missing.has(e.id)) { e.id = own; e.cls = 0; }
+  // (in a championship the class stays: it says who the points are shared with)
+  for (const e of plan.entrants) if (missing.has(e.id)) { e.id = own; if (!plan.skills) e.cls = 0; }
 }
 
 /** the entries of a loaded grid */

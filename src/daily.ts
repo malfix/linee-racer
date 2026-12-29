@@ -20,6 +20,8 @@ export interface Daily {
   car: string;
   laps: number;
   rain: boolean;
+  /** the weather turns during the race (src/raceWeather.ts) */
+  changeable: boolean;
   night: boolean;
   rules: RaceRules;
   /** the cars of the opponents */
@@ -73,9 +75,10 @@ export function dailyOf(date: string | null, tracks: readonly { key: string; km:
     lineup: kind < 0.4 ? 'monomarca' : kind < 0.75 ? 'classe' : 'multiclasse',
     rolling: draw(4) < 0.4, wear, fuel: FUELS[draw(5) < 0.3 ? 1 : 0], damage: draw(6) < 0.3,
   }, laps);
+  const rain = draw(7) < 0.25;
   let k = 0;
   return {
-    date: date!, track: track.key, car: car.id, laps, rain: draw(7) < 0.25, night: draw(8) < 0.25, rules,
+    date: date!, track: track.key, car: car.id, laps, rain, changeable: !rain && laps >= WEAR_MIN_LAPS && draw(9) < 0.3, night: draw(8) < 0.25, rules,
     entrants: lineup(car, rules, timed, () => seeded(n, 307, k++)), seed: n,
   };
 }

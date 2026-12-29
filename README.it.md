@@ -91,7 +91,7 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
     **REGOLE DI GARA** (più sotto) non dice altro. Qui si
     scelgono le condizioni della gara: **difficoltà** degli avversari (facile /
     medio / difficile / esperto: ritmo, quanto tardi frenano, come usano la
-    scia), **meteo** (asciutto o pioggia) e **ora** (giorno o notte). I livelli
+    scia), **meteo** (asciutto, pioggia o variabile) e **ora** (giorno o notte). I livelli
     sono misurati sul **limite** dell'auto su quella pista, il giro di un punto
     materiale con il grip e la potenza dell'auto sulla traiettoria ideale: il
     più veloce degli avversari gira il 35-47% più lento del limite a FACILE, il
@@ -121,13 +121,25 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   - Per iscriverti a un campionato ti serve **un'auto aperta della sua
     classe**, nient'altro: è il garage a dare il ritmo (<!--n:classes-->108, 297, 495, 684<!--/-->
     punti per la prima auto delle classi dalla seconda alla quinta).
-  - Le gare sono **monomarca**: i tre avversari guidano la tua stessa auto, e
-    sono gli stessi tre piloti per tutta la serie. Ognuno ha la sua forza e la
-    sua forma del giorno, tirata a sorte dal seme del campionato: non guarda la
-    classifica e non aspetta nessuno, e resta sempre dentro il ritmo della
-    difficoltà scelta.
-  - Ogni gara dura tra 4 e 8 minuti (i giri dipendono da auto e pista). **Punti
-    10 · 6 · 3 · 1**; a pari punti contano le vittorie, poi l'ultima gara.
+  - Le **regole** (vedi [Regole di gara](#regole-di-gara)) si arricchiscono da una
+    serie all'altra, e restano quelle del momento in cui ti iscrivi:
+
+    | Serie | Avversari | Regole |
+    |---|---|---|
+    | Trofeo Primi Passi | 3, sulla tua stessa auto | nessuna |
+    | Coppa del Sabato | 5, stessa classe | nessuna |
+    | Sfida dei Cordoli | 5, stessa classe | qualifica, danni |
+    | Caccia ai Trecento | 5, stessa classe | qualifica, partenza lanciata, usura e soste; gara 3 con meteo variabile |
+    | Corona delle Linee | 7, tre classi | qualifica, usura e soste, danni; gare 2 e 4 con meteo variabile |
+
+  - Gli avversari e le loro auto sono gli stessi per tutta la serie. Ognuno ha la
+    sua forza e la sua forma del giorno, tirata a sorte dal seme del campionato:
+    non guarda la classifica e non aspetta nessuno, e resta sempre dentro il
+    ritmo della difficoltà scelta.
+  - Ogni gara dura tra 4 e 8 minuti, tra 7 e 12 dove le gomme si consumano (i giri
+    dipendono da auto e pista). **Punti 10 · 6 · 3 · 1** con quattro auto in
+    classifica, **15 · 10 · 7 · 4 · 2 · 1** con sei; con tre classi fa punti solo
+    la tua. A pari punti contano le vittorie, poi l'ultima gara.
   - Auto, pilota e difficoltà restano quelli scelti all'inizio. Una gara si può
     ricominciare fino alla bandiera: il risultato al traguardo è definitivo.
   - Il campionato si salva dopo ogni gara: chiudere la pagina a metà gara fa
@@ -236,12 +248,12 @@ i pedali variano per marca. Niente force feedback nel browser.
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — parti direttamente in pista (il menu usa questi); `&gara=3` per una gara.
   Senza `auto` l'auto è quella che prenderebbe una gara rapida (l'ultima usata, se aperta). Un'auto ancora bloccata
   si può guidare così, per provarla: non dà punti garage e non salva record né statistiche, e il gioco lo dice
-- `&difficolta=facile|medio|difficile|esperto` gli avversari, `&meteo=pioggia` pista bagnata, `&ora=notte` notte
+- `&difficolta=facile|medio|difficile|esperto` gli avversari, `&meteo=pioggia` pista bagnata (`variabile`: cambia durante la gara), `&ora=notte` notte
   (scavalcano le scelte salvate nel menu); `&touch` forza i comandi a schermo
 - `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
   `&benzina=mezza`, `&danni=1` — le regole della gara (`src/raceRules.ts`)
 - `?giorno=2026-03-14` — la gara di quel giorno, finché è quel giorno (il resto lo aggiunge il menu)
-- `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri e difficoltà li dice il salvataggio (lo usa il menu)
+- `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri, difficoltà e regole li dice il salvataggio (lo usa il menu)
 - `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — stile del rilievo (vedi [docs/RILIEVO.md](docs/RILIEVO.md))
@@ -277,7 +289,8 @@ semafori; ogni auto alza una nuvola d'acqua che cresce con la velocità e copre
 parte della vista a chi segue da vicino; le gocce si allungano con la tua
 velocità, e di notte si vedono solo nei fasci dei fari. L'aderenza è quella
 della fisica (tutta la strada è bagnata allo stesso modo: non c'è una
-traiettoria che si asciuga, quindi non è disegnata).
+traiettoria che si asciuga, quindi non è disegnata). In una gara con meteo
+variabile tutto questo compare e svanisce con l'acqua sulla strada.
 
 **La pista ricorda la sessione.** Una gomma che nella fisica striscia (freni
 bloccati, pattinamento, una sbandata: scorrimento oltre il picco di aderenza,
@@ -371,7 +384,7 @@ fossero salvati mostrano solo distacco e velocità.
 ### Regole di gara
 
 **REGOLE DI GARA**, sotto le gare nella schermata MODALITÀ, vale per tutte le gare
-che lanci da lì; quelle dei campionati restano come sono.
+che lanci da lì; ogni campionato ha le sue.
 
 - **Avversari**: 3, 5 o 7, sulla tua stessa auto, su auto diverse veloci più o
   meno come la tua, o in **tre classi** insieme: auto più veloci e più lente nella
@@ -391,6 +404,16 @@ che lanci da lì; quelle dei campionati restano come sono.
   80 km/h, si cambiano le gomme, si rifornisce e si ripara, poi te la ridà. Non
   all'ultimo giro. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`).
   Tutto è in scala con la gara, non con le auto vere.
+- **Meteo variabile** (METEO → VARIABILE, da 3 giri in su): si parte sull'asciutto
+  e piove, o il contrario, tra un quarto e metà della gara; la strada ci mette
+  mezzo giro a bagnarsi e più di un giro ad asciugarsi (`src/raceWeather.ts`).
+  Tutti partono con le gomme giuste; ai box ci sono le **gomme da pioggia**, e i
+  meccanici montano quelle adatte alla strada che verrà, a meno che tu non scelga
+  con G. Tengono dove le slick non tengono, e sull'asciutto sono più lente. Con
+  un'auto da slick la sosta è d'obbligo; con le stradali, in una gara corta, può
+  non convenire. Prima della pioggia il cielo si chiude, e l'HUD dice com'è la
+  strada. I giri non fanno record. Il meteo di una gara di campionato e della
+  gara del giorno è lo stesso ogni volta che la ricominci.
 - **Danni**: gli urti forti tolgono carico, velocità di punta e potenza e storcono
   lo sterzo, a tutti: un'auto distrutta gira circa il 10% più lenta. Ai box si
   ripara, nelle gare da 2 giri in su, anche dove non c'è usura.
@@ -540,6 +563,7 @@ src/
   cars.ts garage.ts   catalogo auto, ordine del garage, punti e sblocchi
   raceRules.ts lineup.ts characters.ts   le regole di una gara, chi si schiera, come corre ogni pilota
   raceService.ts pitLane.ts   usura delle gomme, benzina, danni e soste
+  raceWeather.ts      il meteo che cambia durante una gara
   daily.ts            la gara del giorno, dalla data
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio

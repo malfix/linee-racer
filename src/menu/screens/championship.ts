@@ -1,9 +1,10 @@
-import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, ROUND_POINTS } from '../../championship/series';
+import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, entrantsOf, pointsFor } from '../../championship/series';
 import { loadChampionship, loadRecord } from '../../championship/save';
 import { DIFFICULTIES } from '../../difficulty';
 import { GARAGE, garageProgress, missingPoints } from '../../garage';
 import { esc } from '../../util/html';
 import { bestLine, calendars, roundLine, trackName } from '../championshipView';
+import { rulesLine } from './raceRules';
 import type { MenuContext } from '../context';
 
 /** CAMPIONATO on the title, and the way back from a round: the championship in progress, the podium of one just finished, else the list */
@@ -42,11 +43,12 @@ export function openChampionshipList(ctx: MenuContext, start?: number): void {
         <div class="desc">${s.def.description}</div>
         <table class="specs">
           <tr><td>GARE</td><td>${cal}</td></tr>
+          <tr><td>REGOLE</td><td>${rulesLine(s.def.rules)}${s.def.changeable ? ' · METEO VARIABILE' : ''}</td></tr>
           <tr><td>LA PIÙ LENTA</td><td>${s.cars[0].name.toUpperCase()}</td></tr>
           <tr><td>LA PIÙ VELOCE</td><td>${s.cars[s.cars.length - 1].name.toUpperCase()}</td></tr>
           <tr><td>SBLOCCATE</td><td>${s.mine.length} / ${s.cars.length}</td></tr>
           <tr><td>MIGLIOR PIAZZAMENTO</td><td>${bestLine(record, s.def.id)}</td></tr>
-          <tr><td>PUNTI A GARA</td><td>${ROUND_POINTS.join(' · ')}</td></tr>
+          <tr><td>PUNTI A GARA</td><td>${pointsFor(entrantsOf(s.def.rules)).join(' · ')}</td></tr>
           <tr><td>PREMIO AL CAMPIONE</td><td>${DIFFICULTIES.map((l) => `+${CHAMPION_BONUS[l]}`).join(' · ')} PUNTI GARAGE</td></tr>
         </table>`;
   };

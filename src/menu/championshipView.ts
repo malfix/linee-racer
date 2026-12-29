@@ -52,8 +52,8 @@ export function calendarHtml(ctx: MenuContext, save: ChampionshipSave): string {
   const rows = save.rounds.map((r, i) => {
     const order = save.results[i];
     const place = order ? order.indexOf(PLAYER) + 1 : 0;
-    const what = place ? `P${place} · +${roundPoints(place)}` : i === save.results.length ? 'PROSSIMA' : '—';
-    return `<tr><td>${i + 1} · ${esc(trackName(ctx, r.track).toUpperCase())}</td><td>${r.laps} ${r.laps === 1 ? 'GIRO' : 'GIRI'}</td><td>${what}</td></tr>`;
+    const what = place ? `P${place} · +${roundPoints(place, order.length)}` : i === save.results.length ? 'PROSSIMA' : '—';
+    return `<tr><td>${i + 1} · ${esc(trackName(ctx, r.track).toUpperCase())}${r.changeable ? ' · METEO VARIABILE' : ''}</td><td>${r.laps} ${r.laps === 1 ? 'GIRO' : 'GIRI'}</td><td>${what}</td></tr>`;
   }).join('');
   return `<table class="specs calendar">${rows}</table>`;
 }

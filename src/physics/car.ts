@@ -134,6 +134,8 @@ export interface CarParams {
   offroadGrip: number;
   /** grip multiplier while braking (late-braking skill); 1 = none */
   brakeGrip: number;
+  /** the tyres fitted are for the rain (rainTyre) */
+  rainTyre?: boolean;
 }
 
 /**
@@ -260,6 +262,8 @@ export interface TyrePreset {
   /** working temperature window (°C) */
   tempLo: number;
   tempHi: number;
+  /** a tyre for the rain (rainTyre) */
+  rain?: boolean;
 }
 
 export const TYRES: TyrePreset[] = [
@@ -470,6 +474,27 @@ export function wetFactor(mu: number): number {
   return 0.75 - 0.35 * Math.max(0, Math.min(1, (mu - 1.0) / 0.6)) - 0.1 * Math.max(0, Math.min(1, (mu - 1.6) / 0.4));
 }
 
+/** what a tyre for the rain keeps of its grip in the wet */
+const RAIN_TYRE_WET = 0.97;
+
+/**
+ * The tyre for the rain of a car on `own` tyres (races with changeable
+ * weather, src/raceWeather.ts): deep grooves, so it hardly minds the water, and
+ * soft blocks that move on a dry road, where it gives up a tenth of the grip of
+ * a road tyre and a quarter of that of a slick. It works colder.
+ */
+export function rainTyre(own: TyrePreset): TyrePreset {
+  const share = 0.9 - 0.15 * Math.max(0, Math.min(1, (own.mu - 1) / 0.8));
+  return { ...own, name: 'pioggia', mu: own.mu * share, tempLo: own.tempLo - 20, tempHi: own.tempHi - 15, rain: true };
+}
+
+/** share of the dry grip a tyre has with this much water on the road (0..1) */
+export function gripInWet(tyre: { mu: number; rain?: boolean }, wet: number): number {
+  if (wet <= 0) return 1;
+  const soaked = tyre.rain ? RAIN_TYRE_WET : wetFactor(tyre.mu);
+  return wet >= 1 ? soaked : 1 - (1 - soaked) * wet;
+}
+
 /**
  * Grip left on a worn tyre: it goes little by little for most of its life (6%
  * at 80%), then quickly: 17% gone at 100%, and down to 64% if it is kept on.
@@ -585,7 +610,13 @@ export class Car {
   }
 
   setTyres(t: TyrePreset): void {
-    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C, kappaPeak: t.kappaPeak, tyreTempLo: t.tempLo, tyreTempHi: t.tempHi };
+    this.p = { ...this.p, mu: t.mu, tyreB: t.B, tyreC: t.C, kappaPeak: t.kappaPeak, tyreTempLo: t.tempLo, tyreTempHi: t.tempHi, rainTyre: t.rain === true };
+  }
+
+  /** the tyres fitted, as a preset: what setTyres needs to fit them again */
+  get tyres(): TyrePreset {
+    const { mu, tyreB: B, tyreC: C, kappaPeak, tyreTempLo: tempLo, tyreTempHi: tempHi, rainTyre: rain } = this.p;
+    return { name: rain ? 'pioggia' : 'asciutto', mu, B, C, kappaPeak, tempLo, tempHi, rain };
   }
 
   setDiff(d: DiffType): void {
@@ -829,12 +860,15 @@ export class Car {
   /** 0..1 drag reduction from another car's wake, set each step by applySlipstream */
   draft = 0;
 
-  /** wet track (rain): grip depends on the tyre, see wetFactor */
-  rain = false;
+  /** water on the road, 0 (dry) to 1 (soaked): grip depends on the tyre, see gripInWet */
+  wet = 0;
+  /** a wet track, or a dry one */
+  get rain(): boolean { return this.wet > 0; }
+  set rain(on: boolean) { this.wet = on ? 1 : 0; }
 
   /** grip multiplier from the weather for the tyres fitted now */
   get weatherGrip(): number {
-    return this.rain ? wetFactor(this.p.mu) : 1;
+    return gripInWet({ mu: this.p.mu, rain: this.p.rainTyre }, this.wet);
   }
 
   /*

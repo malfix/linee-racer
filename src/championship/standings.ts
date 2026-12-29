@@ -31,7 +31,7 @@ export function standings(entrants: readonly string[], results: readonly (readon
     const places = results.map((order) => order.indexOf(who) + 1).filter((p) => p > 0);
     return {
       who, places, pos: 0, gap: 0,
-      points: places.reduce((sum, p) => sum + roundPoints(p), 0),
+      points: places.reduce((sum, p) => sum + roundPoints(p, entrants.length), 0),
       wins: places.filter((p) => p === 1).length,
     };
   });
@@ -86,8 +86,9 @@ export function pickRivals(seed: number, driverIds: readonly string[], playerDri
   return pool.slice(0, n);
 }
 
-/** how far up the level's pace band each rival sits on an ordinary day: the strongest first */
-export const STRENGTH: readonly number[] = [0.75, 0.5, 0.25];
+/** how far up the level's pace band the rivals sit on an ordinary day: the strongest and the weakest, the others evenly between */
+export const STRONGEST = 0.75, WEAKEST = 0.25;
+const strength = (rival: number, rivals: number): number => (rivals > 1 && rival < rivals ? STRONGEST - ((STRONGEST - WEAKEST) * rival) / (rivals - 1) : 0.5);
 /** how far a round's form can move a rival from there, up or down */
 export const FORM_SWING = 0.35;
 
@@ -99,8 +100,8 @@ export const FORM_SWING = 0.35;
  * or of how the player is doing. Always inside the band: a rival on its
  * best day is as fast as the level allows, never faster.
  */
-export function roundForm(seed: number, rival: number, round: number): number {
-  const base = STRENGTH[rival] ?? 0.5;
+export function roundForm(seed: number, rival: number, round: number, rivals = 3): number {
+  const base = strength(rival, rivals);
   const swing = (seeded(seed, 11, rival, round) * 2 - 1) * FORM_SWING;
   return Math.max(0, Math.min(1, base + swing));
 }
@@ -112,7 +113,7 @@ export function roundForm(seed: number, rival: number, round: number): number {
  */
 export function roundGrid(seed: number, rivals: readonly string[], round: number): { driver: string; form: number }[] {
   return rivals
-    .map((driver, i) => ({ driver, form: roundForm(seed, i, round), i }))
+    .map((driver, i) => ({ driver, form: roundForm(seed, i, round, rivals.length), i }))
     .sort((a, b) => b.form - a.form || a.i - b.i)
     .map(({ driver, form }) => ({ driver, form }));
 }

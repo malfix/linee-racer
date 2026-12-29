@@ -14,7 +14,7 @@ import { lit } from './nightLight';
  */
 
 export type TimeOfDay = 'giorno' | 'notte';
-export type Weather = 'asciutto' | 'pioggia';
+export type { Weather } from '../raceWeather';
 /** what the scenery is built for: a wet road mirrors it, at night it answers the headlights */
 export interface Conditions {
   wet?: boolean;
@@ -35,6 +35,11 @@ export class Rain {
   private pos: Float32Array;
   private drops: Float32Array; // x, y, z of each drop, relative to the box centre
   private rnd = mulberry(7);
+
+  /** how hard it rains, 0..1: fewer drops, not fainter ones */
+  set strength(k: number) {
+    this.object.geometry.setDrawRange(0, 2 * Math.round(DROPS * k));
+  }
 
   constructor(night = false) {
     this.drops = new Float32Array(DROPS * 3);
@@ -104,9 +109,19 @@ export type Sky = 'azzurro' | 'nero';
 /** the sky at the horizon: what a wet road mirrors */
 export const skyHorizon = (rain: boolean): THREE.Color => new THREE.Color(rain ? 0x8a98a4 : 0x9fd0ee);
 
+const skyZenith = (rain: boolean): THREE.Color => new THREE.Color(rain ? 0x52606d : 0x3f8fd6);
+const CLEAR = [skyHorizon(false), skyZenith(false)], GREY = [skyHorizon(true), skyZenith(true)];
+
+/** the sky between clear (0) and the grey of the rain (1) */
+export function cloudSky(sky: THREE.Mesh, clouds: number): void {
+  const u = (sky.material as THREE.ShaderMaterial).uniforms;
+  u.uHorizon.value.lerpColors(CLEAR[0], GREY[0], clouds);
+  u.uZenith.value.lerpColors(CLEAR[1], GREY[1], clouds);
+}
+
 export function buildSky(rain: boolean): THREE.Mesh {
   const horizon = skyHorizon(rain);
-  const zenith = new THREE.Color(rain ? 0x52606d : 0x3f8fd6);
+  const zenith = skyZenith(rain);
   const mat = new THREE.ShaderMaterial({
     uniforms: { uHorizon: { value: horizon }, uZenith: { value: zenith } },
     vertexShader: /* glsl */ `

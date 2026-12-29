@@ -92,7 +92,7 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
     unless **REGOLE DI GARA** (race rules, below) says otherwise. The
     conditions of the race are chosen here: **difficulty** of the opponents
     (facile / medio / difficile / esperto: pace, how late they brake, how they
-    use the slipstream), **weather** (dry or rain) and **time** (day or night).
+    use the slipstream), **weather** (dry, rain or changeable) and **time** (day or night).
     The levels are measured against the **limit** of the car on that track, the
     lap of a point mass with the car's grip and power on the racing line: the
     fastest opponent laps 35-47% slower than it on FACILE, 11-15% on MEDIO,
@@ -121,13 +121,25 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   - Entering a championship takes **an open car of its class**, nothing else:
     the garage sets the pace (<!--n:classes-->108, 297, 495, 684<!--/--> points for the
     first car of classes two to five).
-  - The rounds are **one-make**: the three opponents drive your own car, and
-    they are the same three drivers for the whole series. Each has a strength
-    and a form of the day, drawn from the championship's seed: it does not look
-    at the table and waits for nobody, and it always stays inside the pace of
-    the difficulty chosen.
-  - A round lasts 4 to 8 minutes (the laps depend on car and track). **Points
-    10 · 6 · 3 · 1**; level on points, wins count, then the latest round.
+  - The **rules** (see [Race rules](#race-rules)) get richer from one series to
+    the next, and are fixed when you enter:
+
+    | Series | Opponents | Rules |
+    |---|---|---|
+    | Trofeo Primi Passi | 3, your same car | none |
+    | Coppa del Sabato | 5, same class | none |
+    | Sfida dei Cordoli | 5, same class | qualifying, damage |
+    | Caccia ai Trecento | 5, same class | qualifying, rolling start, wear and stops; round 3 with changeable weather |
+    | Corona delle Linee | 7, three classes | qualifying, wear and stops, damage; rounds 2 and 4 with changeable weather |
+
+  - The opponents and their cars are the same for the whole series. Each has a
+    strength and a form of the day, drawn from the championship's seed: it does
+    not look at the table and waits for nobody, and it always stays inside the
+    pace of the difficulty chosen.
+  - A round lasts 4 to 8 minutes, 7 to 12 where tyres wear (the laps depend on
+    car and track). **Points 10 · 6 · 3 · 1** with four cars in the table,
+    **15 · 10 · 7 · 4 · 2 · 1** with six; with three classes only yours scores.
+    Level on points, wins count, then the latest round.
   - Car, driver and difficulty stay as chosen at the start. A round can be
     restarted until the flag: the result at the line is final.
   - The championship is saved after every round: closing the page mid-race
@@ -238,12 +250,12 @@ vary by brand. No force feedback in the browser.
 - `?pista=monaco&auto=ferrari-f40&pilota=nauda` — start straight on track (the menu uses these); `&gara=3` for a race.
   Without `auto` the car is the one a quick race would take (the last one used, if open). A car still locked can be
   driven this way, to try it: it earns no garage points and saves no records or statistics, and the game says so
-- `&difficolta=facile|medio|difficile|esperto` the opponents, `&meteo=pioggia` wet track, `&ora=notte` night
+- `&difficolta=facile|medio|difficile|esperto` the opponents, `&meteo=pioggia` wet track (`variabile`: it changes during the race), `&ora=notte` night
   (they override the choices saved in the menu); `&touch` forces the on-screen controls
 - `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
   `&benzina=mezza`, `&danni=1` — the rules of the race (`src/raceRules.ts`)
 - `?giorno=2026-03-14` — the race of that day, while it is that day (the menu adds the rest)
-- `&campionato=2` — the race is round two of the championship in progress: car, driver, laps and difficulty come from the save (the menu uses it)
+- `&campionato=2` — the race is round two of the championship in progress: car, driver, laps, difficulty and rules come from the save (the menu uses it)
 - `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — terrain style (see [docs/RILIEVO.md](docs/RILIEVO.md))
@@ -277,7 +289,8 @@ grazing angle, the cars, their lamps, the barriers and the start lights; each
 car lifts a plume of spray that grows with its speed and hides part of the view
 of whoever follows closely; the drops streak with your own speed, and at night
 show only in the beams. The grip is the physics' (the whole road is equally
-wet: there is no drying line, so none is drawn).
+wet: there is no drying line, so none is drawn). In a race with changeable
+weather all of this fades in and out with the water on the road.
 
 **The track remembers the session.** A tyre that slides in the physics (locked
 brakes, wheelspin, a slide: slip past the peak of the grip, times the load on
@@ -366,7 +379,7 @@ gap and the speed only.
 ### Race rules
 
 **REGOLE DI GARA**, under the races on the mode screen, applies to every race
-started from there; championship rounds stay as they are.
+started from there; each championship has its own.
 
 - **Opponents**: 3, 5 or 7, in your same car, in different cars about as fast as
   yours, or in **three classes** at once: faster and slower cars share the road
@@ -386,6 +399,16 @@ started from there; championship rounds stay as they are.
   opponents stop too
   (`src/raceService.ts`, `src/pitLane.ts`). It is all on the scale of the race,
   not of the real cars.
+- **Changeable weather** (METEO → VARIABILE, from 3 laps up): the race starts dry
+  and it rains, or the other way round, between a quarter and half of its
+  distance; the road takes half a lap to soak and over a lap to dry
+  (`src/raceWeather.ts`). Everybody starts on the right tyres; **rain tyres**
+  are in the pits, and the crew fits the ones for the road to come unless you
+  choose with G. They hold where slicks do not, and are slower in the dry. With a
+  slick car the stop is a must, with road tyres in a short race it may not pay.
+  Clouds close before the rain, and the HUD says how the road is. The laps set
+  no records. The weather of a championship round and of the race of the day is
+  the same each time you restart it.
 - **Damage**: hard knocks cost downforce, top speed and power and bend the
   steering, for everybody: a wreck laps about 10% slower. The pits repair it, in
   races of 2 laps or more, also where there is no wear.
@@ -527,6 +550,7 @@ src/
   cars.ts garage.ts   car catalogue, garage order, points and unlocks
   raceRules.ts lineup.ts characters.ts   the rules of a race, who lines up, how each driver races
   raceService.ts pitLane.ts   tyre wear, fuel, damage and pit stops
+  raceWeather.ts      the weather that turns during a race
   daily.ts            the race of the day, from the date
   drivers.ts          drivers: traits and car bonus
   championship/       championships: classes, calendars, points, table, the rivals' form, the save

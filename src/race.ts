@@ -98,8 +98,8 @@ export function startRace(params: URLSearchParams): Promise<void> {
   // with a stand-in, and the drawing takes its place when it comes (src/race/lateDrawing.ts)
   const { id } = sessionCar(params.get('auto')).car;
   // (and the opponents' cars, where they are others)
-  const grid = course.cfg.raceLaps > 0 && !championship && !params.has('demo')
-    ? planGrid(id, course.rules, daily && { entrants: daily.daily.entrants, drivers: daily.drivers }) : null;
+  const grid = course.cfg.raceLaps > 0 && !params.has('demo')
+    ? planGrid(id, course.rules, championship?.grid ?? (daily && { entrants: daily.daily.entrants, drivers: daily.drivers })) : null;
   const look = Promise.all([loadCar(id), lineModelWithin(id, DRAWING_PATIENCE), grid && loadGrid(grid, id, DRAWING_PATIENCE)]);
   const race: RaceKind = { championship, daily, grid };
   look.catch(() => { /* reported where it is waited for */ });

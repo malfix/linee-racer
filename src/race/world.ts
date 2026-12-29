@@ -24,7 +24,7 @@ import { Atmosphere } from '../render/atmosphere';
 import { CarModel } from '../render/carModel';
 import { CarShadows } from '../render/carShadow';
 import { lineModelOf } from '../render/lineModels';
-import { parseRules } from '../raceRules';
+import { parseRules, WEAR_MIN_LAPS } from '../raceRules';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
 
@@ -45,11 +45,14 @@ export function openCourse(params: URLSearchParams) {
   /** the rules of the race beyond its laps (src/raceRules.ts) */
   const rules = parseRules(params, cfg.raceLaps);
   // weather and time of day: from the setup, ?meteo=pioggia / ?ora=notte override
-  const rain = (params.get('meteo') ?? setup.weather) === 'pioggia';
+  const weather = params.get('meteo') ?? setup.weather;
+  const rain = weather === 'pioggia';
+  /** the weather turns during the race (src/raceWeather.ts): one long enough for a stop, or it is dry */
+  const changeable = weather === 'variabile' && cfg.raceLaps >= WEAR_MIN_LAPS && !params.has('demo');
   const night = (params.get('ora') ?? setup.time) === 'notte';
   /** daytime sky (ASSETTO → CIELO); at night the sky stays black */
   const skyOn = !night && (params.get('cielo') ?? setup.sky) === 'azzurro';
-  return { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, night, skyOn };
+  return { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, changeable, night, skyOn };
 }
 
 export type Course = ReturnType<typeof openCourse>;
@@ -66,7 +69,9 @@ export type Course = ReturnType<typeof openCourse>;
  */
 export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: Course) {
   const { scene, camera, bloomPass } = stage;
-  const { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, night, skyOn } = course;
+  const { trackEntry, trackKey, statsTrack, track, setup, cfg, rules, rain, changeable, night, skyOn } = course;
+  /** the scene has what a wet road needs, from the start or for when it rains */
+  const wetScene = rain || changeable;
 
   // what the picture needs before anything is drawn (the track shows up while it is built)
   // the instruments are dimmed at night, like a dashboard's (index.html)
@@ -77,14 +82,14 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
     document.body.classList.add('sky-day');
   }
   // the reflections on a wet road are cut out with the stencil
-  if (rain) stage.useStencil();
+  if (wetScene) stage.useStencil();
 
   // ?quota=<style or pieces, e.g. sagoma,griglia,xray> overrides the setup (for comparisons)
   const model = new THREE.Group();
   scene.add(model);
-  yield* buildTrackModelSteps(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: rain, night, sky: skyOn }, model);
+  yield* buildTrackModelSteps(track, parseLook(params.get('quota')) ?? setup.elevation, { wet: wetScene, night, sky: skyOn }, model);
   // what the tyres leave: marks that stay on the track for the session, smoke and grass that pass
-  const marks = new TyreMarks({ night, wet: rain });
+  const marks = new TyreMarks({ night, wet: wetScene });
   const particles = new Particles();
   const traces = new TyreTraces(marks, particles, rain);
   scene.add(particles.object);
@@ -121,7 +126,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const shadows = new CarShadows();
   scene.add(shadows.object);
   // headlights, rain, wet road, spray: after the track and the car are in the scene
-  const atmosphere = new Atmosphere(scene, camera, track, night, rain, !!sky);
+  const atmosphere = new Atmosphere(scene, camera, track, night, wetScene, sky);
   atmosphere.addCar(carModel, car.p.b, car.p.trackWidth / 2);
   /** what the view from high above changes in the scene */
   const aboveView = new AboveView(scene, camera, track, bloomPass);
@@ -145,7 +150,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, rules, marks, traces, particles,
-    carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
+    carEntry, guestCar, car, driver, rain, changeable, night, atmosphere, recKey, sim,
     ownColor, carModel, models, refreshModels, aboveView, idealLine,
   };
 }

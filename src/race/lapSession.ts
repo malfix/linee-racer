@@ -44,11 +44,13 @@ export function createLapSession(deps: {
   audio: CarAudio;
 }) {
   const { state, demo, params, say, audio } = deps;
-  const { track, trackEntry, trackKey, statsTrack, carEntry, guestCar, car, driver, rain, recKey, sim } = deps.world;
+  const { track, trackEntry, trackKey, statsTrack, carEntry, guestCar, car, driver, rain, changeable, recKey, sim } = deps.world;
   /** a locked car driven by a direct link earns and saves nothing either: no points, no records, no statistics */
   const guest = guestCar && !demo;
   /** nothing of this session is the player's to keep */
   const unsaved = demo || guest;
+  /** laps on a road that is wetter or drier than the one before go in no table: they are compared with each other, for this session */
+  const loose = unsaved || changeable;
 
   let lapCounted = false; // the first valid lap is counted once per session
 
@@ -108,20 +110,20 @@ export function createLapSession(deps: {
   migrateSave();
 
   // ---------- ghost + driving stats (saved per track in the browser) ----------
-  let ghost: Ghost | null = loadGhost(recKey);
+  let ghost: Ghost | null = changeable ? null : loadGhost(recKey);
   const stats = loadStats(recKey);
   // the record is the faster of the ghost's lap and the statistics': the ghost alone can be missing
-  let bestLap: number | null = bestLapOf(ghost?.lapTime, stats.bestLap);
+  let bestLap: number | null = changeable ? null : bestLapOf(ghost?.lapTime, stats.bestLap);
   // a record made with the driver's previous bonus is no longer the target: said until there is a new one
   // (a table that starts again because the physics changed is explained in the menu, not here)
   {
     const oldBest = bestLapOf(...olderSessionTables(trackKey, carEntry.id, driver.id, rain)
       .filter((o) => !o.oldPhysics).flatMap(({ key }) => [loadGhost(key)?.lapTime, loadStats(key).bestLap]));
-    if (bestLap === null && oldBest !== null && !demo) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
+    if (bestLap === null && oldBest !== null && !demo && !changeable) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
   }
   const recorder = new GhostRecorder();
   // rival ghost imported from a file
-  const rival = loadRival(recKey);
+  const rival = changeable ? null : loadRival(recKey);
   /** driven with another physics: it is seen on track, no gap to it is worked out */
   const rivalOld = rival !== null && isOldPhysics(rival.physics);
 
@@ -133,7 +135,7 @@ export function createLapSession(deps: {
     if (unsaved) return;
     stats.wallHits += sim.hits - hitsCounted;
     hitsCounted = sim.hits;
-    if (bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
+    if (!changeable && bestLap !== null && (stats.bestLap === null || bestLap < stats.bestLap)) stats.bestLap = bestLap;
     // the same track, car and driver open in another tab: its driving is added, not written over
     Object.assign(stats, withOtherTab(stats, statsSeen, loadStats(recKey)));
     if (saveStats(recKey, stats)) statsSeen = { ...stats };
@@ -154,7 +156,7 @@ export function createLapSession(deps: {
   }
 
   // ---------- sectors ----------
-  const sectors = new SectorTimer(track.length, recKey, 3, !unsaved);
+  const sectors = new SectorTimer(track.length, changeable ? null : recKey, 3, !loose);
   const sectorLines = sectors.bounds.map((b) => new TimingLine(track, b));
   state.resetLines = () => { startLine.reset(); for (const l of sectorLines) l.reset(); cuts.reset(); cutFrom = null; };
   const fmtDelta = (d: number) => `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}`;
@@ -179,7 +181,7 @@ export function createLapSession(deps: {
       markCompleted(trackEntry.key, carEntry.id);
     }
     // a faster lap saved meanwhile by another tab is the record to beat: its ghost is not written over
-    if (!unsaved && isNewBest(lap.time, bestLap)) {
+    if (!loose && isNewBest(lap.time, bestLap)) {
       const theirs = loadGhost(recKey);
       if (theirs && (bestLap === null || theirs.lapTime < bestLap)) { ghost = theirs; bestLap = theirs.lapTime; }
     }
@@ -192,13 +194,13 @@ export function createLapSession(deps: {
     const ev = sectors.finishLap(lap.time, isBest);
     if (isBest) {
       bestLap = lap.time;
-      session.record = lap.time;
+      if (!changeable) session.record = lap.time;
       say(`giro migliore ${formatLap(lap.time)}`);
       audio.cue('best');
       // the ghost is replaced only by a faster lap, recorded whole
       if (!recorder.truncated && recorder.frames.length >= 2) {
         ghost = new Ghost(recorder.frames, lap.time);
-        if (!unsaved && !saveGhost(recKey, ghost)) say('memoria piena: ghost non salvato');
+        if (!loose && !saveGhost(recKey, ghost)) say('memoria piena: ghost non salvato');
       }
     } else if (ev) {
       showSplit(ev);

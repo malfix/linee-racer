@@ -1,3 +1,4 @@
+import { buildSky } from '../src/render/weather';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
@@ -316,7 +317,7 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     const car = new Car(entry.params);
     const model = new CarModel(car, entry.size, { night });
     scene.add(model.root);
-    const air = new Atmosphere(scene, camera, track, night, wet, !night);
+    const air = new Atmosphere(scene, camera, track, night, wet, night ? null : buildSky(wet));
     air.addCar(model, car.p.b, car.p.trackWidth / 2);
     const road = scene.getObjectByName(ROAD_SURFACE) as THREE.Mesh;
     const reflections: THREE.Object3D[] = [];
@@ -435,5 +436,33 @@ describe('the weather in a scene, and what each quality step sheds', () => {
     const plain = new THREE.LineBasicMaterial();
     expect(lit(plain, {})).toBe(plain);
     expect(plain.userData.nl).toBeUndefined();
+  });
+
+  it('weather that turns: a scene built wet looks dry when it is, and everything comes with the water', () => {
+    for (const night of [false, true]) {
+      const w = build(night, true), road = () => (w.road.material as THREE.ShaderMaterial).uniforms;
+      const grey = (wet: boolean) => roadFill({ night, wet }).color.r;
+      w.air.setQuality(QUALITY_LEVELS[0]);
+      w.air.setWeather(0, 0, 0);
+      expect(road().uBase.value).toBeCloseTo(grey(false), 9);
+      expect(road().uSky.value.r).toBe(0);
+      expect(w.reflections.every((o) => !o.visible)).toBe(true);
+      w.air.frame(0.02);
+      expect(w.air.rain!.object.visible).toBe(false);
+      w.air.setWeather(1, 0.5, 1);
+      expect(road().uBase.value).toBeCloseTo((grey(false) + grey(true)) / 2, 9);
+      expect(w.reflections.every((o) => o.visible && ((o as THREE.LineSegments).material as THREE.Material).opacity === 0.5)).toBe(true);
+      w.air.frame(0.02);
+      expect(w.air.rain!.object.visible).toBe(true);
+      w.air.setWeather(1, 1, 1);
+      expect(road().uBase.value).toBeCloseTo(grey(true), 9);
+      // the lowest step has no mirror, and its flat grey follows the water too
+      const low = QUALITY_LEVELS.find((q) => !q.roadGlow && !q.mirror)!;
+      w.air.setQuality(low);
+      expect(w.road.material).toBe(roadFill({ night, wet: true }));
+      w.air.setWeather(0, 0, 0);
+      expect(w.road.material).toBe(roadFill({ night, wet: false }));
+      expect(w.reflections.every((o) => !o.visible)).toBe(true);
+    }
   });
 });

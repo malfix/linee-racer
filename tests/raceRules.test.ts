@@ -4,7 +4,7 @@ import { characterOf, paceOfMoment } from '../src/characters';
 import { DRIVERS } from '../src/drivers';
 import { CLASS_GAP, CLASS_SPREAD, classLetter, classPlace, lineup } from '../src/lineup';
 import { sanitizeSetup } from '../src/menu/safe';
-import { parseRules, PLAIN_RULES, rulesFor, rulesQuery, sanitizeRules, type RaceRules } from '../src/raceRules';
+import { parseRules, PLAIN_RULES, rulesFor, rulesQuery, setRules, sanitizeRules, type RaceRules } from '../src/raceRules';
 import { DEFAULT_SETUP } from '../src/setup';
 
 const FULL: RaceRules = { opponents: 5, lineup: 'classe', qualifying: true, rolling: true, wear: true, fuel: 'mezza', damage: true };
@@ -26,8 +26,12 @@ describe('the rules of a race', () => {
     expect(rulesFor({ ...PLAIN_RULES, lineup: 'multiclasse' }, 1).opponents).toBe(7);
   });
 
-  it('a championship round is plain whatever its address says', () => {
-    expect(parseRules(new URLSearchParams({ campionato: '1', ...rulesQuery(FULL) }), 5)).toEqual(PLAIN_RULES);
+  it('an event writes its own rules over those of the address', () => {
+    const q = new URLSearchParams({ campionato: '1', ...rulesQuery(FULL) });
+    setRules(q, PLAIN_RULES);
+    expect(q.toString()).toBe('campionato=1');
+    setRules(q, FULL);
+    expect(parseRules(q, 5)).toEqual(FULL);
   });
 
   it('anything else saved or typed falls back, one rule at a time', () => {

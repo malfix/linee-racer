@@ -19,7 +19,7 @@ export class TyreTraces {
   /** the surface each wheel stood on a frame ago (255 = not seen yet) */
   private readonly surface = new Uint8Array(MARK_WHEELS).fill(255);
 
-  constructor(private readonly marks: TyreMarks, private readonly particles: Particles | null, private readonly wet = false) {}
+  constructor(private readonly marks: TyreMarks, private readonly particles: Particles | null, public wet = false) {}
 
   /**
    * Car number `c` (0 = the player) after its physics of this frame.

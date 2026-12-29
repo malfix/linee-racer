@@ -30,7 +30,7 @@ export function createAids(deps: { world: World; say: Say }) {
       if (added) say(kind === 'digital' ? `${added} on · tasti 1 / 2` : `joypad: ${added} di serie (off)`, 'aids');
     },
     tyreIndex: setup.tyreChoice,
-    tyreAt: (i: number) => (i < 0 ? ownTyres : TYRES[i]),
+    tyreAt: (i: number) => (i < 0 ? ownTyres : TYRES[Math.min(i, TYRES.length - 1)]),
   };
   return aids;
 }

@@ -146,6 +146,7 @@ export function createView(deps: {
           damage: damage ? st.damage : null, pit: st.wanted, can: st.phase === 'pista' && raceNow.service.canStop(me),
         };
       })() : null,
+      weather: raceNow?.weather ? { rain: raceNow.weather.rain > 0.5, closing: raceNow.weather.closing, wet: raceNow.weather.wet, wrong: raceNow.service!.wrongTyres(raceNow.player) !== null } : null,
       onGrass,
       warnings: [
         ...(field && field.started && !over && field.yellowFor(field.player) ? ['BANDIERA GIALLA'] : []),
@@ -158,7 +159,7 @@ export function createView(deps: {
         ...(audio.silent && !state.paused ? ['AUDIO SPENTO'] : []),
       ],
       steerAssist: aids.steerAssist,
-      tyres: aids.tyreAt(aids.tyreIndex).name,
+      tyres: car.p.rainTyre ? 'pioggia' : aids.tyreAt(aids.tyreIndex).name,
       diff: car.p.diff,
       stickExp: STICK_EXPONENT,
       camera: CAMERA_PRESETS[chase.preset].name,

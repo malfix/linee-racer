@@ -205,6 +205,15 @@ export function roadFill(look: { night?: boolean; wet?: boolean } = {}): THREE.M
   return m;
 }
 
+/** the road between dry (0) and wet (1): a material of roadMaterial made for a wet one, `sky` = what there is to mirror now */
+export function soakRoad(material: THREE.ShaderMaterial, wet: number, look: RoadLook): void {
+  const u = material.uniforms;
+  u.uAlbedo.value = ASPHALT_ALBEDO + (WET_ASPHALT_ALBEDO - ASPHALT_ALBEDO) * wet;
+  const dry = asphaltGrey({ night: look.night });
+  u.uBase.value = dry + (asphaltGrey({ night: look.night, wet: true }) - dry) * wet;
+  if (look.sky) u.uSky.value.copy(look.sky).multiplyScalar(wet);
+}
+
 /**
  * The asphalt: null when it is the flat grey, roadFill (a dry day). At night it
  * sends back a share of the headlights (the pool); wet, it mirrors the sky

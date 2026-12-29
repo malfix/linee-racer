@@ -1,15 +1,17 @@
 import { CHAMPIONSHIPS, type Championship } from '../championship/series';
-import { loadChampionship, recordRound, type ChampionshipSave } from '../championship/save';
-import { PLAYER, roundGrid } from '../championship/standings';
-import { driverById, type DriverEntry } from '../drivers';
+import { guestDrivers, loadChampionship, recordRound, type ChampionshipSave } from '../championship/save';
+import { PLAYER, roundForm, roundGrid } from '../championship/standings';
+import { driverById } from '../drivers';
 import { isUnlocked } from '../garage';
 import { DIFFICULTY } from '../opponents';
+import { setRules } from '../raceRules';
 import { browserStore, type Store } from '../storage/store';
+import type { GridPlan } from './grid';
 
 /**
  * A race that is a round of the championship in progress (?campionato=N):
- * who the rivals are and how fast each drives this round, and where the
- * order of arrival is entered. Everything else is the race of any other day.
+ * who is on the grid, in what and how fast each drives this round, and where
+ * the order of arrival is entered. Everything else is the race of any other day.
  */
 export interface ChampionshipRace {
   def: Championship;
@@ -17,9 +19,8 @@ export interface ChampionshipRace {
   round: number;
   /** the championship as last saved: with this round's result once it is entered */
   save: ChampionshipSave;
-  /** the rivals in grid order (the fastest of the day on pole), and the grip share each drives at */
-  drivers: DriverEntry[];
-  skills: number[];
+  /** the opponents, class by class and the fastest of the day first, with the grip share each drives at */
+  grid: GridPlan;
   /** this round's order of arrival has been entered */
   recorded: boolean;
   /** enter the order of arrival (PLAYER or a rival's driver id, first to last); again as the cars behind come in */
@@ -33,7 +34,7 @@ export interface ChampionshipRace {
  *    (a page reloaded after its flag, an old link, a save that changed): the
  *    caller goes back to the menu, where the championship stands as saved;
  *  - else the round, and `params` now say what the save says: its car,
- *    driver, laps and difficulty, whatever the address carried.
+ *    driver, laps, difficulty and rules, whatever the address carried.
  */
 export function championshipRace(params: URLSearchParams, store: Store | null = browserStore()): ChampionshipRace | 'gone' | null {
   if (!params.has('campionato') || params.has('demo')) return null;
@@ -49,12 +50,21 @@ export function championshipRace(params: URLSearchParams, store: Store | null = 
   params.set('pilota', first.driver);
   params.set('gara', String(first.rounds[round].laps));
   params.set('difficolta', first.level);
+  setRules(params, first.rules);
+  if (first.rounds[round].changeable) params.set('meteo', 'variabile');
   const level = DIFFICULTY[first.level];
-  const grid = roundGrid(first.seed, first.rivals, round);
+  const guests = guestDrivers(first);
+  const field = [
+    ...first.guests.map((g, i) => ({ ...g, driver: guests[i], form: roundForm(first.seed, first.rivals.length + i, round) })),
+    ...roundGrid(first.seed, first.rivals, round).map((g) => ({ id: first.cars[first.rivals.indexOf(g.driver)], cls: 0, ...g })),
+  ].sort((a, b) => a.cls - b.cls);
   const race: ChampionshipRace = {
     def, round, save: first,
-    drivers: grid.map((g) => driverById(g.driver)),
-    skills: grid.map((g) => level.min + (level.max - level.min) * g.form),
+    grid: {
+      entrants: field.map(({ id, cls }) => ({ id, cls })),
+      drivers: field.map((f) => driverById(f.driver)),
+      skills: field.map((f) => level.min + (level.max - level.min) * f.form),
+    },
     recorded: false,
     record(order) {
       const after = recordRound(round, order, store);
@@ -66,7 +76,7 @@ export function championshipRace(params: URLSearchParams, store: Store | null = 
   return race;
 }
 
-/** the order of arrival as the championship enters it: the player, or each rival's driver */
-export function arrivalOrder<R extends { driver: { id: string } }>(order: readonly R[], me: R): string[] {
-  return order.map((r) => (r === me ? PLAYER : r.driver.id));
+/** the order of arrival as the championship enters it: the player, or each rival's driver; not the cars of the other classes */
+export function arrivalOrder<R extends { driver: { id: string }; cls?: number }>(order: readonly R[], me: R): string[] {
+  return order.filter((r) => (r.cls ?? 0) === (me.cls ?? 0)).map((r) => (r === me ? PLAYER : r.driver.id));
 }

@@ -1,11 +1,12 @@
 import { loadedLaps, loadLaps } from '../../carFiles';
 import { carInfo } from '../../carIndex';
-import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, RESTART_RULE, ROUND_POINTS, roundsFor } from '../../championship/series';
+import { CHAMPION_BONUS, CHAMPIONSHIPS, classCars, eligibleCars, entrantsOf, pointsFor, RESTART_RULE, roundsFor } from '../../championship/series';
 import { abandonChampionship, loadChampionship, loadRecord, newChampionship, prizeOpen, saveChampionship, type ChampionshipSave } from '../../championship/save';
 import { DRIVERS } from '../../drivers';
 import { GARAGE, garageProgress } from '../../garage';
 import { DIFFICULTIES as LEVELS } from '../../difficulty';
 import { raceMinutes } from '../../race/formats';
+import type { RaceRules } from '../../raceRules';
 import { lastCarId, loadSetup } from '../../setup';
 import { esc } from '../../util/html';
 import { calendarHtml, calendars, championshipOf, roundLine, standingsHtml, trackName } from '../championshipView';
@@ -13,12 +14,15 @@ import { lastDriver } from '../lastChoice';
 import { startRound } from '../launch';
 import { sanitizeSetup } from '../safe';
 import { PAGE, pageStep } from '../nav';
+import { rulesLine } from './raceRules';
 import type { MenuContext } from '../context';
 
 const lapsText = (n: number) => `${n} ${n === 1 ? 'GIRO' : 'GIRI'}`;
-/** the rules of every championship, in the lines the player reads before entering one */
-const RULES = `
-        <div class="note">TRE AVVERSARI SULLA TUA STESSA AUTO, GLI STESSI PER TUTTE LE GARE</div>
+/** the rules of a championship, in the lines the player reads before entering it */
+const rulesHtml = (rules: RaceRules): string => `
+        <div class="note news">${rulesLine(rules)}</div>
+        <div class="note">AVVERSARI E LORO AUTO SONO GLI STESSI PER TUTTE LE GARE</div>
+        ${rules.lineup === 'multiclasse' ? '<div class="note">I PUNTI SI DANNO NELLA TUA CLASSE: LE ALTRE AUTO CORRONO E BASTA</div>' : ''}
         <div class="note">AUTO, PILOTA E DIFFICOLTÀ RESTANO QUELLI SCELTI ALL'INIZIO</div>
         <div class="note">${RESTART_RULE}</div>`;
 
@@ -48,7 +52,7 @@ function openRunning(ctx: MenuContext, index: number, save: ChampionshipSave, st
         <div class="item" data-item id="champ-quit">ABBANDONA IL CAMPIONATO</div>
         <div class="item" data-item>INDIETRO</div>
       </div>
-      <div class="garage-progress">${RULES}</div>
+      <div class="garage-progress">${rulesHtml(save.rules)}</div>
       </div>
       <div class="mine mode-data champ-info">
         <div class="mine-title">${after}</div>
@@ -101,10 +105,10 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
   const plan = (): string => {
     const car = cars[pick.car], laps = loadedLaps();
     if (!laps) return `<div class="mine-title">CALENDARIO · ${car.name.toUpperCase()}</div><div class="desc" role="status">${missed ? 'Tempi delle auto non scaricati: controlla la connessione e riprova con INIZIA.' : 'Scarico i tempi delle auto…'}</div>`;
-    const rounds = roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap);
+    const rounds = roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap, def);
     const lines = rounds.map((r, i) => {
       const min = raceMinutes(r.laps, laps.lap(car.id, r.track)?.lap);
-      return `<tr><td>${i + 1} · ${esc(trackName(ctx, r.track).toUpperCase())}</td><td>${lapsText(r.laps)}${min === null ? '' : ` · CIRCA ${min} MIN`}</td></tr>`;
+      return `<tr><td>${i + 1} · ${esc(trackName(ctx, r.track).toUpperCase())}${r.changeable ? ' · METEO VARIABILE' : ''}</td><td>${lapsText(r.laps)}${min === null ? '' : ` · CIRCA ${min} MIN`}</td></tr>`;
     }).join('');
     const prize = prizeOpen(record, def.id, pick.level)
       ? `PREMIO AL CAMPIONE A ${pick.level.toUpperCase()}: +${CHAMPION_BONUS[pick.level]} PUNTI GARAGE`
@@ -113,7 +117,7 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
         <div class="mine-title">CALENDARIO · ${car.name.toUpperCase()}</div>
         <table class="specs calendar">${lines}</table>
         <div class="garage-progress">
-          <div class="note">PUNTI A GARA: ${ROUND_POINTS.join(' · ')} · AUTO DELLA CLASSE SBLOCCATE: ${cars.length} / ${classSize}</div>
+          <div class="note">PUNTI A GARA: ${pointsFor(entrantsOf(def.rules)).join(' · ')} · AUTO DELLA CLASSE SBLOCCATE: ${cars.length} / ${classSize}</div>
           <div class="note">${prize}</div>
         </div>`;
   };
@@ -127,7 +131,7 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
         ${rows.map((r) => `<div class="item setup-row" data-item><span class="label">${r.label}</span><span class="value">${r.page ? `<span class="ten" data-arrow="-1">◀${PAGE}</span>` : ''}<span data-arrow="left">◀</span><span class="v">${r.value()}</span><span data-arrow="right">▶</span>${r.page ? `<span class="ten" data-arrow="1">${PAGE}▶</span>` : ''}</span></div>`).join('')}
         <div class="item" data-item>INDIETRO</div>
       </div>
-      <div class="garage-progress">${RULES}</div>
+      <div class="garage-progress">${rulesHtml(def.rules)}</div>
       </div>
       <div class="mine mode-data champ-info" id="champ-plan">${plan()}</div></div>
       <div class="hint">↑↓ VOCE · ◀ ▶ CAMBIA · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
@@ -142,7 +146,7 @@ function openEntry(ctx: MenuContext, index: number, other: ChampionshipSave | nu
     const car = cars[pick.car], laps = loadedLaps();
     if (!laps) { needLaps(enter); return; }
     const save = newChampionship({
-      id: def.id, level: pick.level, car: car.id, driver: DRIVERS[pick.driver].id, rounds: roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap),
+      id: def.id, level: pick.level, car: car.id, driver: DRIVERS[pick.driver].id, rules: def.rules, rounds: roundsFor(calendar, (track) => laps.lap(car.id, track)?.lap, def),
       seed: Math.floor(Math.random() * 0x100000000),
     });
     // a championship that cannot be saved cannot be driven: every round is entered in the save

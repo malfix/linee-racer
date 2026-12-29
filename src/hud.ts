@@ -31,6 +31,8 @@ export interface HudState {
   race: { pos: number; total: number; lap: number; laps: number } | null;
   /** a race with tyres, fuel or damage: the most worn tyre 0..1, laps of fuel (null = it does not burn), damage 0..1 */
   service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean; can: boolean } | null;
+  /** weather that turns during the race: the sky, the water on the road 0..1, and whether the tyres are the wrong ones for it */
+  weather?: { rain: boolean; closing: boolean; wet: number; wrong: boolean } | null;
   onGrass: boolean;
   /** warnings of the session, in Italian (void lap, wrong way, time penalty): shown as badges */
   warnings?: string[];
@@ -128,6 +130,7 @@ export class Hud {
   private rLast = new Row(this.right, 'h-small');
   private rBest = new Row(this.right, 'h-small');
   private rRival = new Row(this.right, 'h-small');
+  private rWeather = new Row(this.right, 'h-small h-service', true);
   private rService = new Row(this.right, 'h-small h-service', true);
   private rTyres = new Row(this.right, 'h-tyres', true);
   /** the badges on the left as last written; null while the replay caption is there */
@@ -292,6 +295,11 @@ export class Hud {
     this.rLast.set(now - this.lastLapAt < 8000 && s.lastLap !== null ? `${tr('ULTIMO')} ${fmt(s.lastLap)}` : null);
     this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
     this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.old ? ` · ${tr('VECCHIA FISICA')}` : ''}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
+    const w = s.weather;
+    this.rWeather.set(w ? [
+      `${tr(w.rain ? 'PIOGGIA' : w.closing ? 'PIOGGIA IN ARRIVO' : 'NON PIOVE')} · ${tr(w.wet > 0.6 ? 'PISTA BAGNATA' : w.wet > 0.1 ? 'PISTA UMIDA' : 'PISTA ASCIUTTA')}`,
+      w.wrong ? colored(tr(c.p.rainTyre ? 'GOMME DA PIOGGIA' : 'GOMME DA ASCIUTTO'), 'warn') : '',
+    ].filter(Boolean).join('<br>') : null);
     const v = s.service;
     if (this.pits !== !!v) { this.pits = !!v; if (this.card.visible) this.renderCard(!!this.manualBox); }
     this.rService.set(v ? [
@@ -300,7 +308,7 @@ export class Hud {
       v.fuel === null ? '' : colored(`${tr('BENZINA')} ${v.fuel.toFixed(1)}/${v.left.toFixed(1)}`, v.fuel < 0.5 ? 'bad' : v.fuel < v.left ? 'warn' : 'ok'),
       v.damage === null || v.damage < 0.01 ? '' : colored(`${tr('DANNI')} ${Math.round(100 * v.damage)}%`, v.damage > 0.4 ? 'bad' : 'warn'),
       // how to stop, for as long as it can be done; in colour when there is a reason to
-      v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : !v.can ? '' : ((text: string) => ((v.wear ?? 0) > 0.65 || (v.fuel ?? Infinity) < v.left || (v.damage ?? 0) > 0.2 ? colored(text, 'warn') : text))(
+      v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : !v.can ? '' : ((text: string) => ((v.wear ?? 0) > 0.65 || (v.fuel ?? Infinity) < v.left || (v.damage ?? 0) > 0.2 || w?.wrong ? colored(text, 'warn') : text))(
         tr(this.touchMode ? 'SOSTA AI BOX: MENU DI PAUSA' : 'SOSTA AI BOX: P / CROCE SU')),
     ].filter(Boolean).join('<br>') : null);
     // tyres: an alert, not a fixture. A few seconds when a tyre changes level,

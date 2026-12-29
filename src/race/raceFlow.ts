@@ -3,7 +3,9 @@ import { trackEvent, trackPage } from '../analytics';
 import { carRecord } from '../carData';
 import { raceBonusPoints, raceMultiplier } from '../garage';
 import { RaceField, RIVAL_COLORS, rivalPace } from '../opponents';
+import { seeded } from '../championship/standings';
 import { reapplyDriverTyres } from '../drivers';
+import { newSeed } from './fieldReset';
 import { classPlace } from '../lineup';
 import { buildPitLane } from '../render/pitLane';
 import { entriesOf, type GridPlan } from './grid';
@@ -51,7 +53,7 @@ export function* buildFieldSteps(deps: {
 }): Steps<void> {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
-  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rules, rain, night, ownColor: own, models, atmosphere } = deps.world;
+  const { track, trackEntry, statsTrack, cfg, carEntry, car, sim, driver, setup, rules, rain, changeable, night, ownColor: own, models, atmosphere } = deps.world;
 
   const raceLaps = cfg.raceLaps;
   {
@@ -63,18 +65,21 @@ export function* buildFieldSteps(deps: {
   // the opponents ease off where the autopilot's own reference lap with this car here was not clean
   const paceIn = (entry: typeof carEntry) => rivalPace(trackEntry.custom ? undefined : carRecord(entry).laps[trackEntry.key]);
   const rivalsPace = paceIn(carEntry);
-  // a championship round brings its own rivals, each at the pace of its form of the day
-  const round = state.championship;
-  const plan = round ? null : deps.grid ?? null;
+  // (a championship round brings its own rivals, each at the pace of its form of the day; in a one-make series they
+  // keep to it, without the ups and downs of the others)
+  const plan = deps.grid ?? null;
   const entries = plan ? entriesOf(plan, carEntry) : undefined;
   const field = raceLaps > 0 && !autopilot
-    ? new RaceField(track, { car, sim, entry: carEntry, driver }, entries?.length ?? rules.opponents, raceLaps, round?.drivers ?? plan?.drivers, cfg.difficulty, rivalsPace, round?.skills, round ? {} : {
+    ? new RaceField(track, { car, sim, entry: carEntry, driver }, entries?.length ?? rules.opponents, raceLaps, plan?.drivers, cfg.difficulty, rivalsPace, plan?.skills, {
       entries, paces: entries?.map(paceIn), classes: plan?.entrants.map((e) => e.cls), order: plan ? classGrid(plan) : undefined,
-      rolling: rules.rolling, characters: true,
+      rolling: rules.rolling, characters: !state.championship || rules.lineup !== 'monomarca',
+      ...(changeable ? { weather: { seed: weatherSeed(state) ?? newSeed(), fixed: weatherSeed(state) !== null } } : {}),
       ...(rules.wear || rules.damage ? { service: { wear: rules.wear, fuel: rules.fuel, damage: rules.damage } } : {}),
     })
     : null;
   state.field = field;
+  // built for the rain, and shown as it is at the start
+  if (field?.weather) atmosphere.setWeather(field.weather.rain, field.weather.wet, field.weather.clouds);
   if (field) {
     field.player.refit = () => reapplyDriverTyres(car, driver);
     const lane = field.service?.lane;
@@ -93,7 +98,7 @@ export function* buildFieldSteps(deps: {
       const m = new CarModel(r.car, r.entry.size, { color: r.color, night, lines: lineModelOf(r.entry.id) });
       scene.add(m.root);
       models.push(m);
-      r.car.rain = rain;
+      if (!changeable) r.car.rain = rain;
       atmosphere.addCar(m, r.car.p.b, r.car.p.trackWidth / 2);
       rivalCars.push({ r, m });
     }
@@ -109,6 +114,12 @@ export function* buildFieldSteps(deps: {
     state.trackHint = field.player.hint;
     state.ghostVisible = false; // racing: no ghost on track
   }
+}
+
+/** what the weather of an event is drawn from: the same for the race of the day and for a round, however many times it is started */
+function weatherSeed({ daily, championship }: RaceState): number | null {
+  if (daily) return daily.daily.seed;
+  return championship ? Math.floor(seeded(championship.save.seed, 17, championship.round) * 0x100000000) : null;
 }
 
 /** the grid of a race with more than one class: the faster cars ahead, the player behind those of their own class */
@@ -148,7 +159,30 @@ export function createRaceFlow(deps: {
     if (!st || st.phase === phase) return;
     phase = st.phase;
     if (phase === 'box') { broken = st.damage; say(`sosta: ${st.left.toFixed(1)} s`, 'pit'); }
-    else if (phase === 'pista') say(['uscita dai box', ...(field.service!.rules.wear ? ['gomme nuove e benzina'] : []), ...(broken >= 0.01 ? ['danni riparati'] : [])].join(' · '), 'pit');
+    else if (phase === 'pista') say(['uscita dai box', ...(field.weather ? [field.player.car.p.rainTyre ? 'gomme da pioggia' : 'gomme da asciutto'] : []), ...(field.service!.rules.wear ? ['gomme nuove e benzina'] : []), ...(broken >= 0.01 ? ['danni riparati'] : [])].join(' · '), 'pit');
+  };
+  /** the weather at the last frame, for what there is to say when it changes */
+  let sky = { closing: false, raining: false, advised: false }, shown = '';
+  /** weather that turns: the picture follows it, and what matters is said */
+  const weather = (field: RaceField): void => {
+    const w = field.weather;
+    if (!w) return;
+    const { atmosphere, aboveView, traces } = deps.world, now = `${w.rain} ${w.wet} ${w.clouds}`;
+    if (now !== shown) {
+      shown = now;
+      aboveView.under(() => atmosphere.setWeather(w.rain, w.wet, w.clouds));
+      traces.wet = w.wet > 0.4;
+    }
+    const raining = w.rain > 0.5, me = field.player, wrong = field.service!.wrongTyres(me);
+    if (field.started && !state.finish) {
+      if (w.closing && !sky.closing) say('nuvole: sta per piovere', 'weather');
+      if (raining !== sky.raining) say(raining ? 'inizia a piovere' : 'non piove più: la pista si asciuga', 'weather');
+      // (said once for each change, and only while there is a stop to make)
+      if (wrong && !sky.advised && field.service!.canStop(me) && !me.service!.wanted) {
+        say(wrong === 'pioggia' ? 'pista bagnata: gomme da pioggia ai box' : 'pista quasi asciutta: gomme da asciutto ai box', 'weather');
+      }
+    }
+    sky = { closing: w.closing, raining, advised: wrong !== null };
   };
   const { audio, rumble } = deps.sound;
   const { track, statsTrack } = deps.world;
@@ -163,6 +197,8 @@ export function createRaceFlow(deps: {
     const field = state.field;
     let launchCtl: CarInput | null = null;
     qualifying?.frame();
+    const sight = field ?? state.qualifying?.field;
+    if (sight) weather(sight);
     if (field) {
       if (field !== racing) { racing = field; held = false; phase = 'pista'; } // a new race
       pits(field);

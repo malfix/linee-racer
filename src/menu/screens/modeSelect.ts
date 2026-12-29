@@ -11,6 +11,7 @@ import { loadSetup, saveSetup } from '../../setup';
 import { bestLapOf } from '../../race/records';
 import { raceLapsFor, raceMinutes } from '../../race/formats';
 import { rulesFor, rulesQuery } from '../../raceRules';
+import { WEATHERS } from '../../raceWeather';
 import { rulesLine } from './raceRules';
 import { isOldPhysics } from '../../physicsEra';
 import { esc } from '../../util/html';
@@ -34,8 +35,8 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
   const conds: { label: string; value: () => string; step: (d: number) => void; help: string }[] = [
     { label: 'DIFFICOLTÀ', value: () => cs.difficulty.toUpperCase(), step: (d) => (cs.difficulty = cyc(DIFFICULTIES, cs.difficulty, d)),
       help: 'Gli avversari in gara, misurati sul limite dell\'auto su quella pista (il giro più veloce che la fisica concede). Facile: il più veloce gira il 35-47% più lento del limite e frenano presto; per vincere basta un giro pulito, senza fretta. Medio: l\'11-15% più lento del limite; servono giri buoni e sorpassi decisi. Difficile: il 3-5%, frenano tardi e si attaccano in scia; si vince di poco, vicino al limite e senza errori. Esperto: al limite; il più veloce gira sul tempo di riferimento dell\'auto (quello di CLASSIFICHE), a un 2-3% dal giro perfetto. In griglia il più veloce parte davanti, tu in fondo.' },
-    { label: 'METEO', value: () => cs.weather.toUpperCase(), step: () => (cs.weather = cs.weather === 'asciutto' ? 'pioggia' : 'asciutto'),
-      help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte.' },
+    { label: 'METEO', value: () => cs.weather.toUpperCase(), step: (d) => (cs.weather = cyc(WEATHERS, cs.weather, d)),
+      help: 'Pioggia: pista bagnata. Le gomme stradali scolpite tengono circa 3/4 del grip, le semi-slick circa metà, le slick da corsa meno ancora: sul bagnato le mescole si equivalgono e le stradali sono le più sicure (G cambia gomme in pista). I tempi sul bagnato hanno record e ghost a parte. Variabile: nelle gare da 3 giri in su la pioggia arriva o smette mentre corri e la pista si bagna o si asciuga; ai box ci sono le gomme da pioggia, e quando fermarti lo decidi tu (P o croce su). I giri di quelle gare non fanno record; in prova e nelle gare più corte è asciutto.' },
     { label: 'ORA', value: () => cs.time.toUpperCase(), step: () => (cs.time = cs.time === 'giorno' ? 'notte' : 'giorno'),
       help: 'Notte: si vede solo fin dove arrivano i fari, circa 150 m; le linee svaniscono nel buio con la distanza. Non cambia la fisica.' },
   ];
@@ -74,7 +75,7 @@ export function openModeSelect(ctx: MenuContext, ti: number, car: CarEntry, driv
       oldRow('PRIMA DEI PILOTI', legacy),
     ].join('');
     return `
-        <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short} · ${cs.weather.toUpperCase()}</div>
+        <div class="mine-title">I TUOI DATI · ${car.name.toUpperCase()} · ${driver.short} · ${cs.weather === 'pioggia' ? 'PIOGGIA' : 'ASCIUTTO'}</div>
         <table class="specs">
           <tr><td>GIRO MIGLIORE</td><td class="big">${fmtLap3(best)}</td></tr>
           <tr><td>GIRO IDEALE</td><td>${fmtLap3(idealOf(rk))}</td></tr>

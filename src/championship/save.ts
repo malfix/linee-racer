@@ -1,12 +1,14 @@
 import { CAR_INDEX } from '../carIndex';
 import { DRIVERS } from '../drivers';
-import { awardPoints } from '../garage';
+import { awardPoints, GARAGE } from '../garage';
+import { lineup, type Entrant } from '../lineup';
+import { PLAIN_RULES, sanitizeRules, type RaceRules } from '../raceRules';
 import { DIFFICULTIES, type Difficulty } from '../difficulty';
 import { KEYS } from '../storage/keys';
 import { browserStore, loadJson, removeItem, saveItem, type Store } from '../storage/store';
 import { TRACKS } from '../tracks';
 import { CHAMPION_BONUS, CHAMPIONSHIPS, type Round } from './series';
-import { pickRivals, PLAYER, playerPlace, standings, type Standing } from './standings';
+import { pickRivals, PLAYER, playerPlace, seeded, standings, type Standing } from './standings';
 
 /**
  * The championship in progress and the record of the ones finished, as they
@@ -15,8 +17,8 @@ import { pickRivals, PLAYER, playerPlace, standings, type Standing } from './sta
  * being driven.
  */
 
-/** version of the saved championship; a save of a later one is left alone (see parseSave) */
-export const SAVE_FORMAT = 1;
+/** version of the saved championship; a save of a later one is left alone (see parseSave). 2 = with the rules and the cars of the rivals */
+export const SAVE_FORMAT = 2;
 
 export interface ChampionshipSave {
   /** which championship (CHAMPIONSHIPS) */
@@ -28,8 +30,13 @@ export interface ChampionshipSave {
   driver: string;
   /** what the rivals and their form are drawn from */
   seed: number;
-  /** driver ids of the rivals, strongest first */
+  /** driver ids of the rivals, strongest first: those the points are shared with */
   rivals: string[];
+  /** the rules it was entered with, and the car of each rival (in the order of `rivals`) */
+  rules: RaceRules;
+  cars: string[];
+  /** cars of the other classes: they race, and are not in the table */
+  guests: Entrant[];
   /** the calendar as it was when the championship started: a later version of the game does not move its rounds */
   rounds: Round[];
   /** order of arrival of each round driven (PLAYER or a rival's driver id) */
@@ -64,8 +71,8 @@ const KNOWN: Known = {
 const isLevel = (v: unknown): v is Difficulty => DIFFICULTIES.includes(v as Difficulty);
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const wholeIn = (v: unknown, min: number, max: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
-/** rounds a saved calendar may hold */
-const MAX_ROUNDS = 12;
+/** rounds a saved calendar may hold; how many rivals a championship has at least, and cars on a grid beside the player's at most */
+const MAX_ROUNDS = 12, MIN_RIVALS = 3, MAX_OTHERS = 7;
 
 /** the entrants of a championship, the player first */
 export const entrants = (save: Pick<ChampionshipSave, 'rivals'>): string[] => [PLAYER, ...save.rivals];
@@ -79,8 +86,10 @@ function isResult(order: unknown, who: readonly string[]): order is string[] {
  * A saved championship as the game can use it. What is stored may be
  * damaged, edited by hand or written by another version:
  *  - anything that is not a championship of this game (no version, an
- *    unknown series, car, driver or circuit, rivals that are not three
- *    different drivers other than the player's) is no championship at all;
+ *    unknown series, car, driver or circuit, rivals that are not three or
+ *    more different drivers other than the player's) is no championship at all;
+ *  - one of the first format has no rules: it goes on as the plain race it
+ *    was, everybody in the player's car;
  *  - a save of a later format is not guessed at: it is reported as such;
  *  - a result that cannot be an order of arrival ends the list there: the
  *    rounds before it stand, that round and the ones after are driven again.
@@ -93,14 +102,20 @@ export function parseSave(raw: unknown, known: Known = KNOWN): SavedChampionship
   if (typeof id !== 'string' || !known.championships.has(id) || !isLevel(livello)) return none;
   if (typeof auto !== 'string' || !known.cars.has(auto) || typeof pilota !== 'string' || !known.drivers.has(pilota)) return none;
   if (!wholeIn(seme, 0, 0xffffffff)) return none;
-  if (!Array.isArray(rivali) || rivali.length !== 3 || new Set(rivali).size !== 3) return none;
+  if (!Array.isArray(rivali) || rivali.length < MIN_RIVALS || rivali.length > MAX_OTHERS || new Set(rivali).size !== rivali.length) return none;
   if (!rivali.every((r): r is string => typeof r === 'string' && known.drivers.has(r) && r !== pilota)) return none;
   if (!Array.isArray(gare) || gare.length < 1 || gare.length > MAX_ROUNDS) return none;
   const rounds: Round[] = [];
   for (const g of gare) {
     if (!isObject(g) || typeof g.pista !== 'string' || !known.tracks.has(g.pista) || !wholeIn(g.giri, 1, 99)) return none;
-    rounds.push({ track: g.pista, laps: g.giri });
+    rounds.push({ track: g.pista, laps: g.giri, ...(g.variabile === true && { changeable: true }) });
   }
+  const isCar = (c: unknown): c is string => typeof c === 'string' && known.cars.has(c);
+  // a car that is not in the game any more is driven as the player's
+  const cars = rivali.map((_, i) => { const c: unknown = Array.isArray(raw.vetture) ? raw.vetture[i] : null; return isCar(c) ? c : auto; });
+  const guests: Entrant[] = (Array.isArray(raw.ospiti) ? raw.ospiti : [])
+    .filter((g): g is { auto: string; classe: number } => isObject(g) && isCar(g.auto) && wholeIn(g.classe, -4, 4) && g.classe !== 0)
+    .slice(0, MAX_OTHERS - rivali.length).map((g) => ({ id: g.auto, cls: g.classe }));
   const who = [PLAYER, ...rivali];
   const results: string[][] = [];
   for (const order of Array.isArray(risultati) ? risultati.slice(0, rounds.length) : []) {
@@ -110,7 +125,7 @@ export function parseSave(raw: unknown, known: Known = KNOWN): SavedChampionship
   const finished = results.length === rounds.length;
   const settled = finished && raw.saldato === true;
   const save: ChampionshipSave = {
-    id, level: livello, car: auto, driver: pilota, seed: seme, rivals: [...rivali], rounds, results, settled,
+    id, level: livello, car: auto, driver: pilota, seed: seme, rivals: [...rivali], rules: sanitizeRules(raw.regole), cars, guests, rounds, results, settled,
     prize: settled && typeof raw.premio === 'number' && Number.isFinite(raw.premio) && raw.premio > 0 ? raw.premio : 0,
   };
   return { kind: finished ? 'finished' : 'running', save };
@@ -120,20 +135,33 @@ export function parseSave(raw: unknown, known: Known = KNOWN): SavedChampionship
 export function encodeSave(save: ChampionshipSave): Record<string, unknown> {
   return {
     v: SAVE_FORMAT, id: save.id, livello: save.level, auto: save.car, pilota: save.driver, seme: save.seed, rivali: save.rivals,
-    gare: save.rounds.map((r) => ({ pista: r.track, giri: r.laps })), risultati: save.results, saldato: save.settled, premio: save.prize,
+    regole: save.rules, vetture: save.cars, ospiti: save.guests.map((g) => ({ auto: g.id, classe: g.cls })),
+    gare: save.rounds.map((r) => ({ pista: r.track, giri: r.laps, ...(r.changeable && { variabile: true }) })),
+    risultati: save.results, saldato: save.settled, premio: save.prize,
   };
 }
 
-/** a championship about to start: the rivals are drawn here, once */
+/** a championship about to start: the rivals and their cars are drawn here, once */
 export function newChampionship(
-  entry: { id: string; level: Difficulty; car: string; driver: string; rounds: Round[]; seed: number },
+  entry: { id: string; level: Difficulty; car: string; driver: string; rounds: Round[]; seed: number; rules?: RaceRules },
   driverIds: readonly string[] = DRIVERS.map((d) => d.id),
 ): ChampionshipSave {
   const seed = Math.trunc(entry.seed) >>> 0;
+  const rules = entry.rules ?? PLAIN_RULES;
+  const own = CAR_INDEX.find((c) => c.id === entry.car);
+  let k = 0;
+  const field = own ? lineup(own, rules, GARAGE, () => seeded(seed, 13, k++)) : Array.from({ length: rules.opponents }, (): Entrant => ({ id: entry.car, cls: 0 }));
+  const cars = field.filter((e) => e.cls === 0).map((e) => e.id);
   return {
     id: entry.id, level: entry.level, car: entry.car, driver: entry.driver, seed,
-    rivals: pickRivals(seed, driverIds, entry.driver), rounds: entry.rounds.map((r) => ({ ...r })), results: [], settled: false, prize: 0,
+    rivals: pickRivals(seed, driverIds, entry.driver, cars.length), rules, cars, guests: field.filter((e) => e.cls !== 0),
+    rounds: entry.rounds.map((r) => ({ ...r })), results: [], settled: false, prize: 0,
   };
+}
+
+/** the drivers of the cars of the other classes: whoever is not in the championship, the same all through it */
+export function guestDrivers(save: Pick<ChampionshipSave, 'seed' | 'driver' | 'rivals' | 'guests'>, driverIds: readonly string[] = DRIVERS.map((d) => d.id)): string[] {
+  return pickRivals(save.seed, driverIds, save.driver, driverIds.length).filter((id) => !save.rivals.includes(id)).slice(0, save.guests.length);
 }
 
 /** the table of a saved championship as it stands */

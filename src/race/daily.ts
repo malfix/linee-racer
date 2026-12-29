@@ -2,7 +2,7 @@ import { dailyDrivers, dailyOf, dailyOpen, dateKey, recordDaily, type Daily, typ
 import type { Difficulty } from '../difficulty';
 import { DRIVERS, driverById, type DriverEntry } from '../drivers';
 import { GARAGE } from '../garage';
-import { rulesQuery } from '../raceRules';
+import { setRules } from '../raceRules';
 import { TRACKS } from '../tracks';
 import { trackKm } from '../trackKm';
 
@@ -17,7 +17,6 @@ export interface DailyRace {
   finish(difficulty: Difficulty, pos: number, time: number): void;
 }
 
-const NAMES = ['avversari', 'griglia', 'qualifica', 'partenza', 'usura', 'benzina', 'danni'];
 
 /**
  * The race of the day a session is, from its address: null = it is not one,
@@ -32,10 +31,9 @@ export function dailyRace(params: URLSearchParams, today = dateKey(new Date())):
   params.set('pista', daily.track);
   params.set('auto', daily.car);
   params.set('gara', String(daily.laps));
-  params.set('meteo', daily.rain ? 'pioggia' : 'asciutto');
+  params.set('meteo', daily.changeable ? 'variabile' : daily.rain ? 'pioggia' : 'asciutto');
   params.set('ora', daily.night ? 'notte' : 'giorno');
-  for (const name of NAMES) params.delete(name);
-  for (const [name, value] of Object.entries(rulesQuery(daily.rules))) params.set(name, value);
+  setRules(params, daily.rules);
   const race: DailyRace = {
     daily, drivers: dailyDrivers(daily, DRIVERS, driverById(params.get('pilota')).id), record: null, best: false,
     finish(difficulty, pos, time) {

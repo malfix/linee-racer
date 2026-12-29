@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import type { Track } from '../track/track';
 import type { CarModel } from './carModel';
 import { floodMap, MAX_BEAMS, sprayAmount, sprayVeil } from './lightRules';
-import { beamOff, lit, REFLECTIONS, roadFill, roadMaterial, setBeam, setFloodlights } from './nightLight';
+import { beamOff, lit, REFLECTIONS, roadFill, roadMaterial, setBeam, setFloodlights, soakRoad } from './nightLight';
 import { CIRCUIT_SCENERY } from './circuitScenery';
 import type { QualityLevel } from './quality';
 import { Spray, SprayVeil } from './spray';
 import { CoverProbe, ROAD_COVERED, ROAD_SURFACE } from './trackModel';
 import { FILL } from './vector';
-import { Rain, skyHorizon } from './weather';
+import { cloudSky, Rain, skyHorizon } from './weather';
 
 /**
  * What the night and the rain do to a session's picture, frame by frame:
@@ -78,6 +78,9 @@ export class Atmosphere {
   private windX = 0;
   private windZ = 0;
   private quality: QualityLevel | null = null;
+  /** water on the road and rain in the air, 0..1: they change where the weather does (setWeather) */
+  private soaked: number;
+  private raining: number;
   /** the camera is high above the road: no plume between it and what it looks at */
   above = false;
 
@@ -87,9 +90,10 @@ export class Atmosphere {
     private readonly track: Track,
     readonly night: boolean,
     readonly wet: boolean,
-    /** the daytime sky is drawn (a wet road mirrors it) */
-    sky: boolean,
+    /** the daytime sky (a wet road mirrors it), null where it is black */
+    private readonly sky: THREE.Mesh | null,
   ) {
+    this.soaked = this.raining = wet ? 1 : 0;
     this.rainCover = new CoverProbe(track);
     // the circuit's floodlights, where it has them (the night races: src/render/circuitScenery.ts)
     // and the lamps of its tunnels, which light the road under them like a row of poles
@@ -122,6 +126,40 @@ export class Atmosphere {
     this.adopt();
   }
 
+  /**
+   * The weather as it is now, all 0..1: the rain in the air, the water on the
+   * road, the clouds over it. Only for a session built wet, which has what the
+   * rain needs; dry, it looks as it would have been built dry.
+   */
+  setWeather(rain: number, soaked: number, clouds: number): void {
+    if (!this.wet) return;
+    this.raining = rain;
+    this.rain!.strength = rain;
+    if (this.sky) cloudSky(this.sky, clouds);
+    const [open] = this.roads;
+    if (open?.lit) {
+      const sky = this.sky ? skyHorizon(false).lerp(skyHorizon(true), clouds) : undefined;
+      soakRoad(open.lit as THREE.ShaderMaterial, soaked, { night: this.night, wet: true, sky });
+    }
+    if (open) open.flat = roadFill({ night: this.night, wet: soaked > 0.5 });
+    this.soaked = soaked;
+    this.mirror();
+    if (this.quality) this.paintRoads(this.quality);
+  }
+
+  /** the reflections, as strong as the road is wet */
+  private mirror(): void {
+    const shown = (this.quality?.mirror ?? true) && this.soaked > 0.05;
+    for (const o of this.reflections) {
+      o.visible = shown;
+      ((o as THREE.LineSegments).material as THREE.Material).opacity = this.soaked;
+    }
+  }
+
+  private paintRoads(q: QualityLevel): void {
+    for (const r of this.roads) r.mesh.material = (q.roadGlow && r.lit) || r.flat;
+  }
+
   /** a car on track: it has headlights, and on a wet road a reflection and a plume */
   addCar(model: CarModel, back: number, half: number): void {
     if (this.wet) model.addReflection(this.night);
@@ -145,9 +183,9 @@ export class Atmosphere {
   /** shed what the quality step says (src/render/quality.ts) */
   setQuality(q: QualityLevel): void {
     this.quality = q;
-    for (const o of this.reflections) o.visible = q.mirror;
+    this.mirror();
     if (this.spray) { this.spray.density = q.spray; this.spray.mist.visible = q.spray >= 1; }
-    for (const r of this.roads) r.mesh.material = (q.roadGlow && r.lit) || r.flat;
+    this.paintRoads(q);
   }
 
   /**
@@ -187,7 +225,7 @@ export class Atmosphere {
       const fx = Math.sin(h), fz = Math.cos(h);
       const y = c.model.groundY;
       const ax = p.x - fx * c.back, az = p.z - fz * c.back;
-      const amount = c.cover.at(ax, y + 1, az) ? 0 : sprayAmount(speed, true);
+      const amount = c.cover.at(ax, y + 1, az) ? 0 : this.soaked * sprayAmount(speed, true);
       if (forward && k < 8) this.spray!.emit(k, ax, y, az, vx, vz, fz, -fx, c.half, amount, dt, c.model.gap(2) < WHEEL_OFF, c.model.gap(3) < WHEEL_OFF);
       // what the plume of the cars ahead hides (not the player's own: the camera that follows it is not in the race)
       if (k > 0 && !this.above) {
@@ -212,7 +250,7 @@ export class Atmosphere {
     this.camX = cam.x; this.camZ = cam.z;
     const rain = this.rain!;
     rain.update(dt, cam, this.windX, this.windZ);
-    rain.object.visible = !this.rainCover.at(cam.x, cam.y, cam.z);
+    rain.object.visible = this.raining > 0 && !this.rainCover.at(cam.x, cam.y, cam.z);
   }
 
   /**

@@ -9,6 +9,7 @@ import { applySlipstream } from './slipstream';
 import { TimingLine } from './track/timing';
 import { characterOf, paceOfMoment, type Character } from './characters';
 import { RaceService, type ServiceRules, type ServiceState } from './raceService';
+import { RaceWeather } from './raceWeather';
 
 /**
  * A race against AI cars: grid + countdown, overtaking decisions,
@@ -80,6 +81,8 @@ export interface FieldOptions {
   /** the drivers have their own ways (src/characters.ts), and a lapped one moves over */
   characters?: boolean;
   service?: ServiceRules;
+  /** the weather turns during the race: what it is drawn from, and whether a new race has the same (it is part of the event) */
+  weather?: { seed: number; fixed?: boolean };
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
@@ -234,6 +237,9 @@ export class RaceField {
   private sinceTick = 0;
   /** tyres, fuel, damage, pit lane; null in a race without them */
   readonly service: RaceService | null;
+  /** the weather that turns during the race; null where it stays as it is */
+  readonly weather: RaceWeather | null;
+  private ticks = 0;
   /** what drives the player's car while it is not theirs: rolling to the start, on the way into the pits; else null */
   playerCtl: CarInput | null = null;
   private guide: Autopilot | null = null;
@@ -303,7 +309,10 @@ export class RaceField {
     this.racers.push(mk('TU', player.entry, playerDriver, player.car, player.sim, null));
     // the player starts at the back of the grid
     this.racers.unshift(this.racers.pop()!);
-    this.service = options.service?.wear || options.service?.damage ? new RaceService(track, options.service, totalLaps, this.racers.length) : null;
+    this.weather = options.weather ? new RaceWeather(options.weather.seed, totalLaps) : null;
+    if (this.weather) for (const r of this.racers) r.car.wet = this.weather.wet;
+    this.service = options.service?.wear || options.service?.damage || this.weather
+      ? new RaceService(track, options.service ?? { wear: false, fuel: 'tutta', damage: false }, totalLaps, this.racers.length, track.length, this.weather) : null;
     if (this.service) for (const r of this.racers) this.service.enlist(r);
     this.grid();
   }
@@ -461,6 +470,7 @@ export class RaceField {
       r.lastS = q.s;
       r.halted = this.t > 5 && r.finished === null && r.car.speed < HALTED && !this.inPits(r) ? r.halted + dt : 0;
     }
+    if (this.weather && this.started) this.soak(this.weather);
     if (this.service && this.started) this.racers.forEach((r, k) => {
       this.service!.tick(r, dt);
       if (r.ai && r.service!.phase === 'pista' && !r.service!.wanted && r.finished === null
@@ -477,6 +487,15 @@ export class RaceField {
     this.guidePlayer(dt);
   }
 
+  /** the weather follows the leader, and the cars the water: one car a tick, so that the opponents do not all work their speeds out again at once */
+  private soak(weather: RaceWeather): void {
+    weather.advance(Math.max(...this.racers.map((r) => (r.crossedStart ? r.laps + r.s / this.track.length : 0))));
+    const r = this.racers[this.ticks++ % this.racers.length], wet = weather.wet;
+    if (r.car.wet === wet) return;
+    r.car.wet = wet;
+    this.service!.soaked(r);
+  }
+
   /** each driver's pace for the moment, inside the band of the level */
   private moods(): void {
     const level = DIFFICULTY[this.difficulty] ?? DIFFICULTY.facile;
@@ -484,7 +503,7 @@ export class RaceField {
     this.racers.forEach((r, k) => {
       if (!r.ai || !r.character || r.finished !== null) return;
       const chasing = this.racers.some((o) => { const d = o === r ? 0 : this.gap(r, o); return d > 0 && d < CHASING && !this.inPits(o); });
-      const factor = paceOfMoment(r.character, { leading: r === lead, chasing, rain: r.car.rain, cleanLaps: r.cleanLaps, luck: r.luck });
+      const factor = paceOfMoment(r.character, { leading: r === lead, chasing, rain: r.car.wet > 0.5, cleanLaps: r.cleanLaps, luck: r.luck });
       const pace = Math.max(level.min, Math.min(level.max, r.skill! * factor)) * (this.options.paces?.[k - 1] ?? this.pace);
       if (Math.abs(pace - r.ai.aggression) > MOOD_STEP) r.ai.aggression = pace;
     });

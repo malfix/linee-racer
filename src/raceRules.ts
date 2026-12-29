@@ -4,8 +4,9 @@
  * physics behind it: the menu lists them (src/menu/screens/raceRules.ts), the
  * address of the session carries them, the race reads them back.
  *
- * What the address does not say is off: a championship round, a quick race and
- * any older link are the plain race they always were.
+ * What the address does not say is off: a quick race and any older link are
+ * the plain race they always were. The race of the day and a championship
+ * round write their own over it (setRules).
  */
 export const LINEUPS = ['monomarca', 'classe', 'multiclasse'] as const;
 /** everybody in the player's car; cars of about the same pace; three classes in one race */
@@ -33,7 +34,7 @@ export const PLAIN_RULES: RaceRules = { opponents: 3, lineup: 'monomarca', quali
 
 /** a multi-class race needs the cars for its three classes */
 export const MULTICLASS_OPPONENTS = 7;
-/** tyres and fuel are worked out on the length of the race: under this many laps there is nothing to manage */
+/** tyres and fuel are worked out on the length of the race, and changeable weather too: under this many laps there is nothing to manage */
 export const WEAR_MIN_LAPS = 3;
 
 const isOneOf = <T,>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
@@ -71,9 +72,15 @@ export function rulesQuery(rules: RaceRules): Record<string, string> {
   return q;
 }
 
-/** the rules in the address of a session, checked; a championship round is always plain */
+const NAMES = ['avversari', 'griglia', 'qualifica', 'partenza', 'usura', 'benzina', 'danni'];
+/** these rules and no others in the address of a session, whatever it carried */
+export function setRules(params: URLSearchParams, rules: RaceRules): void {
+  for (const name of NAMES) params.delete(name);
+  for (const [name, value] of Object.entries(rulesQuery(rules))) params.set(name, value);
+}
+
+/** the rules in the address of a session, checked */
 export function parseRules(params: URLSearchParams, laps: number): RaceRules {
-  if (params.has('campionato')) return PLAIN_RULES;
   const on = (name: string) => params.has(name) && params.get(name) !== '0';
   const lineup = params.get('griglia');
   return rulesFor(sanitizeRules({

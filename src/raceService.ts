@@ -1,7 +1,8 @@
-import type { Car, TyrePreset } from './physics/car';
+import { gripInWet, rainTyre, type Car, type TyrePreset } from './physics/car';
 import type { Racer } from './opponents';
 import { PIT_SPEED, PitLane } from './pitLane';
 import type { FuelLoad } from './raceRules';
+import type { RaceWeather } from './raceWeather';
 import type { Track } from './track/track';
 
 /**
@@ -31,6 +32,10 @@ const LANE_ACCEL = 5, LANE_BRAKE = 7;
 const WORTH_REPAIR = 1.7;
 /** a set this worn at the flag is still quicker than a stop with one lap to go */
 const LAST_LAP_WEAR = 1.45;
+/** what a lap gains from a tyre with more grip (share of the lap for each share of grip), and what a stop for it costs besides the time stood (s) */
+const LAP_FOR_GRIP = 0.4, LANE_COST = 17;
+/** a tyre for the rain on a dry road is torn to pieces: it lasts this much of the car's own */
+const RAIN_TYRE_LIFE = 0.45;
 /** a player who drives onto the lane is taken in: up to this far into it (m), and no faster than this (m/s) */
 const DRIVE_IN = 34, DRIVE_IN_SPEED = 45;
 
@@ -52,6 +57,9 @@ export interface ServiceState {
   left: number;
   /** the compound to fit at the next stop, null = a new set of the same */
   next: TyrePreset | null;
+  /** the tyres for a dry road, and for the rain (races with changeable weather) */
+  dry: TyrePreset;
+  wets: TyrePreset;
   /** the grip of the compound on the car, and of the car's own */
   mu: number;
   ownMu: number;
@@ -61,25 +69,43 @@ export interface ServiceState {
 }
 
 /** the car as it was before the race touched it, so a new race starts from there */
-const sound = new WeakMap<Car, { mass: number; downforce: number; dragCoef: number }>();
+const sound = new WeakMap<Car, { mass: number; downforce: number; dragCoef: number; dry: TyrePreset }>();
 
 export interface ServiceRules { wear: boolean; fuel: FuelLoad; damage: boolean }
+
+export type TyreKind = 'asciutto' | 'pioggia';
+const kindOf = (car: Car): TyreKind => (car.p.rainTyre ? 'pioggia' : 'asciutto');
 
 export class RaceService {
   readonly lane: PitLane | null;
 
-  constructor(readonly track: Track, readonly rules: ServiceRules, readonly totalLaps: number, cars: number, private readonly length = track.length) {
-    this.lane = rules.wear || rules.damage ? new PitLane(track, cars) : null;
+  constructor(
+    readonly track: Track, readonly rules: ServiceRules, readonly totalLaps: number, cars: number, private readonly length = track.length,
+    /** the weather that turns during the race, null where it does not */
+    readonly weather: RaceWeather | null = null,
+  ) {
+    this.lane = rules.wear || rules.damage || weather ? new PitLane(track, cars) : null;
+  }
+
+  /** tyres are changed at the stops */
+  get changes(): boolean {
+    return this.rules.wear || this.weather !== null;
   }
 
   /** a car at the start of the race: new tyres, the fuel chosen, nothing broken */
   enlist(r: Racer): ServiceState {
     const { car } = r;
-    const base = sound.get(car) ?? { mass: car.p.mass, downforce: car.p.downforce, dragCoef: car.p.dragCoef };
+    const was = sound.get(car);
+    // (the last race may have ended on tyres for the rain)
+    if (was && car.p.rainTyre) car.setTyres(was.dry);
+    const dry = car.tyres, wets = rainTyre(dry);
+    const base = { ...(was ?? { mass: car.p.mass, downforce: car.p.downforce, dragCoef: car.p.dragCoef }), dry };
     sound.set(car, base);
+    // everybody starts on the right tyres
+    if (this.weather?.wetStart) car.setTyres(wets);
     const st: ServiceState = {
       fuel: this.rules.wear ? this.totalLaps * LOAD[r.ai ? 'tutta' : this.rules.fuel] : Infinity,
-      damage: 0, stops: 0, wanted: false, phase: 'pista', u: 0, from: 0, v: 0, left: 0, next: null,
+      damage: 0, stops: 0, wanted: false, phase: 'pista', u: 0, from: 0, v: 0, left: 0, next: null, dry, wets,
       mu: car.p.mu, ownMu: r.entry.params.mu, setLaps: 0, hits: r.sim.hits,
     };
     for (const w of car.wheels) w.wear = 0;
@@ -91,11 +117,12 @@ export class RaceService {
 
   /** laps a new set lasts at a good pace */
   life(st: ServiceState): number {
-    const share = TYRE_LIFE * (st.ownMu / Math.max(0.1, st.mu)) ** 2;
+    const share = TYRE_LIFE * (st.mu === st.wets.mu ? ((this.weather?.wet ?? 0) > 0.4 ? 1 : RAIN_TYRE_LIFE) : (st.ownMu / Math.max(0.1, st.mu)) ** 2);
     return this.totalLaps * Math.max(LIFE_RANGE[0], Math.min(LIFE_RANGE[1], share));
   }
 
   private wearRateOf(r: Racer): void {
+
     r.car.wearRate = this.rules.wear ? 1 / (this.life(r.service!) * this.length * (r.character?.tyreLife ?? 1)) : 0;
   }
 
@@ -109,6 +136,42 @@ export class RaceService {
     car.power = (st.fuel > 0 ? 1 : DRY_POWER) * (1 - 0.4 * d);
     // the way it pulls comes with the first hard knock and stays: a wheel out of line
     car.bent = d > 0.25 ? 0.012 * (d - 0.25) * (st.hits % 2 ? 1 : -1) : 0;
+  }
+
+  /** the water on the road has changed: how long the tyres last with it */
+  soaked(r: Racer): void {
+    if (r.car.p.rainTyre) this.wearRateOf(r);
+  }
+
+  /** the tyres with more grip on this much water */
+  private best(st: ServiceState, wet: number): TyreKind {
+    return st.wets.mu * gripInWet(st.wets, wet) > st.dry.mu * gripInWet(st.dry, wet) ? 'pioggia' : 'asciutto';
+  }
+
+  /** the other kind of tyres, when the road as it is now asks for them; null when the car is on the right ones */
+  wrongTyres(r: Racer): TyreKind | null {
+    if (!this.weather) return null;
+    const best = this.best(r.service!, this.weather.wet);
+    return best === kindOf(r.car) ? null : best;
+  }
+
+  /** what goes on at a stop made now: what was asked for, or what the laps to come want */
+  private toFit(r: Racer): TyrePreset | null {
+    const st = r.service!;
+    if (st.next || !this.weather) return st.next;
+    return this.best(st, this.weather.outlook(r.laps + 1, this.totalLaps)) === 'pioggia' ? st.wets : st.dry;
+  }
+
+  /** whether tyres for the other weather are worth the stop at the end of this lap (`k` as in shouldStop) */
+  private worthChanging(r: Racer, k: number): boolean {
+    const st = r.service!, after = this.totalLaps - r.laps - 1, weather = this.weather;
+    if (!weather || after <= 0) return false;
+    const wet = weather.outlook(r.laps + 1, this.totalLaps), onRain = r.car.p.rainTyre === true;
+    if ((this.best(st, wet) === 'pioggia') === onRain) return false;
+    const now = onRain ? st.wets : st.dry, other = onRain ? st.dry : st.wets;
+    const gain = LAP_FOR_GRIP * ((other.mu * gripInWet(other, wet)) / (now.mu * gripInWet(now, wet)) - 1) * after;
+    // (some are quick to come in, some wait to see)
+    return gain * (r.best ?? this.length / 45) > (LANE_COST + TYRES_TIME) * (1 + 0.2 * ((k % 3) - 1));
   }
 
   wear(r: Racer): number {
@@ -155,7 +218,7 @@ export class RaceService {
   shouldStop(r: Racer, k: number): boolean {
     const st = r.service!, after = this.totalLaps - r.laps - 1;
     if (after <= 0) return false;
-    if (st.damage * after > WORTH_REPAIR) return true;
+    if (st.damage * after > WORTH_REPAIR || this.worthChanging(r, k)) return true;
     if (!this.rules.wear) return false;
     if (st.fuel < 1.2 && st.fuel < after) return true;
     const worn = this.wear(r), perLap = worn / Math.max(0.5, st.setLaps + r.s / this.length);
@@ -184,7 +247,11 @@ export class RaceService {
   /** the seconds this car will stand at the box */
   stopTime(r: Racer): number {
     const st = r.service!, repair = REPAIR_TIME * st.damage;
-    if (!this.rules.wear) return Math.max(2, repair);
+    if (!this.rules.wear) {
+      // (the tyres stay on where they are the ones wanted: nothing has worn them)
+      const fit = this.toFit(r), { mu, rainTyre: rain } = r.car.p;
+      return Math.max(2, repair + (fit && (!!fit.rain !== !!rain || fit.mu !== mu) ? TYRES_TIME : 0));
+    }
     return Math.max(TYRES_TIME, HOSE_TIME + (FUEL_TIME * this.toAdd(r)) / this.totalLaps) + repair;
   }
 
@@ -198,12 +265,14 @@ export class RaceService {
   private serve(r: Racer): void {
     const st = r.service!;
     st.stops++;
-    if (this.rules.wear) {
-      st.fuel += this.toAdd(r);
+    if (this.changes) {
+      const fit = this.toFit(r);
+      if (this.rules.wear) st.fuel += this.toAdd(r);
       st.setLaps = 0;
-      if (st.next) {
-        r.car.setTyres(st.next);
-        r.refit?.();
+      if (fit) {
+        r.car.setTyres(fit);
+        // (another compound for the dry: the driver's own touch goes on top, and it is the one to come back to)
+        if (fit !== st.dry && !fit.rain) { r.refit?.(); st.dry = r.car.tyres; }
         st.mu = r.car.p.mu;
         st.next = null;
       }
