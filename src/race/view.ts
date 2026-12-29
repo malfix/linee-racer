@@ -143,7 +143,7 @@ export function createView(deps: {
         const done = me.crossedStart ? me.laps + me.s / track.length : 0;
         return {
           wear: wear ? raceNow.service.wear(me) : null, fuel: wear ? st.fuel : null, left: Math.max(0, raceNow.totalLaps - done),
-          damage: damage ? st.damage : null, pit: st.wanted,
+          damage: damage ? st.damage : null, pit: st.wanted, can: st.phase === 'pista' && raceNow.service.canStop(me),
         };
       })() : null,
       onGrass,

@@ -385,12 +385,15 @@ che lanci da lì; quelle dei campionati restano come sono.
 - **Usura e soste** (da 3 giri in su): un treno di gomme dura circa il 60% della
   gara, meno se è più morbido o se lo fai scivolare, e consumandosi perde grip,
   prima piano e poi di colpo. La benzina si brucia e l'auto si alleggerisce; si
-  può partire con mezzo pieno. P chiede la sosta: il gioco porta l'auto lungo la
-  corsia a 80 km/h, si cambiano le gomme, si rifornisce e si ripara, poi te la
-  ridà. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`).
+  può partire con mezzo pieno. **Per fermarti**: premi P (croce su, o il menu di
+  pausa) in qualsiasi punto del giro, oppure rallenta ed entra tu nella corsia, dove
+  è di fianco alla pista. Alla fine del giro il gioco porta l'auto lungo la corsia a
+  80 km/h, si cambiano le gomme, si rifornisce e si ripara, poi te la ridà. Non
+  all'ultimo giro. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`).
   Tutto è in scala con la gara, non con le auto vere.
 - **Danni**: gli urti forti tolgono carico, velocità di punta e potenza e storcono
-  lo sterzo, a tutti. Ai box si ripara.
+  lo sterzo, a tutti: un'auto distrutta gira circa il 10% più lenta. Ai box si
+  ripara, nelle gare da 2 giri in su, anche dove non c'è usura.
 - **Bandiere**: gialla quando un'auto è ferma in pista più avanti, blu quando
   stai per essere doppiato. Gli avversari che stanno per essere doppiati si
   spostano. Nessuna penalità.

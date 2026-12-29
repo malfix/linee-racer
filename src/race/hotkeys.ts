@@ -45,9 +45,16 @@ export function createHotkeys(deps: {
       say(`traiettoria ideale: ${IDEAL_LINE_LABEL[idealLine.mode].toLowerCase()}`, 'key');
     }
     const stop = state.field?.player.service;
-    if (input.consume('KeyP') && stop && state.field!.started && stop.phase === 'pista') {
-      stop.wanted = !stop.wanted;
-      say(stop.wanted ? 'sosta chiesta: ai box alla fine del giro' : 'sosta annullata', 'key');
+    // (always an answer: a key that does nothing teaches nothing)
+    if (input.consume('KeyP') && state.field && !state.finish) {
+      const { service, player } = state.field;
+      if (!stop || !service) say('senza soste: vedi regole di gara', 'key');
+      else if (stop.phase !== 'pista') { /* already in the lane */ }
+      else if (!stop.wanted && !service.canStop(player)) say('troppo tardi per la sosta: si arriva al traguardo', 'key');
+      else {
+        stop.wanted = !stop.wanted;
+        say(stop.wanted ? 'sosta chiesta: ai box alla fine del giro' : 'sosta annullata', 'key');
+      }
     }
     if (input.consume('KeyB')) { bloomOn = !bloomOn; stage.setGlow(bloomOn); say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');

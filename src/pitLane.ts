@@ -96,6 +96,12 @@ export class PitLane {
     return { x, z, heading: Math.atan2(x1 - x0, z1 - z0) };
   }
 
+  /** the place across the road a car would have come from, that is `lat` across it `u` metres into the lane (before MERGE) */
+  origin(u: number, lat: number): number {
+    const c = Math.max(0, Math.min(0.98, u / MERGE)), done = c * c * (3 - 2 * c);
+    return (lat - this.across(u) * done) / (1 - done);
+  }
+
   /** metres of road from a place of the lap to the entry (0..length of the lap) */
   toEntry(s: number): number {
     const L = this.track.length;

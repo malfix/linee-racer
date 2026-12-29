@@ -132,6 +132,60 @@ describe('a race with tyres, fuel and stops', () => {
   });
 });
 
+describe('asking for a stop', () => {
+  it('can be done until the entry of the last lap but one, and never in a race of one lap', () => {
+    const { field } = race({ service: WEAR }), me = field.player, service = field.service!;
+    expect(service.canStop(me)).toBe(true); // on the grid, past the entry: the one ahead is the first lap's
+    me.crossedStart = true;
+    me.s = 100;
+    me.laps = 1;
+    expect(service.canStop(me)).toBe(true);
+    me.s = service.lane!.entry + 60;
+    expect(service.canStop(me)).toBe(false);
+    me.laps = 2;
+    me.s = 100;
+    expect(service.canStop(me)).toBe(false);
+    const short = race({ service: { ...WEAR, wear: false } }, { laps: 1 }).field;
+    expect(short.service!.canStop(short.player)).toBe(false);
+  });
+
+  it('on the last lap a request is dropped: the race ends on the track', () => {
+    const { field } = race({ service: WEAR }), me = field.player;
+    me.laps = 2;
+    me.service!.wanted = true;
+    field.service!.lap(me);
+    expect(me.service!.wanted).toBe(false);
+  });
+
+  it('steering onto the lane is a request too, from where the car is; at racing speed, or on the road, it is not', () => {
+    const at = (speed: number, beyond: number) => {
+      const { field, car } = race({ service: WEAR }), me = field.player, service = field.service!, lane = service.lane!;
+      const i = monza.indexAtS(lane.entry + 20), smp = monza.samples[i], lat = lane.side * (smp.hw + beyond);
+      car.reset(smp.x + smp.nx * lat, smp.z + smp.nz * lat, monza.headingAt(i));
+      car.setSpeed(speed);
+      Object.assign(me, { crossedStart: true, hint: i, s: smp.s, lateral: lat });
+      const before = [car.x, car.z], held = service.carry(me, 0, 0.001);
+      return { held, moved: Math.hypot(car.x - before[0], car.z - before[1]) };
+    };
+    const turned = at(25, 1);
+    expect(turned.held).toBe(true);
+    expect(turned.moved).toBeLessThan(0.3);
+    expect(at(70, 1).held).toBe(false);
+    expect(at(25, -3).held).toBe(false);
+  });
+
+  it('a stop with damage alone repairs the car', () => {
+    const r = race({ service: { ...WEAR, wear: false } }, { laps: 2, opponents: 0 }), st = r.field.player.service!;
+    r.run(20);
+    r.field.service!.knock(r.field.player, 18);
+    expect(st.damage).toBeGreaterThan(0.4);
+    st.wanted = true;
+    r.run(300, () => st.stops === 1);
+    expect(st).toMatchObject({ stops: 1, damage: 0 });
+    expect(r.car.power).toBe(1);
+  });
+});
+
 describe('a rolling start', () => {
   it('everybody comes to the line moving, in the order of the grid, and the player has the car from the go', () => {
     const r = race({ rolling: true }, { opponents: 5 });

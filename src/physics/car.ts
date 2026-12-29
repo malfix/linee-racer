@@ -472,12 +472,12 @@ export function wetFactor(mu: number): number {
 
 /**
  * Grip left on a worn tyre: it goes little by little for most of its life (6%
- * at 80%), then quickly, down to 72% on a tyre that is finished.
+ * at 80%), then quickly: 17% gone at 100%, and down to 64% if it is kept on.
  */
 export function wearFactor(wear: number): number {
   if (wear <= 0) return 1;
   if (wear <= 0.8) return 1 - 0.075 * wear;
-  return Math.max(0.72, 0.94 - 1.1 * (wear - 0.8));
+  return Math.max(0.64, 0.94 - 0.55 * (wear - 0.8));
 }
 
 /**
@@ -1045,7 +1045,7 @@ export class Car {
       // --- wear (only in a race that has it): by the metre, and faster the more the tyre slides ---
       if (this.wearRate > 0) {
         const work = (slidePower * dt) / ((w.front ? Fz0F : Fz0R) * WEAR_WORK), metres = Math.abs(vl) * dt;
-        w.wear += this.wearRate * (0.4 * metres + 0.6 * Math.min(work, 4 * metres + 0.02));
+        w.wear += this.wearRate * (0.6 * metres + 0.4 * Math.min(work, 4 * metres + 0.02));
       }
 
       // body-frame force and yaw moment

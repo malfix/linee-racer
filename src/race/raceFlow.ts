@@ -138,15 +138,17 @@ export function createRaceFlow(deps: {
     const { car, setup } = deps.world;
     if (!state.finish) car.manual = !now && setup.gearbox === 'manuale';
     state.handbrakeMuted = true;
+    if (now && state.field?.started) say('ai box: guida il gioco', 'pit');
   };
+  /** the damage the car came in with */
+  let broken = 0;
   /** what the pits have to say */
   const pits = (field: RaceField): void => {
     const st = field.player.service;
     if (!st || st.phase === phase) return;
     phase = st.phase;
-    if (phase === 'box') say(`sosta: ${st.left.toFixed(1)} s`, 'pit');
-    else if (phase === 'pista') say('uscita dai box', 'pit');
-    else if (st.left > 0) say('ai box', 'pit');
+    if (phase === 'box') { broken = st.damage; say(`sosta: ${st.left.toFixed(1)} s`, 'pit'); }
+    else if (phase === 'pista') say(['uscita dai box', ...(field.service!.rules.wear ? ['gomme nuove e benzina'] : []), ...(broken >= 0.01 ? ['danni riparati'] : [])].join(' · '), 'pit');
   };
   const { audio, rumble } = deps.sound;
   const { track, statsTrack } = deps.world;

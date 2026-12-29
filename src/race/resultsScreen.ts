@@ -102,7 +102,8 @@ export function createResultsScreen(deps: {
     const day = state.daily;
     const session = laps.session;
     const notes: HTMLElement[] = [];
-    if (session.record !== null) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
+    // (a borrowed car sets no record)
+    if (session.record !== null && !deps.world.guestCar) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
     if (field.player.penalty > 0) notes.push(el('div', 'note', `PENALITÀ PER TAGLI DI PISTA: +${field.player.penalty} S`));
     if (day) {
       // the day's race can be driven again: its best result is what counts

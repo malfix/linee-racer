@@ -34,11 +34,11 @@ export function openRaceRules(ctx: MenuContext, ti: number, car: CarEntry, drive
     { label: 'PARTENZA', value: () => (r.rolling ? 'LANCIATA' : 'DA FERMO'), step: () => (r.rolling = !r.rolling),
       help: 'Lanciata: il gruppo arriva al traguardo in colonna a circa 80 km/h, guidato dal gioco; al via l\'auto è tua.' },
     { label: 'USURA E SOSTE', value: () => yes(r.wear), step: () => (r.wear = !r.wear),
-      help: `Le gomme si consumano e la benzina si brucia (e pesa sempre meno): serve una sosta. P, croce su o il menu di pausa la chiedono, il gioco porta l'auto ai box alla fine del giro; G sceglie le gomme da montare. Vale per tutti, da ${WEAR_MIN_LAPS} giri in su.` },
+      help: `Le gomme si consumano e la benzina si brucia (e pesa sempre meno): serve una sosta. P, croce su o il menu di pausa la chiedono, oppure entri tu nella corsia: il gioco porta l'auto ai box alla fine del giro e fa tutto; G sceglie le gomme da montare. Vale per tutti, da ${WEAR_MIN_LAPS} giri in su.` },
     { label: 'BENZINA AL VIA', value: () => FUEL_LABEL[r.fuel], step: (d) => (r.fuel = cyc(FUELS, r.fuel, d)),
       help: 'Solo con usura e soste. Tutta la gara: l\'auto parte più pesante. Mezza gara: parte leggera, ma senza una sosta resta a secco.' },
     { label: 'DANNI', value: () => yes(r.damage), step: () => (r.damage = !r.damage),
-      help: 'Gli urti forti tolgono carico aerodinamico, velocità e potenza e storcono lo sterzo, a te e agli avversari. Ai box si ripara.' },
+      help: 'Gli urti forti tolgono carico aerodinamico, velocità e potenza e storcono lo sterzo, a te e agli avversari. Ai box si ripara (P, croce su o menu di pausa), nelle gare da 2 giri in su.' },
   ];
   const el = screen(`
       <div class="heading">REGOLE DI GARA</div>

@@ -27,8 +27,12 @@ const TYRES_TIME = 4.5, HOSE_TIME = 2, FUEL_TIME = 8, REPAIR_TIME = 9;
 const HARMLESS_WALL = 4, HARMLESS_CAR = 2.5, WRECK = 28;
 /** acceleration and braking of a car in the lane (m/s²) */
 const LANE_ACCEL = 5, LANE_BRAKE = 7;
-/** a damaged car is worth a stop from here, when at least this many laps are left */
-const WORTH_REPAIR = 0.35, REPAIR_LAPS = 2;
+/** a stop for repairs alone is worth it when the damage times the laps left is more than this: what it costs in the lane, in laps of a wreck */
+const WORTH_REPAIR = 1.7;
+/** a set this worn at the flag is still quicker than a stop with one lap to go */
+const LAST_LAP_WEAR = 1.45;
+/** a player who drives onto the lane is taken in: up to this far into it (m), and no faster than this (m/s) */
+const DRIVE_IN = 34, DRIVE_IN_SPEED = 45;
 
 /** the state of a car in a race with these rules */
 export interface ServiceState {
@@ -100,9 +104,9 @@ export class RaceService {
     const { car } = r, st = r.service!, base = sound.get(car)!, d = st.damage;
     const mass = base.mass * (1 + (Number.isFinite(st.fuel) ? (FUEL_WEIGHT * st.fuel) / this.totalLaps : 0));
     // (downforce can be lift on an old body: a broken one has more of it, not less)
-    const downforce = base.downforce - 0.45 * d * Math.abs(base.downforce), dragCoef = base.dragCoef * (1 + 0.25 * d);
+    const downforce = base.downforce - 0.45 * d * Math.abs(base.downforce), dragCoef = base.dragCoef * (1 + 0.45 * d);
     car.p = { ...car.p, mass, downforce, dragCoef };
-    car.power = (st.fuel > 0 ? 1 : DRY_POWER) * (1 - 0.25 * d);
+    car.power = (st.fuel > 0 ? 1 : DRY_POWER) * (1 - 0.4 * d);
     // the way it pulls comes with the first hard knock and stays: a wheel out of line
     car.bent = d > 0.25 ? 0.012 * (d - 0.25) * (st.hits % 2 ? 1 : -1) : 0;
   }
@@ -136,17 +140,26 @@ export class RaceService {
   lap(r: Racer): void {
     const st = r.service!;
     st.setLaps++;
+    if (this.totalLaps - r.laps <= 1) st.wanted = false; // the last lap ends at the flag, not in the pits
     if (Number.isFinite(st.fuel)) this.refresh(r);
+  }
+
+  /** whether a car can still stop: at the end of a lap that is not the last, the entry of the lane still ahead */
+  canStop(r: Racer): boolean {
+    if (!this.lane || r.finished !== null) return false;
+    const passed = r.crossedStart && r.s > this.lane.entry + 20 ? 1 : 0;
+    return this.totalLaps - r.laps - passed > 1;
   }
 
   /** whether an opponent should come in at the end of this lap (`k`: its place in the field, so that they do not all come at once) */
   shouldStop(r: Racer, k: number): boolean {
     const st = r.service!, after = this.totalLaps - r.laps - 1;
     if (after <= 0) return false;
-    if (st.damage > WORTH_REPAIR && after >= REPAIR_LAPS) return true;
+    if (st.damage * after > WORTH_REPAIR) return true;
     if (!this.rules.wear) return false;
     if (st.fuel < 1.2 && st.fuel < after) return true;
     const worn = this.wear(r), perLap = worn / Math.max(0.5, st.setLaps + r.s / this.length);
+    if (after === 1) return worn + perLap > LAST_LAP_WEAR;
     // worth it only when a new set gets to the flag from here, or when this one will not do another lap
     return worn + perLap * after > 1.05 && ((perLap * after < 0.9 && worn + perLap > 0.82 + 0.09 * (k % 3)) || worn + perLap > 1);
   }
@@ -154,11 +167,18 @@ export class RaceService {
   /** how a car on its way in should drive: the speed for where it is, and where across the road; null when it is not */
   approach(r: Racer, braking: number): { speed: number; across: number } | null {
     const st = r.service;
-    if (!this.lane || !st?.wanted || st.phase !== 'pista' || r.finished !== null) return null;
+    if (!this.lane || !st?.wanted || st.phase !== 'pista' || !this.canStop(r)) return null;
     const left = this.lane.toEntry(r.s), v = r.car.speed, decel = Math.max(2, Math.min(9, braking));
     if (left > 90 + Math.max(0, v * v - PIT_SPEED * PIT_SPEED) / (2 * decel)) return null;
     const hw = this.track.halfWidth(r.hint);
     return { speed: Math.sqrt(PIT_SPEED * PIT_SPEED + 2 * decel * left), across: this.lane.side * (hw - 2) };
+  }
+
+  /** the player has steered onto the strip of the lane without asking for a stop: that is asking for one */
+  private drivesIn(r: Racer, into: number): boolean {
+    return !r.ai && this.lane!.beside && r.crossedStart && r.finished === null && this.totalLaps - r.laps > 1
+      && into < DRIVE_IN && r.car.vx > 3 && r.car.vx < DRIVE_IN_SPEED
+      && r.lateral * this.lane!.side > this.track.halfWidth(r.hint) - 0.5;
   }
 
   /** the seconds this car will stand at the box */
@@ -203,13 +223,13 @@ export class RaceService {
     if (!st || !lane) return false;
     const { car } = r;
     if (st.phase === 'pista') {
-      if (!st.wanted || r.finished !== null) return false;
-      const left = lane.toEntry(r.s);
-      if (left > 3 && left < this.length - 15) return false;
+      const left = lane.toEntry(r.s), into = left > 3 ? this.length - left : 0;
+      if (st.wanted && this.canStop(r) && into < 15) st.from = r.lateral;
+      else if (this.drivesIn(r, into)) st.from = lane.origin(into, r.lateral);
+      else return false;
       st.phase = 'corsia';
       st.wanted = false;
-      st.u = left > 3 ? this.length - left : 0;
-      st.from = r.lateral;
+      st.u = into;
       st.v = car.speed;
       st.left = this.stopTime(r);
     }

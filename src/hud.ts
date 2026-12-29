@@ -30,7 +30,7 @@ export interface HudState {
   /** race against the AI: position and lap, null in free practice */
   race: { pos: number; total: number; lap: number; laps: number } | null;
   /** a race with tyres, fuel or damage: the most worn tyre 0..1, laps of fuel (null = it does not burn), damage 0..1 */
-  service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean } | null;
+  service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean; can: boolean } | null;
   onGrass: boolean;
   /** warnings of the session, in Italian (void lap, wrong way, time penalty): shown as badges */
   warnings?: string[];
@@ -61,6 +61,7 @@ const CARD_ROWS: [string, string, string][] = [
   ['CAMERA', 'C', 'Y'],
   ['PAUSA', 'ESC', 'START'],
 ];
+const CARD_PITS: [string, string, string] = ['SOSTA AI BOX', 'P', 'CROCE SU'];
 const CARD_MANUAL: [string, string, string] = ['MARCIA SU / GIÙ (MANUALE)', 'E / Q', 'RB / LB'];
 /** sessions that showed the card, as older versions counted them (3 = a player who knows the keys) */
 const CARD_KEY = KEYS.controlsSeen;
@@ -137,6 +138,8 @@ export class Hud {
   private card: ControlsCard;
   private cardEl = document.getElementById('help');
   private cardKey = '';
+  /** the race has pit stops: the card says how */
+  private pits = false;
   private teaching = false;
   private hintEl = document.getElementById('hud-hint');
   private hintText = '';
@@ -252,11 +255,11 @@ export class Hud {
   private renderCard(manual: boolean): void {
     const el = this.cardEl;
     if (!el) return;
-    const key = manual ? 'm' : 'a';
+    const key = `${manual ? 'm' : 'a'}${this.pits ? 'p' : ''}`;
     if (key === this.cardKey) return;
     this.cardKey = key;
     // Italian here: the card is not a `.hud` node, the DOM translator does the English
-    const rows = manual ? [...CARD_ROWS, CARD_MANUAL] : CARD_ROWS;
+    const rows = [...CARD_ROWS, ...(manual ? [CARD_MANUAL] : []), ...(this.pits ? [CARD_PITS] : [])];
     el.innerHTML =
       `<table><tr><th></th><th>TASTIERA</th><th>JOYPAD</th></tr>` +
       rows.map(([a, k, p]) => `<tr><td>${a}</td><td>${k}</td><td>${p}</td></tr>`).join('') +
@@ -290,12 +293,15 @@ export class Hud {
     this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
     this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.old ? ` · ${tr('VECCHIA FISICA')}` : ''}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
     const v = s.service;
+    if (this.pits !== !!v) { this.pits = !!v; if (this.card.visible) this.renderCard(!!this.manualBox); }
     this.rService.set(v ? [
       v.wear === null ? '' : colored(`${tr('USURA')} ${Math.round(100 * Math.min(1, v.wear))}%`, v.wear > 0.85 ? 'bad' : v.wear > 0.65 ? 'warn' : 'ok'),
       // fuel for the laps still to do, or not
       v.fuel === null ? '' : colored(`${tr('BENZINA')} ${v.fuel.toFixed(1)}/${v.left.toFixed(1)}`, v.fuel < 0.5 ? 'bad' : v.fuel < v.left ? 'warn' : 'ok'),
       v.damage === null || v.damage < 0.01 ? '' : colored(`${tr('DANNI')} ${Math.round(100 * v.damage)}%`, v.damage > 0.4 ? 'bad' : 'warn'),
-      v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : '',
+      // how to stop, for as long as it can be done; in colour when there is a reason to
+      v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : !v.can ? '' : ((text: string) => ((v.wear ?? 0) > 0.65 || (v.fuel ?? Infinity) < v.left || (v.damage ?? 0) > 0.2 ? colored(text, 'warn') : text))(
+        tr(this.touchMode ? 'SOSTA AI BOX: MENU DI PAUSA' : 'SOSTA AI BOX: P / CROCE SU')),
     ].filter(Boolean).join('<br>') : null);
     // tyres: an alert, not a fixture. A few seconds when a tyre changes level,
     // for as long as one is far out of its window, or with the telemetry open

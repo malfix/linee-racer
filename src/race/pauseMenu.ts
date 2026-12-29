@@ -53,7 +53,7 @@ export function createPauseMenu(deps: {
     overlay.showMenu('PAUSA', where, notes, [
       { label: () => 'RIPRENDI', select: resume },
       ...(state.qualifying && qualifying ? [{ label: () => 'SALTA QUALIFICA', select: () => { qualifying.skip(); resume(); } }] : []),
-      ...(state.field?.service?.lane && state.field.started ? [{
+      ...(state.field?.service?.canStop(state.field.player) && state.field.started ? [{
         label: () => `SOSTA AI BOX: ${state.field?.player.service?.wanted ? 'SÌ' : 'NO'}`,
         select: () => { const st = state.field?.player.service; if (st) st.wanted = !st.wanted; }, stay: true,
       }] : []),

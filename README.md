@@ -379,12 +379,16 @@ started from there; championship rounds stay as they are.
 - **Wear and stops** (from 3 laps up): a set of tyres lasts about 60% of the race,
   less if it is stickier or you slide it, and worn tyres lose grip, slowly and
   then all at once. Fuel burns and the car gets lighter; you can start on half a
-  tank. P asks for a stop: the game takes the car down the pit lane at 80 km/h,
-  tyres, fuel and repairs are done, and gives it back. The opponents stop too
+  tank. **To stop**: press P (d-pad up, or the pause menu) at any point of the
+  lap, or slow down and steer into the lane yourself where it is beside the road.
+  At the end of the lap the game takes the car down the lane at 80 km/h, tyres,
+  fuel and repairs are done, and it gives the car back. Not on the last lap. The
+  opponents stop too
   (`src/raceService.ts`, `src/pitLane.ts`). It is all on the scale of the race,
   not of the real cars.
 - **Damage**: hard knocks cost downforce, top speed and power and bend the
-  steering, for everybody. The pits repair it.
+  steering, for everybody: a wreck laps about 10% slower. The pits repair it, in
+  races of 2 laps or more, also where there is no wear.
 - **Flags**: yellow when a car is standing on the road ahead, blue when you are
   about to be lapped. The AI cars about to be lapped move over. No penalties.
 - **Characters**: each AI driver has small differences of pace by the moment:
