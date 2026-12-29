@@ -22,6 +22,7 @@ export interface MenuScreens {
   /** the rules of the races, opened from entry `from` of the mode screen */
   raceRules(ti: number, car: CarEntry, driver: DriverEntry, from: number): void;
   daily(start?: number): void;
+  lessons(start?: number): void;
   /** CAMPIONATO: the podium of a championship just finished, else the list */
   championship(): void;
   championshipList(start?: number): void;

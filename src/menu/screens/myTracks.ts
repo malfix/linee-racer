@@ -16,7 +16,7 @@ export function openMyTracks(ctx: MenuContext, start = 0): void {
       </div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B INDIETRO</div>`);
   const [ed, ph, back] = items(el);
-  setNav([{ el: ed, select: () => editorScreen() }, { el: ph, select: () => photoScreen() }, { el: back, select: () => title(5) }], { start, back: () => title(5) });
+  setNav([{ el: ed, select: () => editorScreen() }, { el: ph, select: () => photoScreen() }, { el: back, select: () => title(6) }], { start, back: () => title(6) });
 }
 
 // ---------------- track editor ----------------

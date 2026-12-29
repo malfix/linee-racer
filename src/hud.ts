@@ -1,4 +1,7 @@
 import type { Car } from './physics/car';
+import type { Neighbour } from './race/engineer';
+import type { LessonState } from './race/lessonFlow';
+import type { StopReason } from './raceService';
 import { DRAFT_MAX } from './slipstream';
 import { alphaPeakOf } from './physics/tyre';
 import { colored, LEVEL_COLOR, rpmLevel, slipLevel, tcLevel, tyreTempLevel } from './status';
@@ -30,9 +33,15 @@ export interface HudState {
   /** race against the AI: position and lap, null in free practice */
   race: { pos: number; total: number; lap: number; laps: number } | null;
   /** a race with tyres, fuel or damage: the most worn tyre 0..1, laps of fuel (null = it does not burn), damage 0..1 */
-  service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean; can: boolean } | null;
+  service?: { wear: number | null; fuel: number | null; left: number; damage: number | null; pit: boolean; can: boolean;
+    /** what the engineer says: laps left in the tyres, the place after a stop now, why to make it */
+    tyres: number | null; rejoin: number | null; reason: StopReason | null } | null;
+  /** the gaps to the car ahead and to the one behind; null outside a race */
+  gaps?: [Neighbour | null, Neighbour | null] | null;
   /** weather that turns during the race: the sky, the water on the road 0..1, and whether the tyres are the wrong ones for it */
   weather?: { rain: boolean; closing: boolean; wet: number; wrong: boolean } | null;
+  /** a driving lesson: the medal still to be had, the metres to go */
+  lesson?: LessonState | null;
   onGrass: boolean;
   /** warnings of the session, in Italian (void lap, wrong way, time penalty): shown as badges */
   warnings?: string[];
@@ -130,6 +139,8 @@ export class Hud {
   private rLast = new Row(this.right, 'h-small');
   private rBest = new Row(this.right, 'h-small');
   private rRival = new Row(this.right, 'h-small');
+  private rLesson = new Row(this.right, 'h-small');
+  private rGaps = new Row(this.right, 'h-small h-gaps', true);
   private rWeather = new Row(this.right, 'h-small h-service', true);
   private rService = new Row(this.right, 'h-small h-service', true);
   private rTyres = new Row(this.right, 'h-tyres', true);
@@ -295,6 +306,12 @@ export class Hud {
     this.rLast.set(now - this.lastLapAt < 8000 && s.lastLap !== null ? `${tr('ULTIMO')} ${fmt(s.lastLap)}` : null);
     this.rBest.set(s.bestLap !== null ? `${tr('MIGLIORE')} ${fmt(s.bestLap)}` : null);
     this.rRival.set(s.rival ? `${tr('RIVALE')} ${fmt(s.rival.lap)}${s.rival.old ? ` · ${tr('VECCHIA FISICA')}` : ''}${s.rival.delta === null ? '' : ` ${s.rival.delta >= 0 ? '+' : '−'}${Math.abs(s.rival.delta).toFixed(2)}`}` : null);
+    const l = s.lesson, reach = l?.reach;
+    this.rLesson.set(l ? `${reach ? `${tr(reach.medal.toUpperCase())}${reach.time === null ? '' : ` ${fmt(reach.time)}`} · ` : ''}${Math.round(l.left)} M` : null);
+    // the gaps: in green the one that is going our way, in red the one that is not
+    const gap = (n: Neighbour | null, mark: string, good: number): string => (!n ? '' : `${mark} ${n.name} ${n.pits ? tr('AI BOX') : n.gap.toFixed(1)}${
+      n.pits || n.trend === null || Math.abs(n.trend) < 0.05 ? '' : ` ${colored(`${n.trend > 0 ? '+' : '−'}${Math.abs(n.trend).toFixed(1)}`, n.trend * good > 0 ? 'ok' : 'warn')}`}`);
+    this.rGaps.set(s.gaps && (s.gaps[0] || s.gaps[1]) ? [gap(s.gaps[0], '▲', -1), gap(s.gaps[1], '▼', 1)].filter(Boolean).join('<br>') : null);
     const w = s.weather;
     this.rWeather.set(w ? [
       `${tr(w.rain ? 'PIOGGIA' : w.closing ? 'PIOGGIA IN ARRIVO' : 'NON PIOVE')} · ${tr(w.wet > 0.6 ? 'PISTA BAGNATA' : w.wet > 0.1 ? 'PISTA UMIDA' : 'PISTA ASCIUTTA')}`,
@@ -303,13 +320,15 @@ export class Hud {
     const v = s.service;
     if (this.pits !== !!v) { this.pits = !!v; if (this.card.visible) this.renderCard(!!this.manualBox); }
     this.rService.set(v ? [
-      v.wear === null ? '' : colored(`${tr('USURA')} ${Math.round(100 * Math.min(1, v.wear))}%`, v.wear > 0.85 ? 'bad' : v.wear > 0.65 ? 'warn' : 'ok'),
+      // (and the laps left in the tyres, where they do not get to the flag)
+      v.wear === null ? '' : colored(`${tr('USURA')} ${Math.round(100 * Math.min(1, v.wear))}%${v.tyres !== null && v.tyres < v.left ? ` · ${tr('GIRI')} ${v.tyres.toFixed(1)}` : ''}`, v.wear > 0.85 ? 'bad' : v.wear > 0.65 ? 'warn' : 'ok'),
       // fuel for the laps still to do, or not
       v.fuel === null ? '' : colored(`${tr('BENZINA')} ${v.fuel.toFixed(1)}/${v.left.toFixed(1)}`, v.fuel < 0.5 ? 'bad' : v.fuel < v.left ? 'warn' : 'ok'),
       v.damage === null || v.damage < 0.01 ? '' : colored(`${tr('DANNI')} ${Math.round(100 * v.damage)}%`, v.damage > 0.4 ? 'bad' : 'warn'),
       // how to stop, for as long as it can be done; in colour when there is a reason to
       v.pit ? colored(tr('BOX A FINE GIRO'), 'warn') : !v.can ? '' : ((text: string) => ((v.wear ?? 0) > 0.65 || (v.fuel ?? Infinity) < v.left || (v.damage ?? 0) > 0.2 || w?.wrong ? colored(text, 'warn') : text))(
         tr(this.touchMode ? 'SOSTA AI BOX: MENU DI PAUSA' : 'SOSTA AI BOX: P / CROCE SU')),
+      v.rejoin === null || (!v.can && !v.pit) ? '' : v.reason && !v.pit ? colored(`${tr('CONVIENE FERMARSI')} · P${v.rejoin}`, 'warn') : `${tr('DOPO LA SOSTA')} P${v.rejoin}`,
     ].filter(Boolean).join('<br>') : null);
     // tyres: an alert, not a fixture. A few seconds when a tyre changes level,
     // for as long as one is far out of its window, or with the telemetry open

@@ -132,6 +132,34 @@ describe('a race with tyres, fuel and stops', () => {
   });
 });
 
+describe('when a stop is worth it', () => {
+  /** the player at the end of lap `done + 1` on tyres worn by `perLap` a lap, at 60 m/s */
+  const at = (laps: number, done: number, perLap: number, k = 1) => {
+    const { field, car } = race({ service: { ...WEAR, damage: false } }, { laps }), me = field.player, st = me.service!;
+    Object.assign(me, { crossedStart: true, laps: done, s: monza.length - 1 });
+    Object.assign(st, { setLaps: done, metres: 6000, time: 100, fuel: 99 });
+    for (const w of car.wheels) w.wear = perLap * (done + 1);
+    return field.service!.reasonToStop(me, k);
+  };
+
+  it('tyres: once, about half way of a race of seven laps; not when the tyres last, not in a race too short to win it back', () => {
+    expect([0, 1, 2, 3].map((n) => at(7, n, 0.23))).toEqual([null, null, null, 'gomme']);
+    expect([0, 1, 2, 3, 4, 5].map((n) => at(7, n, 0.1))).toEqual(Array(6).fill(null));
+    expect([0, 1, 2].map((n) => at(4, n, 0.3))).toEqual([null, null, null]);
+    // tyres destroyed: even with little left
+    expect(at(4, 1, 0.55)).toBe('gomme');
+    expect(at(7, 6, 0.5)).toBeNull();
+  });
+
+  it('a stop costs what the lane, the work and the lap out of it take: about 24 s for an F40 at Monza', () => {
+    const { field } = race({ service: { ...WEAR, damage: false } }, { laps: 7 }), me = field.player;
+    Object.assign(me, { crossedStart: true, laps: 2, s: 3000 });
+    Object.assign(me.service!, { metres: 4170, time: 100 });
+    expect(field.service!.stopLoss(me)).toBeGreaterThan(22);
+    expect(field.service!.stopLoss(me)).toBeLessThan(27);
+  });
+});
+
 describe('asking for a stop', () => {
   it('can be done until the entry of the last lap but one, and never in a race of one lap', () => {
     const { field } = race({ service: WEAR }), me = field.player, service = field.service!;

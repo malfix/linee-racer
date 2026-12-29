@@ -16,6 +16,8 @@ import { lineModelOf } from '../render/lineModels';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { recordRace } from '../stats';
 import { arrivalOrder } from './championship';
+import { Engineer } from './engineer';
+import { RaceLog } from './raceLog';
 import type { FlashQueue } from './flashQueue';
 import type { LapSession } from './lapSession';
 import { callRace, classify, placeSettled } from './results';
@@ -50,6 +52,7 @@ export function* buildFieldSteps(deps: {
   chase: ChaseCamera;
   /** who the opponents are; null outside a race */
   grid?: GridPlan | null;
+  lesson?: boolean;
 }): Steps<void> {
   const { state, autopilot, chase } = deps;
   const { scene } = deps.stage;
@@ -57,8 +60,8 @@ export function* buildFieldSteps(deps: {
 
   const raceLaps = cfg.raceLaps;
   {
-    const mode = autopilot ? 'demo' : raceLaps > 0 ? 'gara' : 'prova';
-    const modeName = { demo: 'Demo', gara: 'Gara', prova: 'Prova libera' }[mode];
+    const mode = autopilot ? 'demo' : raceLaps > 0 ? 'gara' : deps.lesson ? 'lezione' : 'prova';
+    const modeName = { demo: 'Demo', gara: 'Gara', lezione: 'Lezione di guida', prova: 'Prova libera' }[mode];
     trackPage(`/${mode}/${statsTrack}`, `${modeName} · ${trackEntry.custom ? 'pista personale' : trackEntry.name}`);
     if (!autopilot) trackEvent(`auto-${carEntry.id}`, `Auto: ${carEntry.name}`);
   }
@@ -141,7 +144,7 @@ export function createRaceFlow(deps: {
 }) {
   const { state, laps, results, flashQ, say, qualifying } = deps;
   /** the race had the player's car at the last frame (the pits, a rolling start), and the stop it was making */
-  let held = false, phase = 'pista', racing: RaceField | null = null;
+  let held = false, phase = 'pista', racing: RaceField | null = null, engineer: Engineer | null = null;
   /** the race takes the car, and gives it back: the gearbox is its own meanwhile */
   const take = (now: boolean): void => {
     if (now === held) return;
@@ -200,7 +203,16 @@ export function createRaceFlow(deps: {
     const sight = field ?? state.qualifying?.field;
     if (sight) weather(sight);
     if (field) {
-      if (field !== racing) { racing = field; held = false; phase = 'pista'; } // a new race
+      if (field !== racing) { // a new race
+        racing = field;
+        held = false;
+        phase = 'pista';
+        state.log = new RaceLog(field, track.length);
+        engineer = new Engineer(field, state.log, say);
+      }
+      state.log!.update();
+      engineer!.frame();
+      state.advice = engineer!.advice;
       pits(field);
       take(field.playerHeld);
       // the countdown runs on the field's clock (physics steps); the pedals pressed on the grid

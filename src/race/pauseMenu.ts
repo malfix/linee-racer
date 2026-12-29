@@ -72,7 +72,7 @@ export function createPauseMenu(deps: {
       { label: () => 'COMANDI', select: () => { resume(); hud.showControls(); } },
       { label: () => 'RICOMINCIA', select: () => { restart(); resume(); } },
       // a championship round is on its own circuit
-      ...(round || state.daily ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
+      ...(round || state.daily || state.lesson ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
       { label: () => 'MENU PRINCIPALE', select: toMenu },
     ], '↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', resume);
   }

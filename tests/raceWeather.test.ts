@@ -14,13 +14,13 @@ const monza = new Track(trackByKey('monza').data);
 const seedOf = (wetStart: boolean, laps: number): number => { let s = 0; while (new RaceWeather(s, laps).wetStart !== wetStart) s++; return s; };
 
 describe('weather that turns', () => {
-  it('turns once in a short race, between a quarter and half of it; both ways come up; the same seed is the same weather', () => {
+  it('turns once in a short race, between a fifth and two fifths of it; both ways come up; the same seed is the same weather', () => {
     let wet = 0, twice = 0;
     for (let seed = 0; seed < 400; seed++) {
       const w = new RaceWeather(seed, 4), long = new RaceWeather(seed, 10);
       expect(w.turns).toHaveLength(1);
-      expect(w.turns[0]).toBeGreaterThanOrEqual(1);
-      expect(w.turns[0]).toBeLessThanOrEqual(2);
+      expect(w.turns[0]).toBeGreaterThanOrEqual(0.8);
+      expect(w.turns[0]).toBeLessThanOrEqual(1.7);
       expect(new RaceWeather(seed, 4).turns).toEqual(w.turns);
       wet += Number(w.wetStart);
       twice += Number(long.turns.length === 2);
@@ -49,7 +49,7 @@ describe('weather that turns', () => {
 
     const d = new RaceWeather(seedOf(true, 4), 4), u = d.turns[0];
     expect([d.rain, d.wet, d.clouds]).toEqual([1, 1, 1]);
-    d.advance(u + 0.6);
+    d.advance(u + 0.5);
     expect([d.rain, d.wet]).toEqual([0, 0.5]);
     d.advance(u + 1.3);
     expect([d.wet, d.clouds]).toEqual([0, 0]);

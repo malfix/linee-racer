@@ -1,5 +1,8 @@
 import type { Autopilot } from '../ai/autopilot';
 import type { RaceField, Racer } from '../opponents';
+import type { Advice } from './engineer';
+import type { LessonState } from './lessonFlow';
+import type { RaceLog } from './raceLog';
 import type { CarModel } from '../render/carModel';
 import type { ChampionshipRace } from './championship';
 import type { DailyRace } from './daily';
@@ -53,10 +56,15 @@ export interface RaceState {
   testPilot: Autopilot | null;
   /** the race against the AI; null in practice and in a demo */
   field: RaceField | null;
+  /** what has happened in it so far, and what the engineer makes of it; null without a race */
+  log: RaceLog<Racer> | null;
+  advice: Advice | null;
   /** the championship round this race is (?campionato=N); null in any other session */
   championship: ChampionshipRace | null;
   /** the race of the day this is (?giorno=); null in any other session */
   daily: DailyRace | null;
+  /** the driving lesson this is (?lezione=); null in any other session */
+  lesson: LessonState | null;
   /** the lap that decides the grid is being driven: the race waits in here; null otherwise */
   qualifying: Qualifying | null;
   /** the opponents' cars and models, in grid order; empty without a race */
@@ -90,8 +98,11 @@ export function newRaceState(): RaceState {
     debugWarp: 0,
     testPilot: null,
     field: null,
+    log: null,
+    advice: null,
     championship: null,
     daily: null,
+    lesson: null,
     qualifying: null,
     rivalCars: [],
     brakeHeld: [0, 0, 0, 0],

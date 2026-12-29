@@ -62,6 +62,10 @@ export const KEYS = {
   /** { date, best, streak, longest, days }: the last one finished, its best result per difficulty, the days in a row (src/daily.ts) */
   daily: 'linee-racer:gara-del-giorno',
 
+  // ---------- driving lessons ----------
+  /** { lesson id: best time (s) } (src/lessons.ts) */
+  lessons: 'linee-racer:lezioni',
+
   // ---------- race ----------
   /** when each ghost was last written (key → ms), to evict the oldest first */
   ghostIndex: 'linee-racer:ghost-index',

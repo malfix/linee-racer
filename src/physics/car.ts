@@ -474,17 +474,18 @@ export function wetFactor(mu: number): number {
   return 0.75 - 0.35 * Math.max(0, Math.min(1, (mu - 1.0) / 0.6)) - 0.1 * Math.max(0, Math.min(1, (mu - 1.6) / 0.4));
 }
 
-/** what a tyre for the rain keeps of its grip in the wet */
-const RAIN_TYRE_WET = 0.97;
+/** what a tyre for the rain has in the wet of its grip in the dry: the water keeps it cool and its blocks in shape */
+const RAIN_TYRE_WET = 1.02;
 
 /**
  * The tyre for the rain of a car on `own` tyres (races with changeable
  * weather, src/raceWeather.ts): deep grooves, so it hardly minds the water, and
- * soft blocks that move on a dry road, where it gives up a tenth of the grip of
- * a road tyre and a quarter of that of a slick. It works colder.
+ * soft blocks that move on a dry road, where it gives up 15% of the grip of a
+ * road tyre and 29% of that of a slick: nine seconds a lap at Monza, so
+ * that when the road dries a stop is worth thinking about. It works colder.
  */
 export function rainTyre(own: TyrePreset): TyrePreset {
-  const share = 0.9 - 0.15 * Math.max(0, Math.min(1, (own.mu - 1) / 0.8));
+  const share = 0.85 - 0.14 * Math.max(0, Math.min(1, (own.mu - 1) / 0.8));
   return { ...own, name: 'pioggia', mu: own.mu * share, tempLo: own.tempLo - 20, tempHi: own.tempHi - 15, rain: true };
 }
 

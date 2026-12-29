@@ -106,6 +106,11 @@ Mouse, tastiera, joypad (d-pad/stick, A conferma, B indietro) o touch. Dal titol
   regole e avversari. Pilota e difficoltà sono i tuoi. Si può rifare fino a
   mezzanotte: restano il miglior risultato per ogni difficoltà e i giorni di
   fila. Non c'è un server e non viene inviato nulla.
+- **LEZIONI DI GUIDA**: sette esercizi brevi con un'auto in prestito: frenata,
+  traiettoria, ritmo, scia, bagnato, muri, e un esame. Ognuno ha i tempi per oro,
+  argento e bronzo, misurati sul pilota automatico, e dice che cosa fare lungo la
+  strada; se va male dice perché. Danno medaglie, non punti garage né record
+  (`src/lessons.ts`).
 - **CAMPIONATO**: cinque serie di gare con una classifica a punti, dalle prime
   auto del garage sulle piste più semplici alle più veloci sulle più difficili:
   **Trofeo Primi Passi** e **Coppa del Sabato** (4 gare), **Sfida dei Cordoli**,
@@ -253,6 +258,7 @@ i pedali variano per marca. Niente force feedback nel browser.
 - `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
   `&benzina=mezza`, `&danni=1` — le regole della gara (`src/raceRules.ts`)
 - `?giorno=2026-03-14` — la gara di quel giorno, finché è quel giorno (il resto lo aggiunge il menu)
+- `&lezione=frenata|traiettoria|ritmo|scia|bagnato|muri|esame` — una lezione di guida: decide pista, auto e meteo
 - `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri, difficoltà e regole li dice il salvataggio (lo usa il menu)
 - `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
@@ -260,7 +266,7 @@ i pedali variano per marca. Niente force feedback nel browser.
 
 Per il debug e le schermate:
 
-- `?schermata=piste|auto|piloti|modo|regole|giorno|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
+- `?schermata=piste|auto|piloti|modo|regole|giorno|lezioni|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — apri direttamente
   una schermata del menu; `&i=3` sceglie la voce di una lista, `&sezione=auto|guida|grafica|audio` la sezione di `assetto`
 - `?cam=1` preset camera (da 0; 3 = dall'alto, 4 = con il nord in alto) · `?cielo=…` cielo · `?qualita=auto|alta|media|bassa` qualità grafica · `?tele` telemetria · `?s=1500` parti a 1500 m dal via ·
   `?mappa` vista dall'alto · `?pausa` · `?ghostprova`
@@ -402,16 +408,24 @@ che lanci da lì; ogni campionato ha le sue.
   pausa) in qualsiasi punto del giro, oppure rallenta ed entra tu nella corsia, dove
   è di fianco alla pista. Alla fine del giro il gioco porta l'auto lungo la corsia a
   80 km/h, si cambiano le gomme, si rifornisce e si ripara, poi te la ridà. Non
-  all'ultimo giro. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`).
-  Tutto è in scala con la gara, non con le auto vere.
+  all'ultimo giro. Si fermano anche gli avversari (`src/raceService.ts`, `src/pitLane.ts`),
+  quando i secondi che perderebbero con le gomme vecchie sono più di quelli della
+  sosta, e nel giro migliore per farla. Tutto è in scala con la gara, non con le
+  auto vere.
+- **L'ingegnere** (`src/race/engineer.ts`): in ogni gara l'HUD ha i distacchi in
+  secondi da chi è davanti e da chi è dietro e quanto cambiano in un giro; dove ci
+  sono le soste, i giri che restano nelle gomme, la posizione in cui rientreresti
+  e un messaggio quando conviene fermarsi.
+- **Riepilogo gara** (dai risultati): le posizioni giro per giro con le soste e la
+  pioggia, e i tuoi giri uno per uno (`src/race/recapScreen.ts`).
 - **Meteo variabile** (METEO → VARIABILE, da 3 giri in su): si parte sull'asciutto
-  e piove, o il contrario, tra un quarto e metà della gara; la strada ci mette
-  mezzo giro a bagnarsi e più di un giro ad asciugarsi (`src/raceWeather.ts`).
+  e piove, o il contrario, tra un quinto e due quinti della gara; la strada ci
+  mette mezzo giro a bagnarsi e un giro ad asciugarsi (`src/raceWeather.ts`).
   Tutti partono con le gomme giuste; ai box ci sono le **gomme da pioggia**, e i
   meccanici montano quelle adatte alla strada che verrà, a meno che tu non scelga
-  con G. Tengono dove le slick non tengono, e sull'asciutto sono più lente. Con
-  un'auto da slick la sosta è d'obbligo; con le stradali, in una gara corta, può
-  non convenire. Prima della pioggia il cielo si chiude, e l'HUD dice com'è la
+  con G. Tengono dove le slick non tengono, e sull'asciutto perdono circa il 7%
+  sul giro. Con un'auto da slick la sosta è d'obbligo; con le stradali conviene in
+  una gara di 5 giri, e in una di 3 solo se il tempo cambia presto. Prima della pioggia il cielo si chiude, e l'HUD dice com'è la
   strada. I giri non fanno record. Il meteo di una gara di campionato e della
   gara del giorno è lo stesso ogni volta che la ricominci.
 - **Danni**: gli urti forti tolgono carico, velocità di punta e potenza e storcono
@@ -565,6 +579,7 @@ src/
   raceService.ts pitLane.ts   usura delle gomme, benzina, danni e soste
   raceWeather.ts      il meteo che cambia durante una gara
   daily.ts            la gara del giorno, dalla data
+  lessons.ts lessonCourse.ts   le lezioni di guida: quali sono, come si guidano e si giudicano
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato
@@ -626,7 +641,8 @@ service worker.
 9. ✅ Garage con sblocchi per pista, mappamondo
 10. ✅ Campionati a punti
 11. ✅ Regole di gara: qualifica, classi, usura, benzina, soste, danni; carattere dei piloti; gara del giorno
-12. Mappatura volante
+12. ✅ Ingegnere ai box, riepilogo gara, lezioni di guida
+13. Mappatura volante
 
 ## Privacy
 

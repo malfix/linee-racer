@@ -9,6 +9,7 @@ import { carStart, lastDriver, lastTrackIndex } from '../lastChoice';
 import { dismissHomeTip, dueHomeTip, HOME_NOTE, HOME_TIPS } from '../homeScreen';
 import { physicsNews } from '../physicsNews';
 import { dailyLine } from './daily';
+import { lessonsLine } from './lessons';
 import { drawSpan, garageNews } from './shared';
 import { loadSetup } from '../../setup';
 import { startSession } from '../launch';
@@ -51,6 +52,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
         <div class="item" data-item>CAMPIONATO<span class="sub-line${series.news ? ' news' : ''}">${esc(series.text)}</span></div>
         <div class="item" data-item>GARA DEL GIORNO<span class="sub-line">${esc(dailyLine())}</span></div>
+        <div class="item" data-item>LEZIONI DI GUIDA<span class="sub-line">${lessonsLine()}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
@@ -61,7 +63,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
     x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
   const tipEl = el.querySelector('.home-tip');
   tipEl?.querySelector('button')!.addEventListener('click', () => { dismissHomeTip(); tipEl.remove(); });
-  const [quick, play, champ, day, ranking, mine, settings] = items(el);
+  const [quick, play, champ, day, school, ranking, mine, settings] = items(el);
   setNav(
     [
       // what the name says: one press and the race loads (practice and the longer races are under GIOCA)
@@ -69,6 +71,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       { el: play, select: () => trackSelect(ti) },
       { el: champ, select: () => championship() },
       { el: day, select: () => daily() },
+      { el: school, select: () => ctx.go.lessons() },
       { el: ranking, select: () => rankingScreen() },
       { el: mine, select: () => myTracksScreen() },
       { el: settings, select: () => settingsMenu() },

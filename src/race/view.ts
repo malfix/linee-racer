@@ -124,9 +124,10 @@ export function createView(deps: {
       source: drv.source,
       drive: now.piloted || (field && !field.started) ? null : { throttle: drv.throttle, brake: drv.brake, steer: drv.steer },
       draft: car.draft,
-      lapTime: lapT,
+      lapTime: state.lesson ? state.lesson.time : lapT,
       lastLap: laps.lastLap,
-      bestLap: laps.bestLap,
+      bestLap: state.lesson ? state.lesson.best : laps.bestLap,
+      lesson: state.lesson,
       delta,
       rival: rival ? { lap: rival.lapTime, delta: rivalDelta, old: laps.rivalOld } : null,
       sectors: sectors.current,
@@ -144,9 +145,11 @@ export function createView(deps: {
         return {
           wear: wear ? raceNow.service.wear(me) : null, fuel: wear ? st.fuel : null, left: Math.max(0, raceNow.totalLaps - done),
           damage: damage ? st.damage : null, pit: st.wanted, can: st.phase === 'pista' && raceNow.service.canStop(me),
+          tyres: state.advice?.tyres ?? null, rejoin: state.advice?.rejoin ?? null, reason: state.advice?.stop ?? null,
         };
       })() : null,
       weather: raceNow?.weather ? { rain: raceNow.weather.rain > 0.5, closing: raceNow.weather.closing, wet: raceNow.weather.wet, wrong: raceNow.service!.wrongTyres(raceNow.player) !== null } : null,
+      gaps: raceNow && state.advice ? [state.advice.ahead, state.advice.behind] : null,
       onGrass,
       warnings: [
         ...(field && field.started && !over && field.yellowFor(field.player) ? ['BANDIERA GIALLA'] : []),

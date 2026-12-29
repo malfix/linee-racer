@@ -25,6 +25,8 @@ import { createFrameLoop } from './race/frameLoop';
 import { createGhostViews } from './race/ghostViews';
 import { createHotkeys } from './race/hotkeys';
 import { awaitDrawing } from './race/lateDrawing';
+import type { createLessonFlow } from './race/lessonFlow';
+import { lessonSession, type Lesson } from './lessons';
 import { createLapSession } from './race/lapSession';
 import { createOverlay } from './race/overlay';
 import { createPauseMenu } from './race/pauseMenu';
@@ -35,6 +37,7 @@ import { dressForNight } from './render/atmosphere';
 import { createEntrance, type Entrance } from './race/entrance';
 import { DESCENT_FREE, DESCENT_RACE } from './race/entranceView';
 import { buildFieldSteps, createRaceFlow } from './race/raceFlow';
+import { createRecapScreen } from './race/recapScreen';
 import { createReplay } from './race/replayController';
 import { createResultsScreen } from './race/resultsScreen';
 import { createSessionControl } from './race/sessionControl';
@@ -50,6 +53,7 @@ import { browserPause, runNow, runPaced, type Steps } from './util/steps';
  *   pista, auto, pilota — chosen in the menu
  *   gara=laps — a race against the AI; campionato=N — it is round N of the championship in progress;
  *   giorno=date — it is the race of the day; its other rules are in src/raceRules.ts
+ *   lezione=id — a driving lesson (src/lessons.ts)
  *   demo, tele, cam=N, s=metres, mappa, ghostprova, qualita, subito — debug
  *
  * This is the composition root: it builds the parts of a session (src/race/)
@@ -77,6 +81,9 @@ export function startRace(params: URLSearchParams): Promise<void> {
     throw gone;
   }
 
+  // a driving lesson (?lezione=id) says where, in what and with which weather
+  const lesson = lessonSession(params);
+
   // a round of the championship in progress (?campionato=N): the save says which car, driver, laps and
   // difficulty; a round that is not the next one to drive (a reload after its flag) goes back to the menu
   const championship = championshipRace(params);
@@ -100,8 +107,12 @@ export function startRace(params: URLSearchParams): Promise<void> {
   // (and the opponents' cars, where they are others)
   const grid = course.cfg.raceLaps > 0 && !params.has('demo')
     ? planGrid(id, course.rules, championship?.grid ?? (daily && { entrants: daily.daily.entrants, drivers: daily.drivers })) : null;
-  const look = Promise.all([loadCar(id), lineModelWithin(id, DRAWING_PATIENCE), grid && loadGrid(grid, id, DRAWING_PATIENCE)]);
-  const race: RaceKind = { championship, daily, grid };
+  const race: RaceKind = { championship, daily, grid, lesson, createLesson: null };
+  const look = Promise.all([
+    loadCar(id), lineModelWithin(id, DRAWING_PATIENCE), grid && loadGrid(grid, id, DRAWING_PATIENCE),
+    // (what only a lesson needs comes with a lesson)
+    lesson && import('./race/lessonFlow').then((m) => { race.createLesson = m.createLessonFlow; }),
+  ]);
   look.catch(() => { /* reported where it is waited for */ });
   // in one go, as it was before the entrance: debug, and the views that have no use for it
   if (params.has('subito') || params.has('mappa')) {
@@ -160,7 +171,13 @@ function noteStep(part: string, work: number): void {
 }
 
 /** what kind of race a session is, known from its address */
-interface RaceKind { championship: ChampionshipRace | null; daily: DailyRace | null; grid: GridPlan | null }
+interface RaceKind {
+  championship: ChampionshipRace | null;
+  daily: DailyRace | null;
+  grid: GridPlan | null;
+  lesson: Lesson | null;
+  createLesson: typeof createLessonFlow | null;
+}
 
 /**
  * Every part of a session, in the order they are built. It ends with what
@@ -212,7 +229,8 @@ function* sessionSteps(params: URLSearchParams, race: RaceKind, course: Course, 
   yield 'sound';
 
   // ---------- lap timing, records, ghosts ----------
-  const laps = createLapSession({ world, state, demo, params, say, audio });
+  // (nor what is driven in a lesson: it has medals of its own)
+  const laps = createLapSession({ world, state, demo: demo || race.lesson !== null, params, say, audio });
   yield;
   const ghosts = createGhostViews({ world, stage, state });
   yield;
@@ -226,12 +244,14 @@ function* sessionSteps(params: URLSearchParams, race: RaceKind, course: Course, 
   const analysis = createAnalysisScreen({ world, laps, overlay });
   const qualifying = createQualifying({ state, laps, start: control.raceFrom, say });
   const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay, analysis, qualifying });
-  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay, analysis });
+  const recap = createRecapScreen({ world, state, overlay });
+  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay, analysis, recap });
   const replay = createReplay({ world, stage, state, laps, ghosts, overlay, audio, input, hud, chase, say, pause, showResults: results.show });
   yield 'session';
 
   // ---------- race against the AI (?gara=laps) ----------
-  yield* buildFieldSteps({ world, stage, state, autopilot, chase, grid: race.grid });
+  yield* buildFieldSteps({ world, stage, state, autopilot, chase, grid: race.grid, lesson: race.lesson !== null });
+  const lessonFrame = race.lesson && race.createLesson!({ world, stage, state, overlay, control, audio, flashQ, say }, race.lesson);
   sound.attachRivals();
   const waiting = state.qualifying;
   const idOf = new Map((waiting?.cars ?? state.rivalCars).map(({ r, m }) => [m, r.entry.id]));
@@ -243,7 +263,8 @@ function* sessionSteps(params: URLSearchParams, race: RaceKind, course: Course, 
   }
   // the ghosts and the opponents were added after the world was built: at night they answer the headlights too
   world.atmosphere.adopt();
-  const raceFrame = createRaceFlow({ world, state, laps, results, sound, flashQ, say, qualifying });
+  const raceFlow = createRaceFlow({ world, state, laps, results, sound, flashQ, say, qualifying });
+  const raceFrame: typeof raceFlow = lessonFrame ? (dt, driven) => ({ ctl: lessonFrame(dt, driven), launchCtl: null }) : raceFlow;
   // the race starts from high above: the scene is dressed for it now, and its shaders are compiled with the others, not on the grid
   if (chase.above) world.aboveView.frame(true, world.car.x, world.car.bodyY, world.car.z, Math.max(0, state.trackHint));
   yield 'rivals';

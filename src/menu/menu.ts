@@ -14,6 +14,7 @@ import { openControls } from './screens/controls';
 import { openDaily } from './screens/daily';
 import { openDriverSelect } from './screens/driverSelect';
 import { openErrorScreen } from './screens/error';
+import { openLessons } from './screens/lessons';
 import { openModeSelect } from './screens/modeSelect';
 import { openEditor, openMyTracks, openPhotoImport } from './screens/myTracks';
 import { openRaceRules } from './screens/raceRules';
@@ -26,7 +27,7 @@ import { openTrackSelect } from './screens/trackSelect';
 /**
  * Menus: title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
  *   · GARA DEL GIORNO (the one race of the date) · CAMPIONATO (list → entry or the one in progress → its rounds → podium)
- *   · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
+ *   · LEZIONI DI GUIDA · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
  */
 export function showMenu(root: HTMLElement): void {
@@ -52,6 +53,7 @@ export function showMenu(root: HTMLElement): void {
     modeSelect: (ti, car, driver, start) => openModeSelect(ctx, ti, car, driver, start),
     raceRules: (ti, car, driver, from) => openRaceRules(ctx, ti, car, driver, from),
     daily: (start) => openDaily(ctx, start),
+    lessons: (start) => openLessons(ctx, start),
     championship: () => openChampionship(ctx),
     championshipList: (start) => openChampionshipList(ctx, start),
     championshipDetail: (index, start) => openChampionshipDetail(ctx, index, start),
@@ -84,6 +86,7 @@ export function showMenu(root: HTMLElement): void {
     else if (direct === 'modo') withCar(GARAGE[carStart()], (car) => modeSelect(lastTrackIndex(ctx), car, DRIVERS[0]), title);
     else if (direct === 'regole') withCar(GARAGE[carStart()], (car) => raceRules(lastTrackIndex(ctx), car, DRIVERS[0], 0), title);
     else if (direct === 'giorno') daily();
+    else if (direct === 'lezioni') ctx.go.lessons(query.has('i') ? Math.max(0, directIdx) : undefined);
     else if (direct === 'classifiche') rankingScreen(directIdx);
     else if (direct === 'campionato') { if (new URLSearchParams(location.search).has('i')) championshipDetail(directIdx); else championship(); }
     else if (direct === 'comandi') controlsScreen();

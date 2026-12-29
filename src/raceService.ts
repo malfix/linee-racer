@@ -1,4 +1,4 @@
-import { gripInWet, rainTyre, type Car, type TyrePreset } from './physics/car';
+import { gripInWet, rainTyre, wearFactor, type Car, type TyrePreset } from './physics/car';
 import type { Racer } from './opponents';
 import { PIT_SPEED, PitLane } from './pitLane';
 import type { FuelLoad } from './raceRules';
@@ -30,10 +30,14 @@ const HARMLESS_WALL = 4, HARMLESS_CAR = 2.5, WRECK = 28;
 const LANE_ACCEL = 5, LANE_BRAKE = 7;
 /** a stop for repairs alone is worth it when the damage times the laps left is more than this: what it costs in the lane, in laps of a wreck */
 const WORTH_REPAIR = 1.7;
-/** a set this worn at the flag is still quicker than a stop with one lap to go */
-const LAST_LAP_WEAR = 1.45;
-/** what a lap gains from a tyre with more grip (share of the lap for each share of grip), and what a stop for it costs besides the time stood (s) */
-const LAP_FOR_GRIP = 0.4, LANE_COST = 17;
+/** what a lap gains from a tyre with more grip (share of the lap for each share of grip): measured, 0.42 for the tyres of the rain in the dry */
+const LAP_FOR_GRIP = 0.4;
+/** speed on the start straight, over that of the whole lap; and the time lost after the lane: getting back to speed, on cold tyres (s) */
+const STRAIGHT = 1.25, OUT_LAP = 8.5;
+/** the pace of a car that has not driven enough to tell (m/s), and after how long it has (s) */
+const USUAL_PACE = 45, PACE_AFTER = 20;
+/** some opponents come in a little early and some a little late: worth this to them (s) */
+const TASTE = 1.5;
 /** a tyre for the rain on a dry road is torn to pieces: it lasts this much of the car's own */
 const RAIN_TYRE_LIFE = 0.45;
 /** a player who drives onto the lane is taken in: up to this far into it (m), and no faster than this (m/s) */
@@ -63,6 +67,9 @@ export interface ServiceState {
   /** the grip of the compound on the car, and of the car's own */
   mu: number;
   ownMu: number;
+  /** metres driven on the road, and the time they took (s) */
+  metres: number;
+  time: number;
   /** laps driven on this set, and how many hits of the wall have been counted */
   setLaps: number;
   hits: number;
@@ -74,6 +81,8 @@ const sound = new WeakMap<Car, { mass: number; downforce: number; dragCoef: numb
 export interface ServiceRules { wear: boolean; fuel: FuelLoad; damage: boolean }
 
 export type TyreKind = 'asciutto' | 'pioggia';
+/** what brings a car in */
+export type StopReason = 'gomme' | 'benzina' | 'danni' | 'meteo';
 const kindOf = (car: Car): TyreKind => (car.p.rainTyre ? 'pioggia' : 'asciutto');
 
 export class RaceService {
@@ -106,7 +115,7 @@ export class RaceService {
     const st: ServiceState = {
       fuel: this.rules.wear ? this.totalLaps * LOAD[r.ai ? 'tutta' : this.rules.fuel] : Infinity,
       damage: 0, stops: 0, wanted: false, phase: 'pista', u: 0, from: 0, v: 0, left: 0, next: null, dry, wets,
-      mu: car.p.mu, ownMu: r.entry.params.mu, setLaps: 0, hits: r.sim.hits,
+      mu: car.p.mu, ownMu: r.entry.params.mu, metres: 0, time: 0, setLaps: 0, hits: r.sim.hits,
     };
     for (const w of car.wheels) w.wear = 0;
     r.service = st;
@@ -122,7 +131,6 @@ export class RaceService {
   }
 
   private wearRateOf(r: Racer): void {
-
     r.car.wearRate = this.rules.wear ? 1 / (this.life(r.service!) * this.length * (r.character?.tyreLife ?? 1)) : 0;
   }
 
@@ -171,11 +179,57 @@ export class RaceService {
     const now = onRain ? st.wets : st.dry, other = onRain ? st.dry : st.wets;
     const gain = LAP_FOR_GRIP * ((other.mu * gripInWet(other, wet)) / (now.mu * gripInWet(now, wet)) - 1) * after;
     // (some are quick to come in, some wait to see)
-    return gain * (r.best ?? this.length / 45) > (LANE_COST + TYRES_TIME) * (1 + 0.2 * ((k % 3) - 1));
+    return gain * (this.length / this.pace(r)) > this.stopLoss(r) * (1 + 0.2 * ((k % 3) - 1));
+  }
+
+  /**
+   * Whether the end of this lap is the one to change worn tyres at: what the
+   * laps to come would lose on the old set, against the stop and the laps on
+   * a new one; and the same with the stop put off by a lap or more.
+   */
+  private timeForTyres(r: Racer, k: number, rest: number): boolean {
+    const after = this.totalLaps - r.laps - 1, lap = this.length / this.pace(r);
+    // (the grip is that of the four tyres together: the most worn of them is not the measure of it)
+    const mean = r.car.wheels.reduce((a, w) => a + w.wear, 0) / 4, perLap = mean / this.lapsOnSet(r), worn = mean + perLap * rest;
+    const lost = (wear: number) => lap * LAP_FOR_GRIP * (1 / wearFactor(wear) - 1);
+    const stopAfter = (n: number): number => {
+      let sum = n < after ? this.stopLoss(r) : 0;
+      for (let i = 0; i < after; i++) sum += lost(perLap * ((i < n ? i : i - n) + 0.5) + (i < n ? worn : 0));
+      return sum;
+    };
+    const now = stopAfter(0) + TASTE * ((k % 3) - 1);
+    for (let n = 1; n <= after; n++) if (stopAfter(n) < now) return false;
+    return true;
   }
 
   wear(r: Racer): number {
     return Math.max(...r.car.wheels.map((w) => w.wear));
+  }
+
+  private lapsOnSet(r: Racer): number {
+    return Math.max(0.5, r.service!.setLaps + r.s / this.length);
+  }
+
+  /** the speed of a car over the lap, stops apart (m/s) */
+  private pace(r: Racer): number {
+    const { metres, time } = r.service!;
+    return time > PACE_AFTER ? Math.max(PIT_SPEED / STRAIGHT, metres / time) : USUAL_PACE;
+  }
+
+  /** how much of the set a lap takes, from the laps done on it */
+  private wearPerLap(r: Racer): number {
+    return this.wear(r) / this.lapsOnSet(r);
+  }
+
+  /** the laps left in the set at this pace; null when it has not done enough of them to say */
+  tyreLaps(r: Racer): number | null {
+    if (!r.crossedStart || r.service!.setLaps + r.s / this.length < 0.5) return null;
+    return Math.max(0, 1 - this.wear(r)) / Math.max(1e-6, this.wearPerLap(r));
+  }
+
+  /** what a stop at the end of this lap would cost (s): the lane at its speed, the time stood, the lap out of it */
+  stopLoss(r: Racer): number {
+    return this.lane!.length * (1 / PIT_SPEED - 1 / (STRAIGHT * this.pace(r))) + OUT_LAP + this.stopTime(r);
   }
 
   /** a contact took `dv` m/s from this car, or it met a wall at that speed */
@@ -193,6 +247,7 @@ export class RaceService {
       st.hits = sim.hits;
       this.knock(r, sim.softHit ? 0.6 * sim.lastImpact : sim.lastImpact, HARMLESS_WALL);
     }
+    if (st.phase === 'pista' && r.crossedStart) { st.metres += car.speed * dt; st.time += dt; }
     if (!Number.isFinite(st.fuel) || st.phase !== 'pista') return;
     const had = st.fuel;
     st.fuel = Math.max(0, st.fuel - ((car.speed * dt) / this.length) * (0.75 + 0.38 * car.engineLoad));
@@ -214,17 +269,23 @@ export class RaceService {
     return this.totalLaps - r.laps - passed > 1;
   }
 
-  /** whether an opponent should come in at the end of this lap (`k`: its place in the field, so that they do not all come at once) */
-  shouldStop(r: Racer, k: number): boolean {
+  /**
+   * Why a car should come in at the end of this lap, null when it should not. `k`: its place in the field, so that
+   * the opponents do not all come at once; `rest`: how much of the lap is still to be driven (the opponents
+   * choose at the end of it, the player is told before).
+   */
+  reasonToStop(r: Racer, k: number, rest = 0): StopReason | null {
     const st = r.service!, after = this.totalLaps - r.laps - 1;
-    if (after <= 0) return false;
-    if (st.damage * after > WORTH_REPAIR || this.worthChanging(r, k)) return true;
-    if (!this.rules.wear) return false;
-    if (st.fuel < 1.2 && st.fuel < after) return true;
-    const worn = this.wear(r), perLap = worn / Math.max(0.5, st.setLaps + r.s / this.length);
-    if (after === 1) return worn + perLap > LAST_LAP_WEAR;
-    // worth it only when a new set gets to the flag from here, or when this one will not do another lap
-    return worn + perLap * after > 1.05 && ((perLap * after < 0.9 && worn + perLap > 0.82 + 0.09 * (k % 3)) || worn + perLap > 1);
+    if (after <= 0) return null;
+    if (st.damage * after > WORTH_REPAIR) return 'danni';
+    if (this.worthChanging(r, k)) return 'meteo';
+    if (!this.rules.wear) return null;
+    if (st.fuel - rest < 1.2 && st.fuel - rest < after) return 'benzina';
+    return this.timeForTyres(r, k, rest) ? 'gomme' : null;
+  }
+
+  shouldStop(r: Racer, k: number): boolean {
+    return this.reasonToStop(r, k) !== null;
   }
 
   /** how a car on its way in should drive: the speed for where it is, and where across the road; null when it is not */
@@ -268,7 +329,7 @@ export class RaceService {
     if (this.changes) {
       const fit = this.toFit(r);
       if (this.rules.wear) st.fuel += this.toAdd(r);
-      st.setLaps = 0;
+      st.setLaps = -1; // (the box is before the line: the lap being ended is not one of this set's)
       if (fit) {
         r.car.setTyres(fit);
         // (another compound for the dry: the driver's own touch goes on top, and it is the one to come back to)

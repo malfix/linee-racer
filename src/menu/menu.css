@@ -118,6 +118,7 @@ table.calendar td { padding: 2px 6px 2px 0; }
 table.calendar td:first-child { white-space: nowrap; }
 .champ-info { width: min(500px, 92vw); display: flex; flex-direction: column; gap: 6px; }
 .champ-info .desc { max-width: none; }
+.overlay .lesson-times { width: min(360px, 84vw); }
 .champ-info .garage-progress { align-items: flex-start; text-align: left; }
 .mode-left .garage-progress .note { max-width: 46ch; }
 .sub-line.nudge { animation: lock-nudge 0.9s; opacity: 1; }
@@ -335,7 +336,8 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .screen:has(> .physics-news), .screen:has(> .home-tip) { grid-template-rows: repeat(4, auto); }
   .physics-news { grid-column: 1; max-width: 280px; margin: 0; font-size: 10px; }
   .home-tip { grid-column: 1; max-width: 330px; font-size: 11px; }
-  .main-menu .item.primary { padding: 9px 18px; }
+  .main-menu .item { padding: 4px 18px; }
+  .main-menu .item.primary { padding: 6px 18px; }
   .screen > .heading { order: -2; }
   .screen > .garage-progress { order: -1; }
   .screen > .garage-progress .note { display: none; }
@@ -380,8 +382,9 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
 @media (max-height: 780px) and (min-height: 521px) {
   .screen { padding: 26px 32px 18px; gap: 16px; }
   .logo { font-size: clamp(30px, 4.6vw, 52px); }
-  .car-hero { width: min(380px, 60vw); }
-  .main-menu .item { padding: 7px 22px; }
+  .car-hero { width: min(300px, 60vw); }
+  .main-menu { gap: 2px; }
+  .main-menu .item { padding: 5px 22px; }
   .main-menu .item.primary { padding: 9px 22px; }
   .card { padding: 12px 18px; gap: 6px; }
   .card-title { font-size: 18px; }

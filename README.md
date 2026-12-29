@@ -106,6 +106,11 @@ Mouse, keyboard, gamepad (d-pad/stick, A confirm, B back) or touch. From the tit
   is locked), weather, rules and opponents. Driver and difficulty are yours. It
   can be driven again until midnight: the best result at each difficulty and the
   days in a row are kept. There is no server and nothing is sent.
+- **LEZIONI DI GUIDA** (driving lessons): seven short exercises in a borrowed car:
+  braking, racing line, rhythm, slipstream, wet road, walls, and an exam. Each has
+  gold, silver and bronze times, measured on the autopilot, and says what to do
+  on the way; if it goes wrong it says why. They give medals, not garage points
+  or records (`src/lessons.ts`).
 - **CAMPIONATO** (championship): five series of races with a points table,
   from the first cars of the garage on the simplest tracks to the fastest on the hardest:
   **Trofeo Primi Passi** and **Coppa del Sabato** (4 rounds), **Sfida dei
@@ -255,6 +260,7 @@ vary by brand. No force feedback in the browser.
 - `&avversari=3|5|7`, `&griglia=monomarca|classe|multiclasse`, `&qualifica=1`, `&partenza=lanciata`, `&usura=1`,
   `&benzina=mezza`, `&danni=1` — the rules of the race (`src/raceRules.ts`)
 - `?giorno=2026-03-14` — the race of that day, while it is that day (the menu adds the rest)
+- `&lezione=frenata|traiettoria|ritmo|scia|bagnato|muri|esame` — a driving lesson: it decides track, car and weather
 - `&campionato=2` — the race is round two of the championship in progress: car, driver, laps, difficulty and rules come from the save (the menu uses it)
 - `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
@@ -262,7 +268,7 @@ vary by brand. No force feedback in the browser.
 
 For debugging and screenshots:
 
-- `?schermata=piste|auto|piloti|modo|regole|giorno|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
+- `?schermata=piste|auto|piloti|modo|regole|giorno|lezioni|classifiche|campionato|impostazioni|assetto|comandi|editor|foto` — open a menu
   screen directly; `&i=3` picks the entry of a list, `&sezione=auto|guida|grafica|audio` the section of `assetto`
 - `?cam=1` camera preset (from 0; 3 = from above, 4 = with north up) · `?cielo=…` sky · `?qualita=auto|alta|media|bassa` graphics quality · `?tele` telemetry · `?s=1500` start 1500 m after the line ·
   `?mappa` top view · `?pausa` · `?ghostprova` · `?subito` builds the session in one go, without the entrance
@@ -397,15 +403,23 @@ started from there; each championship has its own.
   At the end of the lap the game takes the car down the lane at 80 km/h, tyres,
   fuel and repairs are done, and it gives the car back. Not on the last lap. The
   opponents stop too
-  (`src/raceService.ts`, `src/pitLane.ts`). It is all on the scale of the race,
-  not of the real cars.
+  (`src/raceService.ts`, `src/pitLane.ts`), when the seconds the old tyres would
+  lose are more than the stop costs, on the best lap for it. It is all on the
+  scale of the race, not of the real cars.
+- **The engineer** (`src/race/engineer.ts`): in every race the HUD has the gaps in
+  seconds to the car ahead and behind and how much they change in a lap; where
+  there are stops, the laps left in the tyres, the place you would come back in,
+  and a message when a stop pays.
+- **Race summary** (RIEPILOGO GARA, from the results): the places lap by lap with
+  the stops and the rain, and your laps one by one (`src/race/recapScreen.ts`).
 - **Changeable weather** (METEO → VARIABILE, from 3 laps up): the race starts dry
-  and it rains, or the other way round, between a quarter and half of its
-  distance; the road takes half a lap to soak and over a lap to dry
+  and it rains, or the other way round, between a fifth and two fifths of
+  its distance; the road takes half a lap to soak and a lap to dry
   (`src/raceWeather.ts`). Everybody starts on the right tyres; **rain tyres**
   are in the pits, and the crew fits the ones for the road to come unless you
-  choose with G. They hold where slicks do not, and are slower in the dry. With a
-  slick car the stop is a must, with road tyres in a short race it may not pay.
+  choose with G. They hold where slicks do not, and lose about 7% of the lap in the
+  dry. With a slick car the stop is a must; with road tyres it pays in a race of
+  5 laps, and in one of 3 only if the weather turns early.
   Clouds close before the rain, and the HUD says how the road is. The laps set
   no records. The weather of a championship round and of the race of the day is
   the same each time you restart it.
@@ -552,6 +566,7 @@ src/
   raceService.ts pitLane.ts   tyre wear, fuel, damage and pit stops
   raceWeather.ts      the weather that turns during a race
   daily.ts            the race of the day, from the date
+  lessons.ts lessonCourse.ts   the driving lessons: what they are, how one is driven and judged
   drivers.ts          drivers: traits and car bonus
   championship/       championships: classes, calendars, points, table, the rivals' form, the save
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap
@@ -609,7 +624,8 @@ The dev server (`npm run dev`) does none of this and registers no service worker
 9. ✅ Garage with unlocks by points, globe
 10. ✅ Championships on points
 11. ✅ Race rules: qualifying, classes, wear, fuel, stops, damage; driver characters; race of the day
-12. Steering wheel mapping
+12. ✅ Race engineer, race summary, driving lessons
+13. Steering wheel mapping
 
 ## Privacy
 

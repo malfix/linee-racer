@@ -37,7 +37,7 @@ export function createHotkeys(deps: {
     if (input.consume('Escape')) pause();
     if (input.consume('KeyR')) control.resetToTrack();
     if (input.consume('KeyF')) { state.ghostVisible = !state.ghostVisible; say(`ghost ${state.ghostVisible ? 'on' : 'off'}`, 'key'); }
-    if (input.consume('KeyN') && !state.championship && !state.daily) control.nextTrack(); // a championship round is on its own circuit
+    if (input.consume('KeyN') && !state.championship && !state.daily && !state.lesson) control.nextTrack(); // a championship round is on its own circuit
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
     if (input.consume('KeyI')) {

@@ -153,6 +153,7 @@ export function createFrameLoop(deps: {
     while (acc >= PHYSICS_DT) {
       sim.step(PHYSICS_DT, launchCtl && state.field?.started ? launchCtl : ctl);
       state.field?.step(PHYSICS_DT);
+      state.lesson?.step(PHYSICS_DT);
       state.simTime += PHYSICS_DT;
       acc -= PHYSICS_DT;
       startLine.step(car.x, car.z, state.simTime);

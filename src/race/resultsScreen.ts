@@ -12,6 +12,7 @@ import type { FlashQueue } from './flashQueue';
 import type { AnalysisScreen } from './analysisScreen';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
+import type { RecapScreen } from './recapScreen';
 import { formatLap } from './records';
 import { classLetter } from '../lineup';
 import { classify } from './results';
@@ -32,8 +33,9 @@ export function createResultsScreen(deps: {
   screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
   analysis: AnalysisScreen;
+  recap?: RecapScreen;
 }) {
-  const { state, laps, overlay, control, audio, flashQ, startReplay, analysis } = deps;
+  const { state, laps, overlay, control, audio, flashQ, startReplay, analysis, recap } = deps;
   const { track, trackEntry } = deps.world;
 
   let resultsTable: HTMLElement | null = null;
@@ -56,7 +58,7 @@ export function createResultsScreen(deps: {
     const mine = order.indexOf(PLAYER) + 1;
     const last = save.results.length === save.rounds.length;
     const place = table.find((row) => row.who === PLAYER)?.pos ?? 0;
-    roundNote.textContent = `GARA ${round.round + 1} / ${save.rounds.length}: +${roundPoints(mine)} PUNTI CAMPIONATO`
+    roundNote.textContent = `GARA ${round.round + 1} / ${save.rounds.length}: +${roundPoints(mine, order.length)} PUNTI CAMPIONATO`
       + (last ? ` · CAMPIONATO CONCLUSO: P${place}` : '');
     const head = el('tr');
     for (const text of ['POS', 'CAMPIONATO', 'PUNTI', 'DISTACCO']) head.append(el('th', '', text));
@@ -142,6 +144,7 @@ export function createResultsScreen(deps: {
         round
           ? { label: () => (round.recorded && next ? `PROSSIMA GARA: ${trackByKey(next.track).name.toUpperCase()}` : round.recorded ? 'CLASSIFICA FINALE' : 'CAMPIONATO'), select: onward }
           : { label: () => 'RIGIOCA', select: again },
+        ...(recap?.ready ? [{ label: () => 'RIEPILOGO GARA', select: () => recap.open(show) }] : []),
         ...(laps.replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
         ...(analysis.ready ? [{ label: () => 'ANALISI DEL GIRO', select: () => analysis.open(show) }] : []),
         { label: () => 'MENU PRINCIPALE', select: control.toMenu },

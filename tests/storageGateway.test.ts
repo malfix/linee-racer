@@ -67,6 +67,7 @@ describe('one way to the browser storage', () => {
       garageSeen: 'linee-racer:garage-visto',
       saveVersion: 'linee-racer:versione',
       daily: 'linee-racer:gara-del-giorno',
+      lessons: 'linee-racer:lezioni',
       championship: 'linee-racer:campionato',
       championshipRecord: 'linee-racer:campionati',
       ghostIndex: 'linee-racer:ghost-index',

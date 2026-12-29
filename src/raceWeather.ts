@@ -13,13 +13,13 @@ export const WEATHERS = ['asciutto', 'pioggia', 'variabile'] as const;
 export type Weather = (typeof WEATHERS)[number];
 
 /** the weather turns between these shares of the race: a stop still has laps to pay for itself */
-const TURN_FROM = 0.25, TURN_TO = 0.5;
+const TURN_FROM = 0.2, TURN_TO = 0.42;
 /** a race this long may see it turn back, this much of the race later */
 const TWO_TURNS_LAPS = 8, BACK_AFTER = 0.33;
 /** a race may begin in the rain */
 const WET_START = 0.4;
 /** laps the road takes to be soaked, and to dry, in a race of LONG laps or more; a shorter one has quicker weather */
-const SOAKING = 0.5, DRYING = 1.2, LONG = 4;
+const SOAKING = 0.5, DRYING = 1, LONG = 4;
 /** the rain comes and goes over this many laps; the clouds are seen this long before */
 const EASE = 0.12, CLOUDS = 0.6;
 /** everything changes in steps: the opponents work their speeds out again at each of the wetness's */

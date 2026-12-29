@@ -49,6 +49,7 @@ export function createSessionControl(deps: {
     if (state.field) toGrid(freshField(state.field, { car, sim }));
     else if (state.qualifying) toQualifying();
     else placeOnTrack(startS);
+    state.lesson?.reset();
   }
 
   /** the lap that decides the grid, from the run-up to it */
@@ -121,6 +122,7 @@ export function createSessionControl(deps: {
   /** back on the track where the car left it (R / Back / pause menu); the lap is void */
   function resetToTrack(): void {
     if (state.field && (!state.field.started || state.field.playerHeld)) return; // on the grid, or in the pits, there is nowhere to go back to
+    if (state.lesson && !state.lesson.running) return;
     // a recovery, not a pit stop: the tyres keep their temperatures
     const temps = car.wheels.map((w) => w.temp);
     if (state.field) state.field.player.cleanLaps = 0;
