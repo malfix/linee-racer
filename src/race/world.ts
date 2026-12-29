@@ -7,6 +7,7 @@ import { Sim } from '../sim';
 import { applySetup, loadSetup } from '../setup';
 import * as THREE from 'three';
 import { AboveView } from '../render/aboveView';
+import { IdealLine } from '../render/idealLine';
 import { buildTrackModelSteps, TwinView } from '../render/trackModel';
 import type { StepsResult } from '../util/steps';
 import { TyreMarks } from '../render/tyreMarks';
@@ -85,6 +86,10 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const traces = new TyreTraces(marks, particles, rain);
   scene.add(particles.object);
   scene.add(marks.object);
+  // the racing line on the road (off unless asked for)
+  const idealLine = new IdealLine(track);
+  idealLine.mode = setup.idealLine;
+  scene.add(idealLine.object);
 
   // a link without a car drives what a quick race would; a locked one is driven as a guest
   const { car: chosen, guest: guestCar } = sessionCar(params.get('auto'));
@@ -138,7 +143,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   return {
     trackEntry, trackKey, statsTrack, track, setup, cfg, marks, traces, particles,
     carEntry, guestCar, car, driver, rain, night, atmosphere, recKey, sim,
-    ownColor, carModel, models, refreshModels, aboveView,
+    ownColor, carModel, models, refreshModels, aboveView, idealLine,
   };
 }
 

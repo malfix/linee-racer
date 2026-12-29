@@ -9,6 +9,7 @@ import { trackByKey } from '../tracks';
 import { SKILL_MAX } from '../opponents';
 import { el } from './dom';
 import type { FlashQueue } from './flashQueue';
+import type { AnalysisScreen } from './analysisScreen';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
 import { formatLap } from './records';
@@ -29,8 +30,9 @@ export function createResultsScreen(deps: {
   /** full screen, where the browser can give it */
   screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
+  analysis: AnalysisScreen;
 }) {
-  const { state, laps, overlay, control, audio, flashQ, startReplay } = deps;
+  const { state, laps, overlay, control, audio, flashQ, startReplay, analysis } = deps;
   const { track, trackEntry } = deps.world;
 
   let resultsTable: HTMLElement | null = null;
@@ -129,6 +131,7 @@ export function createResultsScreen(deps: {
           ? { label: () => (round.recorded && next ? `PROSSIMA GARA: ${trackByKey(next.track).name.toUpperCase()}` : round.recorded ? 'CLASSIFICA FINALE' : 'CAMPIONATO'), select: onward }
           : { label: () => 'RIGIOCA', select: again },
         ...(laps.replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
+        ...(analysis.ready ? [{ label: () => 'ANALISI DEL GIRO', select: () => analysis.open(show) }] : []),
         { label: () => 'MENU PRINCIPALE', select: control.toMenu },
       ],
       '↑↓ SCEGLI · INVIO / A CONFERMA',

@@ -115,11 +115,11 @@ export class Autopilot {
 
   /** the speeds of the lap for this car now: worked out again when the car, the weather or the driver's pace change */
   private plan(car: Car): Envelope {
-    const grip = car.weatherGrip, was = this.planned;
+    const grip = car.roadGrip, was = this.planned;
     if (!was || was.p !== car.p || was.grip !== grip || was.aggression !== this.aggression || was.braking !== this.braking) {
       const env = (this.env = envelopeOf(car.p, grip));
       // on a wet road a driver keeps a margin in hand: the grip is lower and goes more suddenly
-      const care = grip < 1 ? WET_CARE : 1;
+      const care = car.rain ? WET_CARE : 1;
       const share = Math.max(0.05, this.aggression * care), braking = Math.max(0.05, this.braking * care);
       this.vLine = speedProfile(this.track, this.line, this.line.k, env, share, braking);
       this.vEdge = speedProfile(this.track, this.line, this.line.kEdge, env, share, braking);

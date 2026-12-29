@@ -2,7 +2,13 @@ import { Nav, NavInput } from '../menu/nav';
 import { el } from './dom';
 
 /** an entry of an overlay menu; `stay`: a toggle, which stays in the menu and shows its new value */
-export interface OverlayEntry { label: () => string; select: () => void; stay?: boolean }
+export interface OverlayEntry {
+  label: () => string;
+  select: () => void;
+  stay?: boolean;
+  /** a value with a before and an after: left and right change it */
+  step?: (d: -1 | 1) => void;
+}
 
 /**
  * The menu drawn over the race (pause, results): one list of entries, driven
@@ -62,6 +68,10 @@ export function createOverlay(deps: { onAction: Nav['onAction'] }) {
         el: els[i],
         // toggles stay in the menu and show their new value
         select: () => { e.select(); if (e.stay) setTimeout(() => (els[i].textContent = e.label()), 50); },
+        ...(e.step ? {
+          left: () => { e.step!(-1); els[i].textContent = e.label(); },
+          right: () => { e.step!(1); els[i].textContent = e.label(); },
+        } : {}),
       })),
       { back },
     );

@@ -2,8 +2,10 @@ import { RESTART_RULE } from '../championship/series';
 import type { ScreenChoice } from '../fullScreen';
 import type { Hud } from '../hud';
 import { CAMERA_PRESETS, type ChaseCamera } from '../render/chaseCamera';
+import { IDEAL_LINE_LABEL, nextIdealLine } from '../render/idealLineRules';
 import type { TouchControls } from '../touch';
 import { el } from './dom';
+import type { AnalysisScreen } from './analysisScreen';
 import type { LapSession } from './lapSession';
 import type { Overlay } from './overlay';
 import type { SessionControl } from './sessionControl';
@@ -25,10 +27,11 @@ export function createPauseMenu(deps: {
   /** full screen, where the browser can give it */
   screen?: ScreenChoice | null;
   startReplay: (what: 'lap' | 'recent') => void;
+  analysis: AnalysisScreen;
 }): () => void {
-  const { state, laps, overlay, control, chase, touch, hud, screen, startReplay } = deps;
+  const { state, laps, overlay, control, chase, touch, hud, screen, startReplay, analysis } = deps;
   const { audio, music, rumble } = deps.sound;
-  const { trackEntry } = deps.world;
+  const { trackEntry, idealLine } = deps.world;
   const { resume, resetToTrack, restart, toMenu } = control;
 
   return function pause(): void {
@@ -36,6 +39,10 @@ export function createPauseMenu(deps: {
     state.paused = true;
     audio.suspend(true);
     rumble.stop();
+    menu();
+  };
+
+  function menu(): void {
     // the race's quick actions live here too: on a phone they have no key
     const round = state.championship;
     const where = round ? `${round.def.name.toUpperCase()} · GARA ${round.round + 1} / ${round.save.rounds.length} · ${trackEntry.name.toUpperCase()}` : trackEntry.name.toUpperCase();
@@ -45,10 +52,12 @@ export function createPauseMenu(deps: {
       { label: () => 'RIPRENDI', select: resume },
       { label: () => 'RIMETTI IN PISTA', select: () => { resetToTrack(); resume(); } },
       { label: () => `CAMERA: ${CAMERA_PRESETS[chase.preset].name.toUpperCase()}`, select: () => { chase.cycle(); }, stay: true },
+      { label: () => `TRAIETTORIA IDEALE: ${IDEAL_LINE_LABEL[idealLine.mode]}`, select: () => { idealLine.mode = nextIdealLine(idealLine.mode); }, stay: true },
       ...(touch.visible ? [{ label: () => `STERZO: ${touch.tiltOn ? 'INCLINA' : 'TRASCINA'}`, select: () => { void touch.toggleTilt(); }, stay: true }] : []),
       ...(touch.visible ? [{ label: () => `SENSIBILITÀ STERZO: ${touch.sense.toUpperCase()}`, select: () => { touch.cycleSense(); }, stay: true }] : []),
       ...(touch.visible ? [{ label: () => `PEDALI: ${touch.pedals === 'sinistra' ? 'A SINISTRA' : 'A DESTRA'}`, select: () => { touch.togglePedals(); }, stay: true }] : []),
       ...(screen?.offered ? [{ label: () => `SCHERMO INTERO: ${screen.chosen ? 'SÌ' : 'NO'}`, select: () => { screen.toggle(); }, stay: true }] : []),
+      ...(analysis.ready ? [{ label: () => 'ANALISI DEL GIRO', select: () => analysis.open(menu) }] : []),
       // each replay is offered only when there is something to show
       ...(laps.lastLapClip ? [{ label: () => 'REPLAY ULTIMO GIRO', select: () => startReplay('lap') }] : []),
       ...(laps.replayBuf.length >= 30 ? [{ label: () => 'REPLAY ULTIMI 60 S', select: () => startReplay('recent') }] : []),
@@ -59,5 +68,5 @@ export function createPauseMenu(deps: {
       ...(round ? [] : [{ label: () => 'CAMBIA PISTA', select: control.nextTrack }]),
       { label: () => 'MENU PRINCIPALE', select: toMenu },
     ], '↑↓ SCEGLI · INVIO / A CONFERMA · ESC / B RIPRENDI', resume);
-  };
+  }
 }

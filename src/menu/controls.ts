@@ -23,6 +23,7 @@ export const CONTROLS: ControlRow[] = [
   { label: 'RIMETTI IN PISTA', keys: 'R', pad: 'BACK' },
   { label: 'CAMERA', keys: 'C', pad: 'Y' },
   { label: 'GHOST ON/OFF', keys: 'F', pad: 'X' },
+  { label: 'TRAIETTORIA IDEALE', keys: 'I', pad: 'CROCE GIÙ' },
   { label: 'TELEMETRIA', keys: 'T', pad: '' },
   { label: 'COMANDI IN GARA', keys: 'H', pad: '' },
   // live changes to the car

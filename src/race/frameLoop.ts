@@ -184,7 +184,7 @@ export function createFrameLoop(deps: {
     }
 
     const sLap = track.closest(car.x, car.z, state.trackHint).s;
-    if (!over) laps.frame(dt, sLap);
+    if (!over) laps.frame(dt, sLap, ctl);
 
     // live delta to the ghosts (they are drawn below, once the camera is placed)
     const timing = laps.ghostTiming(over, sLap);

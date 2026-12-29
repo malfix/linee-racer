@@ -19,6 +19,8 @@ export interface GhostFrame {
   h: number;
   p: number;
   r: number;
+  /** throttle 0..1, brake 0..1, steering −1..1 (+ = left); absent in ghosts recorded before they were kept */
+  c?: [number, number, number];
 }
 
 export interface Pose {
@@ -51,10 +53,10 @@ export class GhostRecorder {
     this.truncated = false;
   }
 
-  record(t: number, s: number, pose: Pose): void {
+  record(t: number, s: number, pose: Pose, controls?: [number, number, number]): void {
     if (t + 1e-6 < this.next) return;
     if (this.frames.length >= GHOST_MAX_FRAMES) { this.truncated = true; return; }
-    this.frames.push({ t, s, ...pose });
+    this.frames.push(controls ? { t, s, ...pose, c: controls } : { t, s, ...pose });
     this.next += INTERVAL;
     if (this.next < t) this.next = t + INTERVAL; // after a pause, don't burst
   }
@@ -125,6 +127,30 @@ function decodeFrames(data: string, count: number): GhostFrame[] | null {
   return i === bin.length ? frames : null;
 }
 
+// ---- the controls, beside the poses ----
+// Two bytes a frame: the pedals in sixteenths, the steering in 127ths. They are
+// a field of their own (`c`), which an older version of the game does not look
+// at: the poses are written as they always were.
+function encodeControls(frames: GhostFrame[]): string | undefined {
+  if (!frames.length || !frames.every((f) => f.c)) return undefined;
+  const nibble = (v: number) => Math.max(0, Math.min(15, Math.round(v * 15)));
+  let bin = '';
+  for (const { c } of frames) bin += String.fromCharCode(nibble(c![0]) * 16 + nibble(c![1]), 128 + Math.max(-127, Math.min(127, Math.round(c![2] * 127))));
+  return btoa(bin);
+}
+
+/** puts the controls on the frames; a text that does not fit them is left out: the ghost is good without */
+function decodeControls(data: unknown, frames: GhostFrame[]): void {
+  if (typeof data !== 'string') return;
+  let bin: string;
+  try { bin = atob(data); } catch { return; }
+  if (bin.length !== 2 * frames.length) return;
+  frames.forEach((f, i) => {
+    const pedals = bin.charCodeAt(2 * i);
+    f.c = [(pedals >> 4) / 15, (pedals & 15) / 15, Math.max(-1, (bin.charCodeAt(2 * i + 1) - 128) / 127)];
+  });
+}
+
 /** a lap and its frames as the game records them: anything else is refused */
 function plausible(frames: GhostFrame[], lap: unknown): lap is number {
   if (typeof lap !== 'number' || !Number.isFinite(lap) || lap <= 0 || lap > MAX_LAP) return false;
@@ -181,7 +207,7 @@ export class Ghost {
   // ---- persistence ----
   /** compact (v2): see encodeFrames */
   serialize(): string {
-    return JSON.stringify({ v: 2, phys: this.physics, lap: this.lapTime, n: this.frames.length, d: encodeFrames(this.frames) });
+    return JSON.stringify({ v: 2, phys: this.physics, lap: this.lapTime, n: this.frames.length, d: encodeFrames(this.frames), c: encodeControls(this.frames) });
   }
 
   /** the first format: a list of rounded numbers per frame (still read, no longer written) */
@@ -205,6 +231,7 @@ export class Ghost {
         frames = o.f.map((a: number[]) => ({ t: a[0], s: a[1], x: a[2], y: a[3], z: a[4], h: a[5], p: a[6], r: a[7] }));
       } else if (o.v === 2 && typeof o.d === 'string' && Number.isInteger(o.n) && o.n >= 0 && o.n <= MAX_LAP * 20 + 100) {
         frames = decodeFrames(o.d, o.n);
+        if (frames) decodeControls(o.c, frames);
       }
       if (!frames || !plausible(frames, o.lap)) return null;
       // a ghost that does not say its physics is from before eras existed

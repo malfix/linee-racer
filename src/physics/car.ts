@@ -317,6 +317,8 @@ export interface Wheel {
   kerb: number;
   /** tyre surface temperature (°C) */
   temp: number;
+  /** 0 = new, 1 = finished: see Car.wearRate */
+  wear: number;
   /** travel of the wheel from its place at rest (m, + = up into the body) */
   comp: number;
   /** how far its tyre is off the road (m): over 0 only when it carries nothing */
@@ -453,7 +455,7 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
     name, x, y, front, driven: !front,
     omega: 0, angle: 0, steer: 0, Fz: 0, kappa: 0, alpha: 0,
     fx: 0, fy: 0, maxF: 1, usage: 0, sliding: false, slip: 0, abs: 1,
-    ground: 0, comp: 0, gap: 0, surfMu: 1, surfRoll: 0, kerb: 0, temp: 70,
+    ground: 0, comp: 0, gap: 0, surfMu: 1, surfRoll: 0, kerb: 0, temp: 70, wear: 0,
   };
 }
 
@@ -467,6 +469,22 @@ function makeWheel(name: string, x: number, y: number, front: boolean): Wheel {
 export function wetFactor(mu: number): number {
   return 0.75 - 0.35 * Math.max(0, Math.min(1, (mu - 1.0) / 0.6)) - 0.1 * Math.max(0, Math.min(1, (mu - 1.6) / 0.4));
 }
+
+/**
+ * Grip left on a worn tyre: it goes little by little for most of its life (6%
+ * at 80%), then quickly, down to 72% on a tyre that is finished.
+ */
+export function wearFactor(wear: number): number {
+  if (wear <= 0) return 1;
+  if (wear <= 0.8) return 1 - 0.075 * wear;
+  return Math.max(0.72, 0.94 - 1.1 * (wear - 0.8));
+}
+
+/**
+ * Sliding work per metre and per newton of static load of a tyre driven hard:
+ * the mean over the autopilot's laps (tests/raceWear.test.ts keeps it there).
+ */
+const WEAR_WORK = 0.03;
 
 export class Car {
   x = 0;
@@ -819,6 +837,25 @@ export class Car {
     return this.rain ? wetFactor(this.p.mu) : 1;
   }
 
+  /*
+   * What a race with tyre wear, fuel and damage does to the car (src/raceWear.ts).
+   * Neutral everywhere else: practice, records and the reference laps never see it.
+   */
+  /** wear per metre rolled at the nominal pace, 0 = the tyres do not wear; at a wear of 1 a tyre is finished */
+  wearRate = 0;
+  /** share of the engine's push still there (1 = all of it: less without fuel) */
+  power = 1;
+  /** steering bent by a crash (rad, + = pulls to the left) */
+  bent = 0;
+
+  /** grip multiplier a driver plans with: the weather, and the wear of the tyres in steps of 2% */
+  get roadGrip(): number {
+    if (this.wearRate === 0) return this.weatherGrip;
+    let sum = 0;
+    for (const w of this.wheels) sum += wearFactor(w.wear);
+    return (this.weatherGrip * Math.round((sum / 4) * 50)) / 50;
+  }
+
   /** tyre temperature at spawn/reset (°C). null = warmed (bottom of the working window) */
   startTemp: number | null = null;
 
@@ -912,7 +949,7 @@ export class Car {
 
     let engineTorque = 0;
     if (this.shiftTimer <= 0) {
-      if (this.rpm < p.redlineRpm) engineTorque = interp(p.torqueCurve, this.rpm) * throttle * this.tcCut;
+      if (this.rpm < p.redlineRpm) engineTorque = interp(p.torqueCurve, this.rpm) * throttle * this.tcCut * this.power;
       if (throttle < 0.05 && wheelRpm > p.idleRpm) engineTorque -= p.engineBrake * Math.min(1.1, wheelRpm / p.redlineRpm);
     }
     const axleTorque = engineTorque * ratio * p.drivetrainEff * dir;
@@ -940,7 +977,7 @@ export class Car {
     this.suspension(dt);
 
     // ---------- steering (Ackermann: inner wheel turns more) ----------
-    const d = (this.steerAngle = input.steer * p.maxSteer);
+    const d = (this.steerAngle = input.steer * p.maxSteer + this.bent);
     if (Math.abs(d) > 1e-6) {
       const t = Math.tan(d), hw = p.trackWidth / 2;
       const dL = Math.atan((L * t) / (L - hw * t));
@@ -989,7 +1026,7 @@ export class Car {
       const tf = combinedSlip(w.kappa, w.alpha, p.kappaPeak, w.front ? aPkF : aPkR, p.tyreC);
       // share of the slip that is braking (0 = pure cornering or drive, 1 = straight-line braking)
       const brakeShare = brakeSkill !== 0 && w.kappa * vl < 0 && tf.s > 1e-9 ? (w.kappa / p.kappaPeak / tf.s) ** 2 : 0;
-      const muW = mu * (1 + brakeSkill * brakeShare) * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / (w.front ? Fz0F : Fz0R) - 1));
+      const muW = mu * (1 + brakeSkill * brakeShare) * w.surfMu * tyreTempFactor(w.temp, p.tyreTempLo, p.tyreTempHi) * wearFactor(w.wear) * (w.front ? 1 : p.rearGrip) * Math.max(0.4, 1 - p.loadSensitivity * (w.Fz / (w.front ? Fz0F : Fz0R) - 1));
       w.maxF = muW * w.Fz;
       w.fx = tf.fx * w.maxF;
       w.fy = tf.fy * w.maxF;
@@ -1004,6 +1041,12 @@ export class Car {
       const flex = p.rollingCoef * w.Fz * Math.abs(vl);
       const cool = (10 + 1.5 * Math.abs(vl)) * (w.temp - p.ambientTemp);
       w.temp += ((0.2 * slidePower + flex - cool) / p.tyreHeatCapacity) * dt;
+
+      // --- wear (only in a race that has it): by the metre, and faster the more the tyre slides ---
+      if (this.wearRate > 0) {
+        const work = (slidePower * dt) / ((w.front ? Fz0F : Fz0R) * WEAR_WORK), metres = Math.abs(vl) * dt;
+        w.wear += this.wearRate * (0.4 * metres + 0.6 * Math.min(work, 4 * metres + 0.02));
+      }
 
       // body-frame force and yaw moment
       const bx = w.fx * c - w.fy * s;

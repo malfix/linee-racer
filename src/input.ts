@@ -168,8 +168,8 @@ export class Input {
         out.handbrake = Math.max(out.handbrake, hb);
       }
       // gamepad buttons → virtual keys (edge-triggered)
-      // Start = pause, Back = reset, Y = camera, X = ghost, RB/LB = gear up/down (manual)
-      const map: [number, string][] = [[9, 'Escape'], [8, 'KeyR'], [3, 'KeyC'], [2, 'KeyF'], [5, 'KeyE'], [4, 'KeyQ']];
+      // Start = pause, Back = reset, Y = camera, X = ghost, RB/LB = gear up/down (manual), d-pad: up = pit stop, down = racing line
+      const map: [number, string][] = [[12, 'KeyP'], [13, 'KeyI'],[9, 'Escape'], [8, 'KeyR'], [3, 'KeyC'], [2, 'KeyF'], [5, 'KeyE'], [4, 'KeyQ']];
       for (const [b, code] of map) {
         const now = !!pad.buttons[b]?.pressed;
         if (now && !this.padPrev[b]) this.pressed.add(code);

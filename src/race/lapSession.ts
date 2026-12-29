@@ -1,4 +1,5 @@
 import type { CarAudio } from '../audio';
+import type { CarInput } from '../physics/car';
 import { Ghost, GhostRecorder, loadGhost, saveGhost, type GhostFrame, type Pose } from '../ghost';
 import { loadStats, saveStats, withOtherTab } from '../stats';
 import { loadRival } from '../ghostFile';
@@ -68,6 +69,8 @@ export function createLapSession(deps: {
   let cutFrom: { s: number; x: number; z: number } | null = null;
   /** driving against the track's direction for a second */
   const wrongWay = new Held(1, 0.5);
+  /** the last valid lap as recorded, the one before it, and the best there was when it was driven: for the analysis */
+  let lastTrace: Ghost | null = null, previousTrace: Ghost | null = null, bestBefore: Ghost | null = null;
   /** what the results screen reports about this session */
   let session = { record: null as number | null, unlocked: [] as string[], points: 0, multiplier: 1 };
   /** garage points earned by driving: saved at once, and any car they open is announced */
@@ -180,6 +183,11 @@ export function createLapSession(deps: {
       const theirs = loadGhost(recKey);
       if (theirs && (bestLap === null || theirs.lapTime < bestLap)) { ghost = theirs; bestLap = theirs.lapTime; }
     }
+    if (!recorder.truncated && recorder.frames.length >= 2) {
+      previousTrace = lastTrace;
+      lastTrace = new Ghost(recorder.frames, lap.time);
+      bestBefore = ghost;
+    }
     const isBest = isNewBest(lap.time, bestLap);
     const ev = sectors.finishLap(lap.time, isBest);
     if (isBest) {
@@ -206,7 +214,7 @@ export function createLapSession(deps: {
    */
   const voidText = () => (state.field ? 'fuori pista: il giro vale per la gara, non per record e punti' : 'giro annullato: fuori pista');
 
-  function updateLap(s: number): void {
+  function updateLap(s: number, ctl: CarInput): void {
     const simTime = state.simTime;
     const ev = timer.update(s, simTime, exact(startLine));
     if (ev?.kind === 'jump') {
@@ -228,7 +236,7 @@ export function createLapSession(deps: {
     const split = sectors.update(s, cross !== undefined && cross > timer.lapStart! ? cross - timer.lapStart! : lapT);
     if (split) showSplit(split);
     // a void lap can never become the ghost: no point recording it
-    if (timer.clean) recorder.record(lapT, s, { x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll });
+    if (timer.clean) recorder.record(lapT, s, { x: car.x, y: car.bodyY, z: car.z, h: car.heading, p: car.pitch, r: car.roll }, [ctl.throttle, ctl.brake, ctl.steer]);
   }
 
   /** times the physics had to put the car back after a broken state (src/sim.ts) */
@@ -254,10 +262,10 @@ export function createLapSession(deps: {
   }
 
   /** one frame of the lap: the timing, then the track limits */
-  function frame(dt: number, sLap: number): void {
+  function frame(dt: number, sLap: number, ctl: CarInput): void {
     const field = state.field;
     const trackHint = state.trackHint;
-    updateLap(sLap);
+    updateLap(sLap, ctl);
     // track limits: all four wheels beyond the white line void the lap
     const allOff = wheelsOff(track, car, trackHint) === 4;
     offTrack.update(dt, allOff);
@@ -310,6 +318,7 @@ export function createLapSession(deps: {
     replayBuf.clear();
     lastLapClip = null;
     lastLap = null;
+    lastTrace = previousTrace = bestBefore = null;
     timer.reset();
     recorder.reset();
     sectors.startLap(); // forgets the splits of the lap that was abandoned...
@@ -324,6 +333,8 @@ export function createLapSession(deps: {
     get lastLap() { return lastLap; },
     get bestLap() { return bestLap; },
     get lastLapClip() { return lastLapClip; },
+    /** the last valid lap of the session, and those it can be put against (src/race/analysisScreen.ts) */
+    get comparisons() { return { last: lastTrace, best: bestBefore, previous: previousTrace, rival: rivalOld ? null : rival }; },
     get session() { return session; },
     earn, progressNotes, persistStats,
     checkRecovery, countDriving, frame, ghostTiming,

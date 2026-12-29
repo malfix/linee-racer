@@ -386,7 +386,7 @@ describe('the results screen', () => {
     const replays: string[] = [];
     const results = createResultsScreen({
       world: r.world, state: r.state, laps: r.laps as unknown as LapSession, overlay: overlay as never, control: control as never,
-      audio: r.audio as never, flashQ: r.flashQ, startReplay: (what) => { replays.push(what); },
+      audio: r.audio as never, flashQ: r.flashQ, startReplay: (what) => { replays.push(what); }, analysis: { ready: false, open() {} },
     });
     const table = () => menus[menus.length - 1].extra.find((e) => e.tagName === 'table')!;
     const rows = () => table().children.slice(1).map((tr) => ({ me: tr.className === 'me', cells: tr.children.map((td) => td.textContent) }));
@@ -477,7 +477,7 @@ describe('a championship round', () => {
     const control = { calls: [] as string[], restart() { this.calls.push('restart'); }, backToDriving() {}, toMenu() { this.calls.push('toMenu'); } };
     const results = createResultsScreen({
       world: r.world, state: r.state, laps: r.laps as unknown as LapSession, overlay: overlay as never, control: control as never,
-      audio: r.audio as never, flashQ: r.flashQ, startReplay: () => {},
+      audio: r.audio as never, flashQ: r.flashQ, startReplay: () => {}, analysis: { ready: false, open() {} },
     });
     const standings = () => menus[0].extra.find((e) => e.className.includes('standings'))!.children.slice(1).map((tr) => tr.children.map((td) => td.textContent));
     return { results, menus, control, standings, notes: () => menus[0].extra.map((e) => e.textContent) };

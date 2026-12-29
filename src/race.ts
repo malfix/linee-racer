@@ -14,6 +14,7 @@ import { TouchControls } from './touch';
 import { keepAwake } from './race/awake';
 import { FlashQueue } from './race/flashQueue';
 import { createAids } from './race/aids';
+import { createAnalysisScreen } from './race/analysisScreen';
 import { championshipRace, type ChampionshipRace } from './race/championship';
 import { installAutoPause } from './race/autoPause';
 import { installDebugHook, installPerfMeter } from './race/debugHooks';
@@ -203,8 +204,9 @@ function* sessionSteps(params: URLSearchParams, championship: ChampionshipRace |
   const overlay = createOverlay({ onAction: (kind) => audio.cue(kind) });
   const control = createSessionControl({ world, state, params, laps, overlay, input, audio, chase, flashQ, hud, say, placeOnTrack, startS });
   const startReplay = (what: 'lap' | 'recent') => replay.start(what);
-  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay });
-  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay });
+  const analysis = createAnalysisScreen({ world, laps, overlay });
+  const pause = createPauseMenu({ world, state, laps, overlay, control, sound, chase, touch, hud, screen: raceScreen(), startReplay, analysis });
+  const results = createResultsScreen({ world, state, laps, overlay, control, audio, flashQ, screen: raceScreen(), startReplay, analysis });
   const replay = createReplay({ world, stage, state, laps, ghosts, overlay, audio, input, hud, chase, say, pause, showResults: results.show });
   yield 'session';
 

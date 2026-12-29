@@ -98,6 +98,11 @@ table.specs .big { font-size: 15px; }
 table.controls { width: auto; min-width: min(560px, 100%); }
 table.controls td, table.controls th { padding: 4px 18px; text-align: left !important; }
 
+/* --- lap analysis (src/race/analysisScreen.ts) --- */
+.analysis-chart { display: block; flex: none; max-width: 100%; }
+.analysis + .note, .overlay .note { text-align: center; }
+.analysis-legend .ref-line { color: #7fd0ff; }
+
 /* --- race results --- */
 table.results { width: auto; min-width: min(640px, 100%); font-size: 13px; }
 table.results th, table.results td { padding: 4px 14px; text-align: left !important; }

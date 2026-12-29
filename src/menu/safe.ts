@@ -2,6 +2,7 @@ import { DIFFICULTIES } from '../difficulty';
 import { DIFFS, TYRES } from '../physics/car';
 import { AID_MODES, DEFAULT_SETUP, type Setup } from '../setup';
 import { CAMERA_PRESETS } from '../render/cameraPresets';
+import { IDEAL_LINE_MODES } from '../render/idealLineRules';
 import { isElevationStyle } from '../render/elevationStyles';
 import { QUALITY_CHOICES } from '../render/quality';
 import type { DrivingStats } from '../stats';
@@ -30,6 +31,7 @@ export function sanitizeSetup(raw: Partial<Record<keyof Setup, unknown>> | null 
     tcMode: oneOf(AID_MODES, s.tcMode, d.tcMode),
     absMode: oneOf(AID_MODES, s.absMode, d.absMode),
     steerAssist: bool(s.steerAssist, d.steerAssist),
+    idealLine: oneOf(IDEAL_LINE_MODES, s.idealLine, d.idealLine),
     stickExp: oneOf([1.0, 1.4, 1.8, 2.2], s.stickExp, d.stickExp),
     camera: int(s.camera, 0, CAMERA_PRESETS.length - 1, d.camera),
     volume: int(s.volume, 0, 10, d.volume),

@@ -3,6 +3,7 @@ import { Input, STICK_EXPONENT, setStickExponent } from '../input';
 import { DIFFS, TYRES } from '../physics/car';
 import { reapplyDriverTyres } from '../drivers';
 import type { ChaseCamera } from '../render/chaseCamera';
+import { IDEAL_LINE_LABEL, nextIdealLine } from '../render/idealLineRules';
 import type { Aids } from './aids';
 import type { SessionControl } from './sessionControl';
 import type { Sound } from './sound';
@@ -27,7 +28,7 @@ export function createHotkeys(deps: {
   const { state, aids, control, input, hud, chase, say, pause } = deps;
   const { audio, music } = deps.sound;
   const { stage } = deps;
-  const { car, driver } = deps.world;
+  const { car, driver, idealLine } = deps.world;
   const { aidAuto, tyreAt } = aids;
 
   let bloomOn = true;
@@ -39,6 +40,10 @@ export function createHotkeys(deps: {
     if (input.consume('KeyN') && !state.championship) control.nextTrack(); // a championship round is on its own circuit
     if (input.consume('KeyC')) say(`camera: ${chase.cycle()}`, 'key');
     if (input.consume('KeyT')) hud.toggleTelemetry();
+    if (input.consume('KeyI')) {
+      idealLine.mode = nextIdealLine(idealLine.mode);
+      say(`traiettoria ideale: ${IDEAL_LINE_LABEL[idealLine.mode].toLowerCase()}`, 'key');
+    }
     if (input.consume('KeyB')) { bloomOn = !bloomOn; stage.setGlow(bloomOn); say(`glow ${bloomOn ? 'on' : 'off'}`, 'key'); }
     if (music && input.consume('KeyJ')) say(`musica: ${music.next()}`, 'key');
     if (input.consume('KeyM')) { const m = audio.toggleMute(); music?.setMuted(m); say(m ? 'audio muto' : 'audio on', 'key'); }

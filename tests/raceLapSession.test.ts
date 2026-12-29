@@ -65,7 +65,7 @@ function session(opts: Opts = {}) {
     laps.startLine.step(car.x, car.z, state.simTime);
     for (const l of laps.sectorLines) l.step(car.x, car.z, state.simTime);
     laps.countDriving(DT);
-    laps.frame(DT, ((at % L) + L) % L);
+    laps.frame(DT, ((at % L) + L) % L, { throttle: 1, brake: 0, steer: 0, handbrake: 0 });
   };
   return {
     state, laps, said, audio, car, sim,

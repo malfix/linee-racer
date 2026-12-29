@@ -195,6 +195,7 @@ ghosts and rivals are saved per track, car **and** driver.
 | E / Q | | gear up / down (with the manual gearbox) |
 | M | | sound on/off |
 | J | | next piece of music |
+| I | d-pad down | racing line: off / braking only / full |
 | T | | telemetry |
 | B | | glow on/off |
 | G | | tyres: road / sport / semi-slick |
@@ -331,6 +332,25 @@ VOLUME slider and the mute, and never overlap: one cue at a time.
 The best lap is recorded (20 Hz) and replayed as a dashed, transparent car,
 saved in the browser per track, car and driver. The HUD shows the **delta** to
 the ghost at the same point of the lap. A reset (R) during the lap voids it.
+
+### Racing line
+
+**TRAIETTORIA IDEALE** draws the opponents' line on the road (key I, the pause
+menu or *Guida e aiuti*; off to begin with). Its colour compares the speed you
+are doing with the one your car can hold at each point ahead, at 90% of its
+limit and on the tyres and the weather of the moment: green go, amber lift, red
+brake. The red comes towards you as you accelerate: brake when it reaches you.
+**SOLO FRENATE** hides the green (`src/render/idealLine.ts`).
+
+### Lap analysis
+
+**ANALISI DEL GIRO**, in the pause and the results once there are two laps to
+compare, puts your last valid lap against the best one before it, the lap before
+or an imported rival: the corners that cost most, with the metres you braked
+early, the km/h missing at the apex and how late the throttle came, and the
+traces of gap, speed, pedals and steering for the whole lap or one corner at a
+time (`src/lapAnalysis.ts`). Ghosts recorded before pedals were kept show the
+gap and the speed only.
 
 **Old physics.** When the physics or the cars change enough to move the lap
 times, the times made before cannot be compared with the new ones. They are

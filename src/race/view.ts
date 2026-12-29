@@ -31,7 +31,7 @@ export function createView(deps: {
 }) {
   const { state, params, laps, aids, audio, chase, hud, gauges } = deps;
   const { camera } = deps.stage;
-  const { track, car, sim, traces, particles, carModel, aboveView, atmosphere } = deps.world;
+  const { track, car, sim, traces, particles, carModel, aboveView, atmosphere, idealLine } = deps.world;
   /** the opponents' brake lights this frame (reused: no allocation while driving) */
   const rivalBrakes: boolean[] = [];
   const { ghostView, rivalView, showGhost } = deps.ghosts;
@@ -69,6 +69,7 @@ export function createView(deps: {
       traces.car(k + 1, rc, dt, (rc.x - car.x) ** 2 + (rc.z - car.z) ** 2 < AIRBORNE_RANGE * AIRBORNE_RANGE);
     }
 
+    idealLine.frame(car, trackHint, !over);
     carModel.update(car);
     for (const { r, m } of rivalCars) m.update(r.car);
     // brake and reverse lamps, from the pedals (the replay records them)

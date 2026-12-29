@@ -5,6 +5,7 @@ import { loadItem, putItem, saveItem } from './storage/store';
 import { isElevationStyle, type ElevationStyle } from './render/elevationStyles';
 import type { Sky, TimeOfDay, Weather } from './render/weather';
 import type { Difficulty } from './opponents';
+import type { IdealLineMode } from './render/idealLineRules';
 import type { QualityChoice } from './render/quality';
 
 /**
@@ -44,6 +45,8 @@ export interface Setup {
   tcMode: AidMode;
   absMode: AidMode;
   steerAssist: boolean;
+  /** the racing line drawn on the road: off, only where to lift and brake, or all of it */
+  idealLine: IdealLineMode;
   /** gamepad stick response exponent */
   stickExp: number;
   /** default camera preset index */
@@ -87,6 +90,7 @@ export const DEFAULT_SETUP: Setup = {
   tcMode: 'auto',
   absMode: 'auto',
   steerAssist: true,
+  idealLine: 'off',
   stickExp: 1.8,
   camera: 0,
   volume: 7,

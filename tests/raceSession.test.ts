@@ -59,7 +59,7 @@ function control(opts: { state?: RaceState; gearbox?: 'manuale' | 'automatico' }
   };
   const params = new URLSearchParams('pista=monza&auto=mini-cooper-s');
   const world = {
-    track, trackKey: 'monza', trackEntry: { name: 'Monza' }, car, sim, traces: { moved: log('traces.moved') },
+    track, trackKey: 'monza', trackEntry: { name: 'Monza' }, car, sim, traces: { moved: log('traces.moved') }, idealLine: { mode: 'off' },
     setup: { gearbox: opts.gearbox ?? 'automatico' },
   } as unknown as World;
   const ctl = createSessionControl({
@@ -218,7 +218,7 @@ describe('the pause menu', () => {
     const pause = createPauseMenu({
       world: c.world, state, laps: laps as never, overlay: overlay as never, control: c.ctl,
       sound: { audio: c.audio, music: null, rumble } as never, chase: c.chase as never,
-      touch: { visible: false } as never, hud: c.hud as never, startReplay: (what) => { replays.push(what); },
+      touch: { visible: false } as never, hud: c.hud as never, startReplay: (what) => { replays.push(what); }, analysis: { ready: false, open() {} },
     });
     return { ...c, pause, menus, rumble, replays, laps, labels: () => menus[menus.length - 1].entries.map((e) => e.label()) };
   }
@@ -232,7 +232,7 @@ describe('the pause menu', () => {
     expect(p.rumble.stops).toBe(1);
     expect(p.menus).toHaveLength(1);
     expect(p.menus[0].heading).toBe('PAUSA');
-    expect(p.labels()).toEqual(['RIPRENDI', 'RIMETTI IN PISTA', 'CAMERA: ALTA 40°', 'COMANDI', 'RICOMINCIA', 'CAMBIA PISTA', 'MENU PRINCIPALE']);
+    expect(p.labels()).toEqual(['RIPRENDI', 'RIMETTI IN PISTA', 'CAMERA: ALTA 40°', 'TRAIETTORIA IDEALE: OFF', 'COMANDI', 'RICOMINCIA', 'CAMBIA PISTA', 'MENU PRINCIPALE']);
   });
 
   it('there is no pause after the flag, nor once the session has stopped on an error', () => {

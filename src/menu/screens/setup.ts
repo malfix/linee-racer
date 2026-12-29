@@ -7,6 +7,7 @@ import { measureCar, shownBrake100 } from '../../carStats';
 import { AID_MODES, applySetup, AUTO_KEYS, DEFAULT_SETUP, loadSetup, saveSetup, tyreChoiceName, type AidMode, type Setup, type SetupGroup } from '../../setup';
 import { CAMERA_PRESETS } from '../../render/cameraPresets';
 import { ELEVATION_HELP, ELEVATION_LABEL, ELEVATION_STYLES } from '../../render/elevationStyles';
+import { IDEAL_LINE_LABEL, nextIdealLine } from '../../render/idealLineRules';
 import { QUALITY_CHOICES, QUALITY_LABEL } from '../../render/quality';
 import type { NavItem } from '../nav';
 import { canFullScreen, loadFullScreen, saveFullScreen, screenFacts } from '../../fullScreen';
@@ -68,6 +69,8 @@ function showSetup(ctx: MenuContext, group: SetupGroup, start: number, car0: Car
       help: 'Impedisce il bloccaggio delle ruote in frenata. Automatico: acceso con tastiera e pedali touch, che non si possono dosare; con i grilletti del joypad come l\'auto vera. Di serie: solo se l\'auto vera lo aveva. Off: frenata a fondo = ruote bloccate e l\'auto non sterza. In pista: tasto 2.' },
     { label: 'STERZO ASSISTITO', group: 'guida', value: () => (s.steerAssist ? 'ON' : 'OFF'), step: () => (s.steerAssist = !s.steerAssist),
       help: 'Tiene le gomme anteriori al massimo grip anche con lo sterzo a fondo. Consigliato con tastiera e joypad.' },
+    { label: 'TRAIETTORIA IDEALE', group: 'guida', value: () => IDEAL_LINE_LABEL[s.idealLine], step: (d) => (s.idealLine = nextIdealLine(s.idealLine, d)),
+      help: 'La linea migliore disegnata sull\'asfalto. Il colore confronta la tua velocità con quella che la tua auto regge in quel punto: verde vai, giallo alza il piede, rosso frena. Solo frenate: niente verde. In pista: tasto I o croce giù.' },
     { label: 'CURVA STICK', group: 'guida', value: () => `${s.stickExp.toFixed(1)}${s.stickExp === 1 ? ' LINEARE' : ''}`,
       step: (d) => (s.stickExp = cycle([1.0, 1.4, 1.8, 2.2], s.stickExp, d)),
       help: 'Joypad: valori alti = centro meno sensibile per correzioni fini, a fondo sterza comunque tutto.' },

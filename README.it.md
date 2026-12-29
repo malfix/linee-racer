@@ -192,6 +192,7 @@ Record, ghost e rivali sono salvati per pista, auto **e** pilota.
 | E / Q | | marcia su / giù (con il cambio manuale) |
 | M | | audio on/off |
 | J | | brano successivo |
+| I | croce giù | traiettoria ideale: off / solo frenate / intera |
 | T | | telemetria |
 | B | | glow on/off |
 | G | | gomme: strada / sportiva / semi-slick |
@@ -336,6 +337,25 @@ Il giro migliore viene registrato (20 Hz) e rigiocato come auto tratteggiata e
 trasparente, salvato nel browser per pista, auto e pilota. L'HUD mostra il
 **delta** rispetto al ghost nello stesso punto del giro. Un reset (R) durante il
 giro lo invalida.
+
+### Traiettoria ideale
+
+**TRAIETTORIA IDEALE** disegna sull'asfalto la linea degli avversari (tasto I,
+menu di pausa o *Guida e aiuti*; all'inizio è spenta). Il colore confronta la tua
+velocità con quella che la tua auto regge in ogni punto davanti a te, al 90% del
+suo limite e con le gomme e il meteo del momento: verde vai, giallo alza il
+piede, rosso frena. Il rosso ti viene incontro mentre acceleri: frena quando ti
+raggiunge. **SOLO FRENATE** nasconde il verde (`src/render/idealLine.ts`).
+
+### Analisi del giro
+
+**ANALISI DEL GIRO**, nella pausa e nei risultati appena ci sono due giri da
+confrontare, mette il tuo ultimo giro valido contro il migliore fatto prima, il
+giro precedente o un rivale importato: le curve che costano di più, con i metri
+di frenata anticipata, i km/h che mancano a centro curva e quanto tardi arriva il
+gas, e le tracce di distacco, velocità, pedali e sterzo per tutto il giro o una
+curva alla volta (`src/lapAnalysis.ts`). I ghost registrati prima che i pedali
+fossero salvati mostrano solo distacco e velocità.
 
 **Vecchia fisica.** Quando la fisica o le auto cambiano tanto da spostare i tempi
 sul giro, i tempi fatti prima non si possono confrontare con quelli nuovi.
