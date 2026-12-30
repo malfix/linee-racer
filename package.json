@@ -34,11 +34,11 @@
     "corners:data": "GEN_CORNERS=1 vitest run --config tools/vitest.gen.config.ts tools/corners.gen.test.ts"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "@vitest/coverage-v8": "^5.1.2",
     "oxlint": "^1.99.0",
     "playwright-core": "^1.66.1",
