@@ -27,6 +27,7 @@ npm run cars:data   # re-measure every car + AI laps → src/data/carData/ (a fe
 npm run cars:lines  # redraw the cars that have a line model → src/data/carLines/ (docs/MODELLI.md, in Italian)
 npm run cars:docs   # rewrite the table of every car in docs/AUTO.md from that data
 npm run camera:measure  # the camera from above: how much road shows at the braking points, how the picture turns, size of the car
+npm run arcade:measure  # the arcade style beside the simulation: how much the car hops, leans and slides
 npm run wheels:measure  # how light the wheels get and how far off the road they are drawn: in a bend, off a ramp, on whole laps
 npm run touch:measure   # a simulated thumb on the on-screen steering: lanes held, slides caught, laps (over ten minutes)
 ```
@@ -262,7 +263,7 @@ vary by brand. No force feedback in the browser.
 - `?giorno=2026-03-14` — the race of that day, while it is that day (the menu adds the rest)
 - `&lezione=frenata|traiettoria|ritmo|scia|bagnato|muri|esame` — a driving lesson: it decides track, car and weather
 - `&campionato=2` — the race is round two of the championship in progress: car, driver, laps, difficulty and rules come from the save (the menu uses it)
-- `&stile=arcade` — the [arcade style](#arcade-style-a-trial), a trial: in free practice and in races; opened with it, the menu
+- `&stile=arcade` — the [arcade style](#arcade-style): in free practice and in races; opened with it, the menu
   too starts every session in this style. The race of the day, championships and lessons stay in the simulation
 - `?lang=it|en` — the language
 - `?demo` — the car drives itself (autopilot)
@@ -550,23 +551,30 @@ pool 3 m) because the terrain model is not reliable in the city.
   the contact of the walls, piers under it, and each car on the level it is at.
 - Fixed 1000 Hz timestep. The physics does not depend on Three.js and is tested on its own.
 
-### Arcade style (a trial)
+### Arcade style
 
-`?stile=arcade` drives the same cars with other numbers, to feel whether it is fun. It holds in free practice and in
-races; from a menu opened with `?stile=arcade` every session starts in it, and comes back to it.
+When it opens the game asks how you want to drive: **ARCADE** or **SIMULATION**. The last choice is in front the next time,
+and the STYLE entry of the menu changes it. The style is in the address (`?stile=arcade`, `?stile=simulazione`): an address
+that says it skips the question, and the way back to the menu keeps it. The arcade style drives the same cars with other
+numbers, in free practice and in races; championships, the race of the day and the lessons stay in the simulation.
 
 - **Pace**, of every car, the opponents' too: grip ×1.6 and brakes to match, torque ×1.8, gears 30% longer, 70% of
-  the drag, no limiter, tyres always in their window, walls that are slid along more. With the autopilot, on the
-  whole garage: laps 19% shorter at Monza and 18% at Monaco, top speeds a quarter higher.
+  the drag, no limiter, tyres always in their window, walls that are slid along more, a centre of mass lower by as
+  much as the grip is higher. With the autopilot, on the whole garage: laps 21% shorter at Monza and at Monaco, top
+  speeds more than a quarter higher.
 - **Handling**, of the player's car alone: more steering lock, quicker from the keys, less yaw inertia, a tyre that
-  keeps its grip past the peak, TC and ABS on.
-- **Drift**: steer and tap the handbrake (above 43 km/h). The car goes sideways on the side of the steering, up to
-  35°, and stays there while it is held, without losing speed on the throttle; with the steering back in the middle
+  keeps its grip past the peak, TC and ABS on. Another 20% of grip, and more at the rear;
+  the whole travel of the steering is spread over the grip there is at that speed, and the tail is held straight until
+  a drift is asked for. A centre of mass lower still and twice the damping: the four wheels
+  stay on the road and the car slides instead of hopping.
+- **Drift**: hold the steering right over on the throttle for half a second (above 65 km/h), or brake with the steering
+  well over: up to 22°. With the steering and the handbrake (above 43 km/h) up to 35°. With short touches of the
+  steering the car stays on the grip. The car goes sideways on the side of the steering and stays there while it is held, without losing speed on the throttle; with the steering back in the middle
   the car is straight in little more than half a second. In a drift the steering says how much angle, not how tight
-  the bend is. Under that speed the handbrake is a handbrake.
-- **View**: it starts from high above (`C` changes it, `&cam=` chooses it).
+  the bend is. Under 43 km/h the handbrake is a handbrake.
+- **Music**: hard rock, heavy metal and punk, 126 to 184 beats a minute (`J` changes the piece).
 
-While it is a trial it saves nothing: no records, ghosts or statistics, no garage points. The rules of a race are
+It saves nothing: no records, ghosts or statistics, no garage points. The rules of a race are
 the plain ones (no wear, fuel, damage or changing weather) and the length of a race is still worked out on the
 simulation's laps. Every number is in `src/arcade.ts`, to be tuned by driving. The simulation is not touched by it:
 a car that is not arcade drives as before, to the last digit.
@@ -590,7 +598,7 @@ src/
   raceWeather.ts      the weather that turns during a race
   daily.ts            the race of the day, from the date
   lessons.ts lessonCourse.ts   the driving lessons: what they are, how one is driven and judged
-  arcade.ts style.ts  the arcade style (a trial): its numbers, and how a page asks for it
+  arcade.ts style.ts  the arcade style: its numbers, and how a page asks for it
   drivers.ts          drivers: traits and car bonus
   championship/       championships: classes, calendars, points, table, the rivals' form, the save
   carStats.ts carScores.ts lapSim.ts   measurements, 1–100 scores, timed AI lap

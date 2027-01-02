@@ -27,9 +27,28 @@ describe('composed music', () => {
     expect(menu.size).toBe(stylesFor('menu').length);
   });
 
+  it('the arcade style gets rock: quick, on its own styles, guitars and drums from the first bar to the last', () => {
+    const heard = new Set<string>();
+    for (let s = 1; s < 200; s++) {
+      const song = songFor(s, 'arcade'), st = STYLES[song.style];
+      heard.add(song.style);
+      expect(st.band).toBeDefined();
+      expect(song.bpm).toBeGreaterThanOrEqual(126);
+      expect(song.form.every((sec) => sec.drums && sec.bass)).toBe(true);
+      expect(song.form.some((sec) => sec.chorus)).toBe(true);
+      expect(song.riff).toHaveLength(32);
+      // the riff and the solo are in the key
+      for (const n of song.riff) expect(MINOR).toContain(n % 12);
+      expect(song.lead).toHaveLength(128);
+      expect(song.lead.filter((d) => d >= 0).length).toBeGreaterThan(50);
+    }
+    expect(heard.size).toBe(3);
+    for (const k of stylesFor('gara').concat(stylesFor('menu'))) expect(STYLES[k].band, k).toBeUndefined();
+  });
+
   it('patterns are one bar of 16 steps', () => {
     for (const st of Object.values(STYLES)) {
-      for (const p of [st.bass, st.kick, st.snare, st.hat, st.stab]) expect([0, 16]).toContain(p.length);
+      for (const p of [st.bass, st.kick, st.snare, st.hat, st.stab, st.band?.riff ?? '', st.band?.chorus ?? '']) expect([0, 16]).toContain(p.length);
     }
   });
 

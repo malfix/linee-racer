@@ -1,6 +1,7 @@
 import { settleChampionship } from '../championship/save';
 import { GARAGE, GARAGE_SEEN, unlockedCount } from '../garage';
 import { DRIVERS } from '../drivers';
+import { styleAsked } from '../style';
 import type { SetupGroup } from '../setup';
 import { initGarageSeen } from './garageNews';
 import { createMenuContext } from './context';
@@ -21,11 +22,12 @@ import { openRaceRules } from './screens/raceRules';
 import { openRanking } from './screens/ranking';
 import { openSettingsMenu } from './screens/settings';
 import { openSetup } from './screens/setup';
+import { openStyleSelect } from './screens/styleSelect';
 import { openTitle } from './screens/title';
 import { openTrackSelect } from './screens/trackSelect';
 
 /**
- * Menus: title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
+ * Menus: arcade or simulation (once a visit) → title → GARA RAPIDA (last choices → a one-lap race at once) · GIOCA (track → car → driver → mode + conditions → race)
  *   · GARA DEL GIORNO (the one race of the date) · CAMPIONATO (list → entry or the one in progress → its rounds → podium)
  *   · LEZIONI DI GUIDA · CLASSIFICHE · LE MIE PISTE (editor, photo) · IMPOSTAZIONI (car setup, driving & aids, graphics, audio, controls, language).
  * A race is started by loading the page with ?pista=…&auto=…&pilota=… .
@@ -44,6 +46,7 @@ export function showMenu(root: HTMLElement): void {
   // one module per screen (src/menu/screens/); they open each other through the context
   ctx.go = {
     title: (start) => openTitle(ctx, start),
+    styleSelect: (back) => openStyleSelect(ctx, back),
     myTracksScreen: (start) => openMyTracks(ctx, start),
     settingsMenu: (start) => openSettingsMenu(ctx, start),
     carSelect: (ti, start) => openCarSelect(ctx, ti, start),
@@ -92,6 +95,7 @@ export function showMenu(root: HTMLElement): void {
     else if (direct === 'comandi') controlsScreen();
     else if (direct === 'editor') editorScreen();
     else if (direct === 'foto') photoScreen();
+    else if (!styleAsked(query)) ctx.go.styleSelect();
     else title();
   };
   guard(open)!();

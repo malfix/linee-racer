@@ -142,7 +142,7 @@ try {
 
     // the English texts are a chunk the Italian visit never asked for: stored all the same
     failed.length = 0;
-    await page.goto(`${BASE}?nopad&lang=en`).catch(() => undefined);
+    await page.goto(`${BASE}?nopad&stile=simulazione&lang=en`).catch(() => undefined);
     const english = await page.waitForFunction(() => document.body.innerText.includes('QUICK RACE'), null, { timeout: 8000 }).then(() => true, () => false);
     check('offline: the game in English, never shown online, is in English', english, failed.length ? `failed: ${failed.join(', ')}` : 'no failed request');
     await context.close();

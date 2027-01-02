@@ -333,9 +333,9 @@ describe('sessions that are not the player\'s to keep', () => {
     expect(s.said.texts).toEqual([]);
   });
 
-  it('a session in the arcade style, a trial, earns and saves nothing, and says so and how its slide is started', () => {
+  it('a session in the arcade style earns and saves nothing, and says so and how its slide is started', () => {
     const s = session({ arcade: true });
-    expect(s.said.texts).toEqual(['stile arcade in prova: niente punti né record', 'derapata: sterza e tocca il freno a mano']);
+    expect(s.said.texts).toEqual(['stile arcade: niente punti né record', 'derapata: tieni lo sterzo a fondo; più larga col freno a mano']);
     s.toLine();
     s.toLine();
     s.toLine();
@@ -347,7 +347,7 @@ describe('sessions that are not the player\'s to keep', () => {
     expect(points()).toBe(0);
     expect(s.laps.session.points).toBe(0);
     const notes = s.laps.progressNotes() as unknown as FakeElement[];
-    expect(notes.map((n) => n.textContent)).toEqual(['STILE ARCADE IN PROVA: NIENTE PUNTI NÉ RECORD']);
+    expect(notes.map((n) => n.textContent)).toEqual(['STILE ARCADE: NIENTE PUNTI NÉ RECORD']);
     // and in a demo there is nobody to tell
     expect(session({ demo: true, arcade: true }).said.texts).toEqual([]);
   });

@@ -25,7 +25,7 @@ import { CarModel } from '../render/carModel';
 import { CarShadows } from '../render/carShadow';
 import { lineModelOf } from '../render/lineModels';
 import { parseRules, WEAR_MIN_LAPS } from '../raceRules';
-import { ARCADE, makeArcade } from '../arcade';
+import { makeArcade } from '../arcade';
 import { arcadeSession } from '../style';
 import { parseRaceConfig } from './config';
 import type { Stage } from './stage';
@@ -42,10 +42,10 @@ export function openCourse(params: URLSearchParams) {
   const track = new Track(trackEntry.data);
   // a damaged or hand-edited save must not reach the car's parameters
   const setup = sanitizeSetup(loadSetup());
-  /** the session is driven in the arcade style, a trial (src/arcade.ts) */
+  /** the session is driven in the arcade style (src/arcade.ts) */
   const arcade = arcadeSession(params);
-  // the URL parameters as checked values (a link can carry anything); the arcade style has a view of its own to start in
-  const cfg = parseRaceConfig(params, arcade ? { ...setup, camera: ARCADE.camera } : setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
+  // the URL parameters as checked values (a link can carry anything)
+  const cfg = parseRaceConfig(params, setup, { trackLength: track.length, cameras: CAMERA_PRESETS.length });
   /** the rules of the race beyond its laps (src/raceRules.ts); nothing wears out or breaks in the arcade style */
   const asked = parseRules(params, cfg.raceLaps);
   const rules = arcade ? { ...asked, wear: false, fuel: 'tutta' as const, damage: false } : asked;
@@ -121,7 +121,7 @@ export function* buildWorldSteps(params: URLSearchParams, stage: Stage, course: 
   const sky = skyOn ? buildSky(rain) : null;
   if (sky) scene.add(sky);
   // records (ghost, sectors, stats, rival) are per track, car AND driver; wet laps apart.
-  // The arcade trial saves none (src/race/lapSession.ts): under its own name it finds none of the simulation's to race against
+  // The arcade style saves none (src/race/lapSession.ts): under its own name it finds none of the simulation's to race against
   const recKey = sessionRecordKey(trackKey, carEntry.id, driver.id, rain) + (arcade ? '@arcade' : '');
   const sim = new Sim(car, track);
   // the arcade car is the one the setup and the driver made, with other numbers (in a demo it is the autopilot's)

@@ -7,14 +7,14 @@ import { Car, TYRES, gripInWet, type CarInput } from '../src/physics/car';
 import { alphaPeakOf } from '../src/physics/tyre';
 import { carById } from '../src/realCars/catalogue';
 import { Sim } from '../src/sim';
-import { arcadeSession, keepStyle, styleOf, styled } from '../src/style';
+import { arcadeSession, chooseStyle, keepStyle, lastStyle, styleAsked, styleOf, styled, withStyle } from '../src/style';
 import { DRAG, TouchSteer } from '../src/touchSteer';
 import { Track, TRACK_ANELLO } from '../src/track/track';
 import { TRACKS } from '../src/tracks';
 import { installPage } from './helpers/racePage';
 
 /**
- * The arcade style, a trial (src/arcade.ts, src/style.ts): what makes a session arcade, what the arcade car is,
+ * The arcade style (src/arcade.ts, src/style.ts): what makes a session arcade, what the arcade car is,
  * how its slide behaves, and that the simulation is the same with it in the game.
  * What a test cannot say is whether it is fun: that is for whoever drives it.
  */
@@ -26,6 +26,29 @@ describe('the style of a page', () => {
     expect(styleOf('?stile=arcade')).toBe('arcade');
     expect(styleOf(new URLSearchParams('pista=monza&stile=arcade'))).toBe('arcade');
     for (const q of ['', '?stile=', '?stile=ARCADE', '?stile=simulazione', '?stile=altro', '?arcade']) expect(styleOf(q), q).toBe('simulazione');
+  });
+
+  it('is asked by a menu whose address names neither, and then the address says it', () => {
+    for (const q of ['', '?nopad', '?stile=', '?stile=altro', '?stile=ARCADE']) expect(styleAsked(q), q).toBe(false);
+    for (const s of ['arcade', 'simulazione'] as const) {
+      expect(withStyle('?nopad&stile=altro', s)).toBe(`?nopad=&stile=${s}`);
+      expect(styleAsked(withStyle('', s))).toBe(true);
+      expect(styleOf(withStyle('', s))).toBe(s);
+    }
+    // the simulation once chosen goes on too: the way back from a race does not ask again
+    expect(sessionQuery('monza', 'mini-cooper-s', 'nauda', 1, '?stile=simulazione').get('stile')).toBe('simulazione');
+    expect(styled('/linee-racer/', '?pista=monza&stile=simulazione')).toBe('/linee-racer/?stile=simulazione');
+  });
+
+  it('the next visit has the last choice in front, the first one the arcade', () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) });
+    expect(lastStyle()).toBe('arcade');
+    chooseStyle('simulazione');
+    expect(lastStyle()).toBe('simulazione');
+    chooseStyle('arcade');
+    expect(lastStyle()).toBe('arcade');
+    vi.unstubAllGlobals();
   });
 
   it('a championship round, the race of the day and a lesson are never arcade', () => {
@@ -55,8 +78,8 @@ describe('a session in the arcade style', () => {
   afterAll(() => { vi.unstubAllGlobals(); });
   const course = (q: string) => openCourse(new URLSearchParams(q));
 
-  it('starts from high above, and the view asked for by the address still wins', () => {
-    expect(course('pista=monza&stile=arcade').cfg.camera).toBe(ARCADE.camera);
+  it('starts in the view the player has chosen, like the simulation', () => {
+    expect(course('pista=monza&stile=arcade').cfg.camera).toBe(course('pista=monza').cfg.camera);
     expect(course('pista=monza&stile=arcade&cam=1').cfg.camera).toBe(1);
     expect(course('pista=monza').cfg.camera).toBe(0);
   });
@@ -90,17 +113,24 @@ describe('the arcade car', () => {
   it('is the car of the simulation with the numbers of ARCADE', () => {
     const pace = arcadeParams(m3), p = arcadeHandling(pace);
     // the pace is all the autopilot's car gets: its tyres, its steering and its inertia are the simulation's
-    for (const k of ['tyreB', 'tyreC', 'maxSteer', 'Iz'] as const) expect(pace[k], k).toBe(m3[k]);
+    for (const k of ['tyreB', 'tyreC', 'maxSteer', 'Iz', 'damperFront', 'damperRear'] as const) expect(pace[k], k).toBe(m3[k]);
     // and the handling changes nothing of the pace
-    for (const k of ['finalDrive', 'dragCoef', 'brakeForce', 'handbrakeForce', 'offroadGrip'] as const) expect(p[k], k).toBe(pace[k]);
+    for (const k of ['finalDrive', 'dragCoef', 'offroadGrip'] as const) expect(p[k], k).toBe(pace[k]);
+    expect(p.rearGrip).toBeCloseTo(m3.rearGrip * ARCADE.rearGrip, 9);
     expect(p.torqueCurve).toEqual(pace.torqueCurve);
     expect(p.torqueCurve.map(([rpm]) => rpm)).toEqual(m3.torqueCurve.map(([rpm]) => rpm));
     p.torqueCurve.forEach(([, nm], i) => expect(nm).toBeCloseTo(m3.torqueCurve[i][1] * ARCADE.torque, 9));
     expect(p.finalDrive).toBeCloseTo(m3.finalDrive / ARCADE.gearing, 9);
     expect(p.dragCoef).toBeCloseTo(m3.dragCoef * ARCADE.drag, 9);
-    expect(p.brakeForce).toBeCloseTo(m3.brakeForce * ARCADE.brakes, 9);
-    expect(p.handbrakeForce).toBeCloseTo(m3.handbrakeForce * ARCADE.brakes, 9);
+    expect(p.brakeForce).toBeCloseTo(m3.brakeForce * ARCADE.brakes * ARCADE.ownGrip, 9);
+    expect(p.handbrakeForce).toBeCloseTo(m3.handbrakeForce * ARCADE.brakes * ARCADE.ownGrip, 9);
     expect(p.Iz).toBeCloseTo(m3.Iz * ARCADE.yawInertia, 9);
+    // lower by as much as it grips more, or the wheels inside a bend would leave the road; the player's lower still
+    expect(ARCADE.cgHeight * ARCADE.grip).toBeCloseTo(1, 9);
+    expect(pace.h).toBeCloseTo(m3.h * ARCADE.cgHeight, 9);
+    expect(p.h).toBeCloseTo(pace.h * ARCADE.lower, 9);
+    expect(p.damperFront).toBeCloseTo(m3.damperFront * ARCADE.dampers, 9);
+    expect(p.damperRear).toBeCloseTo(m3.damperRear * ARCADE.dampers, 9);
     expect(p.maxSteer).toBeGreaterThan(m3.maxSteer);
     expect(p.maxSteer).toBeLessThanOrEqual(ARCADE.steerMost);
     expect(p.speedLimit).toBe(Infinity);
@@ -139,11 +169,12 @@ describe('the arcade car', () => {
     expect(car.drift).toBeNull();
     expect(sim.scrub).toBe(0.45);
     makeArcade(car, sim, true);
-    expect(car.grip).toBe(ARCADE.grip);
-    expect(car.weatherGrip).toBe(ARCADE.grip);
-    expect(car.roadGrip).toBe(ARCADE.grip);
+    const own = ARCADE.grip * ARCADE.ownGrip;
+    expect(car.grip).toBe(own);
+    expect(car.weatherGrip).toBe(own);
+    expect(car.roadGrip).toBe(own);
     car.wet = 1;
-    expect(car.weatherGrip).toBeCloseTo(ARCADE.grip * gripInWet({ mu: m3.mu }, 1), 12);
+    expect(car.weatherGrip).toBeCloseTo(own * gripInWet({ mu: m3.mu }, 1), 12);
     expect(car.drift).toBe(ARCADE.drift);
     expect(sim.scrub).toBe(ARCADE.wallScrub);
     expect(car.p.tyreC).toBe(ARCADE.tyreShape);
@@ -275,11 +306,94 @@ describe('the slide of the arcade car', () => {
     expect(beta(car)).toBeGreaterThan(0.8 * MAX);
   });
 
-  it('needs both: the steering alone turns the car, the handbrake alone does nothing at speed', () => {
-    const steered = carAt('bmw-m3-e30', 120), pulled = carAt('bmw-m3-e30', 120);
-    drive(steered, 3, 1);
-    expect(steered.drifting).toBe(false);
-    expect(Math.abs(beta(steered))).toBeLessThan(12);
+  it('does not hop: thrown from side to side every wheel stays on the road', () => {
+    for (const id of ['bmw-m3-e30', 'mini-cooper-s', 'lancia-delta-evo', 'porsche-911-gt3-rs']) {
+      const car = carAt(id, 120);
+      let up = 0, lean = 0, hand = 0;
+      for (let k = 0; k < 8; k++) {
+        // (the hand goes over as fast as the keys take it there)
+        for (let ms = 0; ms < 1200; ms++) {
+          hand += Math.max(-ARCADE.keys.reverse * DT, Math.min(ARCADE.keys.reverse * DT, (k % 2 ? -1 : 1) - hand));
+          drive(car, DT, hand, { throttle: car.speed < 33 ? 0.6 : 0 });
+          if (car.wheels.some((w) => w.Fz === 0)) up++;
+          lean = Math.max(lean, Math.abs(car.bodyRoll) * DEG);
+        }
+      }
+      // (with the height and the dampers of the simulation: a wheel up four fifths of the time, 11 to 25 degrees)
+      expect(up / 9600, id).toBeLessThan(0.02);
+      expect(lean, id).toBeLessThan(5);
+    }
+  });
+
+  it('starts by itself with the steering held right over on the throttle, narrower, and keeps its speed', () => {
+    const EASY = ARCADE.drift.easyAngle * DEG;
+    for (const id of ['bmw-m3-e30', 'mini-cooper-s', 'lancia-delta-evo']) {
+      const car = carAt(id, 120), v0 = car.speed;
+      drive(car, ARCADE.drift.heldFor - 0.05, 1);
+      expect(car.drifting, id).toBe(false);
+      drive(car, 2.5, 1);
+      expect(car.drifting, id).toBe(true);
+      expect(-beta(car), id).toBeGreaterThan(0.8 * EASY);
+      expect(-beta(car), id).toBeLessThan(EASY + 3);
+      expect(car.speed / v0, id).toBeGreaterThan(0.95);
+      // the handbrake widens it
+      drive(car, 1.5, 1, tap);
+      expect(-beta(car), id).toBeGreaterThan(0.8 * MAX);
+      drive(car, 1.5, 0);
+      expect(car.drifting, id).toBe(false);
+    }
+  });
+
+  it('a touch of the steering flat out on a straight moves the car a little, and it runs straight again at once', () => {
+    for (const id of ['bmw-m3-e30', 'ferrari-f40', 'ford-mustang-1965', 'mini-cooper-s']) for (const kmh of [120, 180, 240]) {
+      const car = carAt(id, kmh), what = `${id} at ${kmh}`;
+      let widest = 0;
+      const look = () => { widest = Math.max(widest, Math.abs(beta(car))); };
+      drive(car, 0.25, 1, {}, look);
+      drive(car, 1, 0, {}, look);
+      // (before the tail was held: the F40 turned by 78 degrees, the Mustang by 69 and slid 24)
+      expect(Math.abs(car.heading * DEG), what).toBeLessThan(15);
+      expect(widest, what).toBeLessThan(6);
+      expect(Math.abs(car.yawRate * DEG), what).toBeLessThan(2);
+      expect(car.drifting, what).toBe(false);
+    }
+  });
+
+  it('the travel of the steering is spread over the grip: a quarter of it is a gentle bend, not the tightest', () => {
+    for (const kmh of [120, 180, 240]) {
+      const bend = (hand: number): number => { 
+        const car = carAt('bmw-m3-e30', kmh);
+        // the force across the car once the bend is settled, and before a slide starts by itself
+        let sum = 0;
+        drive(car, 0.45, hand, {}, (t) => { if (t >= 0.3) sum += car.ay; });
+        return sum;
+      };
+      const quarter = bend(0.25) / bend(1);
+      // (with the steering of the simulation a quarter of the travel already asks for all the grip)
+      expect(quarter, `${kmh}`).toBeGreaterThan(0.2);
+      expect(quarter, `${kmh}`).toBeLessThan(0.75);
+      expect(bend(0.5), `${kmh}`).toBeGreaterThan(bend(0.25));
+    }
+  });
+
+  it('starts with the brake and the steering well over, as a bend is entered', () => {
+    const car = carAt('bmw-m3-e30', 130), straight = carAt('bmw-m3-e30', 130), gentle = carAt('bmw-m3-e30', 130);
+    drive(car, 1, 1, (t) => (t < 0.3 ? { throttle: 0, brake: 1 } : {}));
+    expect(car.drifting).toBe(true);
+    expect(-beta(car)).toBeGreaterThan(0.6 * ARCADE.drift.easyAngle * DEG);
+    drive(straight, 1, 0, { throttle: 0, brake: 1 });
+    expect(straight.drifting).toBe(false);
+    drive(gentle, 1, 0.4, { throttle: 0, brake: 1 });
+    expect(gentle.drifting).toBe(false);
+  });
+
+  it('does not start with short touches of the steering, off the throttle, or with the handbrake alone', () => {
+    const tapped = carAt('bmw-m3-e30', 120), lifted = carAt('bmw-m3-e30', 120), pulled = carAt('bmw-m3-e30', 120);
+    for (let k = 0; k < 6; k++) { drive(tapped, 0.3, 1); drive(tapped, 0.2, 0); }
+    expect(tapped.drifting).toBe(false);
+    expect(Math.abs(beta(tapped))).toBeLessThan(12);
+    drive(lifted, 2, 1, { throttle: 0 });
+    expect(lifted.drifting).toBe(false);
     const v0 = pulled.speed;
     drive(pulled, 1, 0, { handbrake: 1 });
     expect(pulled.drifting).toBe(false);

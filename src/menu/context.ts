@@ -12,6 +12,8 @@ import { menuCues } from './menuAudio';
 /** Every screen of the menu, as the others open it (wired in src/menu/menu.ts). */
 export interface MenuScreens {
   title(start?: number): void;
+  /** arcade or simulation; `back`: where it was opened from, none when it is the first screen */
+  styleSelect(back?: () => void): void;
   myTracksScreen(start?: number): void;
   settingsMenu(start?: number): void;
   carSelect(ti: number, start?: number): void;

@@ -50,7 +50,7 @@ const driveOff = async (p = page) => {
 };
 
 await step('menu loads, the loading mark goes away', async () => {
-  await page.goto(`${base}?nopad`);
+  await page.goto(`${base}?nopad&stile=simulazione`);
   await page.waitForSelector('.logo', { timeout: 10000 });
   await page.waitForFunction(() => document.body.classList.contains('booted'), null, { timeout: 5000 });
 });
@@ -180,14 +180,40 @@ for (const extra of (process.env.SMOKE_EXTRA ?? '').split(',').filter(Boolean)) 
 }
 await page.screenshot({ path: `${out}/smoke_end.png` });
 
+await step('a visit begins with arcade or simulation: chosen, kept through a race and back, the view the same', async () => {
+  await page.goto(`${base}?nopad`);
+  await page.waitForSelector('.style-card.focus', { timeout: 10000 });
+  await human();
+  await page.screenshot({ path: `${out}/smoke_style.png` });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: `${out}/smoke_style_phone.png` });
+  await page.setViewportSize({ width: 800, height: 390 });
+  await page.screenshot({ path: `${out}/smoke_style_side.png` });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  if (!/ARCADE/.test(await page.locator('.style-card.focus').innerText())) throw new Error('the arcade card is not in front on a first visit');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.main-menu .item.focus', { timeout: 10000 });
+  await page.screenshot({ path: `${out}/smoke_title_arcade.png` });
+  await page.setViewportSize({ width: 800, height: 390 });
+  await page.screenshot({ path: `${out}/smoke_title_arcade_side.png` });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await human();
+  await Promise.all([page.waitForNavigation(), page.keyboard.press('Enter')]); // GARA RAPIDA
+  await page.waitForFunction(() => window.__lineeDebug?.field, null, { timeout: 20000 });
+  const race = await page.evaluate(() => ({ drift: !!window.__lineeDebug.car.drift, search: location.search }));
+  if (!race.drift || !race.search.includes('stile=arcade')) throw new Error(`not an arcade race: ${JSON.stringify(race)}`);
+  await page.goto(`${base}?nopad&stile=arcade`);
+  await page.waitForSelector('.main-menu', { timeout: 10000 });
+  if (await page.locator('.style-card').count()) throw new Error('asked again on the way back');
+});
 await step('English: ?lang=en shows the title screen in English', async () => {
-  await page.goto(`${base}?nopad&lang=en`);
+  await page.goto(`${base}?nopad&stile=simulazione&lang=en`);
   await page.waitForSelector('.logo', { timeout: 10000 });
   await page.waitForFunction(() => document.body.innerText.includes('QUICK RACE'), null, { timeout: 5000 });
   if (await page.evaluate(() => document.documentElement.lang) !== 'en') throw new Error('the page does not declare English');
 });
 await step('GARA RAPIDA: one press from the title to the grid of a one-lap race', async () => {
-  await page.goto(`${base}?nopad`);
+  await page.goto(`${base}?nopad&stile=simulazione`);
   await page.waitForSelector('.main-menu .item.focus', { timeout: 10000 });
   const line = await page.locator('.main-menu .item.focus').innerText();
   if (!/GARA RAPIDA/.test(line) || !/1 GIRO/.test(line)) throw new Error(`the focused entry reads "${line.replace(/\s+/g, ' ')}"`);
@@ -401,7 +427,7 @@ await step('a championship from the menu to the podium: four rounds, the table a
     points: JSON.parse(localStorage.getItem('linee-racer:garage') ?? 'null')?.punti ?? 0,
   }));
   try {
-    await p.goto(`${base}?nopad`);
+    await p.goto(`${base}?nopad&stile=simulazione`);
     await p.waitForSelector('.logo', { timeout: 10000 });
     await pick('#menu', 'CAMPIONATO');
     await pick('#menu', 'TROFEO PRIMI PASSI');
@@ -423,7 +449,7 @@ await step('a championship from the menu to the podium: four rounds, the table a
       if (grid.car !== 'mini-cooper-s' || grid.n !== 4) throw new Error(`round ${round}: ${JSON.stringify(grid)}`);
       if (round === 3) {
         // the page closed mid-race: only this race is lost, and the menu takes the championship up where it was
-        await p.goto(`${base}?nopad`);
+        await p.goto(`${base}?nopad&stile=simulazione`);
         await p.waitForSelector('.logo', { timeout: 10000 });
         const line = await p.locator('#menu .item', { hasText: 'CAMPIONATO' }).first().textContent();
         if (!line.includes('GARA 3 / 4')) throw new Error(`the title says "${line}" with two rounds driven`);

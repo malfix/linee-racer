@@ -20,10 +20,10 @@ import type { World } from './world';
 /** a locked car reached by a direct link: said once in the HUD, and in the pause and results screens */
 const GUEST_NOTE = 'auto bloccata: niente punti né record';
 
-/** the arcade style is a trial: said once in the HUD, and in the pause and results screens */
-const ARCADE_NOTE = 'stile arcade in prova: niente punti né record';
+/** nothing of the arcade style is saved: said once in the HUD, and in the pause and results screens */
+const ARCADE_NOTE = 'stile arcade: niente punti né record';
 /** how its slide is started, said after it */
-const ARCADE_TIP = 'derapata: sterza e tocca il freno a mano';
+const ARCADE_TIP = 'derapata: tieni lo sterzo a fondo; più larga col freno a mano';
 
 /** the live gap to the ghosts at one instant of a lap */
 export interface GhostTiming {
@@ -52,7 +52,7 @@ export function createLapSession(deps: {
   const { track, trackEntry, trackKey, statsTrack, carEntry, guestCar, car, driver, rain, changeable, recKey, sim } = deps.world;
   /** a locked car driven by a direct link earns and saves nothing either: no points, no records, no statistics */
   const guest = guestCar && !demo;
-  /** nor does a session in the arcade style, while it is a trial: its laps cannot be compared with the simulation's */
+  /** nor does a session in the arcade style: its laps cannot be compared with the simulation's */
   const arcade = deps.world.arcade === true && !demo;
   /** nothing of this session is the player's to keep */
   const unsaved = demo || guest || arcade;

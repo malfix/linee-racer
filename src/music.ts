@@ -8,6 +8,9 @@
  * progression and 8-bar sections that build up and break down. Each track
  * gets its own song; Music.next() moves on to another one.
  *
+ * The arcade style (src/arcade.ts) is driven on rock: hard rock, metal and punk, 126 to 184 beats a minute, a riff
+ * on two distorted guitars, a bass and drums that play from the first bar, choruses of open chords and a solo.
+ *
  * Music plays it with Web Audio: pad, bass, arpeggio through a dotted-eighth
  * delay, chord stabs, lead, drums (analog or chip) and a shared reverb. The
  * scheduler looks 120 ms ahead, so the timing holds when the game stutters.
@@ -16,8 +19,8 @@
  */
 import { createLimiter } from './audioLimiter';
 
-export type Mood = 'menu' | 'gara';
-export type StyleKey = 'outrun' | 'eurobeat' | 'italo' | 'chiptune' | 'bigbeat' | 'synthwave' | 'chillwave' | 'ambient';
+export type Mood = 'menu' | 'gara' | 'arcade';
+export type StyleKey = 'outrun' | 'eurobeat' | 'italo' | 'chiptune' | 'bigbeat' | 'synthwave' | 'chillwave' | 'ambient' | 'hardrock' | 'metal' | 'punk';
 
 /**
  * A style: tempo range, 16-step patterns (x = hit; bass: x root, o octave
@@ -40,7 +43,12 @@ export interface Style {
   bassWave: OscillatorType;
   pad: boolean;
   chip: boolean;
+  /** a rock band instead of the synthesizers: what the guitars do in the riff and in the chorus */
+  band?: Band;
 }
+
+/** patterns of the two guitars (m = muted with the palm, X = a chord that rings until the next stroke) */
+interface Band { riff: string; chorus: string }
 
 export const STYLES: Record<StyleKey, Style> = {
   outrun: { name: 'OUTRUN', mood: 'gara', bpm: [112, 124], bass: 'xxxxxxxxxxxxxxxx', kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', stab: '', arp: '16', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: true, chip: false },
@@ -51,10 +59,13 @@ export const STYLES: Record<StyleKey, Style> = {
   synthwave: { name: 'SYNTHWAVE', mood: 'menu', bpm: [84, 96], bass: 'x.x.x.x.x.x.x.x.', kick: '', snare: '', hat: '...x...x...x...x', stab: '', arp: '16', arpWave: 'square', leadWave: 'triangle', bassWave: 'sawtooth', pad: true, chip: false },
   chillwave: { name: 'CHILLWAVE', mood: 'menu', bpm: [78, 90], bass: 'x.......x.......', kick: 'x.......x.......', snare: '', hat: '....x.......x...', stab: '', arp: '8', arpWave: 'triangle', leadWave: 'triangle', bassWave: 'sawtooth', pad: true, chip: false },
   ambient: { name: 'AMBIENT', mood: 'menu', bpm: [66, 76], bass: '', kick: '', snare: '', hat: '', stab: '', arp: '8', arpWave: 'sine', leadWave: 'sine', bassWave: 'sine', pad: true, chip: false },
+  hardrock: { name: 'HARD ROCK', mood: 'arcade', bpm: [126, 140], bass: 'x.x.x.x.x.x.x.x.', kick: 'x.....x.x.x.....', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', stab: '', arp: 'off', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: false, chip: false, band: { riff: 'X.mmX.mmX.mmX.X.', chorus: 'X...X.X.X...X.X.' } },
+  metal: { name: 'HEAVY METAL', mood: 'arcade', bpm: [150, 164], bass: 'x.xxx.xxx.xxx.x.', kick: 'x.xxx.xxx.xxx.xx', snare: '....x.......x...', hat: 'x...x...x...x...', stab: '', arp: 'off', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: false, chip: false, band: { riff: 'm.mmm.mmm.mmX.X.', chorus: 'X.....X.X...X.X.' } },
+  punk: { name: 'PUNK ROCK', mood: 'arcade', bpm: [172, 184], bass: 'x.x.x.x.x.x.x.x.', kick: 'x.....x.x.....x.', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', stab: '', arp: 'off', arpWave: 'square', leadWave: 'sawtooth', bassWave: 'sawtooth', pad: false, chip: false, band: { riff: 'X.X.m.X.X.X.m.X.', chorus: 'X.X.X.X.X.X.X.X.' } },
 };
 
 /** what plays in a section */
-interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; drums: boolean; stab: boolean }
+interface Section { pad: boolean; bass: boolean; arp: boolean; lead: boolean; drums: boolean; stab: boolean; chorus?: boolean }
 
 export interface Song {
   style: StyleKey;
@@ -67,6 +78,8 @@ export interface Song {
   form: Section[];
   /** lead melody: scale degrees (−1 = rest), 16 per bar, 8 bars */
   lead: number[];
+  /** rock: semitones above the root of the guitars' riff, 16 per bar, 2 bars (empty in the other styles) */
+  riff: number[];
 }
 
 /** natural minor scale (semitones) */
@@ -111,13 +124,19 @@ export function songFor(seed: number, mood: Mood): Song {
   const choices = stylesFor(mood);
   const style = choices[Math.floor(r() * choices.length)];
   const st = STYLES[style];
-  const root = 33 + Math.floor(r() * 7); // A1 … D#2
+  // A1 … D#2; the rock ones from the low E of a bass up
+  const root = (st.band ? 28 : 33) + Math.floor(r() * 7);
   const bpm = st.bpm[0] + Math.floor(r() * (st.bpm[1] - st.bpm[0] + 1));
   const chords = PROGRESSIONS[Math.floor(r() * PROGRESSIONS.length)].map((d) => TRIADS[d]);
   const S = (p: Partial<Section>): Section => ({ pad: false, bass: false, arp: false, lead: false, drums: false, stab: false, ...p });
   const form: Section[] = mood === 'menu'
     ? [S({ pad: true }), S({ pad: true, arp: true }), S({ pad: true, arp: true, bass: true, drums: true }), S({ pad: true, arp: true, bass: true, lead: true, drums: true })]
-    : [
+    : st.band ? [
+        S({ bass: true, drums: true }),
+        S({ bass: true, drums: true, chorus: true }),
+        S({ bass: true, drums: true, lead: true }),
+        S({ bass: true, drums: true, chorus: true, lead: true }),
+      ] : [
         S({ pad: true, arp: true }),
         S({ pad: true, arp: true, bass: true, drums: true }),
         S({ pad: true, arp: true, bass: true, drums: true, stab: true }),
@@ -136,14 +155,41 @@ export function songFor(seed: number, mood: Mood): Song {
     deg = Math.max(4, Math.min(12, deg + Math.round((r() - 0.5) * 4)));
     lead.push(deg);
   }
-  return { style, root, bpm, chords, form, lead };
+  if (!st.band) return { style, root, bpm, chords, form, lead, riff: [] };
+  // rock: the solo runs on the five notes of the blues, half of them off the beat; the riff comes back to its
+  // root with every muted stroke, and its open chords move away from it
+  for (let i = 0, at5 = 5; i < lead.length; i++) {
+    const play = i % 4 === 0 ? r() < 0.85 : i % 2 === 0 ? r() < 0.75 : r() < 0.3;
+    at5 = Math.max(3, Math.min(11, at5 + Math.round((r() - 0.5) * 4)));
+    lead[i] = play ? FIVE[at5 % 5] + 7 * Math.floor(at5 / 5) : -1;
+  }
+  const riff: number[] = [];
+  for (let i = 0; i < 32; i++) {
+    const stroke = st.band.riff[i % 16];
+    // (between two strokes the chord goes on, and the bass with it)
+    riff.push(stroke === '.' ? riff[i - 1] : stroke === 'm' || i % 16 === 0 ? 0 : [0, 3, 3, 5, 5, 7, 10][Math.floor(r() * 7)]);
+  }
+  return { style, root, bpm, chords, form, lead, riff };
 }
+
+/** the minor pentatonic scale, as degrees of the minor one */
+const FIVE = [0, 2, 3, 4, 6];
 
 /** MIDI note → Hz */
 const hz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 /** a scale degree (0 = root, 7 = octave…) → semitones */
 const degree = (d: number) => MINOR[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
 const at = (pattern: string, step: number) => pattern.length > 0 && pattern[step % pattern.length] !== '.';
+
+/** steps until the next stroke of a pattern */
+function ringing(pattern: string, step: number): number {
+  let n = 1;
+  while (n < 16 && pattern[(step + n) % 16] === '.') n++;
+  return n;
+}
+
+/** how hard the guitars are driven into their amplifiers, and the level they come out at */
+const DRIVE = 9, GUITAR_LEVEL = 0.12, SOLO_LEVEL = 0.1;
 
 /** reverb tail (s) */
 const REVERB_SECONDS = 1.2;
@@ -170,6 +216,8 @@ export class Music {
   private step = 0;
   private next_ = 0;
   private song: Song | null = null;
+  /** the amplifiers of the guitars, left, right and solo: made for the first rock song */
+  private amps: AudioNode[] | null = null;
   private seed = 1;
   private mood: Mood = 'menu';
   private volume = 5;
@@ -305,6 +353,7 @@ export class Music {
     const sec = song.form[Math.floor(bar / 8) % song.form.length];
     const chord = song.chords[Math.floor(bar / 2) % song.chords.length];
     const R = song.root;
+    if (st.band) { this.playBand(song, st, st.band, sec, step, t, six); return; }
     if (sec.pad && st.pad && i === 0 && bar % 2 === 0) for (const n of chord) this.pad(hz(R + 24 + n), t, six * 32, st.mood === 'menu' ? 0.06 : 0.045);
     if (sec.bass && at(st.bass, i)) {
       const c = st.bass[i];
@@ -328,7 +377,89 @@ export class Music {
     }
   }
 
+  /** a sixteenth of a rock song: a chord a bar in the chorus, the riff elsewhere, a roll into every new section */
+  private playBand(song: Song, st: Style, band: Band, sec: Section, step: number, t: number, six: number): void {
+    const bar = Math.floor(step / 16), i = step % 16, R = song.root;
+    const chorus = sec.chorus === true, roll = bar % 8 === 7 && i >= 8;
+    const pattern = chorus ? band.chorus : band.riff, chord = song.chords[bar % song.chords.length][0];
+    const note = R + (chorus ? chord : song.riff[step % 32]);
+    if (at(pattern, i)) {
+      const muted = pattern[i] === 'm';
+      for (const side of [0, 1]) this.guitar(hz(note + 12), t, muted ? six * 0.8 : six * ringing(pattern, i) * 0.95, muted, side);
+    }
+    if (sec.bass && at(st.bass, i)) this.bass(hz(note), t, six * ringing(st.bass, i) * 0.9, st.bassWave);
+    if (sec.lead) {
+      const d = song.lead[(bar % 8) * 16 + i];
+      if (d >= 0) this.solo(hz(R + 24 + degree(d)), t, six * 2);
+    }
+    if (bar % 8 === 0 && i === 0) this.noiseHit(t, 'highpass', 4500, 0.2, 1.4, true);
+    if (roll) {
+      // down the drums, two strokes on each
+      this.tom(t, [240, 190, 150, 110][(i - 8) >> 1]);
+      if (i % 4 === 0) this.kick(t, false, 0.5);
+      return;
+    }
+    if (at(st.kick, i)) this.kick(t, false, 0.55);
+    if (at(st.snare, i)) { this.snare(t, false); this.noiseHit(t, 'highpass', 2500, 0.14, 0.12, true); }
+    if (chorus ? i % 4 === 0 : at(st.hat, i)) this.hat(t, chorus ? 0.22 : 0.05, false);
+  }
+
   // ---- instruments ----
+  /** an amplifier and its loudspeaker: what goes in is squashed, and comes out without the lowest and the highest */
+  private amp(pan: number, level: number): AudioNode {
+    const ctx = this.ctx, drive = ctx.createWaveShaper();
+    const curve = new Float32Array(1025);
+    for (let k = 0; k < curve.length; k++) curve[k] = Math.tanh(DRIVE * (k / 512 - 1));
+    drive.curve = curve;
+    drive.oversample = '2x';
+    const filter = (type: BiquadFilterType, freq: number, gain = 0): BiquadFilterNode => {
+      const f = ctx.createBiquadFilter();
+      f.type = type; f.frequency.value = freq; f.Q.value = 0.7; f.gain.value = gain;
+      return f;
+    };
+    const place = ctx.createStereoPanner();
+    place.pan.value = pan;
+    const out = ctx.createGain();
+    out.gain.value = level;
+    drive.connect(filter('highpass', 90)).connect(filter('peaking', 1500, 4)).connect(filter('lowpass', 4200)).connect(filter('lowpass', 5200)).connect(place).connect(out);
+    out.connect(this.bus);
+    if (pan === 0) { out.connect(this.verb); out.connect(this.delay); }
+    return drive;
+  }
+
+  private ampOf(k: number): AudioNode {
+    this.amps ??= [this.amp(-0.75, GUITAR_LEVEL), this.amp(0.75, GUITAR_LEVEL), this.amp(0, SOLO_LEVEL)];
+    return this.amps[k];
+  }
+
+  /** a power chord (root, fifth, octave) on one of the two guitars, each tuned a hair its own way */
+  private guitar(f: number, t: number, len: number, muted: boolean, side: number): void {
+    const g = this.env(t, 0.3, 0.003, muted ? len * 0.25 : len * 0.8, muted ? len * 0.6 : Math.min(0.08, len * 0.2));
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = muted ? 700 : 3500;
+    for (const [ratio, det] of [[1, 0], [1.5, 2], [2, -3]]) this.osc('sawtooth', f * ratio, t, len, det + (side ? 7 : -7)).connect(lp);
+    lp.connect(g).connect(this.ampOf(side));
+  }
+
+  /** a note of the solo: bent up into its pitch, then shaken */
+  private solo(f: number, t: number, len: number): void {
+    const o = this.osc('sawtooth', f, t, len * 1.3), shake = this.osc('sine', 6, t, len * 1.3), depth = this.ctx.createGain();
+    o.frequency.setValueAtTime(f * 0.945, t);
+    o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+    depth.gain.setValueAtTime(0, t);
+    depth.gain.linearRampToValueAtTime(f * 0.012, t + len);
+    shake.connect(depth).connect(o.frequency);
+    o.connect(this.env(t, 0.4, 0.004, len * 0.8, len * 0.3)).connect(this.ampOf(2));
+  }
+
+  private tom(t: number, f: number): void {
+    const o = this.osc('sine', f, t, 0.25);
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.2);
+    o.connect(this.env(t, 0.4, 0.002, 0.02, 0.2)).connect(this.bus);
+    this.noiseHit(t, 'bandpass', 1900, 0.16, 0.08, false);
+  }
+
   private env(t: number, peak: number, attack: number, hold: number, release: number): GainNode {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0, t);
@@ -405,6 +536,7 @@ export class Music {
   private noiseHit(t: number, type: BiquadFilterType, freq: number, peak: number, len: number, verb: boolean): void {
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
+    src.loop = true; // a cymbal rings for longer than the noise lasts
     const f = this.ctx.createBiquadFilter();
     f.type = type; f.frequency.value = freq;
     const g = this.env(t, peak, 0.001, 0.005, len);

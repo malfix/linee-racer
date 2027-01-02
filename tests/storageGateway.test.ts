@@ -52,6 +52,7 @@ describe('one way to the browser storage', () => {
       lastCar: 'linee-racer:auto',
       lastDriver: 'linee-racer:pilota',
       lastTrack: 'linee-racer:ultima-pista',
+      style: 'linee-racer:stile',
       language: 'linee-racer:lingua',
       autoQuality: 'linee-racer:qualita-auto',
       touchTilt: 'linee-racer-tilt',

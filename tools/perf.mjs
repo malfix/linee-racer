@@ -76,7 +76,7 @@ page.on('request', (r) => { const m = new URL(r.url()).pathname.match(/\/assets\
 const measured = {};
 const info = {};
 const pages = {};
-await page.goto(`${base}?nopad`);
+await page.goto(`${base}?nopad&stile=simulazione`);
 await page.waitForSelector('.logo', { timeout: 20000 });
 await page.waitForLoadState('networkidle');
 pages.menu = asked;

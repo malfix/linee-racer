@@ -137,8 +137,10 @@ export function createFrameLoop(deps: {
     }
     // the hand itself, before the assist: what the aid to the slides of the arcade style follows
     car.steerWish = pilot ? 0 : drv.hand;
-    const steerOut = aids.steerAssist ? car.assistSteer(drv.steer) : drv.steer;
-    if (aids.steerAssist && !pilot) input.limitSteer(steerOut);
+    // (the assist of the arcade style spreads the whole travel of the hand over the grip there is: it starts from the
+    // hand, and the keys' ramp is not to be pulled back to what comes out of it)
+    const steerOut = aids.steerAssist ? car.assistSteer(car.drift ? drv.hand : drv.steer) : drv.steer;
+    if (aids.steerAssist && !pilot && !car.drift) input.limitSteer(steerOut);
     const driven: CarInput = pilot
       ? pilot.drive(car, state.trackHint, dt)
       : {

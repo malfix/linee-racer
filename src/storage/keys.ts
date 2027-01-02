@@ -19,6 +19,8 @@ export const KEYS = {
   lastDriver: 'linee-racer:pilota',
   /** key of the track last chosen in the menu */
   lastTrack: 'linee-racer:ultima-pista',
+  /** 'arcade' | 'simulazione': the driving style last chosen (src/style.ts) */
+  style: 'linee-racer:stile',
   /** 'it' | 'en' */
   language: 'linee-racer:lingua',
   /** { level, retry }: where the automatic graphics quality stood at the end of the last race (src/render/quality.ts) */

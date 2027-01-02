@@ -20,14 +20,11 @@ import { styleOf } from '../../style';
 /** shown once to a player who has times of an older physics */
 const PHYSICS_NEWS = 'FISICA AGGIORNATA: RECORD DA ZERO. I VECCHI TEMPI RESTANO NEI TUOI DATI, ALLA VOCE «VECCHIA FISICA».';
 
-/** the page was opened in the arcade style (src/style.ts): every free practice and race started from it is driven in it */
-const ARCADE_NEWS = 'STILE ARCADE IN PROVA: PIÙ VELOCITÀ, PIÙ TENUTA, DERAPATE COL FRENO A MANO. IN PROVA LIBERA E IN GARA, SENZA PUNTI NÉ RECORD.';
-
 /** laps of a quick race: the shortest one */
 const QUICK_LAPS = 1;
 
 // ---------------- title ----------------
-// GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CAMPIONATO · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · language
+// GARA RAPIDA (one press: a one-lap race with the last track, car and driver) · GIOCA · CAMPIONATO · CLASSIFICHE · LE MIE PISTE · IMPOSTAZIONI · STILE · language
 export function openTitle(ctx: MenuContext, start = 0): void {
   const { screen, items, setNav } = ctx;
   const { title, trackSelect, championship, daily, rankingScreen, myTracksScreen, settingsMenu } = ctx.go;
@@ -46,21 +43,24 @@ export function openTitle(ctx: MenuContext, start = 0): void {
   const series = titleLine(loadChampionship(), loadRecord());
   // one notice at a time
   const tip = physicsNews() ? null : dueHomeTip();
+  const arcade = styleOf(location.search) === 'arcade';
+  // what is never driven in the arcade style says so (src/style.ts arcadeSession)
+  const simulated = arcade ? ' · <span>IN SIMULAZIONE</span>' : '';
   const el = screen(`
       <div class="logo">LINEE RACER</div>
       <div class="car-hero">${carDrawing(quickCar.id, drawSpan)}<div class="speedlines"></div></div>
       ${physicsNews() ? `<div class="note news physics-news" role="status">${PHYSICS_NEWS}</div>` : ''}
-      ${styleOf(location.search) === 'arcade' ? `<div class="note news" role="status">${ARCADE_NEWS}</div>` : ''}
       ${tip ? `<div class="home-tip" role="note"><span>${HOME_TIPS[tip]}</span>${tip === 'android' ? '' : ` <span>${HOME_NOTE}</span>`} <button type="button">HO CAPITO</button></div>` : ''}
       <div class="list main-menu">
         <div class="item primary" data-item>GARA RAPIDA<span class="sub-line">${esc(quickTrack.name)} · ${quickCar.name} · ${quickDriver.short} · ${QUICK_LAPS} GIRO · ${quickLevel.toUpperCase()}</span></div>
         <div class="item" data-item>GIOCA<span class="sub-line${news.fresh.size ? ' news' : ''}">${garageLine}</span></div>
-        <div class="item" data-item>CAMPIONATO<span class="sub-line${series.news ? ' news' : ''}">${esc(series.text)}</span></div>
-        <div class="item" data-item>GARA DEL GIORNO<span class="sub-line">${esc(dailyLine())}</span></div>
-        <div class="item" data-item>LEZIONI DI GUIDA<span class="sub-line">${lessonsLine()}</span></div>
+        <div class="item" data-item>CAMPIONATO<span class="sub-line${series.news ? ' news' : ''}">${esc(series.text)}${simulated}</span></div>
+        <div class="item" data-item>GARA DEL GIORNO<span class="sub-line">${esc(dailyLine())}${simulated}</span></div>
+        <div class="item" data-item>LEZIONI DI GUIDA<span class="sub-line">${lessonsLine()}${simulated}</span></div>
         <div class="item" data-item>CLASSIFICHE</div>
         <div class="item" data-item>LE MIE PISTE</div>
         <div class="item" data-item>IMPOSTAZIONI</div>
+        <div class="item" data-item>STILE: ${arcade ? 'ARCADE' : 'SIMULAZIONE'}</div>
       </div>
       <div class="lang-switch"><span data-lang="it" class="${lang === 'it' ? 'on' : ''}">IT</span> · <span data-lang="en" class="${lang === 'en' ? 'on' : ''}">EN</span></div>
       <div class="hint">↑↓ SCEGLI · INVIO / A CONFERMA</div>`);
@@ -68,7 +68,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
     x.addEventListener('click', () => { void setLang(x.dataset.lang as 'it' | 'en').then(() => title(start)); }));
   const tipEl = el.querySelector('.home-tip');
   tipEl?.querySelector('button')!.addEventListener('click', () => { dismissHomeTip(); tipEl.remove(); });
-  const [quick, play, champ, day, school, ranking, mine, settings] = items(el);
+  const [quick, play, champ, day, school, ranking, mine, settings, style] = items(el);
   setNav(
     [
       // what the name says: one press and the race loads (practice and the longer races are under GIOCA)
@@ -80,6 +80,7 @@ export function openTitle(ctx: MenuContext, start = 0): void {
       { el: ranking, select: () => rankingScreen() },
       { el: mine, select: () => myTracksScreen() },
       { el: settings, select: () => settingsMenu() },
+      { el: style, select: () => ctx.go.styleSelect(() => title(8)) },
     ],
     { start },
   );

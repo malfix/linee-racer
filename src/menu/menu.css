@@ -354,6 +354,25 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .screen:has(> .podium) { gap: 8px; }
 }
 
+/* --- arcade or simulation: two cards with a drawing, side by side or one over the other --- */
+.style-card { width: min(380px, 42vw); box-sizing: border-box; align-items: center; text-align: center; opacity: 0.6; }
+.style-card.focus { opacity: 1; }
+.style-card svg {
+  height: clamp(96px, 30vh, 240px); max-width: 100%; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round;
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.7));
+}
+.style-card svg .fill { fill: #000; }
+.style-card svg .solid { fill: #fff; }
+.style-card svg .faint { opacity: 0.4; }
+@media (max-height: 520px) { .screen:has(> .style-cards) > .logo { display: none; } .style-cards { gap: 16px; } .style-card { gap: 4px; } .style-card .desc { font-size: 11px; line-height: 1.35; } }
+@media (max-width: 640px) {
+  .screen:has(> .style-cards) { padding-top: 20px; gap: 14px; }
+  .screen:has(> .style-cards) > .logo { font-size: 24px; }
+  .style-cards { gap: 14px; }
+  .card.style-card { width: 100%; gap: 5px; }
+  .style-card svg { height: clamp(70px, 16vh, 130px); }
+}
+
 /* --- main menu --- */
 .main-menu { min-width: min(320px, 100%); }
 .item .sub-line {
@@ -384,7 +403,7 @@ svg.globe .g-ring { fill: none; stroke: #fff; stroke-width: 0.9; transform-box: 
   .logo { font-size: clamp(30px, 4.6vw, 52px); }
   .car-hero { width: min(300px, 60vw); }
   .main-menu { gap: 2px; }
-  .main-menu .item { padding: 5px 22px; }
+  .main-menu .item { padding: 3px 22px; }
   .main-menu .item.primary { padding: 9px 22px; }
   .card { padding: 12px 18px; gap: 6px; }
   .card-title { font-size: 18px; }

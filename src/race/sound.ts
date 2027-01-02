@@ -27,7 +27,7 @@ export function createSound(deps: { world: World; state: RaceState; touch: Touch
   const music = audio.context ? new Music(audio.context, audio.musicInput ?? audio.context.destination, 0.7) : null;
   if (music) {
     music.setVolume(setup.music);
-    music.play(seedOf(trackEntry.key), 'gara');
+    music.play(seedOf(trackEntry.key), deps.world.arcade ? 'arcade' : 'gara'); // (the arcade style is driven on rock)
     audio.cueKey = () => music.key; // the event cues are in the key of the song
   }
   let soundHits = 0;
