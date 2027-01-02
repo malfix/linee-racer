@@ -14,6 +14,11 @@ export function createAids(deps: { world: World; say: Say }) {
    * an aid over for the rest of the session.
    */
   const aidAuto = { tc: setup.tcMode === 'auto', abs: setup.absMode === 'auto' };
+  // the arcade style has both, whatever the pedals and the car: the keys 1 and 2 still take them off
+  if (deps.world.arcade) {
+    aidAuto.tc = aidAuto.abs = false;
+    car.assists.tc = car.assists.abs = true;
+  }
   /** the car's own tyres, to go back to "di serie" */
   const ownTyres = { name: 'di serie', mu: carEntry.params.mu, B: carEntry.params.tyreB, C: carEntry.params.tyreC, kappaPeak: carEntry.params.kappaPeak, tempLo: carEntry.params.tyreTempLo, tempHi: carEntry.params.tyreTempHi };
 

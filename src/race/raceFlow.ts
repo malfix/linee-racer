@@ -5,6 +5,7 @@ import { raceBonusPoints, raceMultiplier } from '../garage';
 import { RaceField, RIVAL_COLORS, rivalPace } from '../opponents';
 import { seeded } from '../championship/standings';
 import { reapplyDriverTyres } from '../drivers';
+import { makeArcade } from '../arcade';
 import { newSeed } from './fieldReset';
 import { classPlace } from '../lineup';
 import { buildPitLane } from '../render/pitLane';
@@ -78,6 +79,8 @@ export function* buildFieldSteps(deps: {
       rolling: rules.rolling, characters: !state.championship || rules.lineup !== 'monomarca',
       ...(changeable ? { weather: { seed: weatherSeed(state) ?? newSeed(), fixed: weatherSeed(state) !== null } } : {}),
       ...(rules.wear || rules.damage ? { service: { wear: rules.wear, fuel: rules.fuel, damage: rules.damage } } : {}),
+      // in the arcade style the opponents have the pace of the player's car, not its handling (src/arcade.ts)
+      ...(deps.world.arcade ? { prepare: (c, s) => makeArcade(c, s, false) } : {}),
     })
     : null;
   state.field = field;

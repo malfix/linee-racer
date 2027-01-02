@@ -201,6 +201,17 @@ export class TouchSteer {
     if (held) this.steer = applied;
   }
 
+  /**
+   * How far the thumb, or the phone, is from straight: -1..1, + = left, all of it at the travel that turns the
+   * car in at once (`useful`). The hand itself, whatever the speed makes its travel worth: what the drift aid
+   * of the arcade style follows (src/physics/car.ts DriftAid).
+   */
+  get hand(): number {
+    const tilted = this.roll !== null;
+    const far = tilted ? this.smoothRoll : this.drag !== null ? -this.drag : 0;
+    return Math.max(-1, Math.min(1, far / travelOf(tilted ? TILT : DRAG, this.sense).useful));
+  }
+
   /** where to draw the ring, from where the thumb landed (px): the travel that gives the steering the car really got */
   get ring(): number {
     return -travelFor(this.applied, travelOf(DRAG, this.sense), this.reach);

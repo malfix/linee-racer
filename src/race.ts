@@ -47,6 +47,8 @@ import { newRaceState, type Say } from './race/state';
 import { createView } from './race/view';
 import { buildWorldSteps, openCourse, type Course } from './race/world';
 import { browserPause, runNow, runPaced, type Steps } from './util/steps';
+import { ARCADE } from './arcade';
+import { styled } from './style';
 
 /**
  * A race session on one track with one car. URL parameters:
@@ -88,14 +90,14 @@ export function startRace(params: URLSearchParams): Promise<void> {
   // difficulty; a round that is not the next one to drive (a reload after its flag) goes back to the menu
   const championship = championshipRace(params);
   if (championship === 'gone') {
-    location.replace(`${location.pathname}?schermata=campionato`);
+    location.replace(styled(`${location.pathname}?schermata=campionato`, params));
     return Promise.resolve();
   }
 
   // the race of the day (?giorno=YYYY-MM-DD): the date says everything but the driver and the difficulty
   const daily = championship ? null : dailyRace(params);
   if (daily === 'gone') {
-    location.replace(location.pathname);
+    location.replace(styled(location.pathname, params));
     return Promise.resolve();
   }
 
@@ -198,6 +200,8 @@ function* sessionSteps(params: URLSearchParams, race: RaceKind, course: Course, 
   yield 'stage';
   const world = yield* buildWorldSteps(params, stage, course);
   const { track, cfg } = world;
+  // the arcade style has quicker hands on the keys
+  if (world.arcade) input.keySteer = ARCADE.keys;
   const state = newRaceState();
   state.championship = race.championship;
   state.daily = race.daily;

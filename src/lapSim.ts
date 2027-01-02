@@ -34,14 +34,16 @@ export interface AiLap {
 /**
  * Headless AI lap: starts just before the line, drives an out-lap and times
  * the next (flying) lap. Same physics, track surface, walls and AI driver as the race.
- * `pace` scales the driver's reference pace; `tune` adjusts the driver after it (e.g. an opponent of a difficulty level).
+ * `pace` scales the driver's reference pace; `tune` adjusts the driver after it (e.g. an opponent of a difficulty level);
+ * `prepare` is done to the car and its physics before it is driven (a driving style: src/arcade.ts).
  */
-export function aiLap(params: CarParams, track: Track, pace = 1, maxSimSeconds = 900, rain = false, tune?: (ai: Autopilot) => void): AiLap {
+export function aiLap(params: CarParams, track: Track, pace = 1, maxSimSeconds = 900, rain = false, tune?: (ai: Autopilot) => void, prepare?: (car: Car, sim: Sim) => void): AiLap {
   const car = new Car(params);
   car.rain = rain;
   const sim = new Sim(car, track);
   // an AI car pinned against a wall backs away by itself (never set on the player's Sim)
   sim.autoReverse = true;
+  prepare?.(car, sim);
   const i0 = track.indexAtS(track.length - 40);
   car.reset(track.samples[i0].x, track.samples[i0].z, track.headingAt(i0));
   const ai = new Autopilot(track);

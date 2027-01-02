@@ -3,6 +3,7 @@ import { trackStats } from '../trackStats';
 import { GARAGE } from '../garage';
 import { carStart } from '../menu/lastChoice';
 import { t } from '../i18n';
+import { keepStyle } from '../style';
 import {
   MAX_WIDTH, MIN_WIDTH, NAME_MAX, cleanName, clearTrackTimes, deleteCustomTrack, escapeHtml, loadCustomTracks, newCustomKey,
   saveCustomTrack, type CustomTrack,
@@ -519,7 +520,7 @@ export function showEditor(root: HTMLElement, back: () => void, initial?: Custom
         // the car a quick race would take: the last one driven if it is still open, never a locked one
         const q = new URLSearchParams({ pista: cur.key, auto: GARAGE[carStart()].id });
         if (new URLSearchParams(location.search).has('nopad')) q.set('nopad', '');
-        location.search = q.toString();
+        location.search = keepStyle(location.search, q).toString();
       }
       if (a === 'delete' && savedSig !== null) {
         ask(host, 'ELIMINARE QUESTA PISTA? TEMPI E GHOST VANNO PERSI', cur.data.name, [

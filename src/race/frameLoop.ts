@@ -135,6 +135,8 @@ export function createFrameLoop(deps: {
       const kind = drv.analogPedals ? 'analog' : 'digital';
       if (kind !== aids.pedals) aids.pedalsInUse(kind);
     }
+    // the hand itself, before the assist: what the aid to the slides of the arcade style follows
+    car.steerWish = pilot ? 0 : drv.hand;
     const steerOut = aids.steerAssist ? car.assistSteer(drv.steer) : drv.steer;
     if (aids.steerAssist && !pilot) input.limitSteer(steerOut);
     const driven: CarInput = pilot

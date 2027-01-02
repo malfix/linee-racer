@@ -285,6 +285,36 @@ export interface Assists {
   abs: boolean;
 }
 
+/**
+ * The aid to the slides of the arcade style (its numbers are in src/arcade.ts). The simulation has none.
+ *
+ * Above `minSpeed` the handbrake does not brake: pulled with the steering turned it starts a slide. From there
+ * the hand on the steering says how far out the tail is (`maxAngle` at the end of its travel), on either side,
+ * and the car is turned to that angle whatever its tyres would do; on the throttle the speed the sliding tyres
+ * take is given back. The slide ends when the hand is back in the middle and the car is straight.
+ */
+export interface DriftAid {
+  /** under this speed (m/s) the handbrake is a handbrake; a slide in progress is let go a little under it */
+  minSpeed: number;
+  /** steering (0..1 of the hand's travel) that starts a slide with the handbrake; under it, with the car straight, the slide is over */
+  startSteer: number;
+  /** angle between where the car points and where it goes, with the hand at the end of its travel (rad) */
+  maxAngle: number;
+  /** how hard the car is turned towards that angle (rad/s² per rad) and how much its turning is damped (1/s) */
+  hold: number;
+  damp: number;
+  /** the most it is turned (rad/s²) */
+  maxYaw: number;
+  /** share of the turning moment of the tyres taken away while sliding (0..1): at 1 every car slides alike */
+  own: number;
+  /** share of the speed the sliding tyres take that is given back on the throttle (0..1) */
+  keep: number;
+  /** nearer to straight than this (rad), with the hand in the middle, the slide is over */
+  endAngle: number;
+  /** seconds the aid takes to come in and to go */
+  blend: number;
+}
+
 export interface Wheel {
   readonly name: string;
   /** local position: forward (m) */
@@ -666,6 +696,7 @@ export class Car {
     this.ax = 0; this.ay = 0;
     this.gear = 1; this.rpm = this.p.idleRpm;
     this.shiftTimer = 0; this.reverseTimer = 0; this.tcCut = 1; this.engineLoad = 0;
+    this.drifting = false; this.driftBlend = 0;
     for (const w of this.wheels) {
       w.omega = 0; w.abs = 1; w.temp = this.startTemp ?? this.p.tyreTempLo;
       if (!Number.isFinite(w.angle)) w.angle = 0;
@@ -828,6 +859,15 @@ export class Car {
     }
   }
 
+  /** the drift aid, a step on: whether a slide starts, goes on or is over */
+  private slide(dt: number, aid: DriftAid, handbrake: number): void {
+    const turned = Math.abs(this.steerWish) > aid.startSteer, pulled = handbrake > 0.5;
+    if (!this.drifting) this.drifting = pulled && turned && this.vx > aid.minSpeed;
+    else if (this.vx < 0.7 * aid.minSpeed || (!turned && !pulled && Math.abs(Math.atan2(this.vy, this.vx)) < aid.endAngle)) this.drifting = false;
+    const step = dt / aid.blend;
+    this.driftBlend += Math.max(-step, Math.min(step, (this.drifting ? 1 : 0) - this.driftBlend));
+  }
+
   /** dynamic pitch/roll relative to the ground plane (rad), for display */
   get bodyPitch(): number {
     const [FL, FR, RL, RR] = this.wheels;
@@ -867,9 +907,20 @@ export class Car {
   get rain(): boolean { return this.wet > 0; }
   set rain(on: boolean) { this.wet = on ? 1 : 0; }
 
-  /** grip multiplier from the weather for the tyres fitted now */
+  /** grip multiplier of the driving style (src/arcade.ts): 1 is the simulation, where it changes nothing */
+  grip = 1;
+  /** the aid to the slides of the arcade style; null = none, the simulation */
+  drift: DriftAid | null = null;
+  /** the driver's hand on the steering before anything limits it, -1..1, + = left: what the drift aid follows */
+  steerWish = 0;
+  /** a slide held by the drift aid is in progress */
+  drifting = false;
+  /** how much of the aid is in, 0..1 */
+  private driftBlend = 0;
+
+  /** grip multiplier for the tyres fitted now: the weather, and the driving style */
   get weatherGrip(): number {
-    return gripInWet({ mu: this.p.mu, rain: this.p.rainTyre }, this.wet);
+    return this.grip * gripInWet({ mu: this.p.mu, rain: this.p.rainTyre }, this.wet);
   }
 
   /*
@@ -1026,7 +1077,10 @@ export class Car {
     // ---------- brakes (torque per wheel) ----------
     const bF = (brake * p.brakeForce * p.brakeBias * R) / 2;
     const bR = (brake * p.brakeForce * (1 - p.brakeBias) * R) / 2;
-    const hb = (input.handbrake * p.handbrakeForce * R) / 2;
+    // arcade: at speed the handbrake starts a slide instead of braking (DriftAid)
+    const aid = this.drift;
+    if (aid) this.slide(dt, aid, input.handbrake);
+    const hb = ((aid && this.vx > aid.minSpeed ? 0 : input.handbrake) * p.handbrakeForce * R) / 2;
 
     // ---------- per-wheel tyre forces + spin dynamics ----------
     const Fz0 = (m * G) / 4;
@@ -1130,6 +1184,16 @@ export class Car {
       if (omega === 0 && braked[i] > 0) { heldWheels++; holdGrip += w.maxF; holdBrake += braked[i] / R; }
     }
 
+    // --- arcade: on the throttle a slide does not cost the speed its tyres take ---
+    if (aid && this.driftBlend > 0) {
+      const v = Math.hypot(this.vx, this.vy), along = v > 1 ? (Fx * this.vx + Fy * this.vy) / v : 0;
+      if (along < 0) {
+        const back = (-along * aid.keep * this.driftBlend * throttle * (1 - brake)) / v;
+        Fx += back * this.vx;
+        Fy += back * this.vy;
+      }
+    }
+
     // --- TC: cut engine torque while a driven wheel spins past its peak ---
     // proportional on the slip error: holds the driven tyres just past their peak
     // instead of a cut/recover saw-tooth
@@ -1172,6 +1236,18 @@ export class Car {
       if (push < Math.min(holdGrip, holdBrake)) {
         this.vx = this.vy = this.yawRate = 0;
         Fx = Fy = Mz = 0;
+      }
+    }
+
+    // ---------- arcade: the car is turned to the angle the hand asks for ----------
+    if (aid && this.driftBlend > 0) {
+      const v2 = this.vx * this.vx + this.vy * this.vy;
+      if (v2 > 1) {
+        // the angle from the nose to the way the car goes (+ = it goes to the left of its nose), and how fast it grows
+        const beta = Math.atan2(this.vy, this.vx);
+        const betaRate = (this.vx * Fy - this.vy * Fx) / (m * v2) - this.yawRate;
+        const turn = aid.hold * (beta + this.steerWish * aid.maxAngle) + aid.damp * betaRate;
+        Mz = Mz * (1 - aid.own * this.driftBlend) + this.driftBlend * p.Iz * Math.max(-aid.maxYaw, Math.min(aid.maxYaw, turn));
       }
     }
 

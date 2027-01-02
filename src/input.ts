@@ -14,6 +14,11 @@ export interface DriverInput {
   /** -1..1, positive = left */
   steer: number;
   handbrake: number;
+  /**
+   * Where the driver's hand is, before the steering assist holds anything back: -1..1, + = left. The keys' ramp
+   * (`steer`) is tied to what the assist let through, frame by frame (see `limitSteer`); this is not.
+   */
+  hand: number;
   source: 'tastiera' | 'gamepad' | 'touch';
   /**
    * The pedals pressed this frame are the analogue triggers of a gamepad.
@@ -51,6 +56,13 @@ export class Input {
   private keys = new Set<string>();
   private pressed = new Set<string>();
   private kbSteer = 0;
+  /** the keys' ramp as it would be with no steering assist: see `DriverInput.hand` */
+  private kbHand = 0;
+  /**
+   * How fast the keys turn the wheel (full locks per second): turning in, going back to straight, and turning
+   * the other way. The arcade style has quicker hands (src/arcade.ts).
+   */
+  keySteer = { turn: 2.2, back: 5, reverse: 8 };
   private kbThrottle = 0;
   private kbBrake = 0;
   /** the keyboard ramp was the steering sent out by the last read() */
@@ -122,9 +134,10 @@ export class Input {
     this.kbThrottle = approach(this.kbThrottle, up ? 1 : 0, up ? 5 : 10, dt);
     this.kbBrake = approach(this.kbBrake, dn ? 1 : 0, dn ? 6 : 12, dt);
     const target = (left ? 1 : 0) - (right ? 1 : 0);
-    const reversing = target !== 0 && Math.sign(target) !== Math.sign(this.kbSteer) && this.kbSteer !== 0;
-    const rate = target === 0 ? 5 : reversing ? 8 : 2.2;
-    this.kbSteer = approach(this.kbSteer, target, rate, dt);
+    const { turn, back, reverse } = this.keySteer;
+    const rateFrom = (at: number): number => (target === 0 ? back : target !== 0 && Math.sign(target) !== Math.sign(at) && at !== 0 ? reverse : turn);
+    this.kbSteer = approach(this.kbSteer, target, rateFrom(this.kbSteer), dt);
+    this.kbHand = approach(this.kbHand, target, rateFrom(this.kbHand), dt);
 
     this.kbSteerWon = true;
     this.touchSteerWon = false;
@@ -135,6 +148,7 @@ export class Input {
       throttle: this.kbThrottle,
       brake: this.kbBrake,
       steer: this.kbSteer,
+      hand: this.kbHand,
       handbrake: this.down('Space') ? 1 : 0,
       source: 'tastiera',
       analogPedals: false,
@@ -145,7 +159,7 @@ export class Input {
     t?.frame?.(dt);
     if (t && (t.throttle > 0 || t.brake > 0 || t.steer !== 0 || t.handbrake > 0)) {
       out.source = 'touch';
-      if (Math.abs(t.steer) > Math.abs(out.steer)) { out.steer = t.steer; this.kbSteerWon = false; this.touchSteerWon = true; }
+      if (Math.abs(t.steer) > Math.abs(out.steer)) { out.steer = t.steer; out.hand = t.hand ?? t.steer; this.kbSteerWon = false; this.touchSteerWon = true; }
       out.throttle = Math.max(out.throttle, t.throttle);
       out.brake = Math.max(out.brake, t.brake);
       out.handbrake = Math.max(out.handbrake, t.handbrake);
@@ -161,7 +175,7 @@ export class Input {
       if (Math.abs(steer) > 0 || thr > 0.02 || brk > 0.02 || hb) {
         out.source = 'gamepad';
         active = 'gamepad';
-        if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = steer; this.kbSteerWon = this.touchSteerWon = false; }
+        if (Math.abs(steer) > Math.abs(out.steer)) { out.steer = out.hand = steer; this.kbSteerWon = this.touchSteerWon = false; }
         if (thr > out.throttle || brk > out.brake) out.analogPedals = true;
         out.throttle = Math.max(out.throttle, thr);
         out.brake = Math.max(out.brake, brk);

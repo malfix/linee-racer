@@ -38,6 +38,8 @@ export interface TouchState {
   /** -1..1, positive = left */
   steer: number;
   handbrake: number;
+  /** how far the thumb, or the phone, is from straight: -1..1, + = left (src/touchSteer.ts `hand`) */
+  hand?: number;
   /** a frame of driving goes by: `steer` moves on */
   frame?(dt: number): void;
   /** the steering the car was given for it, after the steering assist */
@@ -64,6 +66,7 @@ export class TouchControls {
     frame: (dt) => {
       this.drawRing();
       this.state.steer = this.steering.frame(dt, this.car);
+      this.state.hand = this.steering.hand;
     },
     limit: (applied) => this.steering.limit(applied),
   };

@@ -1,4 +1,5 @@
 import { el } from './dom';
+import { styled } from '../style';
 
 /** the session cannot go on: explain and offer the ways out */
 export function showFatal(err: unknown): void {
@@ -6,7 +7,7 @@ export function showFatal(err: unknown): void {
   const box = document.getElementById('pause');
   if (!box) return;
   const msg = err instanceof Error ? err.message : String(err);
-  const toMenu = () => { location.href = location.pathname; };
+  const toMenu = () => { location.href = styled(location.pathname, location.search); };
   const menu = el('div', 'item focus', 'MENU PRINCIPALE');
   const reload = el('div', 'item', 'RICARICA');
   menu.addEventListener('click', toMenu);

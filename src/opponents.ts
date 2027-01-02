@@ -83,6 +83,8 @@ export interface FieldOptions {
   service?: ServiceRules;
   /** the weather turns during the race: what it is drawn from, and whether a new race has the same (it is part of the event) */
   weather?: { seed: number; fixed?: boolean };
+  /** what is done to the car of each opponent, and to its physics, once its driver has it: the driving style (src/arcade.ts) */
+  prepare?: (car: Car, sim: Sim) => void;
 }
 
 // waiting on the grid: handbrake (holding the brake at a standstill would engage reverse)
@@ -291,6 +293,7 @@ export class RaceField {
       applyDriver(car, driver);
       const sim = new Sim(car, track);
       sim.autoReverse = true; // AI only: back away from a wall instead of staying pinned
+      options.prepare?.(car, sim);
       const ai = new Autopilot(track);
       const skill = skills?.[k] ?? rivalSkill(level, k, opponents);
       tuneRival(ai, level, skill, options.paces?.[k] ?? pace);

@@ -32,7 +32,7 @@ let page: Page;
 beforeEach(() => { page = installPage(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-interface Opts { demo?: boolean; guestCar?: boolean; state?: RaceState; rec?: string }
+interface Opts { demo?: boolean; guestCar?: boolean; arcade?: boolean; state?: RaceState; rec?: string }
 
 function session(opts: Opts = {}) {
   const state = opts.state ?? raceState();
@@ -40,7 +40,7 @@ function session(opts: Opts = {}) {
   const sim = { hits: 0, recoveries: 0 };
   const world = {
     track, trackEntry: { key: 'anello', name: 'Anello' }, trackKey: 'anello', statsTrack: 'anello',
-    carEntry: GARAGE[0], guestCar: opts.guestCar ?? false, car, driver: DRIVERS[0], rain: false, recKey: opts.rec ?? REC, sim,
+    carEntry: GARAGE[0], guestCar: opts.guestCar ?? false, arcade: opts.arcade ?? false, car, driver: DRIVERS[0], rain: false, recKey: opts.rec ?? REC, sim,
   } as unknown as World;
   const said = sayLog();
   const audio = fakeAudio();
@@ -331,6 +331,25 @@ describe('sessions that are not the player\'s to keep', () => {
   it('in a demo with a locked car there is nobody to tell', () => {
     const s = session({ demo: true, guestCar: true });
     expect(s.said.texts).toEqual([]);
+  });
+
+  it('a session in the arcade style, a trial, earns and saves nothing, and says so and how its slide is started', () => {
+    const s = session({ arcade: true });
+    expect(s.said.texts).toEqual(['stile arcade in prova: niente punti né record', 'derapata: sterza e tocca il freno a mano']);
+    s.toLine();
+    s.toLine();
+    s.toLine();
+    s.laps.persistStats();
+    // the lap is timed and shown in the session
+    expect(s.laps.bestLap).not.toBeNull();
+    // nothing is in the browser but the version of the save, which every session stamps
+    expect([...page.store.map.keys()]).toEqual([KEYS.saveVersion]);
+    expect(points()).toBe(0);
+    expect(s.laps.session.points).toBe(0);
+    const notes = s.laps.progressNotes() as unknown as FakeElement[];
+    expect(notes.map((n) => n.textContent)).toEqual(['STILE ARCADE IN PROVA: NIENTE PUNTI NÉ RECORD']);
+    // and in a demo there is nobody to tell
+    expect(session({ demo: true, arcade: true }).said.texts).toEqual([]);
   });
 });
 

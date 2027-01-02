@@ -260,6 +260,8 @@ i pedali variano per marca. Niente force feedback nel browser.
 - `?giorno=2026-03-14` — la gara di quel giorno, finché è quel giorno (il resto lo aggiunge il menu)
 - `&lezione=frenata|traiettoria|ritmo|scia|bagnato|muri|esame` — una lezione di guida: decide pista, auto e meteo
 - `&campionato=2` — la gara è la seconda del campionato in corso: auto, pilota, giri, difficoltà e regole li dice il salvataggio (lo usa il menu)
+- `&stile=arcade` — lo [stile arcade](#stile-arcade-in-prova), in prova: in prova libera e in gara; aperto così, anche il menu
+  fa partire ogni sessione in questo stile. Gara del giorno, campionati e lezioni restano in simulazione
 - `?lang=it|en` — la lingua
 - `?demo` — l'auto guida da sola (autopilota)
 - `?quota=verde|nero|sagoma|griglia|curve|colori|xray|combo` — stile del rilievo (vedi [docs/RILIEVO.md](docs/RILIEVO.md))
@@ -561,6 +563,28 @@ fa fare all'autopilota un giro completo.
   livello in cui si trova.
 - Timestep fisso 1000 Hz. La fisica non dipende da Three.js e si testa da sola.
 
+### Stile arcade (in prova)
+
+`?stile=arcade` guida le stesse auto con altri numeri, per sentire se diverte. Vale in prova libera e in gara; dal
+menu aperto con `?stile=arcade` ogni sessione parte così, e al menu si torna così.
+
+- **Passo**, per tutte le auto, avversari compresi: tenuta ×1,6 e freni all'altezza, coppia ×1,8, rapporti più lunghi
+  del 30%, resistenza dell'aria al 70%, niente limitatore, gomme sempre in temperatura, muri su cui si scivola di più.
+  Con l'autopilota, su tutto il garage: giri più corti del 19% a Monza e del 18% a Monaco, velocità di punta più alte
+  di un quarto.
+- **Guida**, solo per chi gioca: sterzo più ampio e più pronto da tastiera, meno inerzia d'imbardata, una gomma che
+  oltre il picco continua a tenere, TC e ABS accesi.
+- **Derapata**: sterza e tocca il freno a mano (sopra i 43 km/h). L'auto si mette di traverso dalla parte dello sterzo,
+  fino a 35°, e ci resta finché lo tieni, senza perdere velocità se dai gas; riportato al centro, l'auto si raddrizza in
+  poco più di mezzo secondo. In derapata lo sterzo dice quanto angolo, non quanto stretta è la curva. Sotto quella
+  velocità il freno a mano è un freno a mano.
+- **Vista**: si parte dall'alto (`C` la cambia, `&cam=` la sceglie).
+
+Finché è una prova non salva niente: né record, ghost e statistiche, né punti garage. Le regole di gara sono quelle
+semplici (niente usura, benzina, danni, meteo che cambia) e la durata di una gara è ancora calcolata sui giri della
+simulazione. Tutti i numeri sono in `src/arcade.ts`, da ritoccare guidando. La simulazione non ne è toccata: un'auto
+che non è arcade guida come prima, cifra per cifra.
+
 ## Struttura
 
 ```
@@ -580,6 +604,7 @@ src/
   raceWeather.ts      il meteo che cambia durante una gara
   daily.ts            la gara del giorno, dalla data
   lessons.ts lessonCourse.ts   le lezioni di guida: quali sono, come si guidano e si giudicano
+  arcade.ts style.ts  lo stile arcade (in prova): i suoi numeri, e come una pagina lo chiede
   drivers.ts          piloti: tratti e bonus sull'auto
   championship/       campionati: classi, calendari, punti, classifica, forma dei rivali, salvataggio
   carStats.ts carScores.ts lapSim.ts   misure, punteggi 1–100, giro IA cronometrato

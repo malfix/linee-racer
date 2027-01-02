@@ -19,6 +19,7 @@ import { classify } from './results';
 import type { SessionControl } from './sessionControl';
 import type { RaceState } from './state';
 import type { World } from './world';
+import { styled } from '../style';
 
 /** the results of a race: the classification, what was earned, and the ways on */
 export function createResultsScreen(deps: {
@@ -105,7 +106,7 @@ export function createResultsScreen(deps: {
     const session = laps.session;
     const notes: HTMLElement[] = [];
     // (a borrowed car sets no record)
-    if (session.record !== null && !deps.world.guestCar) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
+    if (session.record !== null && !deps.world.guestCar && !deps.world.arcade) notes.push(el('div', 'note', `NUOVO RECORD SUL GIRO: ${formatLap(session.record)}`));
     if (field.player.penalty > 0) notes.push(el('div', 'note', `PENALITÀ PER TAGLI DI PISTA: +${field.player.penalty} S`));
     if (day) {
       // the day's race can be driven again: its best result is what counts
@@ -124,7 +125,7 @@ export function createResultsScreen(deps: {
       laps.persistStats();
       const save = round!.save;
       if (round!.recorded && save.results.length < save.rounds.length) startRound(save, (key) => trackByKey(key).name);
-      else location.href = `${location.pathname}?schermata=campionato`;
+      else location.href = styled(`${location.pathname}?schermata=campionato`, location.search);
     };
     const next = round?.save.rounds[round.round + 1];
     const again = () => {

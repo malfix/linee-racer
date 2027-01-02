@@ -61,6 +61,8 @@ export class Sim {
   /** a wall is under the body: the way the car is sliding off it (0, 0 when it is not) */
   private slideX = 0;
   private slideZ = 0;
+  /** friction of the body along a barrier: the arcade style has less of it (src/arcade.ts) */
+  scrub = SCRUB;
   /** the last contact was with something that gives way (tyres, sand): no sparks, a duller knock */
   softHit = false;
   trackIndex = -1;
@@ -263,7 +265,7 @@ export class Sim {
    */
   private touch(f: number, l: number, px: number, pz: number, nx: number, nz: number, over: number): void {
     const car = this.car, m = car.p.mass, Iz = car.p.Iz;
-    const e = RESTITUTION, mu = SCRUB;
+    const e = RESTITUTION, mu = this.scrub;
     const sh = Math.sin(car.heading), ch = Math.cos(car.heading);
     this.any = true;
     this.softHit = false;

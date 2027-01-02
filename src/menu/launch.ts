@@ -1,5 +1,6 @@
 import { KEYS } from '../storage/keys';
 import { putItem, sessionStore } from '../storage/store';
+import { keepStyle } from '../style';
 
 /**
  * Leave the menu for the track: the page is loaded again with the session in
@@ -11,7 +12,8 @@ export function sessionQuery(track: string, car: string, driver: string, laps: n
   if (laps > 0) q.set('gara', String(laps));
   for (const [name, value] of Object.entries(more)) q.set(name, value);
   if (new URLSearchParams(here).has('nopad')) q.set('nopad', '');
-  return q;
+  // a menu opened in the arcade style starts its sessions in it (src/style.ts)
+  return keepStyle(here, q);
 }
 
 export function startSession(track: { key: string; name: string }, car: { id: string }, driver: { id: string }, laps: number, more: Record<string, string> = {}): void {

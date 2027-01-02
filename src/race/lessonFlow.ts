@@ -18,6 +18,7 @@ import type { Stage } from './stage';
 import type { RaceState, Say } from './state';
 import { Held, wheelsOff } from './trackLimits';
 import type { World } from './world';
+import { styled } from '../style';
 
 /** A driving lesson in the page (src/lessonCourse.ts drives it): the lights, what is said on the way, the medal. */
 
@@ -166,7 +167,7 @@ export function createLessonFlow(deps: {
     }] : [];
     overlay.showMenu(heading, `LEZIONE ${index + 1} · ${lesson.name.toUpperCase()}`, [...notes, table], [
       ...(medal ? [...onward, retry] : [retry, ...onward]),
-      { label: () => 'TUTTE LE LEZIONI', select: () => { location.href = `${location.pathname}?schermata=lezioni&i=${index}`; } },
+      { label: () => 'TUTTE LE LEZIONI', select: () => { location.href = styled(`${location.pathname}?schermata=lezioni&i=${index}`, location.search); } },
       { label: () => 'MENU PRINCIPALE', select: control.toMenu },
     ], '↑↓ SCEGLI · INVIO / A CONFERMA');
   }

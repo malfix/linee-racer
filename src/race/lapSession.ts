@@ -20,6 +20,11 @@ import type { World } from './world';
 /** a locked car reached by a direct link: said once in the HUD, and in the pause and results screens */
 const GUEST_NOTE = 'auto bloccata: niente punti né record';
 
+/** the arcade style is a trial: said once in the HUD, and in the pause and results screens */
+const ARCADE_NOTE = 'stile arcade in prova: niente punti né record';
+/** how its slide is started, said after it */
+const ARCADE_TIP = 'derapata: sterza e tocca il freno a mano';
+
 /** the live gap to the ghosts at one instant of a lap */
 export interface GhostTiming {
   lapT: number | null;
@@ -47,8 +52,10 @@ export function createLapSession(deps: {
   const { track, trackEntry, trackKey, statsTrack, carEntry, guestCar, car, driver, rain, changeable, recKey, sim } = deps.world;
   /** a locked car driven by a direct link earns and saves nothing either: no points, no records, no statistics */
   const guest = guestCar && !demo;
+  /** nor does a session in the arcade style, while it is a trial: its laps cannot be compared with the simulation's */
+  const arcade = deps.world.arcade === true && !demo;
   /** nothing of this session is the player's to keep */
-  const unsaved = demo || guest;
+  const unsaved = demo || guest || arcade;
   /** laps on a road that is wetter or drier than the one before go in no table: they are compared with each other, for this session */
   const loose = unsaved || changeable;
 
@@ -90,6 +97,7 @@ export function createLapSession(deps: {
   const progressNotes = (): HTMLElement[] => {
     if (demo) return [];
     if (guest) return [el('div', 'note', GUEST_NOTE.toUpperCase())];
+    if (arcade) return [el('div', 'note', ARCADE_NOTE.toUpperCase())];
     const notes: HTMLElement[] = [];
     const n = session.unlocked.length;
     if (n) notes.push(el('div', 'note news', (n <= 3 ? `NUOVA AUTO SBLOCCATA: ${session.unlocked.join(', ')}` : `${n} nuove auto sbloccate: fino a ${session.unlocked[n - 1]}`).toUpperCase()));
@@ -104,6 +112,7 @@ export function createLapSession(deps: {
 
   // said once, as the session starts: the car can be tried, the garage is not moved by it
   if (guest) say(GUEST_NOTE);
+  if (arcade) { say(ARCADE_NOTE); say(ARCADE_TIP); }
 
   // a browser that starts on a link, without the menu: the save is brought to this version before
   // anything is driven, or what this session writes would be read back as an older save's kilometres
@@ -119,7 +128,7 @@ export function createLapSession(deps: {
   {
     const oldBest = bestLapOf(...olderSessionTables(trackKey, carEntry.id, driver.id, rain)
       .filter((o) => !o.oldPhysics).flatMap(({ key }) => [loadGhost(key)?.lapTime, loadStats(key).bestLap]));
-    if (bestLap === null && oldBest !== null && !demo && !changeable) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
+    if (bestLap === null && oldBest !== null && !demo && !changeable && !arcade) say(`record azzerato: il bonus del pilota è cambiato (prima ${formatLap(oldBest)})`);
   }
   const recorder = new GhostRecorder();
   // rival ghost imported from a file

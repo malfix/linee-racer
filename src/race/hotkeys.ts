@@ -2,6 +2,7 @@ import type { Hud } from '../hud';
 import { Input, STICK_EXPONENT, setStickExponent } from '../input';
 import { DIFFS, TYRES } from '../physics/car';
 import { reapplyDriverTyres } from '../drivers';
+import { arcadeTyres } from '../arcade';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { IDEAL_LINE_LABEL, nextIdealLine } from '../render/idealLineRules';
 import type { Aids } from './aids';
@@ -86,6 +87,7 @@ export function createHotkeys(deps: {
       }
       car.setTyres(tyreAt(aids.tyreIndex));
       reapplyDriverTyres(car, driver);
+      if (car.drift) car.p = arcadeTyres(car.p);
       say(`gomme ${tyreAt(aids.tyreIndex).name}`, 'key');
     }
     if (input.consume('Digit3')) { aids.steerAssist = !aids.steerAssist; say(`sterzo assistito ${aids.steerAssist ? 'on' : 'off'}`, 'key'); }

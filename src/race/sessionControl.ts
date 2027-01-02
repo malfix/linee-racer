@@ -3,6 +3,7 @@ import type { Hud } from '../hud';
 import type { Input } from '../input';
 import type { ChaseCamera } from '../render/chaseCamera';
 import { allTracks } from '../tracks';
+import { styled } from '../style';
 import type { RaceField } from '../opponents';
 import { freshField } from './fieldReset';
 import { RUN_UP } from './qualifying';
@@ -109,7 +110,7 @@ export function createSessionControl(deps: {
   };
   const toMenu = () => {
     laps.persistStats();
-    location.href = location.pathname;
+    location.href = styled(location.pathname, params);
   };
   /** the same session on the next track of the list */
   const nextTrack = () => {
